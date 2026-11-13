@@ -1,0 +1,73 @@
+# Trader Assistant, iteration 1.
+# Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
+# Service tasks add exactly one service entry each below the marker; do not edit the others.
+name: trader-assistant
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  kafka:
+    <<: *hardening
+    image: apache/kafka:4.0.0
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 640m
+    cpus: 1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      # A metadata request; the client JVM gets its own small heap so the check
+      # does not push the container over its memory limit.
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xmx48m -Xms16m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  kafka-init:
+    <<: *hardening
+    image: apache/kafka:4.0.0
+    user: "1000:1000"
+    restart: "no"
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_HEAP_OPTS: -Xms32m -Xmx96m
+    volumes:
+      - ./kafka/create-topics.sh:/create-topics.sh:ro
+    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    networks: [backend]
+
+  # --- service entries (T-I1-02 market-data, T-I1-03 strategy-execution,
+  # --- T-I1-04 gateway, T-I1-05 web) are added below this line.
+
+volumes:
+  kafka-data: {}
+
+networks:
+  backend: {}

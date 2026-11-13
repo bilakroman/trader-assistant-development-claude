@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/candle.schema.json",
+  "title": "Candle",
+  "description": "One OHLC candle. Identity is (instrument, timeframe, open_time). The interval is half-open: [open_time, open_time + timeframe).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "instrument",
+    "timeframe",
+    "open_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "is_closed",
+    "source",
+    "sequence"
+  ],
+  "properties": {
+    "instrument": { "$ref": "common.schema.json#/$defs/instrument" },
+    "timeframe": { "$ref": "common.schema.json#/$defs/timeframe" },
+    "open_time": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "open": { "$ref": "common.schema.json#/$defs/decimal" },
+    "high": { "$ref": "common.schema.json#/$defs/decimal" },
+    "low": { "$ref": "common.schema.json#/$defs/decimal" },
+    "close": { "$ref": "common.schema.json#/$defs/decimal" },
+    "is_closed": {
+      "description": "false while the interval is in progress; true in the final version of the candle.",
+      "type": "boolean"
+    },
+    "source": { "$ref": "common.schema.json#/$defs/source" },
+    "sequence": {
+      "description": "Strictly increasing per (instrument, timeframe) stream across all candle versions. A consumer keeps the version with the highest sequence.",
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

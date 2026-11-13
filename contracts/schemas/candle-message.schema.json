@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/candle-message.schema.json",
+  "title": "Candle stream message",
+  "description": "Message in the Kafka topic market.candles.v1. Key: '<instrument>:<timeframe>'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message_id", "type", "schema_version", "produced_at", "producer", "payload"],
+  "properties": {
+    "message_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "type": {
+      "description": "candle.updated: a new version of the candle in progress. candle.closed: the final version; exactly one per candle.",
+      "type": "string",
+      "enum": ["candle.updated", "candle.closed"]
+    },
+    "schema_version": { "const": 1 },
+    "produced_at": {
+      "description": "Wall-clock time of publication. Not market time.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "producer": { "const": "market-data" },
+    "payload": { "$ref": "candle.schema.json" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "candle.closed" } } },
+      "then": { "properties": { "payload": { "properties": { "is_closed": { "const": true } } } } },
+      "else": { "properties": { "payload": { "properties": { "is_closed": { "const": false } } } } }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/error.schema.json",
+  "title": "Error response",
+  "description": "RFC 9457 Problem Details with project extensions. Media type: application/problem+json.",
+  "type": "object",
+  "required": ["type", "title", "status", "code", "retryable", "correlation_id"],
+  "properties": {
+    "type": { "type": "string", "format": "uri-reference" },
+    "title": { "type": "string" },
+    "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+    "detail": { "type": "string" },
+    "code": {
+      "description": "Stable machine-readable code.",
+      "type": "string",
+      "enum": ["VALIDATION_FAILED", "NOT_FOUND", "UPSTREAM_UNAVAILABLE", "INTERNAL_ERROR"]
+    },
+    "retryable": { "type": "boolean" },
+    "correlation_id": { "$ref": "common.schema.json#/$defs/uuid" }
+  }
+}

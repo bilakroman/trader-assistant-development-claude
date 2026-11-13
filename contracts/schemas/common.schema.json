@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "timestamp": {
+      "description": "UTC instant, RFC 3339, always with the Z suffix.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "decimal": {
+      "description": "Decimal number as a string. Never a JSON number.",
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "instrument": {
+      "description": "Instrument code, uppercase, no separator.",
+      "type": "string",
+      "pattern": "^[A-Z0-9]{3,12}$",
+      "examples": ["EURUSD"]
+    },
+    "timeframe": {
+      "description": "Candle duration. Iteration 1 produces only M1.",
+      "type": "string",
+      "enum": ["M1", "M5", "M15"]
+    },
+    "source": {
+      "description": "Origin of market data. Synthetic data must never be presented as real.",
+      "type": "string",
+      "enum": ["synthetic", "provider"]
+    }
+  }
+}

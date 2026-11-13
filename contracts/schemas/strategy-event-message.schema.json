@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/strategy-event-message.schema.json",
+  "title": "Strategy event stream message",
+  "description": "Message in the Kafka topic strategy.events.v1. Key: run_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message_id", "type", "schema_version", "produced_at", "producer", "payload"],
+  "properties": {
+    "message_id": {
+      "description": "Equal to payload.event_id.",
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "type": { "const": "strategy.event" },
+    "schema_version": { "const": 1 },
+    "produced_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "producer": { "const": "strategy-execution" },
+    "payload": { "$ref": "strategy-event.schema.json" }
+  }
+}

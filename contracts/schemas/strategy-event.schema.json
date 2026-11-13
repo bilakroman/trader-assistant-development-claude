@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/strategy-event.schema.json",
+  "title": "Strategy event",
+  "description": "An event produced by a strategy run. Belongs to exactly one run. Immutable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "run_id", "strategy_id", "sequence", "event_time", "type", "content"],
+  "properties": {
+    "event_id": {
+      "description": "Deterministic: UUIDv5 over (run_id, sequence). Reprocessing yields the same id.",
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "run_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "strategy_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "examples": ["every-fifth-candle"]
+    },
+    "sequence": {
+      "description": "Position of the event within its run, starting at 1, without gaps.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "event_time": {
+      "description": "Market time the event refers to. For candle-based events: open_time of the candle.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "type": {
+      "description": "Iteration 1 produces only MARKER. Consumers must keep and list events of types they cannot draw.",
+      "type": "string",
+      "enum": ["BUY", "SELL", "MARKER", "MESSAGE"]
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "details": {
+      "description": "Optional attributes. Unknown attributes must be preserved by consumers.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "instrument": { "$ref": "common.schema.json#/$defs/instrument" },
+        "timeframe": { "$ref": "common.schema.json#/$defs/timeframe" },
+        "price": { "$ref": "common.schema.json#/$defs/decimal" },
+        "stop_loss": { "$ref": "common.schema.json#/$defs/decimal" },
+        "take_profit": { "$ref": "common.schema.json#/$defs/decimal" }
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+"""Adapter."""
+
+KAFKA = True

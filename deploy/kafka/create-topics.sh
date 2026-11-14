@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates the topics of contracts/streams.md. Idempotent: existing topics are kept,
-# their retention is converged to the value below.
+# Creates the topics of contracts/streams.md. Idempotent: existing topics are kept.
+# One JVM start per topic keeps the 0.5 CPU init container fast.
 set -euo pipefail
 
 BOOTSTRAP="${KAFKA_BOOTSTRAP:-kafka:9092}"
@@ -20,9 +20,6 @@ for spec in "${TOPICS[@]}"; do
   "${KAFKA_BIN}/kafka-topics.sh" --bootstrap-server "${BOOTSTRAP}" --create --if-not-exists \
     --topic "${name}" --partitions "${partitions}" --replication-factor "${REPLICATION_FACTOR}" \
     --config "retention.ms=${retention_ms}"
-  "${KAFKA_BIN}/kafka-configs.sh" --bootstrap-server "${BOOTSTRAP}" --alter \
-    --entity-type topics --entity-name "${name}" --add-config "retention.ms=${retention_ms}"
 done
 
-echo "topics ready:"
-"${KAFKA_BIN}/kafka-topics.sh" --bootstrap-server "${BOOTSTRAP}" --describe
+echo "topics ready"

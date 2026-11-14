@@ -1,0 +1,108 @@
+"""Kafka adapter of the `CandleSource` port, starting at the latest offset."""
+
+from __future__ import annotations
+
+import logging
+
+from confluent_kafka import TopicPartition
+
+from adapters.candle_message_decoder import CandleMessageDecoder, MalformedMessageError
+from adapters.kafka_clients import KafkaConsumerClient, KafkaRecord
+from application.candle_source import CandleSource
+from application.errors import CandleSourceError
+from domain.candle import Candle
+from domain.closed_candle_gate import ClosedCandleGate
+
+WATERMARK_TIMEOUT_S = 10.0
+
+
+class KafkaLiveCandleSource(CandleSource):
+    """Drops `candle.updated`, other streams, duplicates and malformed messages; commits after processing."""
+
+    def __init__(
+        self,
+        consumer: KafkaConsumerClient,
+        topic: str,
+        instrument: str,
+        timeframe: str,
+        decoder: CandleMessageDecoder,
+        logger: logging.Logger,
+    ) -> None:
+        """Subscribe to the topic; positions are set to the end of the log when assigned."""
+        self._consumer = consumer
+        self._topic = topic
+        self._instrument = instrument
+        self._timeframe = timeframe
+        self._decoder = decoder
+        self._logger = logger
+        self._gate = ClosedCandleGate()
+        self._assigned = False
+        self._pending: KafkaRecord | None = None
+        consumer.subscribe([topic], on_assign=self._on_assign)
+
+    def poll(self, timeout_s: float) -> Candle | None:
+        """Return the next admitted closed candle, or None."""
+        record = self._consumer.poll(timeout_s)
+        if record is None:
+            return None
+        if record.error() is not None:
+            self._handle_error(record)
+            return None
+        candle = self._decode(record)
+        if (
+            candle is None
+            or not candle.belongs_to(self._instrument, self._timeframe)
+            or not self._gate.admit(candle)
+        ):
+            self._commit(record)
+            return None
+        self._pending = record
+        return candle
+
+    def acknowledge(self) -> None:
+        """Commit the offset of the candle returned last."""
+        if self._pending is not None:
+            self._commit(self._pending)
+            self._pending = None
+
+    def has_partition_assignment(self) -> bool:
+        """Tell whether the partition is assigned and positioned at the end of the log."""
+        return self._assigned
+
+    def close(self) -> None:
+        """Leave the consumer group."""
+        self._consumer.close()
+
+    def _on_assign(self, _consumer: object, partitions: list[TopicPartition]) -> None:
+        # An explicit position avoids a race between the lazy "latest" reset and the first candles.
+        for partition in partitions:
+            offsets = self._consumer.get_watermark_offsets(partition, timeout=WATERMARK_TIMEOUT_S)
+            if offsets is not None:
+                partition.offset = offsets[1]
+        self._consumer.assign(partitions)
+        self._assigned = True
+
+    def _decode(self, record: KafkaRecord) -> Candle | None:
+        value = record.value()
+        raw = value.encode("utf-8") if isinstance(value, str) else value
+        try:
+            return self._decoder.decode(raw or b"")
+        except MalformedMessageError as error:
+            self._logger.error(
+                "malformed candle message skipped: %s",
+                error,
+                extra={"topic": record.topic(), "partition": record.partition(), "offset": record.offset()},
+            )
+            return None
+
+    def _handle_error(self, record: KafkaRecord) -> None:
+        error = record.error()
+        if error is not None and error.fatal():
+            raise CandleSourceError(str(error))
+        self._logger.warning("consumer error: %s", error)
+
+    def _commit(self, record: KafkaRecord) -> None:
+        topic, partition, offset = record.topic(), record.partition(), record.offset()
+        if topic is None or partition is None or offset is None:
+            return
+        self._consumer.commit(offsets=[TopicPartition(topic, partition, offset + 1)], asynchronous=False)

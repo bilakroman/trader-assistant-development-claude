@@ -96,6 +96,37 @@ services:
       start_period: 30s
     networks: [backend]
 
+  gateway:
+    <<: *hardening
+    build:
+      context: ../services/gateway
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    stop_grace_period: 10s
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
+      WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
+    # market-data is not a service of this file yet; its entry adds the depends_on condition
+    # (service_healthy) for the gateway. Until then readiness reports market_data unavailable.
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [backend]
+
 volumes:
   kafka-data: {}
 

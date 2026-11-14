@@ -1,0 +1,3 @@
+"""Money."""
+
+Money = str

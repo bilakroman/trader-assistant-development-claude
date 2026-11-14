@@ -66,6 +66,41 @@ services:
   # --- service entries (T-I1-02 market-data, T-I1-03 strategy-execution,
   # --- T-I1-04 gateway, T-I1-05 web) are added below this line.
 
+  market-data:
+    <<: *hardening
+    build:
+      context: ../services/market-data
+    image: trader-assistant/market-data:local
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.5
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
+      GENERATOR_SEED: ${GENERATOR_SEED:-42}
+      GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-300}
+      HISTORY_CAPACITY: ${HISTORY_CAPACITY:-5000}
+      GOMEMLIMIT: 72MiB
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    stop_grace_period: 10s
+    networks: [backend]
+
 volumes:
   kafka-data: {}
 

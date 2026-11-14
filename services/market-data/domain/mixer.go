@@ -1,12 +1,12 @@
 package domain
 
 const (
-	mixerIncrement  = 0x9e3779b97f4a7c15
-	mixerMultiplyA  = 0xbf58476d1ce4e5b9
-	mixerMultiplyB  = 0x94d049bb133111eb
-	mixerShiftFirst = 30
+	mixerIncrement   = 0x9e3779b97f4a7c15
+	mixerMultiplyA   = 0xbf58476d1ce4e5b9
+	mixerMultiplyB   = 0x94d049bb133111eb
+	mixerShiftFirst  = 30
 	mixerShiftSecond = 27
-	mixerShiftThird = 31
+	mixerShiftThird  = 31
 )
 
 // Mixer derives reproducible pseudo-random numbers from a seed and any number of

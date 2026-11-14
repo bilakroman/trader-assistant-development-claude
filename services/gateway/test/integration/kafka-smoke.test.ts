@@ -81,7 +81,7 @@ class KafkaRoundTrip {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        reject(new Error(`no message received within ${RECEIVE_TIMEOUT_MS} ms`));
+        reject(new Error(`no message received within ${String(RECEIVE_TIMEOUT_MS)} ms`));
       }, RECEIVE_TIMEOUT_MS);
     });
     try {

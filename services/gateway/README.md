@@ -14,6 +14,6 @@ smoke test (`test/integration/`, `@confluentinc/kafka-javascript`).
 - `make lint-gateway` runs `dev/lint.sh`: strict `tsc --noEmit`, ESLint (`typescript-eslint`
   strict type-checked, no `any`, no non-null assertions), Prettier `--check`.
 - `make test-gateway` runs `dev/test.sh`: Jest unit tests (`test/unit/`, `src/**/*.test.ts`), no broker.
-- `make integration-gateway` runs `dev/integration.sh`: Jest with `jest.integration.config.js`
+- `make integration-gateway` runs `dev/integration.sh`: Jest with `jest.integration.config.mjs`
   (`test/integration/`) attached to the compose network with `KAFKA_BOOTSTRAP=kafka:9092`; needs `make up` first.
 - The runtime `Dockerfile` of the service is written by T-I1-04.

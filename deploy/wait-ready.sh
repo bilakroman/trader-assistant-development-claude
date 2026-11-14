@@ -14,9 +14,11 @@ not_ready() {
   local line service state health exit_code
   while IFS='|' read -r service state health exit_code; do
     [[ -z "${service}" ]] && continue
-    if [[ "${health}" == "healthy" ]]; then continue; fi
-    if [[ -z "${health}" && "${state}" == "running" ]]; then continue; fi
-    if [[ "${service}" =~ ${one_shot_pattern} && "${state}" == "exited" && "${exit_code}" == "0" ]]; then continue; fi
+    if [[ "${service}" =~ ${one_shot_pattern} ]]; then
+      [[ "${state}" == "exited" && "${exit_code}" == "0" ]] && continue
+    elif [[ "${health}" == "healthy" || ( -z "${health}" && "${state}" == "running" ) ]]; then
+      continue
+    fi
     echo "${service} (state=${state}, health=${health:-none}, exit=${exit_code})"
   done < <(${COMPOSE} ps -a --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
 }

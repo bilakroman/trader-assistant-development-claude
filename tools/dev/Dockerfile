@@ -1,4 +1,4 @@
-# Toolchain image of tools/ (check-boundaries, measure): see README.md at the repository root.
+# Toolchain image of tools/ (check-boundaries, measure): see the Makefile header.
 FROM python:3.12.16-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PATH=/opt/venv/bin:$PATH \
     RUFF_CACHE_DIR=/tmp/ruff MYPY_CACHE_DIR=/tmp/mypy

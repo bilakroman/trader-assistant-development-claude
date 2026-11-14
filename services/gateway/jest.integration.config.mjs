@@ -1,5 +1,5 @@
 /** Integration tests: need the Kafka broker of the compose stack (make integration). */
-module.exports = {
+export default {
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/test/integration'],

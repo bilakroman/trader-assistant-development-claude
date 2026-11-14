@@ -1,4 +1,4 @@
-# Toolchain image of market-data: Go, golangci-lint, locked module cache. See README.md.
+# Toolchain image of market-data: Go, golangci-lint, locked module cache. See the service README.
 FROM golangci/golangci-lint:v2.15.0 AS golangci-lint
 
 FROM golang:1.26.11-bookworm

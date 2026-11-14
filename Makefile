@@ -16,7 +16,7 @@ SERVICES := market-data strategy-execution gateway web
 DEV_UNITS := $(SERVICES) tools
 DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
-# Per-unit toolchain convention (see README.md): <unit>/dev/Dockerfile builds the toolchain image
+# Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
 # with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
 # $(1) unit, $(2) script (lint|test|integration), $(3) extra `docker run` flags.
 define RUN_DEV

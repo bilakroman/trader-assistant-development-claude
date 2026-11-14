@@ -18,12 +18,13 @@ DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
 
 # Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
 # with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
+# The contract set is mounted read-only at /contracts so tests can validate against the authoritative schemas.
 # $(1) unit, $(2) script (lint|test|integration), $(3) extra `docker run` flags.
 define RUN_DEV
 	@if [ -f $(dir_of_$(1))/dev/Dockerfile ]; then \
 	  echo "== $(1): $(2)"; \
 	  docker build -q -f $(dir_of_$(1))/dev/Dockerfile -t trader-assistant-dev-$(1):local $(dir_of_$(1)) >/dev/null && \
-	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
+	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -v $(CURDIR)/contracts:/contracts:ro -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
 	else echo "== $(1): nothing to do ($(2))"; fi
 endef
 $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))

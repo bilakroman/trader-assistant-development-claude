@@ -1,7 +1,7 @@
 .git
 node_modules
 dist
-.venv
-__pycache__
-.mypy_cache
-.ruff_cache
+test
+dev
+Dockerfile
+README.md

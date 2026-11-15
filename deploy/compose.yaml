@@ -160,6 +160,29 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  web:
+    <<: *hardening
+    build:
+      context: ../services/web
+    image: trader-assistant/web:local
+    user: "101:101"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 48m
+    cpus: 0.25
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    stop_signal: SIGTERM
+    stop_grace_period: 10s
     networks: [backend]
 
 volumes:

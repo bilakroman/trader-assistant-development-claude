@@ -135,17 +135,26 @@ func TestCandlesValidationProblem(t *testing.T) {
 func TestCorrelationIDIsPropagatedOrGeneratedAndLogged(t *testing.T) {
 	router, logs := newRouter(t, true, nil)
 	given := "22222222-2222-4222-8222-222222222222"
-	if got := get(router, "/health/live", map[string]string{CorrelationHeader: given}).Header().Get(CorrelationHeader); got != given {
+	if got := get(router, candlesTarget, map[string]string{CorrelationHeader: given}).Header().Get(CorrelationHeader); got != given {
 		t.Errorf("propagated: %s", got)
 	}
-	if got := get(router, "/health/live", nil).Header().Get(CorrelationHeader); got != fixedID {
+	if got := get(router, candlesTarget, nil).Header().Get(CorrelationHeader); got != fixedID {
 		t.Errorf("generated: %s", got)
 	}
-	if got := get(router, "/health/live", map[string]string{CorrelationHeader: "not-a-uuid"}).Header().Get(CorrelationHeader); got != fixedID {
+	if got := get(router, candlesTarget, map[string]string{CorrelationHeader: "not-a-uuid"}).Header().Get(CorrelationHeader); got != fixedID {
 		t.Errorf("invalid replaced: %s", got)
 	}
 	if !strings.Contains(logs.String(), `"correlation_id":"`+given+`"`) {
 		t.Errorf("not logged: %s", logs)
+	}
+}
+
+func TestHealthProbesAreLoggedAtDebugOnly(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+	get(router, "/health/live", nil)
+	get(router, "/health/ready", nil)
+	if logs.Len() != 0 {
+		t.Errorf("probe logged at info: %s", logs)
 	}
 }
 
@@ -179,3 +188,5 @@ func mustRouter(t *testing.T, loaded bool, err error) http.Handler {
 }
 
 func testStart() time.Time { return time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC) }
+
+const candlesTarget = "/api/v1/candles?instrument=EURUSD&timeframe=M1"

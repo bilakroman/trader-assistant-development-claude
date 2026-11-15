@@ -1,0 +1,50 @@
+[
+  {
+    "type": "candle",
+    "payload": {
+      "instrument": "EURUSD",
+      "timeframe": "M1",
+      "open_time": "2026-01-05T04:59:00Z",
+      "open": "1.08159",
+      "high": "1.08221",
+      "low": "1.08149",
+      "close": "1.08211",
+      "is_closed": true,
+      "source": "synthetic",
+      "sequence": 301
+    }
+  },
+  {
+    "type": "candle",
+    "payload": {
+      "instrument": "EURUSD",
+      "timeframe": "M1",
+      "open_time": "2026-01-05T05:00:00Z",
+      "open": "1.08211",
+      "high": "1.08231",
+      "low": "1.08201",
+      "close": "1.08221",
+      "is_closed": false,
+      "source": "synthetic",
+      "sequence": 302
+    }
+  },
+  {
+    "type": "strategy_event",
+    "payload": {
+      "event_id": "0b1f3f0e-5c27-5d0e-8f55-6d1d2d6d7a01",
+      "run_id": "3f2a9c1e-7b4d-4e8a-9a55-1c2d3e4f5a6b",
+      "strategy_id": "every-fifth-candle",
+      "sequence": 1,
+      "event_time": "2026-01-05T04:59:00Z",
+      "type": "MARKER",
+      "content": {
+        "text": "every fifth candle"
+      },
+      "details": {
+        "instrument": "EURUSD",
+        "timeframe": "M1"
+      }
+    }
+  }
+]

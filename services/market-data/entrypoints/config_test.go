@@ -1,0 +1,41 @@
+package entrypoints
+
+import (
+	"testing"
+	"time"
+)
+
+func lookupFrom(values map[string]string) func(string) (string, bool) {
+	return func(name string) (string, bool) { value, found := values[name]; return value, found }
+}
+
+func TestNewConfigDefaults(t *testing.T) {
+	config, err := NewConfig(lookupFrom(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.Instrument != "EURUSD" || config.Seed != 42 || config.CandleInterval != 2*time.Second || config.UpdatesPerCandle != 4 ||
+		config.HistoryCandles != 300 || config.HistoryCapacity != 5000 || config.KafkaBrokers[0] != "kafka:9092" || config.LogLevel != "info" ||
+		!config.StartTime.Equal(time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)) {
+		t.Errorf("%+v", config)
+	}
+}
+
+func TestNewConfigOverrides(t *testing.T) {
+	config, err := NewConfig(lookupFrom(map[string]string{"GENERATOR_SEED": "7", "GENERATOR_CANDLE_INTERVAL_MS": "1000", "KAFKA_BOOTSTRAP": "a:1,b:2"}))
+	if err != nil || config.Seed != 7 || config.CandleInterval != time.Second || len(config.KafkaBrokers) != 2 {
+		t.Errorf("%v %+v", err, config)
+	}
+}
+
+func TestNewConfigFailsFast(t *testing.T) {
+	bad := []map[string]string{
+		{"GENERATOR_SEED": "x"}, {"GENERATOR_START_TIME": "soon"}, {"GENERATOR_CANDLE_INTERVAL_MS": "0"},
+		{"GENERATOR_UPDATES_PER_CANDLE": "0"}, {"HISTORY_CAPACITY": "0"},
+	}
+	for _, values := range bad {
+		if _, err := NewConfig(lookupFrom(values)); err == nil {
+			t.Errorf("%v must fail", values)
+		}
+	}
+}

@@ -1,0 +1,8 @@
+**
+!requirements.txt
+!requirements-dev.txt
+!domain
+!application
+!adapters
+!entrypoints
+**/__pycache__

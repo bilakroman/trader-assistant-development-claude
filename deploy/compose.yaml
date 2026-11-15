@@ -1,0 +1,230 @@
+# Trader Assistant, iteration 1.
+# Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
+name: trader-assistant
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  kafka:
+    <<: *hardening
+    image: apache/kafka:4.0.0
+    user: "1000:1000"
+    restart: unless-stopped
+    mem_limit: 640m
+    cpus: 1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      # A metadata request; the client JVM gets its own small heap so the check
+      # does not push the container over its memory limit.
+      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xmx48m -Xms16m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 20s
+    networks: [backend]
+
+  kafka-init:
+    <<: *hardening
+    image: apache/kafka:4.0.0
+    user: "1000:1000"
+    restart: "no"
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_HEAP_OPTS: -Xms32m -Xmx96m
+    volumes:
+      - ./kafka/create-topics.sh:/create-topics.sh:ro
+    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    networks: [backend]
+
+  market-data:
+    <<: *hardening
+    build:
+      context: ../services/market-data
+    image: trader-assistant/market-data:local
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 96m
+    cpus: 0.5
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
+      GENERATOR_SEED: ${GENERATOR_SEED:-42}
+      GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-300}
+      HISTORY_CAPACITY: ${HISTORY_CAPACITY:-5000}
+      GOMEMLIMIT: 72MiB
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  strategy-execution:
+    <<: *hardening
+    build:
+      context: ../services/strategy-execution
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp
+    stop_grace_period: 10s
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      STRATEGY_ID: ${STRATEGY_ID:-every-fifth-candle}
+      STRATEGY_INSTRUMENT: ${STRATEGY_INSTRUMENT:-EURUSD}
+      STRATEGY_TIMEFRAME: ${STRATEGY_TIMEFRAME:-M1}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      market-data:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [backend]
+
+  gateway:
+    <<: *hardening
+    build:
+      context: ../services/gateway
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    stop_grace_period: 10s
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
+      WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      market-data:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [backend]
+
+  web:
+    <<: *hardening
+    build:
+      context: ../services/web
+    image: trader-assistant/web:local
+    user: "101:101"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 48m
+    cpus: 0.25
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    stop_signal: SIGTERM
+    stop_grace_period: 10s
+    networks: [backend]
+
+  # Acceptance tests (make acceptance). Not started by `make up`: only with --profile acceptance.
+  # No Docker socket: stack operations are done by tests/acceptance/run.sh on the host.
+  acceptance:
+    <<: *hardening
+    profiles: ["acceptance"]
+    build:
+      context: ../tests/acceptance
+    image: trader-assistant/acceptance:local
+    user: "${ACCEPTANCE_USER:-1000:1000}"
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 256m
+    mem_limit: 1g
+    cpus: 1.0
+    working_dir: /acceptance
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      WEB_URL: http://web:8080
+      GATEWAY_URL: http://gateway:8080
+      MARKET_DATA_URL: http://market-data:8080
+      STRATEGY_EXECUTION_URL: http://strategy-execution:8080
+      KAFKA_BOOTSTRAP: kafka:9092
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      ACCEPTANCE_RUN_DIR: /run-data
+      CONTRACTS_DIR: /contracts
+      DEPLOY_DEFAULTS_FILE: /deploy/.env.example
+    volumes:
+      - ../tests/acceptance:/acceptance:ro
+      - ../tests/acceptance/.run:/run-data
+      - ../contracts:/contracts:ro
+      - ./.env.example:/deploy/.env.example:ro
+    networks: [backend]
+
+volumes:
+  kafka-data: {}
+
+networks:
+  backend: {}

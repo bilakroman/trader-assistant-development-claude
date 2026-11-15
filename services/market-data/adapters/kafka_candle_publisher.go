@@ -1,0 +1,57 @@
+package adapters
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/twmb/franz-go/pkg/kgo"
+
+	"trader-assistant/market-data/domain"
+)
+
+// CandlesTopic is the topic created by the deployment.
+const CandlesTopic = "market.candles.v1"
+
+// KafkaCandlePublisher produces candle messages with acks=all and an idempotent producer.
+type KafkaCandlePublisher struct {
+	client  *kgo.Client
+	encoder *CandleMessageEncoder
+}
+
+// NewKafkaCandlePublisher connects a producer to the brokers.
+func NewKafkaCandlePublisher(brokers []string, encoder *CandleMessageEncoder) (*KafkaCandlePublisher, error) {
+	client, err := kgo.NewClient(
+		kgo.SeedBrokers(brokers...),
+		kgo.DefaultProduceTopic(CandlesTopic),
+		kgo.RequiredAcks(kgo.AllISRAcks()),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create kafka client: %w", err)
+	}
+	return &KafkaCandlePublisher{client: client, encoder: encoder}, nil
+}
+
+// Publish sends one candle version and waits for the broker acknowledgement.
+func (p *KafkaCandlePublisher) Publish(ctx context.Context, candle domain.Candle) error {
+	key, value, err := p.encoder.Encode(candle)
+	if err != nil {
+		return err
+	}
+	if err := p.client.ProduceSync(ctx, &kgo.Record{Key: key, Value: value}).FirstErr(); err != nil {
+		return fmt.Errorf("produce candle: %w", err)
+	}
+	return nil
+}
+
+// Ping checks that the broker answers.
+func (p *KafkaCandlePublisher) Ping(ctx context.Context) error {
+	if err := p.client.Ping(ctx); err != nil {
+		return fmt.Errorf("ping kafka: %w", err)
+	}
+	return nil
+}
+
+// Close flushes and closes the producer.
+func (p *KafkaCandlePublisher) Close() {
+	p.client.Close()
+}

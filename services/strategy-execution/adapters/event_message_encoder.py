@@ -1,0 +1,50 @@
+"""Encoding of strategy events as `strategy.events.v1` messages."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from domain.run import StrategyEvent
+
+MESSAGE_TYPE = "strategy.event"
+SCHEMA_VERSION = 1
+PRODUCER = "strategy-execution"
+
+
+class StrategyEventEncoder:
+    """Builds the JSON value of a strategy event message (contracts/schemas/strategy-event-message)."""
+
+    def encode(self, event: StrategyEvent, produced_at: datetime) -> bytes:
+        """Return the UTF-8 JSON bytes."""
+        message = {
+            "message_id": str(event.event_id),
+            "type": MESSAGE_TYPE,
+            "schema_version": SCHEMA_VERSION,
+            "produced_at": self._timestamp(produced_at, "milliseconds"),
+            "producer": PRODUCER,
+            "payload": {
+                "event_id": str(event.event_id),
+                "run_id": str(event.run_id),
+                "strategy_id": event.strategy_id,
+                "sequence": event.sequence,
+                "event_time": self._timestamp(event.event_time, "auto"),
+                "type": event.type.value,
+                "content": {"text": event.content.text},
+                "details": {
+                    "instrument": event.details.instrument,
+                    "timeframe": event.details.timeframe,
+                    "price": self._decimal(event.details.price),
+                },
+            },
+        }
+        return json.dumps(message).encode("utf-8")
+
+    @staticmethod
+    def _timestamp(value: datetime, precision: str) -> str:
+        return value.astimezone(UTC).replace(tzinfo=None).isoformat(timespec=precision) + "Z"
+
+    @staticmethod
+    def _decimal(value: Decimal) -> str:
+        return format(value, "f")

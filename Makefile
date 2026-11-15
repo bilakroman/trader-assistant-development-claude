@@ -21,7 +21,7 @@ DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
 # The contract set is mounted read-only at /contracts so tests can validate against the authoritative schemas.
 # $(1) unit, $(2) script (lint|test|integration), $(3) extra `docker run` flags.
 define RUN_DEV
-	@if [ -f $(dir_of_$(1))/dev/Dockerfile ]; then \
+	@if [ -f $(dir_of_$(1))/dev/Dockerfile ] && [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
 	  echo "== $(1): $(2)"; \
 	  docker build -q -f $(dir_of_$(1))/dev/Dockerfile -t trader-assistant-dev-$(1):local $(dir_of_$(1)) >/dev/null && \
 	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -v $(CURDIR)/contracts:/contracts:ro -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
@@ -60,7 +60,13 @@ lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of al
 
 test: $(addprefix test-,$(DEV_UNITS)) ## Unit tests of all services and tools (no broker needed)
 
-integration: $(addprefix integration-,$(SERVICES)) ## Integration and smoke tests against the running broker (run `make up` first)
+# The strategy-execution test counts candles from a fresh run and reads the shared events topic, so on the full stack the
+# market-data feed must be silent and the run restarted first. The feed is started again afterwards, whatever the result.
+integration: ## Integration and smoke tests against the running broker (run `make up` first)
+	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
+	$(COMPOSE) stop market-data
+	$(COMPOSE) restart strategy-execution
+	$(MAKE) $(addprefix integration-,$(SERVICES)); status=$$?; $(COMPOSE) start market-data; exit $$status
 
 $(addprefix lint-,$(DEV_UNITS)): lint-%:
 	$(call RUN_DEV,$*,lint,)

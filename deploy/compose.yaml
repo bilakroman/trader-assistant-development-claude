@@ -1,6 +1,5 @@
 # Trader Assistant, iteration 1.
 # Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
-# Service tasks add exactly one service entry each below the marker; do not edit the others.
 name: trader-assistant
 
 x-hardening: &hardening
@@ -63,9 +62,6 @@ services:
     entrypoint: ["/bin/bash", "/create-topics.sh"]
     networks: [backend]
 
-  # --- service entries (T-I1-02 market-data, T-I1-03 strategy-execution,
-  # --- T-I1-04 gateway, T-I1-05 web) are added below this line.
-
   market-data:
     <<: *hardening
     build:
@@ -123,6 +119,8 @@ services:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      market-data:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
       interval: 5s
@@ -147,13 +145,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
       WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
-    # market-data is not a service of this file yet; its entry adds the depends_on condition
-    # (service_healthy) for the gateway. Until then readiness reports market_data unavailable.
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      market-data:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s
@@ -174,6 +172,9 @@ services:
       - /tmp
     mem_limit: 48m
     cpus: 0.25
+    depends_on:
+      gateway:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:

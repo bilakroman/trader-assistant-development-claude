@@ -78,8 +78,8 @@ $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
 	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092)
 
-acceptance: ## Run tests/acceptance against a running stack
-	@echo "nothing to do: acceptance tests are added by T-I1-07"
+acceptance: ## Run tests/acceptance (restarts the stack, restores the default one; takes about 20 minutes)
+	PROJECT=$(PROJECT) tests/acceptance/run.sh
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure

@@ -1,0 +1,12 @@
+# Runtime and tooling of the acceptance container. Lock: requirements.txt (pip-compile --generate-hashes).
+# playwright must equal the version of the base image tag in Dockerfile (browsers are bundled there).
+playwright==1.60.0
+pytest
+jsonschema
+rfc3339-validator
+httpx
+websockets
+confluent-kafka
+ruff
+mypy
+types-jsonschema

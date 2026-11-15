@@ -187,6 +187,42 @@ services:
     stop_grace_period: 10s
     networks: [backend]
 
+  # Acceptance tests (make acceptance). Not started by `make up`: only with --profile acceptance.
+  # No Docker socket: stack operations are done by tests/acceptance/run.sh on the host.
+  acceptance:
+    <<: *hardening
+    profiles: ["acceptance"]
+    build:
+      context: ../tests/acceptance
+    image: trader-assistant/acceptance:local
+    user: "${ACCEPTANCE_USER:-1000:1000}"
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    shm_size: 256m
+    mem_limit: 1g
+    cpus: 1.0
+    working_dir: /acceptance
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      WEB_URL: http://web:8080
+      GATEWAY_URL: http://gateway:8080
+      MARKET_DATA_URL: http://market-data:8080
+      STRATEGY_EXECUTION_URL: http://strategy-execution:8080
+      KAFKA_BOOTSTRAP: kafka:9092
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      ACCEPTANCE_RUN_DIR: /run-data
+      CONTRACTS_DIR: /contracts
+      DEPLOY_DEFAULTS_FILE: /deploy/.env.example
+    volumes:
+      - ../tests/acceptance:/acceptance:ro
+      - ../tests/acceptance/.run:/run-data
+      - ../contracts:/contracts:ro
+      - ./.env.example:/deploy/.env.example:ro
+    networks: [backend]
+
 volumes:
   kafka-data: {}
 

@@ -1,0 +1,20 @@
+[tool.pytest.ini_options]
+testpaths = ["checks"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider -q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "C4", "ANN", "D100", "D101", "D102", "D103", "D104", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+# The check names carry the identifiers of docs/acceptance.md (AC_I1_01 ...).
+"checks/*" = ["N802"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+explicit_package_bases = true

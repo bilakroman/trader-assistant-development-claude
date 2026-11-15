@@ -60,7 +60,7 @@ three consecutive runs that accepted T-I1-07:
 | NC-I1-05 run process killed | PASS 36.7 s | PASS, PASS, PASS (35.6 / 34.8 / 33.2 s) |
 | total | PASS 946.2 s | PASS 680.4 s / 906.7 s / 1144.2 s |
 
-AC-I1-12 (the owner looks at the page at `http://127.0.0.1:8080`) is manual: pending - the owner is asked to confirm it.
+AC-I1-12 (the owner looks at the page at `http://127.0.0.1:8080`) is manual: PASS, confirmed by the owner on 2026-11-15 (chart present, candles appear and update, markers show the candle number, status label in the top right corner of the chart, synthetic data label).
 
 ## Resources
 
@@ -167,7 +167,6 @@ Lead's own corrections and mistakes
 - `make up` from a cold state (no images) takes several minutes because all images are built; with built images it
   is about 1-2 minutes.
 - Moderate and low vulnerability findings remain in development tools of gateway and web (see above).
-- The page is checked in a real browser by the acceptance suite (Chromium); AC-I1-12 still needs the owner's look.
 
 ## Command-Query Separation: would it have helped?
 

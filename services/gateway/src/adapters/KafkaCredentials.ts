@@ -20,7 +20,10 @@ export class KafkaCredentials {
   }
 
   /** Reads the password file; throws Error on an inconsistent or unreadable configuration. */
-  static fromFile(username: string | undefined, passwordFile: string | undefined): KafkaCredentials {
+  static fromFile(
+    username: string | undefined,
+    passwordFile: string | undefined,
+  ): KafkaCredentials {
     if (!username && !passwordFile) {
       return KafkaCredentials.none();
     }
@@ -38,6 +41,8 @@ export class KafkaCredentials {
     if (this.username === undefined || this.password === undefined) {
       return {};
     }
-    return { sasl: { mechanism: 'scram-sha-512', username: this.username, password: this.password } };
+    return {
+      sasl: { mechanism: 'scram-sha-512', username: this.username, password: this.password },
+    };
   }
 }

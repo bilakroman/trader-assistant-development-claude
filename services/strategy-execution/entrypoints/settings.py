@@ -48,7 +48,7 @@ class Settings:
         return settings
 
     def kafka_client_config(self) -> dict[str, str | bool]:
-        """librdkafka properties shared by every client: brokers and, when configured, SASL/SCRAM-SHA-512."""
+        """Return the librdkafka properties of every client: brokers and, when set, SASL/SCRAM."""
         config: dict[str, str | bool] = {"bootstrap.servers": self.kafka_bootstrap}
         if not self.kafka_username:
             return config

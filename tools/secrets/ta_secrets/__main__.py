@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from ta_secrets.catalogue import SecretCatalogue
-from ta_secrets.commands import GenerateSecrets, InvalidAccountInput, SetAccountPassword
+from ta_secrets.commands import GenerateSecrets, InvalidAccountInputError, SetAccountPassword
 from ta_secrets.hashing import Argon2idHasher, BcryptHasher
 from ta_secrets.store import SecretStore
 
@@ -35,7 +35,7 @@ class Terminal:
         first = self.ask_hidden("Password: ")
         second = self.ask_hidden("Repeat password: ")
         if first != second:
-            raise InvalidAccountInput("the two passwords differ")
+            raise InvalidAccountInputError("the two passwords differ")
         return first
 
 
@@ -74,7 +74,7 @@ class Application:
             SetAccountPassword(self._store, Argon2idHasher()).execute(
                 user_name, self._terminal.ask_password_twice
             )
-        except InvalidAccountInput as error:
+        except InvalidAccountInputError as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
         print(f"account '{user_name}' written")

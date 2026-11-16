@@ -24,7 +24,7 @@ class Argon2idHasher:
 
     def hash(self, password: str) -> str:
         """PHC string of the password."""
-        return self._hasher.hash(password)
+        return str(self._hasher.hash(password))
 
 
 class BcryptHasher:
@@ -32,4 +32,4 @@ class BcryptHasher:
 
     def hash(self, password: str) -> str:
         """Bcrypt hash of the password."""
-        return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+        return str(bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii"))

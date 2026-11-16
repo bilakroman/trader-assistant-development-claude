@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from compose_check.table import LOOPBACK, ContainersTable, ContainerSpec
+from compose_check.table import LOOPBACK, ContainerSpec, ContainersTable
 
 NO_NEW_PRIVILEGES = "no-new-privileges:true"
 DOCKER_SOCKET = "docker.sock"
@@ -44,7 +44,9 @@ class ComposeChecker:
     def _limits(self, name: str, service: dict[str, Any], spec: ContainerSpec) -> list[str]:
         problems = []
         if int(service.get("mem_limit", 0)) != spec.memory_bytes:
-            problems.append(f"{name}: memory limit must be {spec.memory_mib} MiB, found {service.get('mem_limit')}")
+            problems.append(
+                f"{name}: memory limit must be {spec.memory_mib} MiB, found {service.get('mem_limit')}"
+            )
         if float(service.get("cpus", 0)) != spec.cpus:
             problems.append(f"{name}: cpu limit must be {spec.cpus}, found {service.get('cpus')}")
         return problems

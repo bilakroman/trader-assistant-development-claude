@@ -17,7 +17,7 @@ from ta_secrets.store import SecretStore
 MIN_PASSWORD_LENGTH = 12
 
 
-class InvalidAccountInput(Exception):
+class InvalidAccountInputError(Exception):
     """The user name or password entered for the application account is unusable."""
 
 
@@ -56,8 +56,8 @@ class SetAccountPassword:
     def execute(self, user_name: str, read_password: Callable[[], str]) -> None:
         """Hash the password returned by `read_password` (asked twice by the caller)."""
         if not user_name or ":" in user_name or user_name != user_name.strip():
-            raise InvalidAccountInput("user name must be non-empty, without ':' or surrounding blanks")
+            raise InvalidAccountInputError("user name must be non-empty, without ':' or surrounding blanks")
         password = read_password()
         if len(password) < MIN_PASSWORD_LENGTH:
-            raise InvalidAccountInput(f"password must have at least {MIN_PASSWORD_LENGTH} characters")
+            raise InvalidAccountInputError(f"password must have at least {MIN_PASSWORD_LENGTH} characters")
         self._store.write(APP_ACCOUNT_FILE, f"{user_name}:{self._hasher.hash(password)}\n")

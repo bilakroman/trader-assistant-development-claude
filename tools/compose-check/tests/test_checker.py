@@ -10,7 +10,7 @@ from compose_check.table import ContainersTable
 MIB = 1024 * 1024
 
 
-def redis_service(**overrides: Any) -> dict[str, Any]:
+def redis_service(**overrides: object) -> dict[str, Any]:
     service: dict[str, Any] = {
         "mem_limit": str(64 * MIB),
         "cpus": 0.25,

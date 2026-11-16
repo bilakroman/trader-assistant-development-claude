@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ta_secrets.catalogue import APP_ACCOUNT_FILE, PROMETHEUS_WEB_FILE, SecretCatalogue
-from ta_secrets.commands import GenerateSecrets, InvalidAccountInput, SetAccountPassword
+from ta_secrets.commands import GenerateSecrets, InvalidAccountInputError, SetAccountPassword
 from ta_secrets.hashing import Argon2idHasher, BcryptHasher
 from ta_secrets.store import SecretStore
 
@@ -43,10 +43,12 @@ def test_set_password_writes_user_and_argon2id_hash(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("user_name", ["", "a:b", " padded "])
 def test_set_password_rejects_an_unusable_user_name(tmp_path: Path, user_name: str) -> None:
-    with pytest.raises(InvalidAccountInput):
-        SetAccountPassword(SecretStore(tmp_path), Argon2idHasher()).execute(user_name, lambda: "a-long-enough-password")
+    with pytest.raises(InvalidAccountInputError):
+        SetAccountPassword(SecretStore(tmp_path), Argon2idHasher()).execute(
+            user_name, lambda: "a-long-enough-password"
+        )
 
 
 def test_set_password_rejects_a_short_password(tmp_path: Path) -> None:
-    with pytest.raises(InvalidAccountInput):
+    with pytest.raises(InvalidAccountInputError):
         SetAccountPassword(SecretStore(tmp_path), Argon2idHasher()).execute("owner", lambda: "short")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 BACKEND = "backend"
 FRONTEND = "frontend"
@@ -43,7 +44,7 @@ class ContainersTable:
     # Services of other tasks (strategy-*, observability) are listed already so that the check
     # covers them as soon as they appear in compose.yaml. Networks of the application services
     # currently present stay `backend` until the observability task joins them to `observability`.
-    _SPECS: dict[str, ContainerSpec] = {
+    _SPECS: ClassVar[dict[str, ContainerSpec]] = {
         "kafka": _spec(640, 1.0, published=((9094, 9094),)),
         "kafka-init": _spec(256, 0.5, one_shot=True),
         "postgres": _spec(320, 0.5, published=((5432, 5432),)),
@@ -65,7 +66,7 @@ class ContainersTable:
         "kafka-ui": _spec(320, 0.5, published=((8081, 8080),)),
     }
     # Services outside the table that are allowed: the acceptance suite runs only on demand.
-    _EXEMPT_PROFILES = frozenset({"acceptance"})
+    _EXEMPT_PROFILES: ClassVar[frozenset[str]] = frozenset({"acceptance"})
 
     def spec_for(self, service: str) -> ContainerSpec | None:
         """The specification of a service, or None when the table does not list it."""

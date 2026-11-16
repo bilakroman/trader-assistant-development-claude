@@ -1,4 +1,4 @@
-# Trader Assistant, iteration 1.
+# Trader Assistant, iteration 2.
 # Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
 name: trader-assistant
 
@@ -9,6 +9,126 @@ x-hardening: &hardening
     - ALL
 
 services:
+  postgres:
+    <<: *hardening
+    image: postgres:17.11-alpine
+    user: "70:70"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql:uid=70,gid=70
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50"]
+    environment:
+      POSTGRES_USER: admin
+      # Password authentication also on the container's own loopback; only the unix socket stays trusted.
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+    secrets:
+      - postgres_admin_password
+      - db_market_data_password
+      - db_strategy_management_password
+      - db_strategy_outcomes_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # Ready: the server answers and the three service databases exist (the init scripts have run).
+      test: ["CMD-SHELL", "pg_isready -q -U admin -d postgres && [ \"$$(psql -U admin -d postgres -tAc \"select count(*) from pg_database where datname in ('market_data','strategy_management','strategy_outcomes')\")\" = 3 ]"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  redis:
+    <<: *hardening
+    image: redis:7.4.12-alpine
+    user: "999:1000"
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/sh", "/start.sh"]
+    secrets:
+      - redis_admin_password
+      - redis_gateway_password
+    volumes:
+      - ./redis/start.sh:/start.sh:ro
+    ports:
+      - "127.0.0.1:6379:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_admin_password)\" redis-cli --user admin ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  rabbitmq:
+    <<: *hardening
+    image: rabbitmq:4.0.9-management-alpine
+    user: "100:101"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    entrypoint: ["/bin/sh", "/start.sh"]
+    tmpfs:
+      - /tmp:uid=100,gid=101
+    secrets:
+      - rabbitmq_admin_password
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/start.sh:/start.sh:ro
+    ports:
+      - "127.0.0.1:15672:15672"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 15s
+      retries: 18
+      start_period: 20s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  rabbitmq-init:
+    <<: *hardening
+    image: curlimages/curl:8.11.1
+    user: "100:101"
+    restart: "no"
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/sh", "/init.sh"]
+    secrets:
+      - rabbitmq_admin_password
+      - rabbitmq_strategy_management_password
+      - rabbitmq_strategy_execution_password
+    volumes:
+      - ./rabbitmq/init.sh:/init.sh:ro
+      - ./rabbitmq/definitions.json:/definitions.json:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend]
+
   kafka:
     <<: *hardening
     image: apache/kafka:4.0.0
@@ -16,37 +136,35 @@ services:
     restart: unless-stopped
     mem_limit: 640m
     cpus: 1.0
+    entrypoint: ["/bin/bash", "/entrypoint.sh"]
     environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qg
       KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
-      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    secrets:
+      - kafka_admin_password
+    tmpfs:
+      - /tmp
     volumes:
       - kafka-data:/var/lib/kafka/data
+      - ./kafka/server.properties:/config/server.properties:ro
+      - ./kafka/entrypoint.sh:/entrypoint.sh:ro
+      - ./kafka/healthcheck.sh:/healthcheck.sh:ro
+    ports:
+      - "127.0.0.1:9094:9094"
     healthcheck:
-      # A metadata request; the client JVM gets its own small heap so the check
-      # does not push the container over its memory limit.
-      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xmx48m -Xms16m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 20s
+      test: ["CMD", "/bin/sh", "/healthcheck.sh"]
+      interval: 15s
+      timeout: 25s
       retries: 12
-      start_period: 20s
+      start_period: 30s
+    stop_grace_period: 20s
     networks: [backend]
 
   kafka-init:
     <<: *hardening
-    image: apache/kafka:4.0.0
+    build:
+      context: ./kafka/init
+    image: trader-assistant/kafka-init:local
     user: "1000:1000"
     restart: "no"
     mem_limit: 256m
@@ -57,9 +175,59 @@ services:
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       KAFKA_HEAP_OPTS: -Xms32m -Xmx96m
-    volumes:
-      - ./kafka/create-topics.sh:/create-topics.sh:ro
-    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    secrets:
+      - kafka_admin_password
+      - kafka_market_data_password
+      - kafka_strategy_execution_password
+      - kafka_strategy_management_password
+      - kafka_strategy_outcomes_password
+      - kafka_gateway_password
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/bash", "/opt/provision/entrypoint.sh"]
+    networks: [backend]
+
+  # Optional administrator tool (make admin-tools-up); not part of the default stack.
+  kafka-ui:
+    <<: *hardening
+    profiles: ["admin-tools"]
+    image: kafbat/kafka-ui:v1.4.2
+    user: "100:101"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        export KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG="org.apache.kafka.common.security.scram.ScramLoginModule required username=\"admin\" password=\"$$(cat /run/secrets/kafka_admin_password)\";"
+        export SPRING_SECURITY_USER_PASSWORD="$$(cat /run/secrets/kafka_ui_admin_password)"
+        exec java --add-opens java.rmi/javax.rmi.ssl=ALL-UNNAMED $$JAVA_OPTS -jar api.jar
+    environment:
+      JAVA_OPTS: -Xms96m -Xmx192m
+      LOGGING_LEVEL_ROOT: info
+      DYNAMIC_CONFIG_ENABLED: "false"
+      AUTH_TYPE: LOGIN_FORM
+      SPRING_SECURITY_USER_NAME: admin
+      KAFKA_CLUSTERS_0_NAME: trader-assistant
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512
+    secrets:
+      - kafka_admin_password
+      - kafka_ui_admin_password
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    stop_grace_period: 10s
     networks: [backend]
 
   market-data:
@@ -79,6 +247,8 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: market-data
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_market_data_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
@@ -88,6 +258,8 @@ services:
       GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-300}
       HISTORY_CAPACITY: ${HISTORY_CAPACITY:-5000}
       GOMEMLIMIT: 72MiB
+    secrets:
+      - kafka_market_data_password
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
       interval: 5s
@@ -101,8 +273,9 @@ services:
     <<: *hardening
     build:
       context: ../services/strategy-execution
+    user: "10001:10001"
     restart: unless-stopped
-    mem_limit: 768m
+    mem_limit: 384m
     cpus: 1.0
     read_only: true
     tmpfs:
@@ -110,10 +283,14 @@ services:
     stop_grace_period: 10s
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-execution
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_execution_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       STRATEGY_ID: ${STRATEGY_ID:-every-fifth-candle}
       STRATEGY_INSTRUMENT: ${STRATEGY_INSTRUMENT:-EURUSD}
       STRATEGY_TIMEFRAME: ${STRATEGY_TIMEFRAME:-M1}
+    secrets:
+      - kafka_strategy_execution_password
     depends_on:
       kafka:
         condition: service_healthy
@@ -133,8 +310,9 @@ services:
     <<: *hardening
     build:
       context: ../services/gateway
+    user: "10001:10001"
     restart: unless-stopped
-    mem_limit: 256m
+    mem_limit: 192m
     cpus: 0.5
     read_only: true
     tmpfs:
@@ -142,9 +320,13 @@ services:
     stop_grace_period: 10s
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: gateway
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_gateway_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
       WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
+    secrets:
+      - kafka_gateway_password
     depends_on:
       kafka:
         condition: service_healthy
@@ -158,7 +340,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
-    networks: [backend]
+    networks: [backend, frontend]
 
   web:
     <<: *hardening
@@ -185,7 +367,7 @@ services:
       start_period: 5s
     stop_signal: SIGTERM
     stop_grace_period: 10s
-    networks: [backend]
+    networks: [frontend]
 
   # Acceptance tests (make acceptance). Not started by `make up`: only with --profile acceptance.
   # No Docker socket: stack operations are done by tests/acceptance/run.sh on the host.
@@ -223,8 +405,45 @@ services:
       - ./.env.example:/deploy/.env.example:ro
     networks: [backend]
 
+secrets:
+  postgres_admin_password:
+    file: ./secrets/postgres_admin_password
+  db_market_data_password:
+    file: ./secrets/db_market_data_password
+  db_strategy_management_password:
+    file: ./secrets/db_strategy_management_password
+  db_strategy_outcomes_password:
+    file: ./secrets/db_strategy_outcomes_password
+  kafka_admin_password:
+    file: ./secrets/kafka_admin_password
+  kafka_market_data_password:
+    file: ./secrets/kafka_market_data_password
+  kafka_strategy_execution_password:
+    file: ./secrets/kafka_strategy_execution_password
+  kafka_strategy_management_password:
+    file: ./secrets/kafka_strategy_management_password
+  kafka_strategy_outcomes_password:
+    file: ./secrets/kafka_strategy_outcomes_password
+  kafka_gateway_password:
+    file: ./secrets/kafka_gateway_password
+  rabbitmq_admin_password:
+    file: ./secrets/rabbitmq_admin_password
+  rabbitmq_strategy_management_password:
+    file: ./secrets/rabbitmq_strategy_management_password
+  rabbitmq_strategy_execution_password:
+    file: ./secrets/rabbitmq_strategy_execution_password
+  redis_admin_password:
+    file: ./secrets/redis_admin_password
+  redis_gateway_password:
+    file: ./secrets/redis_gateway_password
+  kafka_ui_admin_password:
+    file: ./secrets/kafka_ui_admin_password
+
 volumes:
   kafka-data: {}
+  postgres-data: {}
+  rabbitmq-data: {}
 
 networks:
   backend: {}
+  frontend: {}

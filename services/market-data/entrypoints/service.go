@@ -56,7 +56,11 @@ func NewService(config Config, logger *slog.Logger) (*Service, error) {
 		return nil, fmt.Errorf("config: %w", err)
 	}
 	ids := adapters.NewRandomUUIDs()
-	publisher, err := adapters.NewKafkaCandlePublisher(config.KafkaBrokers, adapters.NewCandleMessageEncoder(clock, ids))
+	credentials, err := adapters.NewKafkaCredentials(config.KafkaUsername, config.KafkaPasswordFile)
+	if err != nil {
+		return nil, err
+	}
+	publisher, err := adapters.NewKafkaCandlePublisher(config.KafkaBrokers, credentials, adapters.NewCandleMessageEncoder(clock, ids))
 	if err != nil {
 		return nil, err
 	}

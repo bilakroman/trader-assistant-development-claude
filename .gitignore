@@ -28,3 +28,7 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
+
+# Secrets: real files are never committed, only the *.example templates
+/deploy/secrets/*
+!/deploy/secrets/*.example

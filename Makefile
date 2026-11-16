@@ -8,7 +8,7 @@ PROJECT ?= $(or $(COMPOSE_PROJECT_NAME),trader-assistant)
 ENV_FILES := --env-file deploy/.env.example $(if $(wildcard deploy/.env),--env-file deploy/.env)
 export COMPOSE := docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
 NETWORK := $(PROJECT)_backend
-WAIT_TIMEOUT_S ?= 180
+WAIT_TIMEOUT_S ?= 300
 
 PYTHON_IMAGE := python:3.12.16-slim
 SERVICES := market-data strategy-execution gateway web
@@ -30,12 +30,12 @@ endef
 $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))
 dir_of_tools := tools
 
-.PHONY: help up down clean contracts lint test integration acceptance measure boundaries $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-up: ## Build images, start all containers, wait up to 180 s for readiness
+up: check-secrets ## Build images, start all containers, wait up to 300 s for readiness
 	$(COMPOSE) build
 	$(COMPOSE) up -d
 	WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh
@@ -83,3 +83,66 @@ acceptance: ## Run tests/acceptance (restarts the stack, restores the default on
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure
+
+# --- Iteration 2: secrets, checks, administrator access ---------------------------------------------------------------
+
+SECRETS_IMAGE := trader-assistant-secrets:local
+SECRETS_DIR := deploy/secrets
+GOVULNCHECK_VERSION := v1.1.4
+PIP_AUDIT_VERSION := 2.9.0
+NODE_IMAGE := node:22.23.5-bookworm-slim
+GO_IMAGE := golang:1.26.11-bookworm
+COMPOSER_IMAGE := composer:2.8.12
+AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+# Passwords are typed into the container's standard input only; with a terminal they are hidden.
+TTY_FLAG := $(shell [ -t 0 ] && echo -t)
+
+secrets-image:
+	@docker build -q -t $(SECRETS_IMAGE) tools/secrets >/dev/null
+
+secrets: secrets-image ## Create every missing file in deploy/secrets/ with a random value (never overwrites)
+	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) generate
+
+set-password: secrets-image ## Ask for the application user name and password, write deploy/secrets/app_account (Argon2id)
+	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+	@docker run --rm -i $(TTY_FLAG) $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) set-password
+
+check-secrets: secrets-image
+	@mkdir -p $(SECRETS_DIR)
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets:ro $(SECRETS_IMAGE) check
+
+compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md
+	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
+	  -v $(CURDIR)/tools/compose-check:/app:ro -w /app $(PYTHON_IMAGE) python -m compose_check
+
+infra-check: ## Negative access checks against the running stack (run `make up` first)
+	PROJECT=$(PROJECT) tools/infra-check/run.sh
+
+admin-info: ## Print the administrator endpoints, user names and password file paths (never passwords)
+	@deploy/admin-info.sh
+
+admin-tools-up: check-secrets ## Start the optional admin-tools profile (Kafka UI on 127.0.0.1:8081)
+	$(COMPOSE) --profile admin-tools up -d kafka-ui
+
+admin-tools-down: ## Stop and remove the admin-tools profile
+	$(COMPOSE) --profile admin-tools stop kafka-ui
+	$(COMPOSE) --profile admin-tools rm --force kafka-ui
+
+audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm audit, composer audit); fails on findings
+	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GO_IMAGE) \
+	  sh -c 'go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) && /tmp/go/bin/govulncheck ./...'
+	docker run --rm $(AUDIT_USER) -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v $(CURDIR):/repo:ro -w /repo $(PYTHON_IMAGE) \
+	  sh -c 'python -m venv /tmp/venv && /tmp/venv/bin/pip install -q pip-audit==$(PIP_AUDIT_VERSION) && \
+	  for f in services/strategy-execution/requirements.txt tools/secrets/requirements.txt tools/contracts/requirements.txt; do \
+	    echo "== pip-audit $$f"; /tmp/venv/bin/pip-audit -r $$f --disable-pip --no-deps --progress-spinner off || exit 1; done'
+	for unit in gateway web; do \
+	  echo "== npm audit services/$$unit"; \
+	  docker run --rm $(AUDIT_USER) -v $(CURDIR)/services/$$unit:/src:ro -w /src $(NODE_IMAGE) npm audit --omit=dev --audit-level=high || exit 1; \
+	done
+	@if find services -name composer.lock | grep -q .; then \
+	  for lock in $$(find services -name composer.lock); do \
+	    dir=$$(dirname $$lock); echo "== composer audit $$dir"; \
+	    docker run --rm $(AUDIT_USER) -v $(CURDIR)/$$dir:/app:ro -w /app $(COMPOSER_IMAGE) composer audit --locked || exit 1; \
+	  done; \
+	else echo "== composer audit: no composer.lock yet"; fi

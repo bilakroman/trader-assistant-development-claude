@@ -39,3 +39,10 @@ func TestNewConfigFailsFast(t *testing.T) {
 		}
 	}
 }
+
+func TestNewConfigReadsKafkaCredentialsSettings(t *testing.T) {
+	config, err := NewConfig(lookupFrom(map[string]string{"KAFKA_USERNAME": "market-data", "KAFKA_PASSWORD_FILE": "/run/secrets/kafka_market_data_password"}))
+	if err != nil || config.KafkaUsername != "market-data" || config.KafkaPasswordFile != "/run/secrets/kafka_market_data_password" {
+		t.Errorf("%v %+v", err, config)
+	}
+}

@@ -1,3 +1,5 @@
+import { KafkaCredentials } from './KafkaCredentials';
+
 const DEFAULT_KAFKA_BOOTSTRAP = 'kafka:9092';
 const DEFAULT_MARKET_DATA_URL = 'http://market-data:8080';
 const DEFAULT_WS_OUT_BUFFER = 1000;
@@ -9,6 +11,7 @@ export type LogLevel = (typeof LOG_LEVELS)[number];
 export class Configuration {
   private constructor(
     readonly kafkaBootstrap: string,
+    readonly kafkaCredentials: KafkaCredentials,
     readonly marketDataUrl: string,
     readonly wsOutBuffer: number,
     readonly logLevel: LogLevel,
@@ -27,6 +30,7 @@ export class Configuration {
     }
     return new Configuration(
       environment['KAFKA_BOOTSTRAP'] ?? DEFAULT_KAFKA_BOOTSTRAP,
+      KafkaCredentials.fromFile(environment['KAFKA_USERNAME'], environment['KAFKA_PASSWORD_FILE']),
       (environment['MARKET_DATA_URL'] ?? DEFAULT_MARKET_DATA_URL).replace(/\/+$/, ''),
       buffer,
       logLevel,

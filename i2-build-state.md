@@ -1,8 +1,33 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-16 20:35 UTC
+## STOPPED FOR REBOOT 2026-11-16 21:52 UTC (latest)
 
-- `integration/i2` created from `main` (`62f41ae`); package i2 1.1.0 (docs `2187a54`) copied; `make contracts` 0 failures.
-- Tasks: T-I2-01 in progress (Sonnet worker, worktree `ta-worktrees/T-I2-01`, branch `task/T-I2-01`, told to WIP-commit and stop at 22:12 UTC); 02..11 pending.
-- Next: T-I2-01 (worker, Sonnet).
-- Reboot stop planned by 22:33 UTC (23:33 local).
+- Nothing is running: no workers, no containers, no builds. Volumes kept. Resume only on the owner's word.
+- `integration/i2` = merge of PR #10 (`10f67e2`) plus this state commit; `main` = `62f41ae` untouched.
+- T-I2-01 ACCEPTED (Sonnet worker, 67 min, ~263k tokens). Lead re-ran from `make clean`: secrets, set-password
+  (scripted), `make up` (8 containers healthy, page 200, candles returned), `make compose-check`, `make infra-check`
+  (23 PASS, 0 FAIL, 1 SKIP: Kafka UI check needs `make admin-tools-up`; the worker reports 26 PASS with it),
+  `make audit`: all exit 0. `git status` after `make secrets` empty. CI of PR #10 green (5 min 34 s) before the merge.
+  `make compose-check` after the merge: ok. Not checked by the lead: chart in a browser, Kafka UI login, lint/test
+  (CI covers lint/test).
+- Tasks 02..11 pending. No worker was started after 21:48 UTC: too little time before the reboot stop.
+- Next after resume: pairs 03 + 05, then 04 + 02, then 06 + 08, then 07 (Sonnet workers, worktrees under
+  `/home/roman/Documents/projects/trading/ta-worktrees/`). Worktree `T-I2-01` can be removed.
+
+## Notes for later tasks (from T-I2-01)
+
+- For T-I2-11 hardening / a change request: Kafka `super.users=User:admin;User:ANONYMOUS` (ANONYMOUS = the plaintext
+  broker and controller listeners bound to 127.0.0.1 inside the container); `docs/design.md` says `admin` is the only
+  super user. Decide: SASL on those listeners or a documented exception.
+- CR-T-I2-01-1 (open): Redis key prefix of the `gateway` ACL user is unspecified; provisional `session:*`
+  (`SESSION_KEY_PATTERN` in `deploy/redis/start.sh`). T-I2-07 must use `session:<sha256>` or change the constant.
+- T-I2-02 must update `tools/compose-check/compose_check/table.py` when services join the `observability` network.
+- T-I2-09: `make integration`, the `acceptance` Compose service and `services/*/dev/integration.sh` still use
+  unauthenticated Kafka. `tools/dev/lint.sh` and `tools/dev/test.sh` do not run `tools/secrets` and
+  `tools/compose-check` tests yet.
+- Kafka `admin` SCRAM credential is written when the data dir is formatted: changing it needs `make clean`. An
+  iteration 1 Kafka volume must be removed with `make clean`.
+- Limits now: strategy-execution 384 MiB, gateway 192 MiB. kafka-ui (profile) 301 / 320 MiB: close to the limit.
+- Resources: load average reached ~5-6 during the worker's and the lead's `make up` builds on 4 cores (above the
+  target of 3). After resume: one image-building job at a time.
+- Usage at stop: 5-hour 37 %+ (resets 01:30 UTC), weekly all 11 %.

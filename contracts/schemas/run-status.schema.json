@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/run-status.schema.json",
+  "title": "Executor status message",
+  "description": "Message from strategy-execution to strategy-management over RabbitMQ (see commands.md). run.status reports a state the executor observed; executor.started announces that a new executor process started and holds no runs.",
+  "type": "object",
+  "required": [
+    "message_id",
+    "type",
+    "schema_version",
+    "occurred_at",
+    "producer",
+    "executor_instance_id"
+  ],
+  "properties": {
+    "message_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "run.status",
+        "executor.started"
+      ]
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "occurred_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "producer": {
+      "const": "strategy-execution"
+    },
+    "executor_instance_id": {
+      "description": "Generated at executor process start.",
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "running",
+        "stopped",
+        "failed"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "user_request",
+        "shutdown",
+        "process_exited",
+        "start_rejected"
+      ]
+    },
+    "command_id": {
+      "description": "The command this status answers, when it answers one.",
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "run.status"
+        },
+        "message_id": true,
+        "schema_version": true,
+        "occurred_at": true,
+        "producer": true,
+        "executor_instance_id": true,
+        "run_id": true,
+        "state": true,
+        "reason": true,
+        "command_id": true,
+        "detail": true
+      },
+      "required": [
+        "run_id",
+        "state"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "executor.started"
+        },
+        "message_id": true,
+        "schema_version": true,
+        "occurred_at": true,
+        "producer": true,
+        "executor_instance_id": true
+      }
+    }
+  ]
+}

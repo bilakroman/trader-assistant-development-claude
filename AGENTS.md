@@ -39,20 +39,31 @@ guess: file a change request (below).
    implemented in `adapters/`. Controllers, consumers and handlers are thin:
    they translate and delegate.
 5. **No cross-service imports.** Services share nothing but `/contracts`.
-6. **No secrets in the repository.** No passwords, tokens or keys in code,
-   configuration, tests, logs or commit messages. Configuration comes from
-   environment variables; a committed `.env.example` holds safe defaults only.
+6. **No secrets in the repository.** No passwords, tokens, keys or password
+   hashes in code, configuration, tests, logs or commit messages.
+   Configuration comes from environment variables; a committed `.env.example`
+   holds safe defaults only. Secrets come from files: a variable
+   `<NAME>_FILE` names the file (a Compose secret under `/run/secrets/`), the
+   service reads it at start. Real secret files live in `deploy/secrets/`,
+   which is git-ignored; only `*.example` templates are committed. Tests
+   generate their own throwaway secrets.
 7. **No new components.** Do not add services, containers, databases, brokers
    or external SaaS dependencies that the task does not name.
 8. **Pin everything.** Dependencies are locked with the ecosystem's lock file.
    Base images are pinned to an exact version tag.
 9. **Containers:** run as a non-root user; log to stdout as JSON lines;
-   configure through environment variables; expose `/health/live` and
-   `/health/ready`; stop gracefully on SIGTERM within 10 seconds; keep no state
+   configure through environment variables and secret files; expose
+   `/health/live`, `/health/ready` and `/metrics`; stop gracefully on SIGTERM within 10 seconds; keep no state
    in the container file system; never mount or call the Docker socket.
 10. **No destructive commands** outside your working copy: no force push, no
     history rewrite, no deletion of volumes or images you did not create, no
     changes to the host system.
+11. **Databases belong to their service.** A service connects only to its own
+    database with its own account. Schema changes are versioned migrations
+    in the service, applied at start; a migration that has been merged is
+    never edited, a new one is added.
+12. **Never merge on red or unfinished CI.** A pull request is merged only
+    after its CI run has finished green.
 
 ## Working method
 
@@ -123,7 +134,7 @@ Each standard is enforced by a formatter, linter or static analyser wired into
 
 | Language | Standards | Enforced with |
 | --- | --- | --- |
-| PHP (from iteration 2) | PSR-1, PSR-4 autoloading, PSR-12 / PER Coding Style; PSR-3 for logging, PSR-7, PSR-15, PSR-18 for HTTP, PSR-11 for the container, PSR-6 / PSR-16 for caching where these concerns occur; strict types in every file | PHP-CS-Fixer, PHPStan at the highest level the code passes, PHPUnit |
+| PHP | PSR-1, PSR-4 autoloading, PSR-12 / PER Coding Style; PSR-3 for logging, PSR-7, PSR-15, PSR-18 for HTTP, PSR-11 for the container, PSR-6 / PSR-16 for caching where these concerns occur; strict types in every file; Symfony best practices for configuration and services (autowiring, no service locator in application code) | PHP-CS-Fixer, PHPStan level 8 or higher with the Symfony and Doctrine extensions, PHPUnit, `composer audit` |
 | Go | Effective Go, Go Code Review Comments; errors returned and wrapped with context, never ignored; `context.Context` as the first parameter of I/O calls | `gofmt`, `go vet`, `golangci-lint`, `go test -race` |
 | Python | PEP 8, PEP 257 docstrings for public API, PEP 484 type hints on every function and attribute | `ruff` (format and lint), `mypy --strict`, `pytest` |
 | TypeScript | `strict` compiler mode, no `any`, no non-null assertions without a comment explaining why | ESLint with the TypeScript rules, Prettier, the service's test runner |
@@ -156,8 +167,22 @@ Each standard is enforced by a formatter, linter or static analyser wired into
 ### Logging
 
 Log one line per significant event with fields `timestamp`, `level`, `service`,
-`message`, `correlation_id` (when available). Never log secrets or full message
-payloads at info level.
+`message`, `correlation_id` (when available). Never log secrets, passwords,
+session identifiers or full message payloads at info level. Health and metrics
+requests are not logged above debug.
+
+Audit lines additionally carry `audit: true`, `action` (`login`,
+`login_failed`, `logout`, `session_expired`) and `username`, and are written
+at info level. A failed login never logs the password or which part was wrong.
+
+### Metrics
+
+Every service exposes Prometheus metrics at `/metrics`: the runtime's default
+metrics, `http_requests_total` and `http_request_duration_seconds` with labels
+`method`, `route`, `status` where the service serves HTTP, and the
+service-specific counters named in `/docs/design.md`. Metric names are
+snake_case with a unit suffix; labels never carry identifiers such as run or
+event ids.
 
 ## Change requests
 
@@ -197,6 +222,10 @@ or skipped, with the output.
 
 ## Limits on effort
 
+- The target laptop has two or three cores. Run at most two heavy jobs at once
+  (image builds, test suites, the full stack); stop the stack before running
+  `make lint` on all services.
+
 - If the same verification command fails three times after three different
   fixes, stop and report `BLOCKED` with what you tried.
 - Do not start long-running loops, watchers or polling without an exit
@@ -217,3 +246,13 @@ go to a small model, `standard` to a mid-tier model, `design` stays with the
 lead. If a worker's result fails verification twice, the lead reassigns the
 task to a more capable model instead of iterating further, and records this in
 the iteration report.
+
+Integration. After every merge that touches `deploy/compose.yaml`, the lead
+runs `make compose-check` (the resolved configuration keeps every service's
+networks, limits, secrets, ports and health dependencies) before anything
+else.
+
+Usage limits. The lead checks the account's 5-hour usage limit while work is
+running. At 90 % or more it commits and pushes the current state, stops
+workers and the stack, notifies the owner, and resumes after the limit resets
+(owner decision D-042 of the documentation repository).

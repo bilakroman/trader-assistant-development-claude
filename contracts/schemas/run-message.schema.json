@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/run-message.schema.json",
+  "title": "Run state stream message",
+  "description": "Message in the Kafka topic strategy.runs.v1. Key: run_id. One message per state change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "type",
+    "schema_version",
+    "produced_at",
+    "producer",
+    "payload"
+  ],
+  "properties": {
+    "message_id": {
+      "description": "UUIDv5 with namespace run_id and name equal to the decimal string of payload.state_version.",
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "type": {
+      "const": "run.state_changed"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "produced_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "producer": {
+      "const": "strategy-management"
+    },
+    "payload": {
+      "$ref": "run.schema.json"
+    }
+  }
+}

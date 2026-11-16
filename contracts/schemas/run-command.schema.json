@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/run-command.schema.json",
+  "title": "Run command",
+  "description": "Command from strategy-management to strategy-execution over RabbitMQ (see commands.md). Commands are idempotent: repeating a command_id, or starting a run that already runs, or stopping a run that is not running, has no further effect and is answered with the current status.",
+  "type": "object",
+  "required": [
+    "command_id",
+    "type",
+    "schema_version",
+    "issued_at",
+    "producer",
+    "run_id"
+  ],
+  "properties": {
+    "command_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "run.start",
+        "run.stop"
+      ]
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "issued_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "producer": {
+      "const": "strategy-management"
+    },
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "strategy_id": {
+      "$ref": "common.schema.json#/$defs/strategy_id"
+    },
+    "instrument": {
+      "$ref": "common.schema.json#/$defs/instrument"
+    },
+    "timeframe": {
+      "$ref": "common.schema.json#/$defs/timeframe"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "live",
+        "historical"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "run.start"
+        },
+        "command_id": true,
+        "schema_version": true,
+        "issued_at": true,
+        "producer": true,
+        "run_id": true,
+        "strategy_id": true,
+        "instrument": true,
+        "timeframe": true,
+        "mode": true
+      },
+      "required": [
+        "strategy_id",
+        "instrument",
+        "timeframe",
+        "mode"
+      ]
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "run.stop"
+        },
+        "command_id": true,
+        "schema_version": true,
+        "issued_at": true,
+        "producer": true,
+        "run_id": true
+      }
+    }
+  ]
+}

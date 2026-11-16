@@ -1,0 +1,8 @@
+{
+  "type": "about:blank",
+  "title": "Teapot",
+  "status": 418,
+  "code": "TEAPOT",
+  "retryable": false,
+  "correlation_id": "f8d9b6c7-2ade-4e3f-8b5c-6d7e8f9a0b12"
+}

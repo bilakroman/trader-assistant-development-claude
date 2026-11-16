@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/run.schema.json",
+  "title": "Strategy run",
+  "description": "A run of one strategy on one instrument and timeframe. Owned by strategy-management. state_version increases by 1 on every state change; a consumer keeps the representation with the highest state_version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "strategy_id",
+    "instrument",
+    "timeframe",
+    "mode",
+    "state",
+    "state_version",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "run_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    },
+    "strategy_id": {
+      "$ref": "common.schema.json#/$defs/strategy_id"
+    },
+    "instrument": {
+      "$ref": "common.schema.json#/$defs/instrument"
+    },
+    "timeframe": {
+      "$ref": "common.schema.json#/$defs/timeframe"
+    },
+    "mode": {
+      "description": "Iteration 2 has only live runs; historical is reserved for MVP.",
+      "type": "string",
+      "enum": [
+        "live",
+        "historical"
+      ]
+    },
+    "state": {
+      "$ref": "common.schema.json#/$defs/run_state"
+    },
+    "state_reason": {
+      "description": "Why the run reached its current state, for stopped, failed and unknown. Reserved values may be added compatibly.",
+      "type": "string",
+      "enum": [
+        "user_request",
+        "shutdown",
+        "executor_restarted",
+        "process_exited",
+        "start_timeout",
+        "start_rejected"
+      ]
+    },
+    "state_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "started_at": {
+      "description": "Wall-clock time the executor confirmed running.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "stopped_at": {
+      "description": "Wall-clock time the run reached a terminal state.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  }
+}

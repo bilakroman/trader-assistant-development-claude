@@ -19,12 +19,13 @@ type KafkaCandlePublisher struct {
 }
 
 // NewKafkaCandlePublisher connects a producer to the brokers.
-func NewKafkaCandlePublisher(brokers []string, encoder *CandleMessageEncoder) (*KafkaCandlePublisher, error) {
-	client, err := kgo.NewClient(
+func NewKafkaCandlePublisher(brokers []string, credentials KafkaCredentials, encoder *CandleMessageEncoder) (*KafkaCandlePublisher, error) {
+	options := append([]kgo.Opt{
 		kgo.SeedBrokers(brokers...),
 		kgo.DefaultProduceTopic(CandlesTopic),
 		kgo.RequiredAcks(kgo.AllISRAcks()),
-	)
+	}, credentials.clientOptions()...)
+	client, err := kgo.NewClient(options...)
 	if err != nil {
 		return nil, fmt.Errorf("create kafka client: %w", err)
 	}

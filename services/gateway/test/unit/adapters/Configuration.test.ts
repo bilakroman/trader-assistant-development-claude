@@ -34,4 +34,8 @@ describe('Configuration', () => {
       expect(() => Configuration.fromEnvironment(environment)).toThrow(Error);
     },
   );
+
+  it('fails at start when only one of the Kafka account variables is set', () => {
+    expect(() => Configuration.fromEnvironment({ KAFKA_USERNAME: 'gateway' })).toThrow('together');
+  });
 });

@@ -38,6 +38,7 @@ const INSTANCE_ID = 'INSTANCE_ID';
       ): KafkaLiveFeed =>
         new KafkaLiveFeed(
           configuration.kafkaBootstrap,
+          configuration.kafkaCredentials,
           CANDLES_TOPIC,
           `gateway-candles-${instanceId}`,
           new CandleMessageParser(),
@@ -54,6 +55,7 @@ const INSTANCE_ID = 'INSTANCE_ID';
       ): KafkaLiveFeed =>
         new KafkaLiveFeed(
           configuration.kafkaBootstrap,
+          configuration.kafkaCredentials,
           EVENTS_TOPIC,
           `gateway-events-${instanceId}`,
           new StrategyEventMessageParser(),

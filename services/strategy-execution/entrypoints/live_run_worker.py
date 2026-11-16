@@ -45,7 +45,7 @@ class LiveRunWorker(RunWorker):
     ) -> RunLoop:
         consumer = Consumer(
             {
-                "bootstrap.servers": self._settings.kafka_bootstrap,
+                **self._settings.kafka_client_config(),
                 "group.id": f"strategy-run-{run.run_id}",
                 "auto.offset.reset": "latest",
                 "enable.auto.commit": False,
@@ -53,7 +53,7 @@ class LiveRunWorker(RunWorker):
         )
         producer = Producer(
             {
-                "bootstrap.servers": self._settings.kafka_bootstrap,
+                **self._settings.kafka_client_config(),
                 "acks": "all",
                 "enable.idempotence": True,
             }

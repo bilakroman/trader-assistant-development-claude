@@ -1,0 +1,17 @@
+{
+  "exchanges": [
+    {"name": "run.commands", "vhost": "trader", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "run.status", "vhost": "trader", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "run.dead-letter", "vhost": "trader", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+  ],
+  "queues": [
+    {"name": "strategy-execution.commands", "vhost": "trader", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "run.dead-letter"}},
+    {"name": "strategy-management.status", "vhost": "trader", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "run.dead-letter"}},
+    {"name": "run.dead-letter", "vhost": "trader", "durable": true, "auto_delete": false, "arguments": {}}
+  ],
+  "bindings": [
+    {"source": "run.commands", "vhost": "trader", "destination": "strategy-execution.commands", "destination_type": "queue", "routing_key": "strategy-execution", "arguments": {}},
+    {"source": "run.status", "vhost": "trader", "destination": "strategy-management.status", "destination_type": "queue", "routing_key": "strategy-management", "arguments": {}},
+    {"source": "run.dead-letter", "vhost": "trader", "destination": "run.dead-letter", "destination_type": "queue", "routing_key": "", "arguments": {}}
+  ]
+}

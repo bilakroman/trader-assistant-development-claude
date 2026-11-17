@@ -143,8 +143,8 @@ audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm aud
 	  echo "== npm audit services/$$unit"; \
 	  docker run --rm $(AUDIT_USER) -v $(CURDIR)/services/$$unit:/src:ro -w /src $(NODE_IMAGE) npm audit --omit=dev --audit-level=high || exit 1; \
 	done
-	@if find services -name composer.lock | grep -q .; then \
-	  for lock in $$(find services -name composer.lock); do \
+	@if find services -name composer.lock -not -path '*/vendor/*' | grep -q .; then \
+	  for lock in $$(find services -name composer.lock -not -path '*/vendor/*'); do \
 	    dir=$$(dirname $$lock); echo "== composer audit $$dir"; \
 	    docker run --rm $(AUDIT_USER) -v $(CURDIR)/$$dir:/app:ro -w /app $(COMPOSER_IMAGE) composer audit --locked || exit 1; \
 	  done; \

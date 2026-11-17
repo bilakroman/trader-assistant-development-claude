@@ -2,6 +2,8 @@
 
 ## Resumed 2026-11-17 10:25 UTC (latest)
 
+- DISK FIXED 2026-11-17 ~11:10 UTC: owner grew `/` (sda2) from 37 to 56 GB into the unallocated 20 GB, swap sda3
+  recreated at the end with the same UUID. 25 GB free (55 %).
 - After the reboot and the limit reset (5-hour 3 %, weekly 25 %). Disk 12 GB free. One worker at a time to slow the
   burn and avoid lock starvation: T-I2-03 worker (af00eb8a04f28c927) resumed from `e3f0b9f`, told to merge
   `origin/integration/i2` first. T-I2-04 (`8eda9f5`) waits until T-I2-03 is verified.

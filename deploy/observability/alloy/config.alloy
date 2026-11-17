@@ -1,0 +1,71 @@
+// GELF (Docker logging driver, no Docker socket) -> Loki, docs/design.md "Logging".
+// The Docker daemon sends datagrams to 127.0.0.1:12201 on the host, which Compose publishes to this container.
+// The GELF message of the Docker driver carries the Compose service name in `_com.docker.compose.service`
+// (log option `labels`), the container name in `_tag` (tag {{.Name}}) and the log line in `short_message`.
+
+loki.source.gelf "docker" {
+  listen_address = "0.0.0.0:12201"
+  relabel_rules  = loki.relabel.gelf.rules
+  forward_to     = [loki.process.containers.receiver]
+}
+
+// Level from the GELF severity (stdout -> informational, stderr -> error); a JSON line overrides it below.
+loki.relabel "gelf" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__gelf_message_level"]
+    target_label  = "level"
+  }
+
+  rule {
+    source_labels = ["level"]
+    regex         = "informational"
+    target_label  = "level"
+    replacement   = "info"
+  }
+}
+
+loki.process "containers" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.json {
+    expressions = {
+      service = "\"_com.docker.compose.service\"",
+      line    = "short_message",
+    }
+  }
+
+  stage.labels {
+    values = {
+      service = "service",
+    }
+  }
+
+  // Applications log JSON lines with a `level` field; other containers keep the GELF-derived level.
+  stage.regex {
+    source     = "line"
+    expression = "\"level\"\\s*:\\s*\"(?P<app_level>[A-Za-z]+)\""
+  }
+
+  stage.template {
+    source   = "app_level"
+    template = "{{ ToLower .Value }}"
+  }
+
+  stage.labels {
+    values = {
+      level = "app_level",
+    }
+  }
+
+  stage.output {
+    source = "line"
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

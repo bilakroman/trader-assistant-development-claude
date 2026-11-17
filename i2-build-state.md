@@ -1,5 +1,14 @@
 # Iteration 2 build: state
 
+## RESUMED 2026-11-17 05:25 UTC (latest)
+
+- Owner said "continue" after the reboot (relayed by the documentation session). No stop deadline now.
+- Running: Sonnet workers T-I2-03 (`ta-worktrees/T-I2-03`, `task/T-I2-03`) and T-I2-05 (`ta-worktrees/T-I2-05`,
+  `task/T-I2-05`), both from `7f09b87`. Heavy jobs serialised with `flock ta-worktrees/heavy.lock`; common worker
+  rules in `ta-worktrees/WORKER-RULES.md` (outside the repo).
+- Next: verify and merge 03 and 05 (second merge needs a rebase of `deploy/compose.yaml`), then 04 + 02, 06 + 08, 07.
+- Usage at resume: 5-hour 8 % (resets 10:20 UTC), weekly all 13 %.
+
 ## STOPPED FOR REBOOT 2026-11-16 21:52 UTC (latest)
 
 - Nothing is running: no workers, no containers, no builds. Volumes kept. Resume only on the owner's word.

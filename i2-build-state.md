@@ -1,6 +1,23 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 12:50 UTC (latest)
+## Checkpoint 2026-11-17 13:25 UTC (latest)
+
+- T-I2-02 ACCEPTED, PR #15 merged. Sonnet worker; lead merged `origin/integration/i2` into the branch (clean) so
+  strategy-execution `/metrics` was included. Lead re-ran under the lock: lint-tools/test-tools ok; `make up` 121 s,
+  prometheus/loki/alloy/grafana healthy, 0 unhealthy; Loki by `service` label: market-data 20, gateway 5, kafka 20
+  lines; Prometheus `up` 1 for prometheus, rabbitmq and all 6 application targets with `/metrics`, 0 only for gateway
+  (T-I2-07); 9090 401 / 200 with admin; Grafana `/` 302 to /login, search 401, with admin dashboard
+  `Trader Assistant`; `docker compose logs gateway` prints; 0 socket or /var/lib/docker mounts; memory grafana 86/192,
+  loki 79/192, alloy 66/128, prometheus 27/192 MiB; `make compose-check` ok (also after the merge). CI green.
+- T-I2-02 deviations for the summary: GELF logging; `service` label from `com.docker.compose.service`; every scraped
+  container joined the `observability` network; acceptance profile got GELF too; Prometheus healthcheck with auth
+  header; Alloy healthcheck via bash /dev/tcp; `tools/compose-check/compose_check/table.py` changed.
+- CR-T-I2-02-1 open: design says Prometheus scrapes eight application containers, only seven expose `/metrics` (web
+  has none).
+- Accepted: 01, 02, 03, 04, 05, 06. Running: T-I2-08 worker (a60f8a3f393098555), branch `task/T-I2-08` from
+  `4aa471a`; real gateway (T-I2-07) not built yet, worker uses a contract mock. Next: 07, then 09, 10, 11.
+
+## Checkpoint 2026-11-17 12:50 UTC
 
 - T-I2-06 ACCEPTED, PR #14 merged. Sonnet worker. Lead re-ran under the lock: lint strategy-execution + boundaries +
   `make contracts` (0 failures), unit 151 passed, `make audit` clean (incl. new pika, prometheus-client); whole-stack

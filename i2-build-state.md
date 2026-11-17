@@ -1,6 +1,31 @@
 # Iteration 2 build: state
 
-## Resumed 2026-11-17 15:55 UTC (latest)
+## Checkpoint 2026-11-17 17:10 UTC (latest)
+
+- T-I2-07 and T-I2-08 ACCEPTED, PR #17 and PR #16 merged (`f23e080`). Both Sonnet workers. Lead verified both together
+  in a local merge (`ta-worktrees/lead-0708`, identical to the merged result except one prettier line):
+  `make lint` ok; `make test` all units (gateway 231, web 163, execution 151, outcomes 181, management 271, tools 23);
+  `make audit` clean (gateway argon2/ioredis/prom-client, web); `make up` all healthy; `make integration-gateway` 42/42;
+  `make compose-check` ok (also after the merge); memory gateway 54/192, web 6.5/48, redis 11/64 MiB.
+  Browser on the real stack: wrong password -> `login-error`, no cookie; login -> chart connected, cookie not readable
+  by JS; M1/M5 >= 300 candles; run-start -> `running` in 5 s, start disabled; events 1..3 M5, 25 min apart, equal to
+  `marker-times`; reload restores run and markers; `docker compose restart gateway` -> `reconnecting` -> `connected`
+  without reload, markers equal events (4); run-stop -> `stopped`, markers kept, start enabled; logout -> login form,
+  REST 401; no CSP console errors; audit lines `login_failed`, `login`, `logout`, no password in logs. Two error lines
+  in the gateway log (probably from the restart; logs gone after down): recheck in T-I2-09.
+  Not covered by the lead: AC-I2-04 idle timeout timing, AC-I2-10 buffer overflow (automated in T-I2-10).
+- LEAD FIXES on `task/T-I2-07`: two flaky gateway tests (changed-signature unit test replaced the last char with a fixed
+  'A', unchanged in 1 of 64 runs; runs-subscription integration test counted live candle frames), plus prettier.
+  Record in the iteration report (worker verification missed them).
+- T-I2-07 deviations: candles 4xx pass-through; readiness `kafka_consumers` + `redis` (market_data removed); upstream
+  401/403 -> 502; kafka smoke as admin; new required secret files; session check every min(60 s, idle/3).
+  CR-T-I2-07-1 open (403 meaning, `session_expired` not detectable after a gateway restart, readiness keys, Redis prefix).
+- T-I2-08 deviations: reconnect delay capped at exactly 15 s after jitter; first connect failure counts as attempt 1;
+  latest run by `created_at`; failed WS attempt checks `GET /session`; freshness from generator build args; vitest
+  `--no-file-parallelism`.
+- Accepted: 01..08. Next: 09, 10, 11.
+
+## Resumed 2026-11-17 15:55 UTC
 
 - T-I2-08 worker reports PARTIAL (PR #16, `41e2110`): make lint/test exit 0 (web 163 tests), image builds, browser
   check against a stub gateway (login, timeframes, start/stop, reload, no CSP errors). Not run: gateway restart and

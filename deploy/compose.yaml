@@ -468,6 +468,86 @@ services:
     stop_grace_period: 10s
     networks: [frontend]
 
+  strategy-outcomes:
+    <<: *hardening
+    build:
+      context: ../services/strategy-outcomes
+    image: trader-assistant/strategy-outcomes:local
+    command: ["http"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 160m
+    cpus: 0.5
+    environment:
+      SERVICE_NAME: strategy-outcomes
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_outcomes
+      DATABASE_USER: strategy_outcomes
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_outcomes_password
+      METRICS_STORAGE: apcu
+    secrets:
+      - db_strategy_outcomes_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  # Same image as strategy-outcomes, worker command: Kafka consumer plus its own health and metrics port.
+  strategy-outcomes-worker:
+    <<: *hardening
+    image: trader-assistant/strategy-outcomes:local
+    pull_policy: never
+    command: ["worker"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 96m
+    cpus: 0.25
+    environment:
+      SERVICE_NAME: strategy-outcomes-worker
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_outcomes
+      DATABASE_USER: strategy_outcomes
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_outcomes_password
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-outcomes
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_outcomes_password
+      METRICS_STORAGE: memory
+    secrets:
+      - db_strategy_outcomes_password
+      - kafka_strategy_outcomes_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend]
+
   # Acceptance tests (make acceptance). Not started by `make up`: only with --profile acceptance.
   # No Docker socket: stack operations are done by tests/acceptance/run.sh on the host.
   acceptance:

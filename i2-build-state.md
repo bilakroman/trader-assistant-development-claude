@@ -1,5 +1,58 @@
 # Iteration 2 build: state
 
+## Resumed 2026-11-17 10:25 UTC (latest)
+
+- DISK FIXED 2026-11-17 ~11:10 UTC: owner grew `/` (sda2) from 37 to 56 GB into the unallocated 20 GB, swap sda3
+  recreated at the end with the same UUID. 25 GB free (55 %).
+- After the reboot and the limit reset (5-hour 3 %, weekly 25 %). Disk 12 GB free. One worker at a time to slow the
+  burn and avoid lock starvation: T-I2-03 worker (af00eb8a04f28c927) resumed from `e3f0b9f`, told to merge
+  `origin/integration/i2` first. T-I2-04 (`8eda9f5`) waits until T-I2-03 is verified.
+
+## PAUSED BY LIMIT 2026-11-17 06:37 UTC
+
+- 5-hour limit 89 % (resets 10:20 UTC = 11:20 local); weekly all 23 %. Two Sonnet workers plus the lead burned about
+  20 points per 15 minutes. Nothing is running: no workers, no containers, no builds.
+- `integration/i2`: T-I2-01 and T-I2-05 accepted and merged. `main` = `62f41ae` untouched.
+- `task/T-I2-03` = `e3f0b9f` (pushed, no PR, no report). Written: domain (Aggregator, Timeframe, ServedStreams),
+  PostgresCandleStore + migration runner, history loader, metrics, 404, compose entry, integration tests. Worker
+  verified only `make lint-market-data` and `make test-market-data`. NOT run: `make up`, 60 s first start, curl checks,
+  integration test, memory. Outside allowed paths: `Makefile` (integration-% mounts `deploy/secrets`; conflicts with
+  the T-I2-05 change already merged: use `INTEGRATION_FLAGS_<service>`), `integration/kafka_smoke_test.go` (admin
+  auth). Known limitation: a crash between the M1 store and the M5/M15 store is not repaired at start (review).
+- `task/T-I2-04` = `8eda9f5` (wip, pushed, no PR, no report). Written: Run aggregate + TransitionTableTest matrix,
+  use cases, DBAL repository, own outbox table, AMQP/Kafka adapters, HTTP controller, worker, Dockerfile, compose
+  entries, Makefile changes. Unit suite last passed at 217 tests; ~45 newer tests unverified. Left: unit suite, lint,
+  composer audit, integration tests (not written), stack checks, report with the transition-row table, PR, and
+  CR-T-I2-04-1 (not written: `message_id` of example `run-message.state-changed.json` is not the UUIDv5; `commands.md`
+  silent on stopped/failed status without reason and on a status for an unknown run). Deviations: DBAL instead of ORM,
+  own outbox instead of Messenger.
+- Resume: continue both workers by SendMessage (agents af00eb8a04f28c927 = 03, a9f68c4ee0f789379 = 04) if the session
+  survived, otherwise fresh Sonnet workers from the WIP branches. Both must first merge `origin/integration/i2`.
+  Lesson: the lead's 25-minute verification under the lock starved worker 03; split lead verification into two shorter
+  locked sections. Consider one worker at a time to slow the burn.
+- DISK: owner allowed the lead to remove project Docker images and cache (2026-11-17). Removed iteration 1 leftover images and all build cache (`docker builder prune -af`, 9.8 GB): 12 GB free of 37 GB (67 %). First builds after this are cold (slower, more CPU).
+  Check `df -h /` before image builds. OWNER RULE (2026-11-17): when cleaning, remove only unused images; never remove
+  the latest version of an image the project needs (compose `image:` entries, `trader-assistant-dev-*` tooling,
+  pinned base images in use). Below 5 GB free: tell the docs session first, do not delete on own initiative.
+
+## Checkpoint 2026-11-17 06:35 UTC (latest)
+
+- DISK: the root file system (37 GB) reached 100 % at 06:28 UTC (Docker images 12 GB, build cache 13.9 GB). The lead
+  freed 4 GB with `docker builder prune -f` (unused build cache only); now 3.7 GB free (90 %). Removing old images was
+  denied by the permission classifier: the owner decides. Risk for T-I2-02 (new images), T-I2-04, T-I2-10.
+- T-I2-05 ACCEPTED, PR #11 merged (Sonnet worker, 54 min, ~342k tokens). Lead re-ran under the lock: `make lint`,
+  `make test`, `make audit`, `make clean`/secrets/`make up` (10 containers healthy), `make compose-check`,
+  `make integration-strategy-outcomes` (11 tests, 36 assertions): all exit 0. Empty-run REST answer valid. Memory after
+  5 min: strategy-outcomes 91 MiB / 160 (worker measured 36: differs, re-measure in T-I2-09), worker 20 / 96.
+  CI green (6 min 28 s) before the merge. `make compose-check` after the merge: ok.
+- CR-T-I2-05-1 (open, informational): `event_id` of the contract example is not the UUIDv5 of rule 2 of `streams.md`.
+- T-I2-05 deviations to carry into the summary: own migration runner instead of Doctrine Migrations; Monolog without
+  the bundle; `ON CONFLICT DO NOTHING` without a conflict target; `details` as jsonb (key order not kept); FrankenPHP
+  `setcap -r`; Makefile changed outside allowed paths (SERVICES, integration secrets mount, audit skips vendor/).
+- Running: Sonnet workers T-I2-03 (`task/T-I2-03`, from `7f09b87`) and T-I2-04 (`task/T-I2-04`, from `ce80927`).
+- Next: verify 03 (rebase on integration first), then 04 (line-by-line review against `contracts/commands.md`), start
+  02 when a worker slot frees, then 06 + 08, 07.
+
 ## RESUMED 2026-11-17 05:25 UTC (latest)
 
 - Owner said "continue" after the reboot (relayed by the documentation session). No stop deadline now.

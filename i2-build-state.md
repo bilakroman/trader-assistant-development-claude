@@ -1,6 +1,26 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 17:10 UTC (latest)
+## Checkpoint 2026-11-17 18:35 UTC (latest)
+
+- T-I2-09 ACCEPTED, PR #18 merged. Sonnet worker (PARTIAL: browser check left to the lead). Lead verification under
+  the lock: `make clean && make secrets && make up` 152 s (< 300), 0 unhealthy; `make compose-check` ok (also after the
+  merge); browser: login, M1/M5/M15 (303/301/300), start -> running, markers = stored events (2), stop, reload keeps
+  stopped + markers; Grafana: every panel query returns data via /api/ds/query (logs panel needs its variables; Loki
+  has lines); `make measure` with an active run ~13 min after up: no container above its limit, highest alloy
+  106.7/128, kafka 426.5/640, gateway 92.6/192; `make integration` full stack: market-data, execution 6, outcomes,
+  management ok, gateway failed once (live candle feed) -> LEAD FIX on `task/T-I2-09` (`e9dcab1`): malformed-message
+  test waits for its own candle, delivery test accepts candle and event in either order (`nextAll`); then
+  `make integration-gateway` 3 x 42/42 on the full stack. CI green.
+- T-I2-09 changes: `make integration` stops/restarts the queue consumers around strategy-management tests;
+  govulncheck image cached (`tools/govulncheck/Dockerfile`); `export COMPOSE_PARALLEL_LIMIT ?= 1`; dashboard 5xx panel
+  zero series; README rewritten. Gateway error line after restart = the integration test's deliberate malformed
+  message (expected).
+- CR-T-I2-09-1 OPEN, sent to the docs session: the four PHP containers log nothing after start, so AC-I2-12 (lines of
+  every application container in the last 5 minutes) fails on a quiet stack. Needs a documentation decision before
+  or during T-I2-10; we do not weaken the check ourselves.
+- Accepted: 01..09. Next: T-I2-10 (acceptance tests), then T-I2-11 (lead, design).
+
+## Checkpoint 2026-11-17 17:10 UTC
 
 - T-I2-07 and T-I2-08 ACCEPTED, PR #17 and PR #16 merged (`f23e080`). Both Sonnet workers. Lead verified both together
   in a local merge (`ta-worktrees/lead-0708`, identical to the merged result except one prettier line):

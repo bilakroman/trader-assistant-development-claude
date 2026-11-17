@@ -92,8 +92,10 @@ final class WorkerLoopTest extends TestCase
     {
         $runId = $this->fixture->startedRunId();
         $this->commands->refuse = true;
+        $this->shutdown->requestAfter(1);
 
         $this->loop->iterate();
+        $this->shutdown->clear();
 
         self::assertSame(RunState::Starting, $this->fixture->run($runId)->state());
         self::assertGreaterThan(0, $this->fixture->outbox->pendingCount());
@@ -111,8 +113,10 @@ final class WorkerLoopTest extends TestCase
     {
         $this->fixture->startedRunId();
         $this->fixture->database->unavailable = true;
+        $this->shutdown->requestAfter(1);
 
         $this->loop->iterate();
+        $this->shutdown->clear();
         $this->fixture->database->unavailable = false;
         $this->fixture->clock->advanceSeconds(20);
         $this->loop->iterate();

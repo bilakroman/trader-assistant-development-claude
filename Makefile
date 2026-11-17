@@ -74,7 +74,8 @@ $(addprefix lint-,$(DEV_UNITS)): lint-%:
 $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
-# strategy-outcomes and strategy-management tests use the real service accounts: the secret files are mounted read-only, as in the container.
+# The integration tests of these services use the real service accounts: the secret files are mounted read-only, as in the container.
+INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 

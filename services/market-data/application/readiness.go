@@ -40,20 +40,24 @@ func (r ReadinessReport) Checks() map[string]string {
 	return copied
 }
 
-// Readiness is ready when the history is generated and the producer is connected.
+// Readiness is ready when the database answers, the history exists and the producer is connected.
 type Readiness struct {
 	history   HistoryState
+	store     StoreHealth
 	publisher PublisherHealth
 }
 
 // NewReadiness creates the readiness use case.
-func NewReadiness(history HistoryState, publisher PublisherHealth) *Readiness {
-	return &Readiness{history: history, publisher: publisher}
+func NewReadiness(history HistoryState, store StoreHealth, publisher PublisherHealth) *Readiness {
+	return &Readiness{history: history, store: store, publisher: publisher}
 }
 
 // Check evaluates all conditions.
 func (r *Readiness) Check(ctx context.Context) ReadinessReport {
-	checks := map[string]string{"history": StateUnavailable, "kafka": StateUnavailable}
+	checks := map[string]string{"database": StateUnavailable, "history": StateUnavailable, "kafka": StateUnavailable}
+	if r.store.Ping(ctx) == nil {
+		checks["database"] = StateOK
+	}
 	if r.history.HistoryLoaded() {
 		checks["history"] = StateOK
 	}

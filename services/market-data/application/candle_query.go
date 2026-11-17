@@ -76,6 +76,14 @@ func NewCandleQuery(raw RawCandleQuery) (CandleQuery, error) {
 	return query, nil
 }
 
+// NewCandleRangeQuery asks for the candles of one stream in [from, to), the most recent `limit` of them.
+func NewCandleRangeQuery(key domain.StreamKey, from, to time.Time, limit int) (CandleQuery, error) {
+	if limit < 1 || limit > MaxLimit {
+		return CandleQuery{}, &QueryValidationError{Violations: []string{fmt.Sprintf("limit: must be an integer within 1..%d", MaxLimit)}}
+	}
+	return CandleQuery{instrument: key.Instrument(), timeframe: key.Timeframe(), from: &from, to: &to, limit: limit}, nil
+}
+
 func parseBound(name, value string) (*time.Time, string) {
 	if value == "" {
 		return nil, ""
@@ -95,6 +103,22 @@ func (q CandleQuery) Timeframe() domain.Timeframe { return q.timeframe }
 
 // Limit returns the maximum number of candles.
 func (q CandleQuery) Limit() int { return q.limit }
+
+// Key returns the stream the query asks for.
+func (q CandleQuery) Key() domain.StreamKey { return domain.NewStreamKey(q.instrument, q.timeframe) }
+
+// From returns the inclusive lower bound, if any.
+func (q CandleQuery) From() (time.Time, bool) { return boundValue(q.from) }
+
+// To returns the exclusive upper bound, if any.
+func (q CandleQuery) To() (time.Time, bool) { return boundValue(q.to) }
+
+func boundValue(bound *time.Time) (time.Time, bool) {
+	if bound == nil {
+		return time.Time{}, false
+	}
+	return *bound, true
+}
 
 // Contains tells whether an open time lies in [from, to).
 func (q CandleQuery) Contains(openTime time.Time) bool {

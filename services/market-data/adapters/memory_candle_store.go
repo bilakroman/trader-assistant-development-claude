@@ -1,90 +1,99 @@
 package adapters
 
 import (
+	"context"
+	"sort"
 	"sync"
+	"time"
 
 	"trader-assistant/market-data/application"
 	"trader-assistant/market-data/domain"
 )
 
-type streamKey struct {
-	instrument string
-	timeframe  string
-}
-
-// candleRing is a bounded ring buffer; the oldest candle is dropped when full.
-type candleRing struct {
-	items []domain.Candle
-	head  int
-	size  int
-}
-
-func newCandleRing(capacity int) *candleRing {
-	return &candleRing{items: make([]domain.Candle, capacity)}
-}
-
-func (r *candleRing) at(position int) domain.Candle {
-	return r.items[(r.head+position)%len(r.items)]
-}
-
-func (r *candleRing) append(candle domain.Candle) {
-	if r.size > 0 && r.at(r.size-1).OpenTime().Equal(candle.OpenTime()) {
-		r.items[(r.head+r.size-1)%len(r.items)] = candle
-		return
-	}
-	if r.size == len(r.items) {
-		r.head = (r.head + 1) % len(r.items)
-		r.size--
-	}
-	r.items[(r.head+r.size)%len(r.items)] = candle
-	r.size++
-}
-
-// MemoryCandleStore keeps the latest version of the most recent candles in memory.
+// MemoryCandleStore keeps the latest version of every candle in memory. It follows the same rules as the
+// PostgreSQL store and serves the unit tests of the layers above it.
 type MemoryCandleStore struct {
-	mutex    sync.RWMutex
-	capacity int
-	rings    map[streamKey]*candleRing
+	mutex   sync.RWMutex
+	streams map[domain.StreamKey]map[time.Time]domain.Candle
 }
 
-// NewMemoryCandleStore creates a store holding at most capacity candles per stream.
-func NewMemoryCandleStore(capacity int) (*MemoryCandleStore, error) {
-	if capacity < 1 {
-		return nil, domain.NewValidationError("capacity", "must be at least 1")
-	}
-	return &MemoryCandleStore{capacity: capacity, rings: make(map[streamKey]*candleRing)}, nil
+// NewMemoryCandleStore creates an empty store.
+func NewMemoryCandleStore() *MemoryCandleStore {
+	return &MemoryCandleStore{streams: make(map[domain.StreamKey]map[time.Time]domain.Candle)}
 }
 
-// Append stores a version, replacing the stored one of the same candle.
-func (s *MemoryCandleStore) Append(candle domain.Candle) {
-	key := streamKey{candle.Instrument().String(), candle.Timeframe().String()}
+// Save stores a version unless a higher sequence is already stored for the same candle.
+func (s *MemoryCandleStore) Save(_ context.Context, candle domain.Candle) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	ring, found := s.rings[key]
-	if !found {
-		ring = newCandleRing(s.capacity)
-		s.rings[key] = ring
+	s.put(candle)
+	return nil
+}
+
+// SaveAll stores every version.
+func (s *MemoryCandleStore) SaveAll(_ context.Context, candles []domain.Candle) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	for _, candle := range candles {
+		s.put(candle)
 	}
-	ring.append(candle)
+	return nil
+}
+
+func (s *MemoryCandleStore) put(candle domain.Candle) {
+	key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
+	candles, found := s.streams[key]
+	if !found {
+		candles = make(map[time.Time]domain.Candle)
+		s.streams[key] = candles
+	}
+	if stored, exists := candles[candle.OpenTime()]; exists && stored.Sequence() >= candle.Sequence() {
+		return
+	}
+	candles[candle.OpenTime()] = candle
 }
 
 // Query returns the most recent matching candles, oldest first.
-func (s *MemoryCandleStore) Query(query application.CandleQuery) []domain.Candle {
-	key := streamKey{query.Instrument().String(), query.Timeframe().String()}
+func (s *MemoryCandleStore) Query(_ context.Context, query application.CandleQuery) ([]domain.Candle, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	ring, found := s.rings[key]
-	if !found {
-		return []domain.Candle{}
-	}
-	matches := make([]domain.Candle, 0, min(ring.size, query.Limit()))
-	for position := 0; position < ring.size; position++ {
-		if candle := ring.at(position); query.Contains(candle.OpenTime()) {
+	matches := make([]domain.Candle, 0)
+	for _, candle := range s.streams[query.Key()] {
+		if query.Contains(candle.OpenTime()) {
 			matches = append(matches, candle)
 		}
 	}
+	sort.Slice(matches, func(a, b int) bool { return matches[a].OpenTime().Before(matches[b].OpenTime()) })
 	if len(matches) > query.Limit() {
 		matches = matches[len(matches)-query.Limit():]
 	}
-	return matches
+	return matches, nil
 }
+
+// MaxSequence returns the highest stored sequence of the stream.
+func (s *MemoryCandleStore) MaxSequence(_ context.Context, key domain.StreamKey) (uint64, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	var highest uint64
+	for _, candle := range s.streams[key] {
+		highest = max(highest, candle.Sequence())
+	}
+	return highest, nil
+}
+
+// LatestClosedOpenTime returns the open time of the newest closed candle of the stream.
+func (s *MemoryCandleStore) LatestClosedOpenTime(_ context.Context, key domain.StreamKey) (time.Time, bool, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	var latest time.Time
+	found := false
+	for _, candle := range s.streams[key] {
+		if candle.IsClosed() && (!found || candle.OpenTime().After(latest)) {
+			latest, found = candle.OpenTime(), true
+		}
+	}
+	return latest, found, nil
+}
+
+// Ping always succeeds.
+func (*MemoryCandleStore) Ping(context.Context) error { return nil }

@@ -1,6 +1,25 @@
 # Iteration 2 build: state
 
-## Resumed 2026-11-17 10:25 UTC (latest)
+## Checkpoint 2026-11-17 11:40 UTC (latest)
+
+- T-I2-03 ACCEPTED, PR #12 merged (`7df2517`). Sonnet worker. Lead re-ran under the lock (two short sections):
+  `make lint`, `make test`, `make audit` (all services), `make clean`/secrets/`make up` (98 s, all ready),
+  market-data first start < 1 s after the database was up (4500 M1, 5700 rows), M1/M5/M15 300 candles each, sorted,
+  unique, 0 errors against `candle.schema.json`; GBPUSD 404; `make integration-market-data` ok 12.2 s;
+  `make compose-check` ok (also after the merge); memory after 5 min 13.3 MiB / 96, postgres 61.4 / 320; 0 error log
+  lines. CI green.
+- T-I2-03 deviations for the summary: Kafka producer without compression (broker cannot load Snappy native lib,
+  read-only no-exec /tmp: T-I2-01 gap, every Kafka producer must avoid Snappy until fixed); M1 always served;
+  `HISTORY_CAPACITY` removed, optional `DATABASE_SCHEMA`; own migration runner instead of golang-migrate; Makefile
+  `INTEGRATION_FLAGS_market-data`. Known limitation: a crash between the M1 and the M5/M15 store leaves that aggregate
+  unclosed after restart.
+- Improvement for T-I2-11: `make audit` compiles govulncheck on every run (load spike); cache or pin a binary.
+- OWNER RULE: load average below 3, also during lead verification (COMPOSE_PARALLEL_LIMIT=1, GOMAXPROCS=2, --cpus 1,
+  nice). Added to WORKER-RULES.md.
+- Running: T-I2-04 worker (a9f68c4ee0f789379), local commits after the merge, CR-T-I2-04-1 written, integration tests
+  written, unit suite had hanging frozen-clock tests (fix unverified). Next: verify 04, then 02, 06 + 08, 07.
+
+## Resumed 2026-11-17 10:25 UTC
 
 - DISK FIXED 2026-11-17 ~11:10 UTC: owner grew `/` (sda2) from 37 to 56 GB into the unallocated 20 GB, swap sda3
   recreated at the end with the same UUID. 25 GB free (55 %).

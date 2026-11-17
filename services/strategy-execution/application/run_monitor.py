@@ -38,4 +38,6 @@ class RunMonitor:
         self._logger.error(
             "run process exited unexpectedly", extra={"run_id": str(record.run_id), "exit_code": exit_code}
         )
-        self._reporter.report(record.fail(StatusReason.PROCESS_EXITED, f"process exited with code {exit_code}"))
+        self._reporter.report(
+            record.fail(StatusReason.PROCESS_EXITED, f"process exited with code {exit_code}")
+        )

@@ -31,9 +31,7 @@ class LiveRunWorker(RunWorker):
         """Receive the settings; everything else is created inside the child process."""
         self._settings = settings
 
-    def execute(
-        self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics
-    ) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
         """Wire the collaborators and run the loop; log and re-raise any failure."""
         JsonLogging(SERVICE_NAME, self._settings.log_level).configure()
         logger = logging.getLogger("run")

@@ -156,7 +156,10 @@ def test_stop_ends_the_record_and_remembers_the_reason() -> None:
     record.stop(StatusReason.USER_REQUEST)
 
     again = record.current_status(None)
-    assert again is not None and (again.state, again.reason) == (ReportedState.STOPPED, StatusReason.USER_REQUEST)
+    assert again is not None and (again.state, again.reason) == (
+        ReportedState.STOPPED,
+        StatusReason.USER_REQUEST,
+    )
     assert not record.is_live
 
 

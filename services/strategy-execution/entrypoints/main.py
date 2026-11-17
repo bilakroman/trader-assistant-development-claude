@@ -11,10 +11,9 @@ import uuid
 from collections.abc import Callable, Mapping
 from types import FrameType
 
-import pika
 from confluent_kafka.admin import AdminClient
 
-from adapters.amqp_session import AmqpSession
+from adapters.amqp_session import AmqpError, AmqpSession
 from adapters.amqp_status_reporter import AmqpStatusReporter
 from adapters.json_logging import JsonLogging
 from adapters.kafka_reachability_probe import KafkaReachabilityProbe
@@ -38,8 +37,6 @@ from entrypoints.strategy_catalog_factory import BuiltInStrategies
 CHECK_INTERVAL_S = 0.5
 STOP_TIMEOUT_S = 4.0
 RABBITMQ_VIRTUAL_HOST = "trader"
-RABBITMQ_HEARTBEAT_S = 30
-RABBITMQ_CONNECT_TIMEOUT_S = 10.0
 CONFIGURATION_EXIT_CODE = 2
 FAILURE_EXIT_CODE = 1
 
@@ -67,7 +64,7 @@ class SupervisorMain:
         logger = logging.getLogger("supervisor")
         try:
             return self._serve(settings, logger)
-        except (ConfigurationError, ApplicationError, OSError, pika.exceptions.AMQPError):
+        except (ConfigurationError, ApplicationError, OSError, AmqpError):
             logger.error("executor failed", exc_info=True)
             return FAILURE_EXIT_CODE
 
@@ -77,14 +74,11 @@ class SupervisorMain:
         launcher = ProcessRunLauncher(LiveRunWorker(settings), settings.max_live_runs)
         metrics = PrometheusMetrics(registry.live_count, launcher.events.total)
         session = AmqpSession(
-            pika.ConnectionParameters(
-                host=settings.rabbitmq_host,
-                port=settings.rabbitmq_port,
-                virtual_host=RABBITMQ_VIRTUAL_HOST,
-                credentials=pika.PlainCredentials(settings.rabbitmq_username, settings.rabbitmq_password()),
-                heartbeat=RABBITMQ_HEARTBEAT_S,
-                socket_timeout=RABBITMQ_CONNECT_TIMEOUT_S,
-            )
+            settings.rabbitmq_host,
+            settings.rabbitmq_port,
+            RABBITMQ_VIRTUAL_HOST,
+            settings.rabbitmq_username,
+            settings.rabbitmq_password(),
         )
         reporter = AmqpStatusReporter(session, self._new_instance_id(), clock)
         stop_all = StopAllRuns(registry, launcher, reporter, STOP_TIMEOUT_S, logger)

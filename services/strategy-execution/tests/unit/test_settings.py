@@ -8,7 +8,6 @@ import pytest
 
 from entrypoints.settings import ConfigurationError, Settings
 
-
 RABBITMQ = {"RABBITMQ_USERNAME": "strategy-execution", "RABBITMQ_PASSWORD_FILE": "/run/secrets/amqp"}
 
 
@@ -61,7 +60,9 @@ def test_defaults_of_the_executor() -> None:
 
 
 def test_rabbitmq_host_may_carry_a_port() -> None:
-    settings = Settings.from_environment({**RABBITMQ, "RABBITMQ_URL_HOST": "broker:5673", "MAX_LIVE_RUNS": "3"})
+    settings = Settings.from_environment(
+        {**RABBITMQ, "RABBITMQ_URL_HOST": "broker:5673", "MAX_LIVE_RUNS": "3"}
+    )
 
     assert (settings.rabbitmq_host, settings.rabbitmq_port, settings.max_live_runs) == ("broker", 5673, 3)
 

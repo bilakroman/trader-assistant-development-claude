@@ -85,11 +85,12 @@ class CommandConsumer(ReadinessCheck):
         self._metrics.command_handled(CommandType.UNKNOWN, CommandResult.FAILED)
         if attempts >= MAX_ATTEMPTS:
             self._logger.error(
-                "command failed %d times, dead-lettered", attempts, exc_info=True, extra={"command_id": command_id}
+                "command failed %d times, dead-lettered",
+                attempts,
+                exc_info=True,
+                extra={"command_id": command_id},
             )
             self._channel.reject(delivery.tag, requeue=False)
             return
-        self._logger.error(
-            "command failed, retrying later", exc_info=True, extra={"command_id": command_id}
-        )
+        self._logger.error("command failed, retrying later", exc_info=True, extra={"command_id": command_id})
         self._channel.reject_later(delivery.tag, RETRY_DELAY_S)

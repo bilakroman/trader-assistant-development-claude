@@ -90,7 +90,7 @@ class RunRecord:
         return RunStatusReport(self.run_id, ReportedState.FAILED, reason, None, detail)
 
     def current_status(self, command_id: uuid.UUID | None) -> RunStatusReport | None:
-        """The status to answer `command_id` with now; None while the process has not started consuming."""
+        """Return the status to answer `command_id` with; None while the process has not started consuming."""
         if self._phase is RunPhase.STARTING:
             return None
         if self._phase is RunPhase.RUNNING:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Protocol
 
 import pika
 from pika.exceptions import AMQPError, NackError, UnroutableError
@@ -12,17 +12,29 @@ from pika.spec import PERSISTENT_DELIVERY_MODE
 from adapters.amqp_clients import AmqpCommandChannel, AmqpPublisher, Delivery
 from application.errors import StatusDeliveryError
 
+AmqpError = AMQPError
 JSON_CONTENT_TYPE = "application/json"
 HEARTBEAT_S = 30
 CONNECTION_ATTEMPT_TIMEOUT_S = 10.0
 
 
+class _DeliveryMethod(Protocol):
+    delivery_tag: int
+
+
 class AmqpSession(AmqpPublisher, AmqpCommandChannel):
     """Wraps a pika `BlockingConnection`; all calls must come from one thread."""
 
-    def __init__(self, parameters: pika.ConnectionParameters) -> None:
-        """Receive the connection parameters; nothing is opened yet."""
-        self._parameters = parameters
+    def __init__(self, host: str, port: int, virtual_host: str, username: str, password: str) -> None:
+        """Receive the connection data; nothing is opened yet."""
+        self._parameters = pika.ConnectionParameters(
+            host=host,
+            port=port,
+            virtual_host=virtual_host,
+            credentials=pika.PlainCredentials(username, password),
+            heartbeat=HEARTBEAT_S,
+            socket_timeout=CONNECTION_ATTEMPT_TIMEOUT_S,
+        )
         self._connection: Any = None
         self._consuming: Any = None
         self._publishing: Any = None
@@ -48,7 +60,9 @@ class AmqpSession(AmqpPublisher, AmqpCommandChannel):
 
     def publish(self, exchange: str, routing_key: str, body: bytes) -> None:
         """Send a persistent JSON message and wait for the broker's confirmation."""
-        properties = pika.BasicProperties(content_type=JSON_CONTENT_TYPE, delivery_mode=PERSISTENT_DELIVERY_MODE)
+        properties = pika.BasicProperties(
+            content_type=JSON_CONTENT_TYPE, delivery_mode=PERSISTENT_DELIVERY_MODE
+        )
         try:
             self._publishing.basic_publish(exchange, routing_key, body, properties, mandatory=True)
         except (UnroutableError, NackError) as error:
@@ -59,7 +73,7 @@ class AmqpSession(AmqpPublisher, AmqpCommandChannel):
     def subscribe(self, queue: str, handler: Callable[[Delivery], None]) -> None:
         """Start consuming `queue`; `handler` runs inside `process_events`."""
 
-        def on_message(_channel: object, method: Any, _properties: object, body: bytes) -> None:
+        def on_message(_channel: object, method: _DeliveryMethod, _properties: object, body: bytes) -> None:
             handler(Delivery(method.delivery_tag, body))
 
         self._consumer_tag = self._consuming.basic_consume(queue, on_message)

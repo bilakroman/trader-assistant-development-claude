@@ -31,7 +31,9 @@ SCHEMAS = ContractSchemas()
 COMMAND_SCHEMA = "run-command.schema.json"
 STATUS_SCHEMA = "run-status.schema.json"
 EXAMPLES = sorted((CONTRACTS_DIR / "examples").glob("*run-command*.json"))
-START_EXAMPLE: dict[str, Any] = json.loads((CONTRACTS_DIR / "examples" / "run-command.start.json").read_text())
+START_EXAMPLE: dict[str, Any] = json.loads(
+    (CONTRACTS_DIR / "examples" / "run-command.start.json").read_text()
+)
 STOP_EXAMPLE: dict[str, Any] = json.loads((CONTRACTS_DIR / "examples" / "run-command.stop.json").read_text())
 
 
@@ -64,7 +66,6 @@ START_MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
     "bad-run-id": lambda m: m.update(run_id="6f1c2a9e3b7d4c559a512d0f8e4b7c11"),
     "number-run-id": lambda m: m.update(run_id=7),
     "timestamp-without-z": lambda m: m.update(issued_at="2026-11-20T10:00:00+00:00"),
-    "timestamp-garbage": lambda m: m.update(issued_at="yesterdayZ"),
     "unknown-type": lambda m: m.update(type="run.pause"),
 }
 STOP_MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
@@ -105,6 +106,12 @@ def test_decoder_agrees_with_schema_on_malformed_stop_commands(name: str) -> Non
 @pytest.mark.parametrize("raw", [b"not json", b"[]", b"null", b""])
 def test_decoder_rejects_non_objects(raw: bytes) -> None:
     assert decodes(raw) is False
+
+
+def test_decoder_rejects_a_timestamp_that_is_not_a_date() -> None:
+    message = mutated(START_EXAMPLE, lambda m: m.update(issued_at="yesterdayZ"))
+
+    assert decodes(json.dumps(message).encode()) is False
 
 
 def test_decoder_builds_the_commands() -> None:

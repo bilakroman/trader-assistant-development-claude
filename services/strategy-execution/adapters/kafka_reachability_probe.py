@@ -35,7 +35,7 @@ class KafkaReachabilityProbe(ReadinessCheck):
         self._reachable = False
 
     def is_ready(self) -> bool:
-        """True when the broker answered recently."""
+        """Tell whether the broker answered recently."""
         with self._lock:
             now = self._clock.now()
             if self._checked_at is None or now - self._checked_at >= RESULT_VALIDITY:

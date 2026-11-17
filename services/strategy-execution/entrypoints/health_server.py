@@ -57,12 +57,12 @@ class HealthServer:
             def do_GET(self) -> None:  # noqa: N802 - name prescribed by http.server
                 started = time.perf_counter()
                 route, status, content_type, body = self._answer()
+                http_metrics.request_served("GET", route, status, time.perf_counter() - started)
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-                http_metrics.request_served("GET", route, status, time.perf_counter() - started)
 
             def _answer(self) -> tuple[str, HTTPStatus, str, bytes]:
                 if self.path == LIVE_PATH:
@@ -70,7 +70,12 @@ class HealthServer:
                 if self.path == READY_PATH:
                     if readiness.is_ready():
                         return READY_PATH, HTTPStatus.OK, JSON_CONTENT_TYPE, b'{"status":"ready"}'
-                    return READY_PATH, HTTPStatus.SERVICE_UNAVAILABLE, JSON_CONTENT_TYPE, b'{"status":"not-ready"}'
+                    return (
+                        READY_PATH,
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                        JSON_CONTENT_TYPE,
+                        b'{"status":"not-ready"}',
+                    )
                 if self.path == METRICS_PATH:
                     return METRICS_PATH, HTTPStatus.OK, METRICS_CONTENT_TYPE, render_metrics()
                 return UNMATCHED_ROUTE, HTTPStatus.NOT_FOUND, JSON_CONTENT_TYPE, b'{"status":"not-found"}'

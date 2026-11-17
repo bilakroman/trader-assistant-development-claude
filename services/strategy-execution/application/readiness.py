@@ -22,5 +22,5 @@ class AllReady(ReadinessCheck):
         self._checks = tuple(checks)
 
     def is_ready(self) -> bool:
-        """True when all checks hold."""
+        """Tell whether all checks hold."""
         return all(check.is_ready() for check in self._checks)

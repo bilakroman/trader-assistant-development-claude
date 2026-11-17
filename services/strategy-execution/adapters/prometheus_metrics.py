@@ -39,13 +39,18 @@ class PrometheusMetrics(CommandMetrics, HttpMetrics):
         PlatformCollector(registry=self._registry)
         GCCollector(registry=self._registry)
         self._registry.register(_EventsPublishedCollector(events_published))
-        runs_active = Gauge("runs_active", "Run processes that are starting or running.", registry=self._registry)
+        runs_active = Gauge(
+            "runs_active", "Run processes that are starting or running.", registry=self._registry
+        )
         runs_active.set_function(lambda: float(live_runs()))
         self._commands = Counter(
             "run_commands_total", "Commands handled.", ["type", "result"], registry=self._registry
         )
         self._requests = Counter(
-            "http_requests_total", "HTTP requests served.", ["method", "route", "status"], registry=self._registry
+            "http_requests_total",
+            "HTTP requests served.",
+            ["method", "route", "status"],
+            registry=self._registry,
         )
         self._durations = Histogram(
             "http_request_duration_seconds",
@@ -65,5 +70,5 @@ class PrometheusMetrics(CommandMetrics, HttpMetrics):
         self._durations.labels(*labels).observe(duration_s)
 
     def render(self) -> bytes:
-        """The registry in the Prometheus text format."""
+        """Render the registry in the Prometheus text format."""
         return generate_latest(self._registry)

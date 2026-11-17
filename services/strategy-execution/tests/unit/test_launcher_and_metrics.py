@@ -177,5 +177,3 @@ def test_all_ready_needs_every_check() -> None:
     assert AllReady([Flag(True), Flag(True)]).is_ready() is True
     assert AllReady([Flag(True), Flag(False)]).is_ready() is False
     assert AllReady([]).is_ready() is True
-
-

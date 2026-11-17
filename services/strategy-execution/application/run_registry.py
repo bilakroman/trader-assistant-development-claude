@@ -32,9 +32,9 @@ class RunRegistry:
         return self._records.get(run_id)
 
     def live_records(self) -> list[RunRecord]:
-        """Records of runs whose process is expected to exist."""
+        """Return the records of runs whose process is expected to exist."""
         return [record for record in list(self._records.values()) if record.is_live]
 
     def live_count(self) -> int:
-        """Number of live runs."""
+        """Count the live runs."""
         return len(self.live_records())

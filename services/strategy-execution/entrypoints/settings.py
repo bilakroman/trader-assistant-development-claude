@@ -82,9 +82,9 @@ class Settings:
             raise ConfigurationError(f"{name} must be a positive integer")
         return int(raw)
 
-    def kafka_client_config(self) -> dict[str, str | bool]:
+    def kafka_client_config(self) -> dict[str, str | int | float | bool]:
         """Return the librdkafka properties of every client: brokers and, when set, SASL/SCRAM."""
-        config: dict[str, str | bool] = {"bootstrap.servers": self.kafka_bootstrap}
+        config: dict[str, str | int | float | bool] = {"bootstrap.servers": self.kafka_bootstrap}
         if not self.kafka_username:
             return config
         password = Path(self.kafka_password_file).read_text(encoding="utf-8").strip()

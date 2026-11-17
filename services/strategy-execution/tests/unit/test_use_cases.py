@@ -97,7 +97,9 @@ def test_start_of_a_run_that_already_runs_under_a_new_command_is_answered_runnin
     executor.start.execute(start_command(SECOND_START_ID))
 
     assert executor.launcher.launched == [RUN_ID]
-    assert executor.reporter.reports[-1] == RunStatusReport(RUN_ID, ReportedState.RUNNING, None, SECOND_START_ID)
+    assert executor.reporter.reports[-1] == RunStatusReport(
+        RUN_ID, ReportedState.RUNNING, None, SECOND_START_ID
+    )
 
 
 def test_repeated_start_while_the_process_is_still_starting_sends_nothing_yet() -> None:
@@ -234,7 +236,11 @@ def test_stop_of_a_failed_run_is_answered_with_the_failure() -> None:
     executor.stop.execute(StopRunCommand(STOP_ID, RUN_ID))
 
     last = executor.reporter.reports[-1]
-    assert (last.state, last.reason, last.command_id) == (ReportedState.FAILED, StatusReason.PROCESS_EXITED, STOP_ID)
+    assert (last.state, last.reason, last.command_id) == (
+        ReportedState.FAILED,
+        StatusReason.PROCESS_EXITED,
+        STOP_ID,
+    )
 
 
 def test_process_exit_without_a_stop_command_is_reported_failed_once_and_frees_the_capacity() -> None:

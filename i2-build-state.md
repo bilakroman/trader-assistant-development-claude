@@ -1,5 +1,23 @@
 # Iteration 2 build: state
 
+## Checkpoint 2026-11-17 06:35 UTC (latest)
+
+- DISK: the root file system (37 GB) reached 100 % at 06:28 UTC (Docker images 12 GB, build cache 13.9 GB). The lead
+  freed 4 GB with `docker builder prune -f` (unused build cache only); now 3.7 GB free (90 %). Removing old images was
+  denied by the permission classifier: the owner decides. Risk for T-I2-02 (new images), T-I2-04, T-I2-10.
+- T-I2-05 ACCEPTED, PR #11 merged (Sonnet worker, 54 min, ~342k tokens). Lead re-ran under the lock: `make lint`,
+  `make test`, `make audit`, `make clean`/secrets/`make up` (10 containers healthy), `make compose-check`,
+  `make integration-strategy-outcomes` (11 tests, 36 assertions): all exit 0. Empty-run REST answer valid. Memory after
+  5 min: strategy-outcomes 91 MiB / 160 (worker measured 36: differs, re-measure in T-I2-09), worker 20 / 96.
+  CI green (6 min 28 s) before the merge. `make compose-check` after the merge: ok.
+- CR-T-I2-05-1 (open, informational): `event_id` of the contract example is not the UUIDv5 of rule 2 of `streams.md`.
+- T-I2-05 deviations to carry into the summary: own migration runner instead of Doctrine Migrations; Monolog without
+  the bundle; `ON CONFLICT DO NOTHING` without a conflict target; `details` as jsonb (key order not kept); FrankenPHP
+  `setcap -r`; Makefile changed outside allowed paths (SERVICES, integration secrets mount, audit skips vendor/).
+- Running: Sonnet workers T-I2-03 (`task/T-I2-03`, from `7f09b87`) and T-I2-04 (`task/T-I2-04`, from `ce80927`).
+- Next: verify 03 (rebase on integration first), then 04 (line-by-line review against `contracts/commands.md`), start
+  02 when a worker slot frees, then 06 + 08, 07.
+
 ## RESUMED 2026-11-17 05:25 UTC (latest)
 
 - Owner said "continue" after the reboot (relayed by the documentation session). No stop deadline now.

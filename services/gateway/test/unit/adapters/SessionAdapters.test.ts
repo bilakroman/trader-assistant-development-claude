@@ -65,7 +65,8 @@ describe('HmacSessionTokens', () => {
     const { sessionId, cookieValue } = tokens.issue();
     const signature = cookieValue.slice(sessionId.length + 1);
     // Replace the last character by a different one: a fixed replacement equals the original in 1 of 64 cases.
-    const changeLast = (value: string): string => `${value.slice(0, -1)}${value.endsWith('A') ? 'B' : 'A'}`;
+    const changeLast = (value: string): string =>
+      `${value.slice(0, -1)}${value.endsWith('A') ? 'B' : 'A'}`;
 
     expect(tokens.verify(`${changeLast(sessionId)}.${signature}`)).toBeUndefined();
     expect(tokens.verify(`${sessionId}.${changeLast(signature)}`)).toBeUndefined();

@@ -123,6 +123,7 @@ def test_start_on_m5_emits_markers_on_every_fifth_closed_candle_and_stop_ends_th
         while time.monotonic() < deadline and len(own_events(events, run_id)) < 2:
             candles.read(1.0)
             events.read(1.0)
+        candles.read(3.0)  # the closing candle of the last event may still be in flight
         markers = own_events(events, run_id)
         assert len(markers) >= 2, "expected two MARKER events"
         assert_markers(markers[:2], candles.messages)
@@ -138,6 +139,7 @@ def test_start_on_m5_emits_markers_on_every_fifth_closed_candle_and_stop_ends_th
         events.read(QUIET_AFTER_STOP_S)
         assert len(own_events(events, run_id)) == count_at_stop, "events arrived after the stop"
     finally:
+        harness.send(command("run.stop", run_id))
         candles.close()
         events.close()
 

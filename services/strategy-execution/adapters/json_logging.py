@@ -59,3 +59,5 @@ class JsonLogging:
         root = logging.getLogger()
         root.handlers[:] = [handler]
         root.setLevel(self._level)
+        # pika logs every connection step at info level; only problems are worth a line.
+        logging.getLogger("pika").setLevel(max(self._level, logging.WARNING))

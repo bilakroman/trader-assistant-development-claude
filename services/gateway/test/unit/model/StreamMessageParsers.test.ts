@@ -1,9 +1,18 @@
 import { MalformedMessageError } from '../../../src/domain/errors';
+import { RunVersions } from '../../../src/domain/RunVersions';
 import {
   CandleMessageParser,
+  RunMessageParser,
   StrategyEventMessageParser,
 } from '../../../src/domain/StreamMessageParsers';
-import { CANDLE_PAYLOAD, EVENT_PAYLOAD, candleMessage, eventMessage } from '../support/fixtures';
+import {
+  CANDLE_PAYLOAD,
+  EVENT_PAYLOAD,
+  RUN_PAYLOAD,
+  candleMessage,
+  eventMessage,
+  runMessage,
+} from '../support/fixtures';
 
 describe('CandleMessageParser', () => {
   const parser = new CandleMessageParser();
@@ -69,5 +78,64 @@ describe('StrategyEventMessageParser', () => {
     ],
   ])('rejects %s', (_name, value) => {
     expect(() => parser.parse(value)).toThrow(MalformedMessageError);
+  });
+});
+
+describe('RunMessageParser', () => {
+  it('routes a run state change to the runs channel and passes the payload on unchanged', () => {
+    const message = new RunMessageParser(new RunVersions()).parse(runMessage());
+
+    expect(message.subscription?.key()).toBe('runs');
+    expect(message.type).toBe('run');
+    expect(JSON.parse(message.frame)).toEqual({ type: 'run', payload: RUN_PAYLOAD });
+  });
+
+  it('drops an older or repeated state_version of the same run and keeps a newer one', () => {
+    const parser = new RunMessageParser(new RunVersions());
+
+    expect(parser.parse(runMessage({ state_version: 3 })).subscription).toBeDefined();
+    expect(parser.parse(runMessage({ state_version: 2 })).subscription).toBeUndefined();
+    expect(parser.parse(runMessage({ state_version: 3 })).subscription).toBeUndefined();
+    expect(parser.parse(runMessage({ state_version: 4 })).subscription).toBeDefined();
+  });
+
+  it('keeps the versions of different runs apart', () => {
+    const parser = new RunMessageParser(new RunVersions());
+
+    parser.parse(runMessage({ state_version: 5 }));
+
+    expect(
+      parser.parse(runMessage({ run_id: '0b7e3a8c-1d6e-4c0e-8f53-2a0f9c1d4e77', state_version: 1 }))
+        .subscription,
+    ).toBeDefined();
+  });
+
+  it('accepts a stopped run with a reason and a stop time', () => {
+    const payload = {
+      state: 'stopped',
+      state_reason: 'user_request',
+      stopped_at: '2026-11-20T10:05:00Z',
+    };
+
+    expect(() => new RunMessageParser(new RunVersions()).parse(runMessage(payload))).not.toThrow();
+  });
+
+  it.each([
+    ['not JSON', 'oops'],
+    ['an unknown type', runMessage().replace('run.state_changed', 'run.deleted')],
+    ['a wrong producer', runMessage().replace('strategy-management', 'x')],
+    ['an unknown state', runMessage({ state: 'sleeping' })],
+    ['an unknown reason', runMessage({ state_reason: 'boredom' })],
+    ['an unknown mode', runMessage({ mode: 'paper' })],
+    ['a bad run_id', runMessage({ run_id: 'run-1' })],
+    ['a bad strategy_id', runMessage({ strategy_id: 'Every Fifth' })],
+    ['a state_version of zero', runMessage({ state_version: 0 })],
+    ['a bad created_at', runMessage({ created_at: 'yesterday' })],
+    ['a bad stopped_at', runMessage({ stopped_at: 'yesterday' })],
+    ['a bad timeframe', runMessage({ timeframe: 'H1' })],
+  ])('rejects %s', (_name, value) => {
+    expect(() => new RunMessageParser(new RunVersions()).parse(value)).toThrow(
+      MalformedMessageError,
+    );
   });
 });

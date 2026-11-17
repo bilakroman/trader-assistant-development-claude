@@ -2,12 +2,15 @@ import { DynamicModule, MiddlewareConsumer, Module, NestModule } from '@nestjs/c
 import { APP_FILTER } from '@nestjs/core';
 import { AccessModule } from './AccessModule';
 import { AppSettings } from './AppSettings';
-import { CandlesModule } from './CandlesModule';
 import { CorrelationIdMiddleware } from './CorrelationIdMiddleware';
 import { HealthModule } from './HealthModule';
+import { HttpMetricsMiddleware } from './HttpMetricsMiddleware';
+import { MetricsModule } from './MetricsModule';
 import { PlatformModule } from './PlatformModule';
 import { ProblemFilter } from './ProblemFilter';
+import { ProxyModule } from './ProxyModule';
 import { RealtimeModule } from './RealtimeModule';
+import { SessionApiModule } from './SessionApiModule';
 
 @Module({})
 export class AppModule implements NestModule {
@@ -17,15 +20,21 @@ export class AppModule implements NestModule {
       imports: [
         PlatformModule.register(settings),
         AccessModule,
-        CandlesModule,
+        SessionApiModule,
+        ProxyModule,
         RealtimeModule,
         HealthModule,
+        MetricsModule,
       ],
-      providers: [{ provide: APP_FILTER, useClass: ProblemFilter }, CorrelationIdMiddleware],
+      providers: [
+        { provide: APP_FILTER, useClass: ProblemFilter },
+        CorrelationIdMiddleware,
+        HttpMetricsMiddleware,
+      ],
     };
   }
 
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(CorrelationIdMiddleware).forRoutes('*path');
+    consumer.apply(HttpMetricsMiddleware, CorrelationIdMiddleware).forRoutes('*path');
   }
 }

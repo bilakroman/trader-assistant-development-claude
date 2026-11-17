@@ -1,5 +1,7 @@
 import { KafkaJS } from '@confluentinc/kafka-javascript';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const DEFAULT_BOOTSTRAP = 'kafka:9092';
 const RECEIVE_TIMEOUT_MS = 30_000;
@@ -10,13 +12,25 @@ interface ReceivedMessage {
   readonly value: string;
 }
 
-/** Creates a temporary topic, sends one message through it, reads it back, deletes the topic. */
+/** Creates a temporary topic (only the administrator may; the broker is secured since iteration 2), sends one message through it, reads it back, deletes the topic. */
 class KafkaRoundTrip {
   readonly topic = `smoke.typescript.${randomUUID().slice(0, 12)}`;
   private readonly kafka: KafkaJS.Kafka;
 
   constructor(private readonly bootstrap: string) {
-    this.kafka = new KafkaJS.Kafka({ kafkaJS: { brokers: [bootstrap] } });
+    this.kafka = new KafkaJS.Kafka({
+      kafkaJS: {
+        brokers: [bootstrap],
+        sasl: {
+          mechanism: 'scram-sha-512',
+          username: 'admin',
+          password: readFileSync(
+            join(process.env['SECRETS_DIR'] ?? '/run/secrets', 'kafka_admin_password'),
+            'utf8',
+          ).trim(),
+        },
+      },
+    });
   }
 
   /** The broker does not auto-create topics, so the topic is created explicitly. */

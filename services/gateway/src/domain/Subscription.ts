@@ -3,17 +3,21 @@ import { Instrument } from './Instrument';
 import { jsonObjects } from './JsonObject';
 import { Timeframe } from './Timeframe';
 
-export const CHANNELS = ['candles', 'strategy_events'] as const;
+export const CHANNELS = ['candles', 'strategy_events', 'runs'] as const;
 export type Channel = (typeof CHANNELS)[number];
+/** The channels that are narrowed down by instrument and timeframe. */
+export type InstrumentChannel = Exclude<Channel, 'runs'>;
 
+const RUNS_CHANNEL: Channel = 'runs';
 const SUBSCRIPTION_MEMBERS = ['channel', 'instrument', 'timeframe'];
+const RUNS_MEMBERS = ['channel'];
 
-/** What a client listens to: one channel of one instrument and timeframe. */
+/** What a client listens to: a channel of one instrument and timeframe, or the runs channel, which has neither. */
 export class Subscription {
   private constructor(
     private readonly channel: Channel,
-    private readonly instrument: Instrument,
-    private readonly timeframe: Timeframe,
+    private readonly instrument: Instrument | undefined,
+    private readonly timeframe: Timeframe | undefined,
   ) {}
 
   /** Throws ValidationError when the value is not a subscription of ws-message.schema.json. */
@@ -22,29 +26,45 @@ export class Subscription {
     if (object === undefined) {
       throw new ValidationError('subscription must be an object');
     }
-    const unknownMember = Object.keys(object).find(
-      (member) => !SUBSCRIPTION_MEMBERS.includes(member),
-    );
+    const channel = Subscription.parseChannel(object['channel']);
+    const allowed = channel === RUNS_CHANNEL ? RUNS_MEMBERS : SUBSCRIPTION_MEMBERS;
+    const unknownMember = Object.keys(object).find((member) => !allowed.includes(member));
     if (unknownMember !== undefined) {
       throw new ValidationError(`subscription has an unknown member: ${unknownMember}`);
     }
+    if (channel === RUNS_CHANNEL) {
+      return Subscription.runs();
+    }
     return new Subscription(
-      Subscription.parseChannel(object['channel']),
+      channel,
       Instrument.of(object['instrument']),
       Timeframe.of(object['timeframe']),
     );
   }
 
-  static of(channel: Channel, instrument: Instrument, timeframe: Timeframe): Subscription {
+  static of(
+    channel: InstrumentChannel,
+    instrument: Instrument,
+    timeframe: Timeframe,
+  ): Subscription {
     return new Subscription(channel, instrument, timeframe);
+  }
+
+  static runs(): Subscription {
+    return new Subscription(RUNS_CHANNEL, undefined, undefined);
   }
 
   /** Identity used by the registry: two subscriptions with the same key are the same subscription. */
   key(): string {
-    return `${this.channel}:${this.instrument.code}:${this.timeframe.code}`;
+    return [this.channel, this.instrument?.code, this.timeframe?.code]
+      .filter((part) => part !== undefined)
+      .join(':');
   }
 
-  toJSON(): { channel: string; instrument: string; timeframe: string } {
+  toJSON(): { channel: string; instrument?: string; timeframe?: string } {
+    if (this.instrument === undefined || this.timeframe === undefined) {
+      return { channel: this.channel };
+    }
     return {
       channel: this.channel,
       instrument: this.instrument.code,

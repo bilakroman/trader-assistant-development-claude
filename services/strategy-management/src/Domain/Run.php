@@ -145,7 +145,11 @@ final class Run
         );
     }
 
-    /** The state changes recorded since the last call; the caller owns them afterwards. @return list<RunStateChanged> */
+    /**
+     * The state changes recorded since the last call; the caller owns them afterwards.
+     *
+     * @return list<RunStateChanged>
+     */
     public function pullEvents(): array
     {
         $events = $this->events;

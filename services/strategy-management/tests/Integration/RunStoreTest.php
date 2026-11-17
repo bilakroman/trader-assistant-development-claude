@@ -7,6 +7,7 @@ namespace StrategyManagement\Tests\Integration;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use StrategyManagement\Adapters\Persistence\ConnectionFactory;
 use StrategyManagement\Adapters\Persistence\Database;
 use StrategyManagement\Adapters\Persistence\DatabaseReadiness;
@@ -19,7 +20,6 @@ use StrategyManagement\Adapters\Persistence\MigrationRunner;
 use StrategyManagement\Application\OutgoingDestination;
 use StrategyManagement\Application\OutgoingMessage;
 use StrategyManagement\Application\RunAlreadyActive;
-use StrategyManagement\Domain\Run;
 use StrategyManagement\Domain\RunId;
 use StrategyManagement\Domain\RunState;
 use StrategyManagement\Domain\StateReason;
@@ -130,17 +130,17 @@ final class RunStoreTest extends TestCase
     public function testATransactionRollsTheRunBackWithItsOutboxRow(): void
     {
         try {
-            $this->transactions->run(function (): void {
+            $this->transactions->run(function (): never {
                 $this->runs->add(RunFactory::starting());
                 $this->outbox->record(new OutgoingMessage(OutgoingDestination::RunStates, 'key', '00000000-0000-4000-8000-000000000001', '{}'));
 
-                throw new \RuntimeException('abort');
+                throw new RuntimeException('abort');
             });
-            self::fail('expected the abort');
-        } catch (\RuntimeException) {
-            self::assertNull($this->runs->latest());
-            self::assertSame(0, $this->outbox->pendingCount());
+        } catch (RuntimeException) {
         }
+
+        self::assertNull($this->runs->latest());
+        self::assertSame(0, $this->outbox->pendingCount());
     }
 
     public function testAStoppedRunKeepsItsReasonAndStopTime(): void
@@ -150,9 +150,10 @@ final class RunStoreTest extends TestCase
         $this->runs->add($run);
 
         $read = $this->runs->find(RunId::fromString(RunFactory::RUN_ID))?->snapshot();
+        self::assertNotNull($read);
 
-        self::assertSame(StateReason::Shutdown, $read?->stateReason);
-        self::assertEquals(new DateTimeImmutable('2026-11-13T10:09:00Z'), $read?->stoppedAt);
+        self::assertSame(StateReason::Shutdown, $read->stateReason);
+        self::assertEquals(new DateTimeImmutable('2026-11-13T10:09:00Z'), $read->stoppedAt);
     }
 
     private function clean(): void

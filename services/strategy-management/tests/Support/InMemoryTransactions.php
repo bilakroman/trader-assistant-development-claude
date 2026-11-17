@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StrategyManagement\Tests\Support;
 
 use StrategyManagement\Application\TransactionManager;
+use Throwable;
 
 /** Test double of the transaction manager: a failed unit of work restores everything it wrote. */
 final readonly class InMemoryTransactions implements TransactionManager
@@ -22,7 +23,7 @@ final readonly class InMemoryTransactions implements TransactionManager
         $sequence = $this->database->nextSequence;
         try {
             return $work();
-        } catch (\Throwable $error) {
+        } catch (Throwable $error) {
             $this->database->runs = $runs;
             $this->database->creationOrder = $order;
             $this->database->outbox = $outbox;

@@ -6,7 +6,6 @@ namespace StrategyManagement\Tests\Unit\Application;
 
 use PHPUnit\Framework\TestCase;
 use StrategyManagement\Application\InfrastructureUnavailable;
-use StrategyManagement\Application\OutgoingDestination;
 use StrategyManagement\Application\PublishFailed;
 use StrategyManagement\Application\RelayOutbox;
 use StrategyManagement\Application\RunStoreUnavailable;
@@ -77,7 +76,6 @@ final class RelayOutboxTest extends TestCase
     {
         $runId = $this->fixture->startedRunId();
         $this->fixture->stopRun->execute($runId);
-        $this->runStates->confirmed = [];
         $this->commands->refuse = true;
 
         try {
@@ -125,10 +123,5 @@ final class RelayOutboxTest extends TestCase
         $this->relay->reportPending();
 
         self::assertSame(2, $this->fixture->metrics->pending);
-    }
-
-    public function testBothDestinationsAreKnown(): void
-    {
-        self::assertCount(2, OutgoingDestination::cases());
     }
 }

@@ -6,6 +6,7 @@ namespace StrategyManagement\Tests\Unit\Entrypoints;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use StrategyManagement\Domain\Run;
 use StrategyManagement\Domain\RunId;
 use StrategyManagement\Domain\StateReason;
@@ -226,8 +227,11 @@ final class RunsHttpTest extends TestCase
         self::assertSame($retryable, $body->retryable);
     }
 
-    private function json(string|false $content): object
+    private function json(string|false $content): stdClass
     {
-        return json_decode((string) $content, false, 512, JSON_THROW_ON_ERROR);
+        $decoded = json_decode((string) $content, false, 512, JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(stdClass::class, $decoded);
+
+        return $decoded;
     }
 }

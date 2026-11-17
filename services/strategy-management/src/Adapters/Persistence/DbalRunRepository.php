@@ -83,7 +83,7 @@ final readonly class DbalRunRepository implements RunRepository
     public function startingCreatedAtOrBeforeForUpdate(DateTimeImmutable $instant): array
     {
         return $this->many(
-            "SELECT ".self::COLUMNS." FROM runs WHERE state = 'starting' AND created_at <= :instant ORDER BY created_order FOR UPDATE",
+            'SELECT '.self::COLUMNS." FROM runs WHERE state = 'starting' AND created_at <= :instant ORDER BY created_order FOR UPDATE",
             ['instant' => $instant->format(self::TIME_FORMAT)],
         );
     }

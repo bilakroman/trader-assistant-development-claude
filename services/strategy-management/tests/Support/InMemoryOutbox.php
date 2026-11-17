@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Tests\Support;
 
+use RuntimeException;
 use StrategyManagement\Application\Outbox;
 use StrategyManagement\Application\OutboxEntry;
 use StrategyManagement\Application\OutboxStore;
@@ -23,7 +24,7 @@ final class InMemoryOutbox implements Outbox, OutboxStore
     {
         $this->database->requireAvailable();
         if (null !== $this->failRecordingAfter && count($this->database->outbox) >= $this->failRecordingAfter) {
-            throw new \RuntimeException('the outbox write failed');
+            throw new RuntimeException('the outbox write failed');
         }
         $this->database->outbox[] = new OutboxEntry($this->database->nextSequence++, $message);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Tests\Unit\Application;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use StrategyManagement\Application\RunStoreUnavailable;
@@ -106,9 +107,9 @@ final class ExpireStartingRunsTest extends TestCase
 
     public function testTheCutoffIsTheTimeoutBeforeNow(): void
     {
-        $now = new \DateTimeImmutable('2026-11-13T10:01:00Z');
+        $now = new DateTimeImmutable('2026-11-13T10:01:00Z');
 
-        self::assertEquals(new \DateTimeImmutable('2026-11-13T10:00:00Z'), (new StartTimeout(60))->cutoffAt($now));
+        self::assertEquals(new DateTimeImmutable('2026-11-13T10:00:00Z'), (new StartTimeout(60))->cutoffAt($now));
         self::assertSame(60, (new StartTimeout(60))->seconds());
     }
 }

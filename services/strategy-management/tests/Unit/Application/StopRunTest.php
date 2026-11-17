@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StrategyManagement\Tests\Unit\Application;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use StrategyManagement\Application\RunNotFound;
 use StrategyManagement\Domain\InvalidRunValue;
 use StrategyManagement\Domain\RunState;
@@ -108,7 +109,7 @@ final class StopRunTest extends TestCase
         try {
             $fixture->stopRun->execute($runId);
             self::fail('expected the outbox failure');
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
             self::assertSame(RunState::Starting, $fixture->run($runId)->state());
             self::assertCount(2, $fixture->database->outbox);
         }

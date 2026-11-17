@@ -25,8 +25,8 @@ final readonly class StartRun
     }
 
     /**
-     * @throws InvalidRunValue the instrument is malformed
-     * @throws UnknownInstrument market data does not serve the instrument
+     * @throws InvalidRunValue     the instrument is malformed
+     * @throws UnknownInstrument   market data does not serve the instrument
      * @throws RunAlreadyActive
      * @throws RunStoreUnavailable
      */

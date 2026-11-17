@@ -23,6 +23,7 @@ final readonly class Database
      * @return T
      *
      * @throws RunStoreUnavailable
+     * @throws DbalException\UniqueConstraintViolationException
      */
     public function guard(callable $work): mixed
     {

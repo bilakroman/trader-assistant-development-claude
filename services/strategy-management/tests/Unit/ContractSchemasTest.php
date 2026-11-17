@@ -49,7 +49,7 @@ final class ContractSchemasTest extends TestCase
     public function testTheValidatorRejectsARunWithAnUnexpectedField(): void
     {
         $run = $this->example('run.running.json');
-        $run->extra = true;
+        $run = (object) [...(array) $run, 'extra' => true];
 
         self::assertNotSame([], (new ContractSchemas())->errorsAgainstOpenApi('Run', $run));
     }

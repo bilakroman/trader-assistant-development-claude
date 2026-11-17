@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Tests\Unit\Application;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use StrategyManagement\Domain\RunState;
@@ -21,7 +22,7 @@ final class HandleExecutorStartedTest extends TestCase
             RunState::Starting => null,
             RunState::Running => $run->confirmRunning($fixture->clock->now()),
             RunState::Stopping => $run->requestStop($fixture->clock->now()),
-            default => throw new \LogicException('not an active state'),
+            default => throw new LogicException('not an active state'),
         };
         $fixture->runs->save($run);
         $version = $run->snapshot()->stateVersion->toInt();

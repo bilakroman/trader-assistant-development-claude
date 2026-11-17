@@ -28,7 +28,11 @@ final class AmqpStatusQueue implements StatusQueue
             throw MessagingUnavailable::because($error->getMessage(), $error);
         }
 
-        return $envelope instanceof AMQPEnvelope ? new StatusDelivery($envelope->getDeliveryTag(), $envelope->getBody()) : null;
+        if (!$envelope instanceof AMQPEnvelope) {
+            return null;
+        }
+
+        return new StatusDelivery($envelope->getDeliveryTag() ?? throw MessagingUnavailable::because('the broker delivered a message without a delivery tag'), $envelope->getBody());
     }
 
     public function acknowledge(StatusDelivery $delivery): void

@@ -31,35 +31,35 @@ final class RdKafkaRunStatePublisher implements RunStatePublisher, ReadinessChec
 
     private readonly Producer $producer;
     private readonly ProducerTopic $topic;
-    private bool $reported = false;
-    private ?string $failure = null;
+    private readonly DeliveryReport $report;
     private ?int $probedAt = null;
     private bool $metadataAnswered = false;
 
     public function __construct(KafkaSettings $settings, private readonly Clock $clock, private readonly LoggerInterface $logger)
     {
+        $this->report = new DeliveryReport();
         $this->producer = new Producer($this->configuration($settings));
         $this->topic = $this->producer->newTopic($settings->topic());
     }
 
     public function publish(OutgoingMessage $message): void
     {
-        $this->reported = false;
-        $this->failure = null;
+        $this->report->expectNext();
         try {
             $this->topic->produce(RD_KAFKA_PARTITION_UA, 0, $message->body(), $message->key());
         } catch (RdKafkaException $error) {
             throw PublishFailed::because($error->getMessage(), $error);
         }
         $deadline = microtime(true) + self::DELIVERY_WAIT_SECONDS;
-        while (!$this->reported && microtime(true) < $deadline) {
+        while (!$this->report->hasArrived() && microtime(true) < $deadline) {
             $this->producer->poll(self::POLL_MS);
         }
-        if (!$this->reported) {
+        if (!$this->report->hasArrived()) {
             throw PublishFailed::because('no delivery report within '.(int) self::DELIVERY_WAIT_SECONDS.' seconds');
         }
-        if (null !== $this->failure) {
-            throw PublishFailed::because($this->failure);
+        $failure = $this->report->failure();
+        if (null !== $failure) {
+            throw PublishFailed::because($failure);
         }
     }
 
@@ -97,8 +97,7 @@ final class RdKafkaRunStatePublisher implements RunStatePublisher, ReadinessChec
             $configuration->set($name, $value);
         }
         $configuration->setDrMsgCb(function (Producer $producer, Message $message): void {
-            $this->reported = true;
-            $this->failure = RD_KAFKA_RESP_ERR_NO_ERROR === $message->err ? null : (string) $message->errstr();
+            $this->report->record(RD_KAFKA_RESP_ERR_NO_ERROR === $message->err ? null : (string) $message->errstr());
         });
         $configuration->setErrorCb(function (mixed $kafka, int $error, string $reason): void {
             $this->probedAt = null;

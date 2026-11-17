@@ -16,7 +16,7 @@ final readonly class GetRun
     }
 
     /**
-     * @throws InvalidRunValue the id is malformed
+     * @throws InvalidRunValue     the id is malformed
      * @throws RunNotFound
      * @throws RunStoreUnavailable
      */

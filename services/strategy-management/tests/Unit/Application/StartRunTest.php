@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StrategyManagement\Tests\Unit\Application;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use StrategyManagement\Application\RunAlreadyActive;
 use StrategyManagement\Application\RunStoreUnavailable;
 use StrategyManagement\Application\UnknownInstrument;
@@ -104,7 +105,7 @@ final class StartRunTest extends TestCase
         try {
             $fixture->startRun->execute('EURUSD');
             self::fail('expected the outbox failure');
-        } catch (\RuntimeException) {
+        } catch (RuntimeException) {
             self::assertSame([], $fixture->database->runs, 'no run without its command');
             self::assertSame([], $fixture->database->outbox);
             self::assertSame(0, $fixture->metrics->started);

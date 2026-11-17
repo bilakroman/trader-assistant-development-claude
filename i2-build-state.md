@@ -1,6 +1,12 @@
 # Iteration 2 build: state
 
-## PAUSED BY LIMIT 2026-11-17 06:37 UTC (latest)
+## Resumed 2026-11-17 10:25 UTC (latest)
+
+- After the reboot and the limit reset (5-hour 3 %, weekly 25 %). Disk 12 GB free. One worker at a time to slow the
+  burn and avoid lock starvation: T-I2-03 worker (af00eb8a04f28c927) resumed from `e3f0b9f`, told to merge
+  `origin/integration/i2` first. T-I2-04 (`8eda9f5`) waits until T-I2-03 is verified.
+
+## PAUSED BY LIMIT 2026-11-17 06:37 UTC
 
 - 5-hour limit 89 % (resets 10:20 UTC = 11:20 local); weekly all 23 %. Two Sonnet workers plus the lead burned about
   20 points per 15 minutes. Nothing is running: no workers, no containers, no builds.

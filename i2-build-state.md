@@ -1,6 +1,11 @@
 # Iteration 2 build: state
 
-## PAUSED BY LIMIT 2026-11-17 13:25 UTC (latest)
+## Resumed 2026-11-17 15:55 UTC (latest)
+
+- After a reboot and the limit reset (5-hour 8 %, weekly 36 %). T-I2-08 worker (a60f8a3f393098555) resumed from
+  `a554747`, told to merge `origin/integration/i2` first and to justify or fix the 18 s reconnect delay. Then T-I2-07.
+
+## PAUSED BY LIMIT 2026-11-17 13:25 UTC
 
 - 5-hour limit 82 % and rising fast (+8 in 7 min with one worker); paused early to stay below 90 %. Resets 15:20 UTC
   (16:20 local). Nothing running: no workers, no containers.

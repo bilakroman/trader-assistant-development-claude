@@ -11,57 +11,112 @@ import uuid
 from collections.abc import Callable, Mapping
 from types import FrameType
 
+from confluent_kafka.admin import AdminClient
+
+from adapters.amqp_session import AmqpError, AmqpSession
+from adapters.amqp_status_reporter import AmqpStatusReporter
 from adapters.json_logging import JsonLogging
+from adapters.kafka_reachability_probe import KafkaReachabilityProbe
 from adapters.process_run_launcher import ProcessRunLauncher
-from application.errors import UnknownStrategyError
-from application.run_supervisor import RunSupervisor
-from domain.run import Run
+from adapters.prometheus_metrics import PrometheusMetrics
+from adapters.run_command_decoder import RunCommandDecoder
+from adapters.system_clock import SystemClock
+from application.errors import ApplicationError
+from application.readiness import AllReady
+from application.run_monitor import RunMonitor
+from application.run_registry import RunRegistry
+from application.start_run import StartRun
+from application.stop_all_runs import StopAllRuns
+from application.stop_run import StopRun
+from entrypoints.command_consumer import CommandConsumer
 from entrypoints.health_server import HealthServer
 from entrypoints.live_run_worker import LiveRunWorker
 from entrypoints.settings import HEALTH_PORT, SERVICE_NAME, ConfigurationError, Settings
 from entrypoints.strategy_catalog_factory import BuiltInStrategies
 
 CHECK_INTERVAL_S = 0.5
-STOP_TIMEOUT_S = 8.0
+STOP_TIMEOUT_S = 4.0
+RABBITMQ_VIRTUAL_HOST = "trader"
 CONFIGURATION_EXIT_CODE = 2
+FAILURE_EXIT_CODE = 1
 
 
 class SupervisorMain:
-    """Creates one run, launches it, serves health endpoints and stops on SIGTERM."""
+    """Wires the executor, serves commands and health endpoints, stops all runs on SIGTERM."""
 
     def __init__(
-        self, environment: Mapping[str, str], new_run_id: Callable[[], uuid.UUID] = uuid.uuid4
+        self, environment: Mapping[str, str], new_instance_id: Callable[[], uuid.UUID] = uuid.uuid4
     ) -> None:
-        """Receive the environment and the source of run ids."""
+        """Receive the environment and the source of the executor instance id."""
         self._environment = environment
-        self._new_run_id = new_run_id
+        self._new_instance_id = new_instance_id
         self._stopping = threading.Event()
 
     def run(self) -> int:
         """Run until SIGTERM or SIGINT; return the process exit code."""
         try:
             settings = Settings.from_environment(self._environment)
-            JsonLogging(SERVICE_NAME, settings.log_level).configure()
-            catalog = BuiltInStrategies().catalog()
-            catalog.require(settings.strategy_id)
-        except (ConfigurationError, UnknownStrategyError) as error:
+        except ConfigurationError as error:
             JsonLogging(SERVICE_NAME, "error").configure()
             logging.getLogger("supervisor").error("invalid configuration: %s", error)
             return CONFIGURATION_EXIT_CODE
+        JsonLogging(SERVICE_NAME, settings.log_level).configure()
         logger = logging.getLogger("supervisor")
-        run = Run(self._new_run_id(), settings.strategy_id, settings.instrument, settings.timeframe, {})
-        supervisor = RunSupervisor(run, ProcessRunLauncher(LiveRunWorker(settings)), logger)
-        server = HealthServer(HEALTH_PORT, supervisor.is_ready)
+        try:
+            return self._serve(settings, logger)
+        except (ConfigurationError, ApplicationError, OSError, AmqpError):
+            logger.error("executor failed", exc_info=True)
+            return FAILURE_EXIT_CODE
+
+    def _serve(self, settings: Settings, logger: logging.Logger) -> int:
+        clock = SystemClock()
+        registry = RunRegistry()
+        launcher = ProcessRunLauncher(LiveRunWorker(settings), settings.max_live_runs)
+        metrics = PrometheusMetrics(registry.live_count, launcher.events.total)
+        session = AmqpSession(
+            settings.rabbitmq_host,
+            settings.rabbitmq_port,
+            RABBITMQ_VIRTUAL_HOST,
+            settings.rabbitmq_username,
+            settings.rabbitmq_password(),
+        )
+        reporter = AmqpStatusReporter(session, self._new_instance_id(), clock)
+        stop_all = StopAllRuns(registry, launcher, reporter, STOP_TIMEOUT_S, logger)
+        consumer = CommandConsumer(
+            session,
+            RunCommandDecoder(),
+            StartRun(registry, launcher, BuiltInStrategies().catalog(), reporter, metrics, logger),
+            StopRun(registry, launcher, reporter, metrics, STOP_TIMEOUT_S),
+            metrics,
+            logger,
+        )
+        probe = KafkaReachabilityProbe(AdminClient(settings.kafka_client_config()), clock)
+        server = HealthServer(HEALTH_PORT, AllReady([consumer, probe]), metrics.render, metrics)
+        monitor = RunMonitor(registry, launcher, reporter, logger)
         signal.signal(signal.SIGTERM, self._request_stop)
         signal.signal(signal.SIGINT, self._request_stop)
         server.start()
-        supervisor.start()
-        while not self._stopping.wait(CHECK_INTERVAL_S):
-            supervisor.check()
-        logger.info("stopping")
-        supervisor.stop(STOP_TIMEOUT_S)
-        server.stop()
+        try:
+            session.open()
+            reporter.announce_started()
+            consumer.start()
+            logger.info("executor started")
+            while not self._stopping.is_set():
+                consumer.serve(CHECK_INTERVAL_S)
+                monitor.check()
+            logger.info("stopping")
+            consumer.stop()
+        finally:
+            self._shutdown(stop_all, session, server)
         return 0
+
+    @staticmethod
+    def _shutdown(stop_all: StopAllRuns, session: AmqpSession, server: HealthServer) -> None:
+        try:
+            stop_all.execute()
+        finally:
+            session.close()
+            server.stop()
 
     def _request_stop(self, _signal_number: int, _frame: FrameType | None) -> None:
         self._stopping.set()

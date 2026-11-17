@@ -1,6 +1,21 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 12:05 UTC (latest)
+## Checkpoint 2026-11-17 12:50 UTC (latest)
+
+- T-I2-06 ACCEPTED, PR #14 merged. Sonnet worker. Lead re-ran under the lock: lint strategy-execution + boundaries +
+  `make contracts` (0 failures), unit 151 passed, `make audit` clean (incl. new pika, prometheus-client); whole-stack
+  `make up` all strategy services healthy. FIRST END-TO-END FLOW: POST run via strategy-management -> `running` after
+  7 s -> 2 MARKER events (sequence 1, 2) in strategy-outcomes after 2 min -> memory 5 min after start: execution
+  63.6 / 384, management 36.6 / 160, worker 20.1 / 96 MiB -> POST stop 202 `stopping` -> `stopped`/`user_request`
+  `state_version` 4; 0 error lines; `make integration-strategy-execution` 6 passed (135 s); `make compose-check` ok
+  (also after the merge). CI green.
+- T-I2-06 deviations for the summary: Makefile `integration` no longer stops market-data / restarts
+  strategy-execution; `INTEGRATION_FLAGS_strategy-execution`; old `test_strategy_run.py` replaced; Kafka smoke as admin;
+  mypy ignore for pika (no stubs); `mode: historical` -> `start_rejected`; handled command ids and run records kept in
+  memory without a bound (review in T-I2-11); Kafka without compression; STRATEGY_* variables removed, MAX_LIVE_RUNS.
+- Running: T-I2-02 worker (a450ea1a11cda0bc4), branch `task/T-I2-02` from `577aff8`. Next: 08, 07, then 09, 10, 11.
+
+## Checkpoint 2026-11-17 12:05 UTC
 
 - T-I2-04 ACCEPTED, PR #13 merged. Sonnet worker. Lead re-ran under the lock: `make lint-strategy-management`
   + boundaries (6 services, 0 violations), unit 271 tests, composer audit clean; whole-stack `make up` (both

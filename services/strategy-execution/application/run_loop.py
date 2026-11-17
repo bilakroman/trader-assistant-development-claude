@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from application.candle_source import CandleSource
+from application.event_metrics import EventMetrics
 from application.event_publisher import EventPublisher
 from application.signals import ReadinessSignal, StopSignal
 from domain.run import Run
@@ -22,6 +23,7 @@ class RunLoop:
         strategy: Strategy,
         source: CandleSource,
         publisher: EventPublisher,
+        metrics: EventMetrics,
         readiness: ReadinessSignal,
         stop: StopSignal,
         logger: logging.Logger,
@@ -31,6 +33,7 @@ class RunLoop:
         self._strategy = strategy
         self._source = source
         self._publisher = publisher
+        self._metrics = metrics
         self._readiness = readiness
         self._stop = stop
         self._logger = logger
@@ -47,6 +50,7 @@ class RunLoop:
                 for draft in self._strategy.on_candle(candle):
                     event = self._run.assign(draft)
                     self._publisher.publish(event)
+                    self._metrics.event_published()
                     self._logger.info(
                         "event published",
                         extra={"run_id": str(event.run_id), "sequence": event.sequence},

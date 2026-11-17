@@ -11,6 +11,8 @@ from confluent_kafka import Consumer, Producer
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
 
+from tests.integration.broker_access import kafka_config
+
 pytestmark = pytest.mark.integration
 
 POLL_TIMEOUT_S = 30.0
@@ -24,8 +26,9 @@ class KafkaRoundTrip:
     def __init__(self, bootstrap: str) -> None:
         """Remember the broker address and pick a unique topic name."""
         self._bootstrap = bootstrap
+        self._config = kafka_config("admin", "kafka_admin_password")
         self.topic = f"smoke.python.{uuid.uuid4().hex[:12]}"
-        self._admin = AdminClient({"bootstrap.servers": bootstrap})
+        self._admin = AdminClient(self._config)
 
     def create_topic(self) -> None:
         """Create the topic explicitly: the broker does not auto-create topics."""
@@ -38,7 +41,9 @@ class KafkaRoundTrip:
 
     def produce(self, key: str, value: str) -> None:
         """Send one message with the delivery settings of contracts/streams.md and wait for the ack."""
-        producer = Producer({"bootstrap.servers": self._bootstrap, "acks": "all", "enable.idempotence": True})
+        producer = Producer(
+            {**self._config, "acks": "all", "enable.idempotence": True, "compression.type": "none"}
+        )
         producer.produce(self.topic, key=key, value=value)
         remaining = producer.flush(OPERATION_TIMEOUT_S)
         assert remaining == 0, "message was not acknowledged"
@@ -47,7 +52,7 @@ class KafkaRoundTrip:
         """Read the first message of the topic from the beginning."""
         consumer = Consumer(
             {
-                "bootstrap.servers": self._bootstrap,
+                **self._config,
                 "group.id": f"smoke-{uuid.uuid4().hex[:12]}",
                 "auto.offset.reset": "earliest",
                 "enable.auto.commit": False,

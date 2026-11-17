@@ -310,15 +310,21 @@ services:
       KAFKA_USERNAME: strategy-execution
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_execution_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      STRATEGY_ID: ${STRATEGY_ID:-every-fifth-candle}
-      STRATEGY_INSTRUMENT: ${STRATEGY_INSTRUMENT:-EURUSD}
-      STRATEGY_TIMEFRAME: ${STRATEGY_TIMEFRAME:-M1}
+      RABBITMQ_URL_HOST: rabbitmq
+      RABBITMQ_USERNAME: strategy-execution
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_execution_password
+      MAX_LIVE_RUNS: ${MAX_LIVE_RUNS:-1}
     secrets:
       - kafka_strategy_execution_password
+      - rabbitmq_strategy_execution_password
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-init:
         condition: service_completed_successfully
       market-data:
         condition: service_healthy

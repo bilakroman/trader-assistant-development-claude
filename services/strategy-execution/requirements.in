@@ -1,1 +1,3 @@
 confluent-kafka
+pika
+prometheus-client

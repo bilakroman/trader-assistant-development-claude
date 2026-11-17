@@ -24,6 +24,8 @@ from adapters.kafka_event_publisher import KafkaEventPublisher
 from adapters.kafka_live_candle_source import KafkaLiveCandleSource
 from application.clock import Clock
 from application.errors import EventPublishError
+from application.http_metrics import HttpMetrics
+from application.readiness import ReadinessCheck
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run
 from entrypoints.health_server import HealthServer
@@ -310,22 +312,50 @@ def test_log_line_has_required_fields() -> None:
     assert line["message"] == "boom now" and line["run_id"] == "r1" and "timestamp" in line
 
 
-def test_health_server_serves_live_and_ready_status() -> None:
-    ready = [False]
-    server = HealthServer(0, lambda: ready[0], host="127.0.0.1")
+class StubReadiness(ReadinessCheck):
+    def __init__(self) -> None:
+        self.ready = False
+
+    def is_ready(self) -> bool:
+        return self.ready
+
+
+class RecordingHttpMetrics(HttpMetrics):
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, str, int]] = []
+
+    def request_served(self, method: str, route: str, status: int, duration_s: float) -> None:
+        self.requests.append((method, route, status))
+
+
+def get(server: HealthServer, path: str) -> tuple[int, bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=3)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+
+def test_health_server_serves_live_ready_and_metrics() -> None:
+    readiness, http_metrics = StubReadiness(), RecordingHttpMetrics()
+    server = HealthServer(0, readiness, lambda: b"metrics-text", http_metrics, host="127.0.0.1")
     server.start()
     try:
-        statuses = []
-        for path in ("/health/live", "/health/ready", "/other"):
-            connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=3)
-            connection.request("GET", path)
-            statuses.append(connection.getresponse().status)
-            connection.close()
-        ready[0] = True
-        connection = http.client.HTTPConnection("127.0.0.1", server.port, timeout=3)
-        connection.request("GET", "/health/ready")
-        statuses.append(connection.getresponse().status)
+        results = [get(server, path) for path in ("/health/live", "/health/ready", "/other")]
+        readiness.ready = True
+        results.append(get(server, "/health/ready"))
+        results.append(get(server, "/metrics"))
     finally:
         server.stop()
 
-    assert statuses == [200, 503, 404, 200]
+    assert [status for status, _ in results] == [200, 503, 404, 200, 200]
+    assert results[-1][1] == b"metrics-text"
+    assert http_metrics.requests == [
+        ("GET", "/health/live", 200),
+        ("GET", "/health/ready", 503),
+        ("GET", "unmatched", 404),
+        ("GET", "/health/ready", 200),
+        ("GET", "/metrics", 200),
+    ]

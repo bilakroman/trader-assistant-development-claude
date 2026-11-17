@@ -41,23 +41,22 @@ def _spec(
 class ContainersTable:
     """Specification of every container, by service name."""
 
-    # Services of other tasks (strategy-*, observability) are listed already so that the check
-    # covers them as soon as they appear in compose.yaml. Networks of the application services
-    # currently present stay `backend` until the observability task joins them to `observability`.
+    # Services of other tasks are listed already so that the check covers them as soon as they
+    # appear in compose.yaml. Every service Prometheus scrapes is also on `observability`.
     _SPECS: ClassVar[dict[str, ContainerSpec]] = {
         "kafka": _spec(640, 1.0, published=((9094, 9094),)),
         "kafka-init": _spec(256, 0.5, one_shot=True),
         "postgres": _spec(320, 0.5, published=((5432, 5432),)),
-        "rabbitmq": _spec(320, 0.5, published=((15672, 15672),)),
+        "rabbitmq": _spec(320, 0.5, networks=(BACKEND, OBSERVABILITY), published=((15672, 15672),)),
         "rabbitmq-init": _spec(64, 0.25, one_shot=True),
         "redis": _spec(64, 0.25, published=((6379, 6379),)),
-        "market-data": _spec(96, 0.5),
-        "strategy-execution": _spec(384, 1.0),
-        "strategy-management": _spec(160, 0.5),
-        "strategy-management-worker": _spec(96, 0.25),
-        "strategy-outcomes": _spec(160, 0.5),
-        "strategy-outcomes-worker": _spec(96, 0.25),
-        "gateway": _spec(192, 0.5, networks=(BACKEND, FRONTEND)),
+        "market-data": _spec(96, 0.5, networks=(BACKEND, OBSERVABILITY)),
+        "strategy-execution": _spec(384, 1.0, networks=(BACKEND, OBSERVABILITY)),
+        "strategy-management": _spec(160, 0.5, networks=(BACKEND, OBSERVABILITY)),
+        "strategy-management-worker": _spec(96, 0.25, networks=(BACKEND, OBSERVABILITY)),
+        "strategy-outcomes": _spec(160, 0.5, networks=(BACKEND, OBSERVABILITY)),
+        "strategy-outcomes-worker": _spec(96, 0.25, networks=(BACKEND, OBSERVABILITY)),
+        "gateway": _spec(192, 0.5, networks=(BACKEND, FRONTEND, OBSERVABILITY)),
         "web": _spec(48, 0.25, networks=(FRONTEND,), published=((8080, 8080),)),
         "prometheus": _spec(192, 0.5, networks=(OBSERVABILITY,), published=((9090, 9090),)),
         "loki": _spec(192, 0.5, networks=(OBSERVABILITY,)),

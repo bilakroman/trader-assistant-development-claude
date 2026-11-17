@@ -22,7 +22,8 @@
   survived, otherwise fresh Sonnet workers from the WIP branches. Both must first merge `origin/integration/i2`.
   Lesson: the lead's 25-minute verification under the lock starved worker 03; split lead verification into two shorter
   locked sections. Consider one worker at a time to slow the burn.
-- DISK: 4.3 GB free of 37 GB (88 %); question to the owner open (may the lead remove project Docker images/cache).
+- DISK: owner allowed the lead to remove project Docker images and cache (2026-11-17). Removed iteration 1 leftover images and all build cache (`docker builder prune -af`, 9.8 GB): 12 GB free of 37 GB (67 %). First builds after this are cold (slower, more CPU).
+  Check `df -h /` before image builds; prune the build cache again when free space drops below 5 GB.
 
 ## Checkpoint 2026-11-17 06:35 UTC (latest)
 

@@ -666,7 +666,9 @@ describe('gateway against stub internal services, Redis and Kafka of the compose
       await producers.runState(runId, 1, 'starting');
       await control.next(runStateOf(runId, 1));
 
-      expect(await client.framesDuringQuietPeriod()).toEqual([]);
+      // The live market-data feed of the stack keeps sending candles to this subscription; only run frames matter here.
+      const frames = await client.framesDuringQuietPeriod();
+      expect(frames.filter((frame) => frame.type !== 'candle')).toEqual([]);
     });
 
     it('stops the flow after unsubscribe and does not replay earlier messages', async () => {

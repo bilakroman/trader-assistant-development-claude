@@ -6,12 +6,16 @@ namespace StrategyOutcomes\Tests\Unit\Adapters;
 
 use DateTimeImmutable;
 use Monolog\Level;
+use Monolog\Logger;
 use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use StrategyOutcomes\Adapters\Config\ConfigurationError;
+use StrategyOutcomes\Adapters\Config\Environment;
 use StrategyOutcomes\Adapters\Logging\CorrelationContext;
 use StrategyOutcomes\Adapters\Logging\CorrelationProcessor;
 use StrategyOutcomes\Adapters\Logging\JsonLineFormatter;
+use StrategyOutcomes\Adapters\Logging\LoggerFactory;
 
 final class LoggingTest extends TestCase
 {
@@ -69,5 +73,37 @@ final class LoggingTest extends TestCase
         $decoded = json_decode((new JsonLineFormatter('s'))->format((new CorrelationProcessor($context))($record)), true);
 
         self::assertArrayNotHasKey('correlation_id', $decoded);
+    }
+
+    public function testTheApplicationLoggerFollowsTheConfiguredLevel(): void
+    {
+        $logger = LoggerFactory::create(new Environment(['LOG_LEVEL' => 'debug']), new CorrelationContext());
+
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertTrue($logger->isHandling(Level::Debug));
+    }
+
+    public function testTheFrameworkLoggerNeverLogsRoutineMessages(): void
+    {
+        $logger = LoggerFactory::createForFramework(new Environment(['LOG_LEVEL' => 'info']), new CorrelationContext());
+
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertFalse($logger->isHandling(Level::Info));
+        self::assertTrue($logger->isHandling(Level::Warning));
+    }
+
+    public function testTheFrameworkLoggerKeepsAStricterConfiguredLevel(): void
+    {
+        $logger = LoggerFactory::createForFramework(new Environment(['LOG_LEVEL' => 'error']), new CorrelationContext());
+
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertFalse($logger->isHandling(Level::Warning));
+    }
+
+    public function testAnUnknownLogLevelFailsFast(): void
+    {
+        $this->expectException(ConfigurationError::class);
+
+        LoggerFactory::create(new Environment(['LOG_LEVEL' => 'chatty']), new CorrelationContext());
     }
 }

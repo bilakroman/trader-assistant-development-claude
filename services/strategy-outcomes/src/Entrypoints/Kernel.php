@@ -101,9 +101,11 @@ final class Kernel extends HttpKernel
     {
         $services->set(Environment::class)->factory([Environment::class, 'fromProcess']);
         $services->set(CorrelationContext::class);
-        $services->set('logger', LoggerInterface::class)->factory([LoggerFactory::class, 'create'])
+        $services->set('app.logger', LoggerInterface::class)->factory([LoggerFactory::class, 'create'])
             ->args([service(Environment::class), service(CorrelationContext::class)]);
-        $services->alias(LoggerInterface::class, 'logger');
+        $services->alias(LoggerInterface::class, 'app.logger');
+        $services->set('logger', LoggerInterface::class)->factory([LoggerFactory::class, 'createForFramework'])
+            ->args([service(Environment::class), service(CorrelationContext::class)]);
 
         $services->set(DatabaseSettings::class)->factory([DatabaseSettings::class, 'fromEnvironment'])->args([service(Environment::class)]);
         $services->set(Connection::class)->factory([ConnectionFactory::class, 'create'])->args([service(DatabaseSettings::class)]);
@@ -147,7 +149,7 @@ final class Kernel extends HttpKernel
         $services->set(ProblemResponseSubscriber::class);
 
         $services->set(WorkerHttpServer::class)->factory([WorkerHttpServer::class, 'fromEnvironment'])
-            ->args([service(Environment::class), service('endpoints.worker'), service(PrometheusMetrics::class), service(Clock::class), service(LoggerInterface::class)]);
+            ->args([service(Environment::class), service('endpoints.worker'), service(PrometheusMetrics::class), service(Clock::class), service('app.logger')]);
         $services->set(ProcessShutdownSignal::class);
         $services->alias(ShutdownSignal::class, ProcessShutdownSignal::class);
         $services->set(WorkerHeartbeat::class);

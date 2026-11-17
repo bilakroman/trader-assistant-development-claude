@@ -26,6 +26,7 @@ use StrategyOutcomes\Domain\RunId;
 use StrategyOutcomes\Domain\StrategyEvent;
 use StrategyOutcomes\Entrypoints\Kernel;
 use StrategyOutcomes\Tests\Support\ContractSchemas;
+use StrategyOutcomes\Tests\Support\DeliveryCountingStream;
 use StrategyOutcomes\Tests\Support\EventFactory;
 use StrategyOutcomes\Tests\Support\EventProducer;
 use StrategyOutcomes\Tests\Support\IntegrationEnvironment;
@@ -68,26 +69,23 @@ final class ConsumerAndHttpTest extends TestCase
 
     public function testFiftyEventsPublishedTwiceAreStoredOnceAndServedInOrderAndACaughtUpRestartLosesNothing(): void
     {
-        // The deployed worker may be consuming the same topic and storing first, so the split of one consumer's
-        // outcomes into "stored" and "duplicate" is not asserted; the database and the number of deliveries are.
+        // The topic is shared: the deployed worker may store the events first and older messages of other runs are
+        // read too. So the test counts the deliveries of its own run and checks the database, not the outcome split.
         $this->publishShuffledTwice(1, self::FIRST_BATCH);
-        $firstRun = new RecordingMetrics();
 
-        $this->consumeUntil($firstRun, static fn (RecordingMetrics $m): bool => 2 * self::FIRST_BATCH === $m->stored + $m->duplicates);
+        $firstRun = $this->consumeUntilDelivered(2 * self::FIRST_BATCH);
 
-        self::assertSame(2 * self::FIRST_BATCH, $firstRun->stored + $firstRun->duplicates);
+        self::assertSame(2 * self::FIRST_BATCH, $firstRun);
         self::assertSame(self::FIRST_BATCH, $this->countEvents());
         self::assertSame(range(1, self::FIRST_BATCH), $this->sequencesByPaging(7));
 
         // The consumer is stopped now. Events arrive meanwhile, one of the old ones again.
         $this->publishShuffledTwice(self::FIRST_BATCH + 1, self::FIRST_BATCH + self::SECOND_BATCH);
         $this->publishShuffledTwice(self::FIRST_BATCH, self::FIRST_BATCH);
-        $deliveries = 2 * self::SECOND_BATCH + 2;
-        $secondRun = new RecordingMetrics();
 
-        $this->consumeUntil($secondRun, static fn (RecordingMetrics $m): bool => $deliveries <= $m->stored + $m->duplicates);
+        $secondRun = $this->consumeUntilDelivered(2 * self::SECOND_BATCH + 2);
 
-        self::assertSame($deliveries, $secondRun->stored + $secondRun->duplicates, 'the restarted consumer got the new messages and none of the committed ones again');
+        self::assertSame(2 * self::SECOND_BATCH + 2, $secondRun, 'the restarted consumer got the new messages and none of the committed ones again');
         self::assertSame(range(1, self::FIRST_BATCH + self::SECOND_BATCH), $this->sequencesByPaging(13));
     }
 
@@ -137,19 +135,22 @@ final class ConsumerAndHttpTest extends TestCase
         $this->producer->flush();
     }
 
-    /** @param callable(RecordingMetrics): bool $done */
-    private function consumeUntil(RecordingMetrics $metrics, callable $done): void
+    /** Runs a consumer of the test group until it has seen the wanted number of messages of this run; returns the count. */
+    private function consumeUntilDelivered(int $wanted): int
     {
         $shutdown = new SwitchableShutdown();
-        $heartbeat = new StopWhen(static fn (): bool => $done($metrics), $shutdown, self::TIMEOUT_SECONDS);
         $environment = IntegrationEnvironment::forGroup($this->groupId);
-        $stream = new RdKafkaEventStream(KafkaSettings::fromEnvironment($environment), new SystemClock(), new NullLogger());
+        $stream = new DeliveryCountingStream(
+            new RdKafkaEventStream(KafkaSettings::fromEnvironment($environment), new SystemClock(), new NullLogger()),
+            $this->runId,
+        );
+        $heartbeat = new StopWhen(static fn (): bool => $wanted <= $stream->deliveries(), $shutdown, self::TIMEOUT_SECONDS);
         $consume = new ConsumeStrategyEvents(
             $stream,
             new StrategyEventMessageParser(),
             new StoreEvent(new DbalEventRepository($this->connection), new SystemClock()),
             new RetryBackoff(),
-            $metrics,
+            new RecordingMetrics(),
             $heartbeat,
             new RecordingPauser(),
             $shutdown,
@@ -162,6 +163,8 @@ final class ConsumerAndHttpTest extends TestCase
             $stream->close();
         }
         self::assertFalse($heartbeat->timedOut, 'the consumer did not reach the expected state in time');
+
+        return $stream->deliveries();
     }
 
     /** @return list<int> */

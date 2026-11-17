@@ -1,6 +1,19 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 13:25 UTC (latest)
+## PAUSED BY LIMIT 2026-11-17 13:25 UTC (latest)
+
+- 5-hour limit 82 % and rising fast (+8 in 7 min with one worker); paused early to stay below 90 %. Resets 15:20 UTC
+  (16:20 local). Nothing running: no workers, no containers.
+- `task/T-I2-08` = `a554747` (wip, pushed, no PR). Code and most unit tests written, NOTHING run yet (lint, typecheck,
+  vitest, image build, CSP). Left: MarketFeed feed test, component tests (3 events in one M15 candle, login/logout,
+  401, freshness, time zone), mock-gateway server.mjs and README, `make lint-web`/`make test-web`, image build, CSP
+  check, report, PR. Decisions to review: run precedence by `created_at`; reconnect jitter added AFTER the 15 s cap
+  (delays up to 18 s: check against `ws-protocol.md`); freshness from generator build args (Dockerfile and compose
+  build args `GENERATOR_CANDLE_INTERVAL_MS`, `GENERATOR_UPDATES_PER_CANDLE`).
+- Resume: SendMessage to agent a60f8a3f393098555 (T-I2-08) if the session survived, otherwise a fresh Sonnet worker
+  from the WIP branch; it must merge `origin/integration/i2` first. Then T-I2-07 (gateway), then 09, 10, 11.
+
+## Checkpoint 2026-11-17 13:25 UTC
 
 - T-I2-02 ACCEPTED, PR #15 merged. Sonnet worker; lead merged `origin/integration/i2` into the branch (clean) so
   strategy-execution `/metrics` was included. Lead re-ran under the lock: lint-tools/test-tools ok; `make up` 121 s,

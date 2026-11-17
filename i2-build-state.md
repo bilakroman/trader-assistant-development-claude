@@ -1,6 +1,29 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 11:40 UTC (latest)
+## Checkpoint 2026-11-17 12:05 UTC (latest)
+
+- T-I2-04 ACCEPTED, PR #13 merged. Sonnet worker. Lead re-ran under the lock: `make lint-strategy-management`
+  + boundaries (6 services, 0 violations), unit 271 tests, composer audit clean; whole-stack `make up` (both
+  containers healthy); POST 202 `starting` M5, again 409 problem+json, `latest` 200, after 65 s `failed`
+  `start_timeout` `state_version` 2; `make compose-check` ok (also after the merge); memory after 5 min 36.6 / 160 and
+  20.1 / 96 MiB, 0 error log lines; `make integration-strategy-management` 15 tests, 39 assertions (worker container
+  stopped first). CI green.
+- LINE-BY-LINE CHECK against `contracts/commands.md` (README of the package requires it): all 9 transition rows match
+  `Run.php` (illegal transitions throw); start timeout = `failed`/`start_timeout` + `run.stop` in one transaction;
+  `executor.started` -> every active run `stopped`/`executor_restarted` in one transaction; `state_version` +1 per
+  change, starts at 1; outbox written in the state transaction, relayed in commit order, marked sent only after
+  publisher confirm (RabbitMQ) / delivery report with acks=all (Kafka); rule 3 (misfit status warned and ignored,
+  `running` for terminal sends `run.stop`); rule 4 (stop on `stopping` resends `run.stop`); invalid message
+  dead-lettered; database unavailable retried from 1 s, dead-lettered after 5 attempts. Deviation: the retry holds the
+  message in the worker's memory instead of requeueing it, so the attempt count restarts after a worker restart.
+- CR-T-I2-04-1 open (informational): example `message_id` not the UUIDv5; `commands.md` silent on stopped/failed
+  without reason and on unknown runs.
+- T-I2-04 deviations for the summary: DBAL plus own outbox instead of ORM/Messenger; ext-amqp 2.1.2; Kafka without
+  compression; `make integration-strategy-management` needs `strategy-management-worker` stopped first (it consumes the
+  status queue): fix in T-I2-09 or T-I2-11.
+- Running: T-I2-06 worker (a185119cc7c8ce6c8), branch `task/T-I2-06` from `89c2e77`. Next: verify 06, then 02, 08, 07.
+
+## Checkpoint 2026-11-17 11:40 UTC
 
 - T-I2-03 ACCEPTED, PR #12 merged (`7df2517`). Sonnet worker. Lead re-ran under the lock (two short sections):
   `make lint`, `make test`, `make audit` (all services), `make clean`/secrets/`make up` (98 s, all ready),

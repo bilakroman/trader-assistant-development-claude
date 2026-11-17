@@ -9,6 +9,8 @@ ENV_FILES := --env-file deploy/.env.example $(if $(wildcard deploy/.env),--env-f
 export COMPOSE := docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
 NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
+# Images are built one at a time: the target laptop has two or three cores.
+export COMPOSE_PARALLEL_LIMIT ?= 1
 
 PYTHON_IMAGE := python:3.12.16-slim
 SERVICES := market-data strategy-execution gateway web strategy-outcomes strategy-management
@@ -60,10 +62,19 @@ lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of al
 
 test: $(addprefix test-,$(DEV_UNITS)) ## Unit tests of all services and tools (no broker needed)
 
-# The strategy-execution test needs the live market-data feed, so market-data keeps running.
-integration: ## Integration and smoke tests against the running broker (run `make up` first)
+# The strategy-management integration test reads the status queue that strategy-management-worker consumes and the command
+# queue that strategy-execution consumes. Both containers are therefore stopped for that last step and started again
+# afterwards (also when a test fails); the exit status of the tests is kept. The strategy-execution test needs the live
+# market-data feed, so market-data keeps running.
+QUEUE_CONSUMERS := strategy-management-worker strategy-execution
+integration: ## Integration and smoke tests against the running stack (run `make up` first)
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(MAKE) $(addprefix integration-,$(SERVICES))
+	@$(MAKE) $(addprefix integration-,$(filter-out strategy-management,$(SERVICES))) || exit $$?; \
+	running=$$($(COMPOSE) ps --status running --services | grep -x $(addprefix -e ,$(QUEUE_CONSUMERS)) | tr '\n' ' '); \
+	if [ -n "$$running" ]; then $(COMPOSE) stop $$running; fi; \
+	$(MAKE) integration-strategy-management; status=$$?; \
+	if [ -n "$$running" ]; then $(COMPOSE) start $$running; fi; \
+	exit $$status
 
 $(addprefix lint-,$(DEV_UNITS)): lint-%:
 	$(call RUN_DEV,$*,lint,)
@@ -93,6 +104,7 @@ measure: ## Sample memory and CPU of the running containers and print a table
 SECRETS_IMAGE := trader-assistant-secrets:local
 SECRETS_DIR := deploy/secrets
 GOVULNCHECK_VERSION := v1.1.4
+GOVULNCHECK_IMAGE := trader-assistant-govulncheck:local
 PIP_AUDIT_VERSION := 2.9.0
 NODE_IMAGE := node:22.23.5-bookworm-slim
 GO_IMAGE := golang:1.26.11-bookworm
@@ -134,8 +146,8 @@ admin-tools-down: ## Stop and remove the admin-tools profile
 	$(COMPOSE) --profile admin-tools rm --force kafka-ui
 
 audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm audit, composer audit); fails on findings
-	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GO_IMAGE) \
-	  sh -c 'go install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) && /tmp/go/bin/govulncheck ./...'
+	docker build -q -t $(GOVULNCHECK_IMAGE) --build-arg GO_IMAGE=$(GO_IMAGE) --build-arg GOVULNCHECK_VERSION=$(GOVULNCHECK_VERSION) tools/govulncheck >/dev/null
+	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GOVULNCHECK_IMAGE) govulncheck ./...
 	docker run --rm $(AUDIT_USER) -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v $(CURDIR):/repo:ro -w /repo $(PYTHON_IMAGE) \
 	  sh -c 'python -m venv /tmp/venv && /tmp/venv/bin/pip install -q pip-audit==$(PIP_AUDIT_VERSION) && \
 	  for f in services/strategy-execution/requirements.txt tools/secrets/requirements.txt tools/contracts/requirements.txt; do \

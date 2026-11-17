@@ -141,7 +141,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (service) (rate(http_requests_total{status=~\"5..\"}[1m]))",
+          "expr": "sum by (service) (rate(http_requests_total{status=~\"5..\"}[1m])) or sum by (service) (rate(http_requests_total[1m])) * 0",
           "legendFormat": "{{service}}",
           "datasource": {
             "type": "prometheus",

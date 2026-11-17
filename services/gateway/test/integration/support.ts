@@ -518,6 +518,36 @@ export class WsClient {
     }
   }
 
+  /**
+   * Resolves with one not yet consumed frame for each predicate, in predicate order, whatever order the frames
+   * arrived in; consumes everything up to the last of them. Rejects after the timeout.
+   */
+  async nextAll(
+    predicates: ReadonlyArray<(frame: Frame) => boolean>,
+    timeoutMs = FRAME_TIMEOUT_MS,
+  ): Promise<Frame[]> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const indexes: number[] = [];
+      for (const matches of predicates) {
+        indexes.push(
+          this.frames.findIndex((frame, index) => matches(frame) && !indexes.includes(index)),
+        );
+      }
+      if (indexes.every((index) => index >= 0)) {
+        const found = indexes.map((index) => this.frames[index] as Frame);
+        this.frames.splice(0, Math.max(...indexes) + 1);
+        return found;
+      }
+      if (Date.now() > deadline) {
+        throw new Error(
+          `no matching frames within ${String(timeoutMs)} ms; received ${JSON.stringify(this.frames)}`,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+
   /** Frames that arrive during a quiet period; used to prove that nothing is delivered. */
   async framesDuringQuietPeriod(): Promise<Frame[]> {
     await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));

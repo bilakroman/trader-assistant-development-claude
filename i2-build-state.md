@@ -29,7 +29,9 @@
   Lesson: the lead's 25-minute verification under the lock starved worker 03; split lead verification into two shorter
   locked sections. Consider one worker at a time to slow the burn.
 - DISK: owner allowed the lead to remove project Docker images and cache (2026-11-17). Removed iteration 1 leftover images and all build cache (`docker builder prune -af`, 9.8 GB): 12 GB free of 37 GB (67 %). First builds after this are cold (slower, more CPU).
-  Check `df -h /` before image builds; prune the build cache again when free space drops below 5 GB.
+  Check `df -h /` before image builds. OWNER RULE (2026-11-17): when cleaning, remove only unused images; never remove
+  the latest version of an image the project needs (compose `image:` entries, `trader-assistant-dev-*` tooling,
+  pinned base images in use). Below 5 GB free: tell the docs session first, do not delete on own initiative.
 
 ## Checkpoint 2026-11-17 06:35 UTC (latest)
 

@@ -628,8 +628,11 @@ describe('gateway against stub internal services, Redis and Kafka of the compose
       await producers.strategyEvent(eventSequence);
       await producers.runState(runId, 1, 'starting');
       await producers.runState(runId, 2, 'running');
-      const candle = await client.next(sequenceOf(candleSequence));
-      const marker = await client.next(isType('strategy_event'));
+      // Candle and event frames come from different topics and may arrive in either order.
+      const [candle, marker] = await client.nextAll([
+        sequenceOf(candleSequence),
+        isType('strategy_event'),
+      ]);
       const starting = await client.next(runStateOf(runId, 1));
       const running = await client.next(runStateOf(runId, 2));
 
@@ -734,7 +737,8 @@ describe('gateway against stub internal services, Redis and Kafka of the compose
       const valid = sequence();
       await producers.candle(valid);
 
-      expect((await client.next(isType('candle')))['payload']).toMatchObject({ sequence: valid });
+      // The live market-data feed also sends candles; the one produced here must arrive after the malformed message.
+      expect((await client.next(sequenceOf(valid)))['payload']).toMatchObject({ sequence: valid });
       const skipped = logLines.find(
         (line) => line['level'] === 'error' && line['topic'] === 'market.candles.v1',
       );

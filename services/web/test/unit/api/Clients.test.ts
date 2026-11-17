@@ -91,7 +91,9 @@ describe('CandlesClient', () => {
   it('reports an unreachable gateway as NetworkError', async () => {
     const http = new GatewayHttp({ request: () => Promise.reject(new Error('offline')) });
 
-    await expect(new CandlesClient(http).fetch('EURUSD', 'M1')).rejects.toBeInstanceOf(NetworkError);
+    await expect(new CandlesClient(http).fetch('EURUSD', 'M1')).rejects.toBeInstanceOf(
+      NetworkError,
+    );
   });
 
   it('rejects a body without items', async () => {

@@ -29,7 +29,7 @@ export class WebSocketClient {
   private state = ConnectionState.idle();
   private pendingRetry: ScheduledCall | null = null;
   private opened = false;
-  private failedAttempts = 0;
+  private nextDelayIndex = 0;
 
   constructor(
     private readonly factory: SocketFactory,
@@ -84,7 +84,7 @@ export class WebSocketClient {
       return;
     }
     this.opened = true;
-    this.failedAttempts = 0;
+    this.nextDelayIndex = 0;
     this.state = ConnectionState.connected();
     this.listener?.onConnectionChange(this.state);
     this.listener?.onOpen();
@@ -105,7 +105,6 @@ export class WebSocketClient {
       this.state = ConnectionState.connecting();
       this.listener.onConnectionChange(this.state);
     } else {
-      this.failedAttempts += 1;
       this.state = this.state.afterFailedAttempt();
       this.listener.onConnectionChange(this.state);
       this.listener.onAttemptFailed();
@@ -114,7 +113,8 @@ export class WebSocketClient {
   }
 
   private scheduleReconnect(): void {
-    const delay = this.backoff.delayMs(this.failedAttempts);
+    const delay = this.backoff.delayMs(this.nextDelayIndex);
+    this.nextDelayIndex += 1;
     this.pendingRetry = this.scheduler.schedule(() => {
       this.pendingRetry = null;
       this.openSocket();

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidPayloadError } from '../../../src/api/errors';
-import { ServerMessageParser, SubscriptionKey, Subscription } from '../../../src/api/ServerMessage';
+import {
+  ServerMessageParser,
+  SubscriptionKeys,
+  Subscription,
+} from '../../../src/api/ServerMessage';
 import { ContractSchemas } from '../../support/ContractSchemas';
 import { Fixtures } from '../../support/fixtures';
 
@@ -46,8 +50,8 @@ describe('ServerMessageParser', () => {
   });
 
   it('identifies subscriptions by a stable key', () => {
-    expect(SubscriptionKey.of({ channel: 'runs' })).toBe('runs');
-    expect(SubscriptionKey.of(SUBSCRIPTION)).toBe('candles/EURUSD/M1');
+    expect(new SubscriptionKeys().of({ channel: 'runs' })).toBe('runs');
+    expect(new SubscriptionKeys().of(SUBSCRIPTION)).toBe('candles/EURUSD/M1');
   });
 
   it('parses an error frame', () => {

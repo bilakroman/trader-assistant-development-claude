@@ -42,7 +42,10 @@ export class MockGateway implements Fetcher {
 
   /** Every request whose "METHOD path" starts with `prefix` fails until `restore`. */
   failAlways(prefix: string, status: number, code: string): void {
-    this.failures.set(prefix, Array.from({ length: 1000 }, () => ({ status, code })));
+    this.failures.set(
+      prefix,
+      Array.from({ length: 1000 }, () => ({ status, code })),
+    );
   }
 
   restore(prefix: string): void {

@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { SyntheticEvent, useState } from 'react';
 
 interface LoginScreenProps {
   readonly error: string | null;
@@ -10,7 +10,7 @@ export function LoginScreen({ error, busy, onSubmit }: LoginScreenProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  const submit = (event: FormEvent<HTMLFormElement>): void => {
+  const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
     void onSubmit(username, password);
   };

@@ -62,8 +62,19 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
         new MarkerLayout(),
         new DataFreshness(this.settings.updateIntervalMs, clock),
       ),
-      { candles: new CandlesClient(http), runs, events: new EventsClient(http), session: this.session },
-      new WebSocketClient(sockets, this.settings.socketUrl, new ServerMessageParser(), backoff, scheduler),
+      {
+        candles: new CandlesClient(http),
+        runs,
+        events: new EventsClient(http),
+        session: this.session,
+      },
+      new WebSocketClient(
+        sockets,
+        this.settings.socketUrl,
+        new ServerMessageParser(),
+        backoff,
+        scheduler,
+      ),
       scheduler,
       backoff,
     );

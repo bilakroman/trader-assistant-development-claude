@@ -39,9 +39,7 @@ interface LoggedInProps {
 }
 
 function LoggedIn({ services, onLogout, onSessionEnded }: LoggedInProps) {
-  const [workspace] = useState(() =>
-    services.workspaces.create(services.timeframes.restore()),
-  );
+  const [workspace] = useState(() => services.workspaces.create(services.timeframes.restore()));
 
   return (
     <WorkspaceScreen

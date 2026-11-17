@@ -76,7 +76,11 @@ describe('WebSocketClient', () => {
     client.subscribe({ channel: 'runs' });
     client.unsubscribe({ channel: 'candles', instrument: 'EURUSD', timeframe: 'M1' });
 
-    expect(factory.sent.map((frame) => frame.action)).toEqual(['subscribe', 'subscribe', 'unsubscribe']);
+    expect(factory.sent.map((frame) => frame.action)).toEqual([
+      'subscribe',
+      'subscribe',
+      'unsubscribe',
+    ]);
     for (const frame of factory.sent) {
       expect(isClientMessage(frame)).toBe(true);
     }

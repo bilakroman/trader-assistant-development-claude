@@ -13,7 +13,10 @@ export class RunsClient {
 
   /** The latest run, active or not; null when no run exists yet. */
   async latest(): Promise<RunState | null> {
-    const body = this.reader.record(await this.http.call('GET', `${RUNS_PATH}/latest`), 'latest run');
+    const body = this.reader.record(
+      await this.http.call('GET', `${RUNS_PATH}/latest`),
+      'latest run',
+    );
     return body['run'] === null ? null : this.toRun(body['run']);
   }
 

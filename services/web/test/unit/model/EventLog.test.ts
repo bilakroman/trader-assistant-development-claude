@@ -6,10 +6,8 @@ import { Fixtures } from '../../support/fixtures';
 const RUN_A = '11111111-1111-4111-8111-111111111111';
 const RUN_B = '22222222-2222-4222-8222-222222222222';
 
-const eventOf = (
-  id: string,
-  overrides: Parameters<typeof Fixtures.event>[0] = {},
-): StrategyEvent => new StrategyEvent(Fixtures.event({ event_id: id, run_id: RUN_A, ...overrides }));
+const eventOf = (id: string, overrides: Parameters<typeof Fixtures.event>[0] = {}): StrategyEvent =>
+  new StrategyEvent(Fixtures.event({ event_id: id, run_id: RUN_A, ...overrides }));
 
 describe('EventLog', () => {
   it('deduplicates events by event_id', () => {

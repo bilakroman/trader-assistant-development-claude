@@ -47,7 +47,8 @@ export class LightweightChartAdapter implements ChartAdapter {
           zone.formatTick(Number(time) * MILLISECONDS_PER_SECOND, type),
       },
       localization: {
-        timeFormatter: (time: Time): string => zone.formatInstant(Number(time) * MILLISECONDS_PER_SECOND),
+        timeFormatter: (time: Time): string =>
+          zone.formatInstant(Number(time) * MILLISECONDS_PER_SECOND),
       },
     });
     this.series = this.chart.addSeries(CandlestickSeries, {

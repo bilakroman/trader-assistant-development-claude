@@ -37,10 +37,7 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
           </span>
         )}
         <TimeframeSwitcher selected={view.timeframe} onSelect={select} />
-        <span
-          className={`status ${view.connection.label}`}
-          data-testid="connection-status"
-        >
+        <span className={`status ${view.connection.label}`} data-testid="connection-status">
           {view.connection.label}
         </span>
         <span

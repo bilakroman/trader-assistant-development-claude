@@ -10,17 +10,16 @@ const layout = new MarkerLayout();
 
 const seriesOf = (timeframe: Timeframe, start: string, count: number): CandleSeries => {
   const series = new CandleSeries('EURUSD', timeframe.name);
-  series.applyAll(Fixtures.candles(timeframe.name, start, count).map((record) => new Candle(record)));
+  series.applyAll(
+    Fixtures.candles(timeframe.name, start, count).map((record) => new Candle(record)),
+  );
   return series;
 };
 
 const eventAt = (id: string, eventTime: string, text = id): StrategyEvent =>
   new StrategyEvent(Fixtures.event({ event_id: id, event_time: eventTime, content: { text } }));
 
-const placedOn = (
-  chart: Timeframe,
-  eventTime: string,
-): readonly string[] =>
+const placedOn = (chart: Timeframe, eventTime: string): readonly string[] =>
   layout
     .place([eventAt('a', eventTime)], seriesOf(chart, '2026-01-05T00:00:00Z', 200), chart)
     .map((placed) => placed.candleOpenTime);
@@ -85,7 +84,9 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
 
     expect(layout.place([event], series, Timeframe.M5)).toHaveLength(0);
 
-    series.apply(new Candle(Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T00:35:00Z' })));
+    series.apply(
+      new Candle(Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T00:35:00Z' })),
+    );
 
     expect(layout.place([event], series, Timeframe.M5)).toHaveLength(1);
   });

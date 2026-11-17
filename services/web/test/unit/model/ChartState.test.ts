@@ -84,7 +84,12 @@ describe('ChartState, which markers are drawn', () => {
     state.applyEvent(marker('old', RUN_A, '2026-01-05T00:10:00Z'));
 
     const changed = state.applyRun(
-      run({ run_id: RUN_B, state: 'starting', state_version: 1, created_at: '2026-01-05T06:00:00Z' }),
+      run({
+        run_id: RUN_B,
+        state: 'starting',
+        state_version: 1,
+        created_at: '2026-01-05T06:00:00Z',
+      }),
     );
     state.applyEvent(marker('new', RUN_B, '2026-01-05T00:15:00Z'));
 
@@ -215,7 +220,9 @@ describe('ChartState, reset and sections', () => {
     expect(state.view().freshness.label).toBe('delayed');
 
     state.applyLiveCandle(
-      new Candle(Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T09:00:00Z', sequence: 9 })),
+      new Candle(
+        Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T09:00:00Z', sequence: 9 }),
+      ),
     );
     expect(state.view().freshness.label).toBe('fresh');
   });

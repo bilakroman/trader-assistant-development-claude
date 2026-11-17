@@ -1,25 +1,29 @@
 # web
 
-TypeScript, React, Vite; nginx at runtime (`docs/design.md`). One page with a candlestick chart
-(TradingView Lightweight Charts), live candles and markers for `MARKER` strategy events.
+TypeScript, React, Vite; nginx at runtime (`docs/design.md`). Login screen, then one page with a candlestick chart
+(TradingView Lightweight Charts), timeframe switcher (M1, M5, M15), run panel (Start, Stop), live candles
+and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`).
 
 ## Layers
 
-- `src/domain/`: `Candle`, `StrategyEvent`, `CandleSeries`, `EventLog` (merge rules: higher `sequence`
-  wins, events deduplicated by `event_id`), `MarketSnapshot` (what the chart shows). No imports from
-  outside the directory. Prices stay decimal strings; they become numbers only in
-  `ui/chart/LightweightChartAdapter`.
-- `src/api/`: `RestClient`, `WebSocketClient`, `MarketFeed` (loading order of `contracts/ws-protocol.md`:
-  subscribe, buffer, load REST history after both `subscribed`, draw it, apply the buffer, then live).
-  Browser access sits behind the ports `Fetcher` and `SocketFactory`.
+- `src/domain/`: no imports from outside the directory. `Candle`, `CandleSeries` (reset), `StrategyEvent`,
+  `EventLog` (dedupe by `event_id`, reset), `RunState` (merge by `state_version`), `RunTracker` (latest run),
+  `Timeframe`, `ConnectionState` (connected, reconnecting, disconnected), `ReconnectBackoff` (1, 2, 4 ... 15 s,
+  up to 20 % jitter added after the cap), `DataFreshness` (injected clock), `MarkerLayout` (placement on the
+  candle containing `event_time`), `ChartState` (the page's data and the rules that combine it), `PageView`.
+  Prices stay decimal strings; they become numbers only in `ui/chart/LightweightChartAdapter`.
+- `src/api/`: `GatewayHttp` with `SessionClient`, `CandlesClient`, `RunsClient`, `EventsClient` (paging),
+  `WebSocketClient` (reconnection, close codes, 4401 ends the session), `MarketFeed` (page loading order, three
+  independent sections chart/run/markers with their own retry), `RunControl`, `TimeframeMemory`. Browser access
+  sits behind the ports `Fetcher`, `SocketFactory`, `Scheduler`, `KeyValueStore`.
 - `src/ui/`: React components and hooks; the chart sits behind the `ChartAdapter` port.
 
 ## Page contract (`docs/acceptance.md`)
 
-`data-testid`: `chart` (`data-candle-count`, `data-last-open-time`, `data-last-close`,
-`data-marker-count`), `marker-times` (hidden, comma-separated `event_time` list), `synthetic-label`,
-`connection-status` (`connected` / `disconnected`). The page talks only to its own origin (`/api/`,
-`/ws`). No reconnection in iteration 1.
+All `data-testid` selectors of the iteration 2 acceptance document are implemented (login, timeframe, run,
+markers, section status, freshness, time zone). The page talks only to its own origin (`/api/`, `/ws`).
+`VITE_GENERATOR_CANDLE_INTERVAL_MS` and `VITE_GENERATOR_UPDATES_PER_CANDLE` (Docker build arguments
+`GENERATOR_CANDLE_INTERVAL_MS`, `GENERATOR_UPDATES_PER_CANDLE`) give the update interval for the freshness rule.
 
 ## Runtime
 
@@ -34,5 +38,7 @@ starts before the gateway exists), adds the security headers and logs JSON lines
 - `dev/lint.sh`: `tsc --noEmit`, ESLint (typescript-eslint strict), Prettier.
 - `dev/test.sh`: Vitest. Unit tests in `test/unit/`, component test in `test/component/`. Message shapes
   are validated against the authoritative schemas mounted at `/contracts/schemas`.
-- `test/mock-gateway/server.mjs`: mock gateway (fixture history on `/api/v1/candles`, fixture frames on
-  `/ws`) for manual and container checks: `node test/mock-gateway/server.mjs`.
+- `test/support/MockGateway.ts`: in-memory gateway following `gateway.openapi.yaml`, validating its bodies
+  against the schemas; `PageHarness` wires it to a fake socket for the feed and component tests.
+- `test/mock-gateway/server.mjs`: stub gateway for manual and container checks (login `owner` with
+  `MOCK_PASSWORD`, runs, events, `/ws`): `node test/mock-gateway/server.mjs`.

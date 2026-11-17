@@ -1,9 +1,4 @@
-import {
-  ApiProblemError,
-  InvalidPayloadError,
-  NetworkError,
-  UnauthorizedError,
-} from './errors';
+import { ApiProblemError, InvalidPayloadError, NetworkError, UnauthorizedError } from './errors';
 import { Fetcher, HttpMethod } from './Fetcher';
 import { PayloadReader } from './payload';
 

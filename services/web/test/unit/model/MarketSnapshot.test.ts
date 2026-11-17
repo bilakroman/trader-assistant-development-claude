@@ -10,9 +10,7 @@ const candle = (openTime: string, sequence: number, close = '1.08550'): Candle =
 
 const marker = (id: string, eventTime: string, candleTime: string, text: string): PlacedMarker =>
   new PlacedMarker(
-    new StrategyEvent(
-      Fixtures.event({ event_id: id, event_time: eventTime, content: { text } }),
-    ),
+    new StrategyEvent(Fixtures.event({ event_id: id, event_time: eventTime, content: { text } })),
     candleTime,
     Date.parse(candleTime),
   );

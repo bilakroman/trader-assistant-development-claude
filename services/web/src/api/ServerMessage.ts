@@ -21,8 +21,8 @@ export type ServerMessage =
   | { readonly kind: 'error'; readonly code: string; readonly message: string };
 
 /** Stable text identity of a subscription, to match `subscribed` answers with requests. */
-export class SubscriptionKey {
-  static of(subscription: Subscription): string {
+export class SubscriptionKeys {
+  of(subscription: Subscription): string {
     return subscription.channel === 'runs'
       ? 'runs'
       : `${subscription.channel}/${subscription.instrument}/${subscription.timeframe}`;

@@ -8,10 +8,10 @@ export interface AuthState {
   readonly status: AuthStatus;
   readonly loginError: string | null;
   readonly busy: boolean;
-  login(username: string, password: string): Promise<void>;
-  logout(): Promise<void>;
+  readonly login: (username: string, password: string) => Promise<void>;
+  readonly logout: () => Promise<void>;
   /** The session ended elsewhere (401, close code 4401). */
-  sessionEnded(): void;
+  readonly sessionEnded: () => void;
 }
 
 const WRONG_CREDENTIALS = 'Wrong user name or password.';

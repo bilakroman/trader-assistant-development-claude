@@ -4,7 +4,6 @@ import { ConnectionState } from '../domain/ConnectionState';
 import { PageView } from '../domain/PageView';
 import { ReconnectBackoff } from '../domain/ReconnectBackoff';
 import { RunState } from '../domain/RunState';
-import { StrategyEvent } from '../domain/StrategyEvent';
 import { Timeframe } from '../domain/Timeframe';
 import { BufferedStream } from './BufferedStream';
 import { CandlesClient } from './CandlesClient';
@@ -13,7 +12,7 @@ import { EventsClient } from './EventsClient';
 import { RunSink } from './RunControl';
 import { RunsClient } from './RunsClient';
 import { ScheduledCall, Scheduler } from './Scheduler';
-import { ServerMessage, Subscription, SubscriptionKey } from './ServerMessage';
+import { ServerMessage, Subscription, SubscriptionKeys } from './ServerMessage';
 import { SessionClient } from './SessionClient';
 import { SocketListener, WebSocketClient } from './WebSocketClient';
 
@@ -49,6 +48,7 @@ export class MarketFeed implements SocketListener, RunSink {
     this.applyLive(message);
     this.publish();
   });
+  private readonly keys = new SubscriptionKeys();
   private readonly unconfirmed = new Set<string>();
   private readonly retries = new Map<Section, ScheduledCall>();
   private readonly failures = new Map<Section, number>();
@@ -100,7 +100,7 @@ export class MarketFeed implements SocketListener, RunSink {
     this.state.selectTimeframe(timeframe);
     if (this.socketIsOpen()) {
       const old = this.candlesSubscription(previous);
-      this.unconfirmed.delete(SubscriptionKey.of(old));
+      this.unconfirmed.delete(this.keys.of(old));
       this.socket.unsubscribe(old);
       this.subscribeTo(this.candlesSubscription(timeframe));
     }
@@ -137,7 +137,7 @@ export class MarketFeed implements SocketListener, RunSink {
   onMessage(message: ServerMessage): void {
     switch (message.kind) {
       case 'subscribed':
-        this.confirm(SubscriptionKey.of(message.subscription));
+        this.confirm(this.keys.of(message.subscription));
         return;
       case 'candle':
         this.candleStream.receive(message.candle);
@@ -197,7 +197,7 @@ export class MarketFeed implements SocketListener, RunSink {
       }
       return;
     }
-    if (key === SubscriptionKey.of(this.candlesSubscription(this.state.chartTimeframe))) {
+    if (key === this.keys.of(this.candlesSubscription(this.state.chartTimeframe))) {
       this.loadChart();
     }
   }
@@ -330,7 +330,7 @@ export class MarketFeed implements SocketListener, RunSink {
   }
 
   private subscribeTo(subscription: Subscription): void {
-    this.unconfirmed.add(SubscriptionKey.of(subscription));
+    this.unconfirmed.add(this.keys.of(subscription));
     this.socket.subscribe(subscription);
   }
 

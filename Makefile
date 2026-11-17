@@ -76,7 +76,7 @@ $(addprefix test-,$(DEV_UNITS)): test-%:
 
 $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092)
+	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 -v $(CURDIR)/deploy/secrets:/run/secrets:ro)
 
 acceptance: ## Run tests/acceptance (restarts the stack, restores the default one; takes about 20 minutes)
 	PROJECT=$(PROJECT) tests/acceptance/run.sh

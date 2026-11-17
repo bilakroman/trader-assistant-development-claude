@@ -44,7 +44,15 @@ func (h *CandlesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.problems.Write(w, http.StatusInternalServerError, CodeInternalError, "Internal error", "", correlationID)
 		return
 	}
-	candles := h.history.Find(query)
+	candles, err := h.history.Find(r.Context(), query)
+	if errors.Is(err, application.ErrStreamNotServed) {
+		h.problems.Write(w, http.StatusNotFound, CodeNotFound, "Stream not found", "this instance does not serve "+query.Key().String(), correlationID)
+		return
+	}
+	if err != nil {
+		h.problems.Write(w, http.StatusInternalServerError, CodeInternalError, "Internal error", "", correlationID)
+		return
+	}
 	list := candleList{Items: make([]application.CandleSnapshot, 0, len(candles))}
 	for _, candle := range candles {
 		list.Items = append(list.Items, application.NewCandleSnapshot(candle))

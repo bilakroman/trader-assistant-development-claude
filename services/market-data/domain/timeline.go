@@ -20,3 +20,12 @@ func NewTimeline(start time.Time, timeframe Timeframe) (Timeline, error) {
 func (t Timeline) OpenTime(index uint64) time.Time {
 	return t.start.Add(time.Duration(index) * t.timeframe.Duration())
 }
+
+// IndexOf returns the index of the candle that opens at instant.
+func (t Timeline) IndexOf(instant time.Time) (uint64, error) {
+	elapsed := instant.UTC().Sub(t.start)
+	if elapsed < 0 || elapsed%t.timeframe.Duration() != 0 {
+		return 0, NewValidationError("open time", "must be a candle open time at or after the start")
+	}
+	return uint64(elapsed / t.timeframe.Duration()), nil
+}

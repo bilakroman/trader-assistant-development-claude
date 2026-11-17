@@ -1,5 +1,7 @@
 package domain
 
+import "time"
+
 const (
 	centerPoints     = 108000 // 1.08000
 	anchorAmplitude  = 400
@@ -45,6 +47,11 @@ func NewGenerator(seed uint64, instrument Instrument, timeframe Timeframe, timel
 // StepsPerCandle returns the number of versions per candle; the last one is closed.
 func (g *Generator) StepsPerCandle() int {
 	return g.stepsPerCandle
+}
+
+// IndexAt returns the index of the candle that opens at instant.
+func (g *Generator) IndexAt(instant time.Time) (uint64, error) {
+	return g.timeline.IndexOf(instant)
 }
 
 // Candle returns version `step` (1..StepsPerCandle) of candle `index`. The last step is the closed version.

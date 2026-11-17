@@ -64,9 +64,11 @@ describe('HmacSessionTokens', () => {
   it('rejects a cookie value with a changed id, a changed signature or no signature', () => {
     const { sessionId, cookieValue } = tokens.issue();
     const signature = cookieValue.slice(sessionId.length + 1);
+    // Replace the last character by a different one: a fixed replacement equals the original in 1 of 64 cases.
+    const changeLast = (value: string): string => `${value.slice(0, -1)}${value.endsWith('A') ? 'B' : 'A'}`;
 
-    expect(tokens.verify(`${sessionId.slice(0, -1)}A.${signature}`)).toBeUndefined();
-    expect(tokens.verify(`${sessionId}.${signature.slice(0, -1)}A`)).toBeUndefined();
+    expect(tokens.verify(`${changeLast(sessionId)}.${signature}`)).toBeUndefined();
+    expect(tokens.verify(`${sessionId}.${changeLast(signature)}`)).toBeUndefined();
     expect(tokens.verify(sessionId)).toBeUndefined();
     expect(tokens.verify('')).toBeUndefined();
     expect(tokens.verify(`${sessionId}.`)).toBeUndefined();

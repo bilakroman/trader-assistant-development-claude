@@ -2,6 +2,12 @@
 
 ## Resumed 2026-11-17 15:55 UTC (latest)
 
+- T-I2-08 worker reports PARTIAL (PR #16, `41e2110`): make lint/test exit 0 (web 163 tests), image builds, browser
+  check against a stub gateway (login, timeframes, start/stop, reload, no CSP errors). Not run: gateway restart and
+  AC-I2-03..08/10 with the real gateway. Reconnect delay now capped at exactly 15 s after jitter. Decision: keep PR #16
+  open, build T-I2-07 now, then verify 08 end to end on the real stack with 07, merge both.
+- T-I2-07 worker started, branch `task/T-I2-07` from `39f3488`.
+
 - After a reboot and the limit reset (5-hour 8 %, weekly 36 %). T-I2-08 worker (a60f8a3f393098555) resumed from
   `a554747`, told to merge `origin/integration/i2` first and to justify or fix the 18 s reconnect delay. Then T-I2-07.
 

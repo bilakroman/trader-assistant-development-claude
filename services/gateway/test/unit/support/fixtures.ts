@@ -24,6 +24,30 @@ export const EVENT_PAYLOAD = {
   details: { instrument: 'EURUSD', timeframe: 'M1', price: '1.08050' },
 };
 
+export const RUN_PAYLOAD = {
+  run_id: '6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11',
+  strategy_id: 'every-fifth-candle',
+  instrument: 'EURUSD',
+  timeframe: 'M5',
+  mode: 'live',
+  state: 'running',
+  state_version: 2,
+  created_at: '2026-11-20T10:00:00.120Z',
+  started_at: '2026-11-20T10:00:01.480Z',
+  updated_at: '2026-11-20T10:00:01.480Z',
+};
+
+export function runMessage(payload: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    message_id: '0b9f1e8e-56a1-5d6c-8f0e-2c1a9f6d3e21',
+    type: 'run.state_changed',
+    schema_version: 1,
+    produced_at: '2026-11-20T10:00:01.510Z',
+    producer: 'strategy-management',
+    payload: { ...RUN_PAYLOAD, ...payload },
+  });
+}
+
 export function candleMessage(
   overrides: Record<string, unknown> = {},
   type = 'candle.updated',

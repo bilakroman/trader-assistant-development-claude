@@ -17,6 +17,25 @@ describe('ClientCommand', () => {
     expect(subscribe.subscription.key()).toBe('candles:EURUSD:M1');
   });
 
+  it('parses a runs subscription, which has neither instrument nor timeframe', () => {
+    const command = ClientCommand.parse(
+      JSON.stringify({ action: 'subscribe', subscription: { channel: 'runs' } }),
+    );
+
+    expect(command.subscription.key()).toBe('runs');
+    expect(JSON.stringify(command.subscription)).toBe('{"channel":"runs"}');
+  });
+
+  it.each([
+    ['a runs subscription with an instrument', { channel: 'runs', instrument: 'EURUSD' }],
+    ['a runs subscription with a timeframe', { channel: 'runs', timeframe: 'M5' }],
+    ['a candles subscription without a timeframe', { channel: 'candles', instrument: 'EURUSD' }],
+  ])('rejects %s', (_name, subscription) => {
+    expect(() =>
+      ClientCommand.parse(JSON.stringify({ action: 'subscribe', subscription })),
+    ).toThrow(ValidationError);
+  });
+
   it.each([
     ['not JSON', 'hello'],
     ['a JSON array', '[]'],

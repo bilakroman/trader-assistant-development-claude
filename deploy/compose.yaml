@@ -456,14 +456,27 @@ services:
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_gateway_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
+      STRATEGY_MANAGEMENT_URL: ${STRATEGY_MANAGEMENT_URL:-http://strategy-management:8080}
+      STRATEGY_OUTCOMES_URL: ${STRATEGY_OUTCOMES_URL:-http://strategy-outcomes:8080}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_USERNAME: gateway
+      REDIS_PASSWORD_FILE: /run/secrets/redis_gateway_password
+      APP_ACCOUNT_FILE: /run/secrets/app_account
+      SESSION_SIGNING_KEY_FILE: /run/secrets/session_signing_key
+      SESSION_IDLE_TIMEOUT_SECONDS: ${SESSION_IDLE_TIMEOUT_SECONDS:-7200}
       WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
     secrets:
       - kafka_gateway_password
+      - redis_gateway_password
+      - app_account
+      - session_signing_key
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
       market-data:
         condition: service_healthy
     healthcheck:
@@ -804,6 +817,10 @@ secrets:
     file: ./secrets/prometheus_admin_password
   prometheus_web.yml:
     file: ./secrets/prometheus_web.yml
+  app_account:
+    file: ./secrets/app_account
+  session_signing_key:
+    file: ./secrets/session_signing_key
 
 volumes:
   kafka-data: {}

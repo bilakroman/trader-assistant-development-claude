@@ -1,5 +1,6 @@
 import { Readiness } from '../../../src/application/Readiness';
-import { CandleHistoryClient, LiveFeed } from '../../../src/application/ports';
+import { LiveFeed } from '../../../src/application/ports';
+import { InMemorySessionStore } from '../support/fakes';
 
 class FakeFeed implements LiveFeed {
   constructor(private readonly connected: boolean) {}
@@ -17,52 +18,56 @@ class FakeFeed implements LiveFeed {
   }
 }
 
-class FakeHistory implements CandleHistoryClient {
-  constructor(private readonly reachable: boolean) {}
-
-  fetchCandles(): Promise<string> {
-    return Promise.resolve('');
-  }
-
-  isReachable(): Promise<boolean> {
-    return Promise.resolve(this.reachable);
-  }
+function sessionsReachable(reachable: boolean): InMemorySessionStore {
+  const store = new InMemorySessionStore();
+  store.reachable = reachable;
+  return store;
 }
 
 describe('Readiness', () => {
-  it('is ready when both consumers are connected and market-data is reachable', async () => {
+  it('is ready when the three consumers are connected and Redis is reachable', async () => {
     const report = await new Readiness(
       new FakeFeed(true),
       new FakeFeed(true),
-      new FakeHistory(true),
+      new FakeFeed(true),
+      sessionsReachable(true),
     ).report();
 
-    expect(report).toEqual({ ready: true, checks: { kafka_consumers: 'ok', market_data: 'ok' } });
+    expect(report).toEqual({ ready: true, checks: { kafka_consumers: 'ok', redis: 'ok' } });
   });
 
-  it('is not ready when one consumer is not connected', async () => {
+  it.each([
+    [false, true, true],
+    [true, false, true],
+    [true, true, false],
+  ])(
+    'is not ready when a consumer is not connected (%s, %s, %s)',
+    async (candles, events, runs) => {
+      const report = await new Readiness(
+        new FakeFeed(candles),
+        new FakeFeed(events),
+        new FakeFeed(runs),
+        sessionsReachable(true),
+      ).report();
+
+      expect(report).toEqual({
+        ready: false,
+        checks: { kafka_consumers: 'unavailable', redis: 'ok' },
+      });
+    },
+  );
+
+  it('is not ready when Redis is unreachable', async () => {
     const report = await new Readiness(
       new FakeFeed(true),
-      new FakeFeed(false),
-      new FakeHistory(true),
+      new FakeFeed(true),
+      new FakeFeed(true),
+      sessionsReachable(false),
     ).report();
 
     expect(report).toEqual({
       ready: false,
-      checks: { kafka_consumers: 'unavailable', market_data: 'ok' },
-    });
-  });
-
-  it('is not ready when market-data is unreachable', async () => {
-    const report = await new Readiness(
-      new FakeFeed(true),
-      new FakeFeed(true),
-      new FakeHistory(false),
-    ).report();
-
-    expect(report).toEqual({
-      ready: false,
-      checks: { kafka_consumers: 'ok', market_data: 'unavailable' },
+      checks: { kafka_consumers: 'ok', redis: 'unavailable' },
     });
   });
 });

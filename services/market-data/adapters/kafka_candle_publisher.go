@@ -24,6 +24,9 @@ func NewKafkaCandlePublisher(brokers []string, credentials KafkaCredentials, enc
 		kgo.SeedBrokers(brokers...),
 		kgo.DefaultProduceTopic(CandlesTopic),
 		kgo.RequiredAcks(kgo.AllISRAcks()),
+		// Messages are small. The broker image cannot load Snappy's native library (read-only, no-exec /tmp),
+		// and franz-go prefers Snappy, so compressed batches would fail with UNKNOWN_SERVER_ERROR.
+		kgo.ProducerBatchCompression(kgo.NoCompression()),
 	}, credentials.clientOptions()...)
 	client, err := kgo.NewClient(options...)
 	if err != nil {

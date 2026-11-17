@@ -13,7 +13,10 @@ RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
 
 FROM base
 ENV APP_ENV=prod APP_DEBUG=0 XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
-RUN adduser -S -D -H -u 10001 -s /sbin/nologin app
+RUN adduser -S -D -H -u 10001 -s /sbin/nologin app \
+    # The server binary carries a file capability (bind to low ports); with all capabilities dropped the kernel
+    # refuses to execute it. The service listens on port 8080 and needs none.
+    && setcap -r /usr/local/bin/frankenphp
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
 COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 WORKDIR /app

@@ -1,0 +1,49 @@
+{
+    "name": "trader-assistant/strategy-management",
+    "description": "Owns strategy runs: life cycle, REST API, outbox, commands to the executor, run state stream.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.4",
+        "ext-amqp": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-rdkafka": "*",
+        "doctrine/dbal": "^4.2",
+        "monolog/monolog": "^3.8",
+        "promphp/prometheus_client_php": "^2.14",
+        "psr/log": "^3.0",
+        "symfony/console": "^7.4",
+        "symfony/framework-bundle": "^7.4",
+        "symfony/http-foundation": "^7.4",
+        "symfony/http-kernel": "^7.4",
+        "symfony/routing": "^7.4"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "opis/json-schema": "^2.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-doctrine": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "phpunit/phpunit": "^12.0",
+        "symfony/yaml": "^7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "StrategyManagement\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "StrategyManagement\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "allow-plugins": {}
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

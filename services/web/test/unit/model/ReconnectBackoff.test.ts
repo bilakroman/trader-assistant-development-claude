@@ -12,13 +12,13 @@ describe('ReconnectBackoff', () => {
     expect(delays(0)).toEqual([1000, 2000, 4000, 8000, 15000, 15000, 15000]);
   });
 
-  it('adds at most 20 % jitter', () => {
+  it('adds at most 20 % jitter and never exceeds the 15 s cap', () => {
     const upper = delays(0.999999);
 
-    expect(upper).toEqual([1200, 2400, 4800, 9600, 18000, 18000, 18000]);
+    expect(upper).toEqual([1200, 2400, 4800, 9600, 15000, 15000, 15000]);
   });
 
   it('scales the jitter with the random number', () => {
-    expect(delays(0.5)).toEqual([1100, 2200, 4400, 8800, 16500, 16500, 16500]);
+    expect(delays(0.5)).toEqual([1100, 2200, 4400, 8800, 15000, 15000, 15000]);
   });
 });

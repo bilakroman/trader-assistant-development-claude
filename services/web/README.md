@@ -9,7 +9,7 @@ and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`)
 - `src/domain/`: no imports from outside the directory. `Candle`, `CandleSeries` (reset), `StrategyEvent`,
   `EventLog` (dedupe by `event_id`, reset), `RunState` (merge by `state_version`), `RunTracker` (latest run),
   `Timeframe`, `ConnectionState` (connected, reconnecting, disconnected), `ReconnectBackoff` (1, 2, 4 ... 15 s,
-  up to 20 % jitter added after the cap), `DataFreshness` (injected clock), `MarkerLayout` (placement on the
+  up to 20 % jitter, never above 15 s), `DataFreshness` (injected clock), `MarkerLayout` (placement on the
   candle containing `event_time`), `ChartState` (the page's data and the rules that combine it), `PageView`.
   Prices stay decimal strings; they become numbers only in `ui/chart/LightweightChartAdapter`.
 - `src/api/`: `GatewayHttp` with `SessionClient`, `CandlesClient`, `RunsClient`, `EventsClient` (paging),

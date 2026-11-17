@@ -34,7 +34,7 @@ func TestSyntheticProviderLiveContinuesAfterHistoryAtTheConfiguredPace(t *testin
 	history, _ := provider.History()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	live := provider.Live(ctx)
+	live := provider.Live(ctx, history[4].OpenTime().Add(time.Minute))
 	var versions []time.Time
 	var closes int
 	for i := 0; i < 9; i++ {
@@ -59,9 +59,35 @@ func TestSyntheticProviderLiveContinuesAfterHistoryAtTheConfiguredPace(t *testin
 func TestSyntheticProviderLiveStopsWhenContextEnds(t *testing.T) {
 	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 1, time.Second, &fakeClock{})
 	ctx, cancel := context.WithCancel(context.Background())
-	live := provider.Live(ctx)
+	live := provider.Live(ctx, time.Date(2026, 1, 5, 0, 1, 0, 0, time.UTC))
 	<-live
 	cancel()
 	for range live { // drains until the channel is closed
+	}
+}
+
+func TestSyntheticProviderLiveStartsAtTheRequestedCandle(t *testing.T) {
+	clock := &fakeClock{now: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)}
+	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, 2*time.Second, clock)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	from := time.Date(2026, 1, 5, 0, 8, 0, 0, time.UTC)
+
+	candle := <-provider.Live(ctx, from)
+
+	if !candle.OpenTime().Equal(from) || candle.IsClosed() {
+		t.Errorf("first live version opens at %s closed=%v", candle.OpenTime(), candle.IsClosed())
+	}
+	if waits := clock.Waits(); len(waits) == 0 || waits[0] != 500*time.Millisecond {
+		t.Errorf("pace is relative to the start of Live: %v", waits)
+	}
+}
+
+func TestSyntheticProviderLiveRejectsATimeThatIsNoCandleOpen(t *testing.T) {
+	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, time.Second, &fakeClock{})
+	for _, from := range []time.Time{time.Date(2026, 1, 5, 0, 0, 30, 0, time.UTC), time.Date(2026, 1, 4, 23, 59, 0, 0, time.UTC)} {
+		if _, open := <-provider.Live(context.Background(), from); open {
+			t.Errorf("%s must yield no candles", from)
+		}
 	}
 }

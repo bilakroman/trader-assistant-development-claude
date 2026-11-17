@@ -241,6 +241,8 @@ services:
     mem_limit: 96m
     cpus: 0.5
     depends_on:
+      postgres:
+        condition: service_healthy
       kafka:
         condition: service_healthy
       kafka-init:
@@ -255,11 +257,16 @@ services:
       GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
       GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
       GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
-      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-300}
-      HISTORY_CAPACITY: ${HISTORY_CAPACITY:-5000}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-4500}
+      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: market_data
+      DATABASE_USER: market_data
+      DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
       GOMEMLIMIT: 72MiB
     secrets:
       - kafka_market_data_password
+      - db_market_data_password
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
       interval: 5s

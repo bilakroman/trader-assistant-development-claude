@@ -12,8 +12,11 @@ import (
 // CorrelationHeader carries the correlation id.
 const CorrelationHeader = "X-Correlation-Id"
 
-// healthPathPrefix marks probe requests, which arrive every few seconds and are logged at debug only.
-const healthPathPrefix = "/health/"
+// Probe and scrape requests arrive every few seconds and are logged at debug only.
+const (
+	healthPathPrefix = "/health/"
+	metricsPath      = "/metrics"
+)
 
 type correlationKey struct{}
 
@@ -47,7 +50,7 @@ func (m *CorrelationMiddleware) Wrap(next http.Handler) http.Handler {
 		started := time.Now()
 		next.ServeHTTP(recorder, r.WithContext(context.WithValue(r.Context(), correlationKey{}, correlationID)))
 		level := slog.LevelInfo
-		if strings.HasPrefix(r.URL.Path, healthPathPrefix) {
+		if strings.HasPrefix(r.URL.Path, healthPathPrefix) || r.URL.Path == metricsPath {
 			level = slog.LevelDebug
 		}
 		m.logger.Log(r.Context(), level, "request", "correlation_id", correlationID, "method", r.Method, "path", r.URL.Path,

@@ -4,81 +4,172 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
+
 	"trader-assistant/market-data/domain"
 )
 
-func TestLoadHistoryStoresWithSequenceAndDoesNotPublish(t *testing.T) {
-	store, publisher := &recordingStore{}, &recordingPublisher{}
-	provider := &fakeProvider{history: []domain.Candle{testCandle(t, 0, true), testCandle(t, 1, true)}}
-	ingestor := NewCandleIngestor(provider, store, publisher, testLogger())
+type ingestorFixture struct {
+	provider  *fakeProvider
+	store     *fakeStore
+	publisher *recordingPublisher
+	metrics   *recordingMetrics
+	events    []string
+}
+
+func newIngestor(t *testing.T, provider *fakeProvider, store *fakeStore) (*CandleIngestor, *ingestorFixture) {
+	t.Helper()
+	fixture := &ingestorFixture{provider: provider, store: store, publisher: &recordingPublisher{}, metrics: newRecordingMetrics()}
+	store.events, fixture.publisher.events = &fixture.events, &fixture.events
+	served, counters := testServed(t, "M5", "M15"), NewSequenceCounters()
+	loader, err := NewHistoryLoader(provider, store, served, counters, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ingestor, fixture
+}
+
+func TestPrepareLoadsHistoryWithoutPublishing(t *testing.T) {
+	ingestor, fixture := newIngestor(t, &fakeProvider{history: closedMinutes(t, 0, 15)}, newFakeStore())
 	if ingestor.HistoryLoaded() {
 		t.Fatal("not loaded yet")
 	}
-	if err := ingestor.LoadHistory(); err != nil {
+
+	if err := ingestor.Prepare(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if !ingestor.HistoryLoaded() || len(store.appends) != 2 || len(publisher.published) != 0 {
-		t.Fatalf("loaded=%v stored=%d published=%d", ingestor.HistoryLoaded(), len(store.appends), len(publisher.published))
-	}
-	if store.appends[0].Sequence() != 1 || store.appends[1].Sequence() != 2 {
-		t.Error("sequence must start at 1 and grow by 1")
+
+	if !ingestor.HistoryLoaded() || len(fixture.publisher.published) != 0 || len(fixture.events) != 0 {
+		t.Errorf("loaded=%v published=%d events=%v", ingestor.HistoryLoaded(), len(fixture.publisher.published), fixture.events)
 	}
 }
 
-func TestLoadHistoryReportsProviderError(t *testing.T) {
-	ingestor := NewCandleIngestor(&fakeProvider{err: errBroker}, &recordingStore{}, &recordingPublisher{}, testLogger())
-	if err := ingestor.LoadHistory(); !errors.Is(err, errBroker) || ingestor.HistoryLoaded() {
+func TestPrepareReportsLoadErrors(t *testing.T) {
+	ingestor, _ := newIngestor(t, &fakeProvider{err: errBroker}, newFakeStore())
+	if err := ingestor.Prepare(context.Background()); !errors.Is(err, errBroker) || ingestor.HistoryLoaded() {
 		t.Errorf("got %v loaded=%v", err, ingestor.HistoryLoaded())
 	}
 }
 
-func TestRunRequiresHistory(t *testing.T) {
-	ingestor := NewCandleIngestor(&fakeProvider{}, &recordingStore{}, &recordingPublisher{}, testLogger())
-	if err := ingestor.Run(context.Background()); !errors.Is(err, ErrHistoryNotLoaded) {
+func TestRunRequiresPrepare(t *testing.T) {
+	ingestor, _ := newIngestor(t, &fakeProvider{}, newFakeStore())
+	if err := ingestor.Run(context.Background()); !errors.Is(err, ErrNotPrepared) {
 		t.Errorf("got %v", err)
 	}
 }
 
-func TestRunStoresThenPublishesWithContinuingSequence(t *testing.T) {
-	var events []string
-	store, publisher := &recordingStore{events: &events}, &recordingPublisher{events: &events}
+func TestRunStoresThenPublishesEveryVersionAndStartsAfterTheHistory(t *testing.T) {
 	provider := &fakeProvider{
-		history: []domain.Candle{testCandle(t, 0, true)},
-		live:    []domain.Candle{testCandle(t, 1, false), testCandle(t, 1, true), testCandle(t, 2, false)},
+		history: closedMinutes(t, 0, 15),
+		live:    []domain.Candle{testCandle(t, 15, false), testCandle(t, 15, true)},
 	}
-	ingestor := NewCandleIngestor(provider, store, publisher, testLogger())
-	if err := ingestor.LoadHistory(); err != nil {
-		t.Fatal(err)
-	}
-	events = nil
+	ingestor, fixture := newIngestor(t, provider, newFakeStore())
+	_ = ingestor.Prepare(context.Background())
+
 	if err := ingestor.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"store", "publish", "store", "publish", "store", "publish"}
-	if len(events) != len(want) {
-		t.Fatalf("events %v", events)
+
+	want := []string{"store M1", "publish M1", "store M5", "publish M5", "store M15", "publish M15"}
+	want = append(want, want...)
+	if len(fixture.events) != len(want) {
+		t.Fatalf("events %v", fixture.events)
 	}
-	for i := range want {
-		if events[i] != want[i] {
-			t.Fatalf("events %v", events)
+	for position := range want {
+		if fixture.events[position] != want[position] {
+			t.Fatalf("events %v", fixture.events)
 		}
 	}
-	for i, candle := range publisher.published {
-		if candle.Sequence() != uint64(i+2) {
-			t.Errorf("published %d has sequence %d", i, candle.Sequence())
+	if !provider.liveFrom.Equal(testStart.Add(15 * time.Minute)) {
+		t.Errorf("live starts at %s", provider.liveFrom)
+	}
+	if fixture.metrics.published["M1"] != 2 || fixture.metrics.published["M5"] != 2 || fixture.metrics.closed != 1 {
+		t.Errorf("metrics %+v", fixture.metrics)
+	}
+}
+
+func TestRunContinuesSequencesPerKeyAfterTheHistory(t *testing.T) {
+	provider := &fakeProvider{history: closedMinutes(t, 0, 15), live: []domain.Candle{testCandle(t, 15, true)}}
+	ingestor, fixture := newIngestor(t, provider, newFakeStore())
+	_ = ingestor.Prepare(context.Background())
+
+	_ = ingestor.Run(context.Background())
+
+	got := map[string]uint64{}
+	for _, candle := range fixture.publisher.published {
+		got[candle.Timeframe().String()] = candle.Sequence()
+	}
+	if got["M1"] != 16 || got["M5"] != 4 || got["M15"] != 2 {
+		t.Errorf("sequences %v", got)
+	}
+}
+
+func TestRunAggregatesTheIntervalInProgressAfterARestart(t *testing.T) {
+	store := newFakeStore()
+	first, _ := newIngestor(t, &fakeProvider{history: closedMinutes(t, 0, 12)}, store)
+	_ = first.Prepare(context.Background())
+	provider := &fakeProvider{live: []domain.Candle{testCandle(t, 12, false)}}
+	second, fixture := newIngestor(t, provider, store)
+	_ = second.Prepare(context.Background())
+
+	if err := second.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	var m15 domain.Candle
+	for _, candle := range fixture.publisher.published {
+		if candle.Timeframe().String() == "M15" {
+			m15 = candle
 		}
+	}
+	if m15.Open().Points() != testCandle(t, 0, true).Open().Points() || m15.High().Points() != testCandle(t, 12, true).High().Points() || m15.IsClosed() {
+		t.Errorf("M15 after restart: open %s high %s closed %v", m15.Open(), m15.High(), m15.IsClosed())
+	}
+	if m15.Sequence() != 2 {
+		t.Errorf("the open M15 candle continues at sequence 2, got %d", m15.Sequence())
 	}
 }
 
 func TestRunContinuesAfterPublishFailure(t *testing.T) {
-	store, publisher := &recordingStore{}, &recordingPublisher{err: errBroker}
-	provider := &fakeProvider{live: []domain.Candle{testCandle(t, 1, true), testCandle(t, 2, true)}}
-	ingestor := NewCandleIngestor(provider, store, publisher, testLogger())
-	_ = ingestor.LoadHistory()
+	provider := &fakeProvider{history: closedMinutes(t, 0, 15), live: []domain.Candle{testCandle(t, 15, true), testCandle(t, 16, true)}}
+	ingestor, fixture := newIngestor(t, provider, newFakeStore())
+	fixture.publisher.err = errBroker
+	_ = ingestor.Prepare(context.Background())
+
 	if err := ingestor.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if len(store.appends) != 2 || len(publisher.published) != 2 {
-		t.Errorf("stored=%d published=%d", len(store.appends), len(publisher.published))
+
+	if len(fixture.store.saves) != 6 || fixture.metrics.published["M1"] != 0 {
+		t.Errorf("saves %d published %v", len(fixture.store.saves), fixture.metrics.published)
+	}
+}
+
+func TestRunCountsStoreErrorsAndDoesNotPublishTheVersion(t *testing.T) {
+	provider := &fakeProvider{history: closedMinutes(t, 0, 15), live: []domain.Candle{testCandle(t, 15, true)}}
+	ingestor, fixture := newIngestor(t, provider, newFakeStore())
+	_ = ingestor.Prepare(context.Background())
+	fixture.store.saveError = errBroker
+
+	if err := ingestor.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	if fixture.metrics.failures != 1 || len(fixture.publisher.published) != 0 || fixture.metrics.closed != 0 {
+		t.Errorf("failures %d published %d", fixture.metrics.failures, len(fixture.publisher.published))
+	}
+}
+
+func TestRunReportsAGapInTheM1Feed(t *testing.T) {
+	provider := &fakeProvider{history: closedMinutes(t, 0, 16), live: []domain.Candle{testCandle(t, 18, true)}}
+	ingestor, _ := newIngestor(t, provider, newFakeStore())
+	_ = ingestor.Prepare(context.Background())
+
+	if err := ingestor.Run(context.Background()); err == nil {
+		t.Error("a missing M1 candle must stop the feed so that a restart regenerates it")
 	}
 }

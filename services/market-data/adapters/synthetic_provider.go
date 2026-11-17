@@ -38,20 +38,26 @@ func (p *SyntheticProvider) History() ([]domain.Candle, error) {
 	return history, nil
 }
 
-// Live emits versions of candles H, H+1, ... spread evenly over each interval; the last is the closed version.
-func (p *SyntheticProvider) Live(ctx context.Context) <-chan domain.Candle {
+// Live emits versions of the candles that open at from and later, spread evenly over each interval;
+// the last version of a candle is the closed one. A time that is no candle open time yields no candles.
+func (p *SyntheticProvider) Live(ctx context.Context, from time.Time) <-chan domain.Candle {
 	out := make(chan domain.Candle)
-	go p.emit(ctx, out)
+	first, err := p.generator.IndexAt(from)
+	if err != nil {
+		close(out)
+		return out
+	}
+	go p.emit(ctx, first, out)
 	return out
 }
 
-func (p *SyntheticProvider) emit(ctx context.Context, out chan<- domain.Candle) {
+func (p *SyntheticProvider) emit(ctx context.Context, first uint64, out chan<- domain.Candle) {
 	defer close(out)
 	started := p.clock.Now()
 	steps := p.generator.StepsPerCandle()
-	for index := p.historyCandles; ; index++ {
+	for index := first; ; index++ {
 		for step := 1; step <= steps; step++ {
-			offset := time.Duration(index-p.historyCandles)*p.interval + p.interval*time.Duration(step)/time.Duration(steps)
+			offset := time.Duration(index-first)*p.interval + p.interval*time.Duration(step)/time.Duration(steps)
 			if wait := started.Add(offset).Sub(p.clock.Now()); wait > 0 {
 				if p.clock.Wait(ctx, wait) != nil {
 					return

@@ -75,6 +75,7 @@ $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
 # strategy-outcomes tests use the real service accounts: the secret files are mounted read-only, as in the container.
+INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 
 $(addprefix integration-,$(SERVICES)): integration-%:

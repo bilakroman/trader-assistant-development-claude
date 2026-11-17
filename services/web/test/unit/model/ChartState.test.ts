@@ -1,0 +1,222 @@
+import { describe, expect, it } from 'vitest';
+import { Candle } from '../../../src/domain/Candle';
+import { ChartState } from '../../../src/domain/ChartState';
+import { DataFreshness } from '../../../src/domain/DataFreshness';
+import { MarkerLayout } from '../../../src/domain/MarkerLayout';
+import { RunState } from '../../../src/domain/RunState';
+import { StrategyEvent } from '../../../src/domain/StrategyEvent';
+import { Timeframe } from '../../../src/domain/Timeframe';
+import { FakeClock } from '../../support/Doubles';
+import { Fixtures } from '../../support/fixtures';
+
+const RUN_A = '11111111-1111-4111-8111-111111111111';
+const RUN_B = '22222222-2222-4222-8222-222222222222';
+
+const setup = (timeframe = Timeframe.M5) => {
+  const clock = new FakeClock();
+  const state = new ChartState(
+    'EURUSD',
+    timeframe,
+    new MarkerLayout(),
+    new DataFreshness(500, clock),
+  );
+  const history = (name: string, count = 20) =>
+    Fixtures.candles(name, '2026-01-05T00:00:00Z', count).map((record) => new Candle(record));
+  return { state, clock, history };
+};
+
+const run = (overrides: Parameters<typeof Fixtures.run>[0] = {}): RunState =>
+  new RunState(Fixtures.run({ run_id: RUN_A, ...overrides }));
+
+const marker = (id: string, runId: string, eventTime: string): StrategyEvent =>
+  new StrategyEvent(Fixtures.event({ event_id: id, run_id: runId, event_time: eventTime }));
+
+describe('ChartState, which markers are drawn', () => {
+  it('draws no marker while no run exists', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+
+    state.applyEvent(marker('a', RUN_A, '2026-01-05T00:10:00Z'));
+
+    expect(state.view().snapshot.markerCount).toBe(0);
+  });
+
+  it('draws the markers of the latest run', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+
+    state.applyEvents([
+      marker('a', RUN_A, '2026-01-05T00:10:00Z'),
+      marker('b', RUN_A, '2026-01-05T00:20:00Z'),
+    ]);
+
+    expect(state.view().snapshot.markerTimes()).toBe('2026-01-05T00:10:00Z,2026-01-05T00:20:00Z');
+  });
+
+  it('ignores the events of other runs', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+
+    state.applyEvent(marker('other', RUN_B, '2026-01-05T00:10:00Z'));
+
+    expect(state.view().snapshot.markerCount).toBe(0);
+  });
+
+  it('keeps the markers after the run stopped or failed', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run({ state_version: 2 }));
+    state.applyEvent(marker('a', RUN_A, '2026-01-05T00:10:00Z'));
+
+    state.applyRun(run({ state: 'stopped', state_reason: 'user_request', state_version: 4 }));
+    expect(state.view().snapshot.markerCount).toBe(1);
+
+    state.applyRun(run({ state: 'failed', state_reason: 'process_exited', state_version: 5 }));
+    expect(state.view().snapshot.markerCount).toBe(1);
+  });
+
+  it('replaces the markers when a new run becomes the latest one', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run({ state: 'stopped', state_version: 4 }));
+    state.applyEvent(marker('old', RUN_A, '2026-01-05T00:10:00Z'));
+
+    const changed = state.applyRun(
+      run({ run_id: RUN_B, state: 'starting', state_version: 1, created_at: '2026-01-05T06:00:00Z' }),
+    );
+    state.applyEvent(marker('new', RUN_B, '2026-01-05T00:15:00Z'));
+
+    expect(changed).toBe(true);
+    expect(state.view().snapshot.markerTimes()).toBe('2026-01-05T00:15:00Z');
+  });
+
+  it('does not draw the markers of another instrument', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+
+    state.applyEvent(
+      new StrategyEvent(
+        Fixtures.event({
+          event_id: 'x',
+          run_id: RUN_A,
+          event_time: '2026-01-05T00:10:00Z',
+          details: { instrument: 'GBPUSD', timeframe: 'M5' },
+        }),
+      ),
+    );
+
+    expect(state.view().snapshot.markerCount).toBe(0);
+  });
+
+  it('places the held events anew when the timeframe changes, without asking for them again', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5', 20));
+    state.applyRun(run());
+    state.applyEvents([
+      marker('a', RUN_A, '2026-01-05T00:05:00Z'),
+      marker('b', RUN_A, '2026-01-05T00:10:00Z'),
+    ]);
+
+    state.selectTimeframe(Timeframe.M15);
+    expect(state.view().snapshot.markerCount).toBe(0);
+    state.applyHistory(history('M15', 5));
+
+    const snapshot = state.view().snapshot;
+    expect(snapshot.markerTimes()).toBe('2026-01-05T00:05:00Z,2026-01-05T00:10:00Z');
+    expect(snapshot.markerCandleTimes()).toBe('2026-01-05T00:00:00Z,2026-01-05T00:00:00Z');
+  });
+
+  it('shows a marker once the candle it belongs to is loaded', () => {
+    const { state } = setup();
+    state.applyRun(run());
+    state.applyEvent(marker('a', RUN_A, '2026-01-05T00:10:00Z'));
+    expect(state.view().snapshot.markerCount).toBe(0);
+
+    state.applyHistory(
+      Fixtures.candles('M5', '2026-01-05T00:00:00Z', 5).map((record) => new Candle(record)),
+    );
+
+    expect(state.view().snapshot.markerCount).toBe(1);
+  });
+});
+
+describe('ChartState, reset and sections', () => {
+  it('drops candles, events and the run on a full reset and accepts lower sequences afterwards', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+    state.applyEvent(marker('a', RUN_A, '2026-01-05T00:10:00Z'));
+
+    state.resetAll();
+
+    const view = state.view();
+    expect(view.snapshot.candleCount).toBe(0);
+    expect(view.run).toBeNull();
+    state.applyRun(run());
+    state.applyHistory(history('M5'));
+    expect(state.view().snapshot.markerCount).toBe(0);
+  });
+
+  it('ignores a live candle of another timeframe', () => {
+    const { state } = setup(Timeframe.M5);
+
+    state.applyLiveCandle(new Candle(Fixtures.candle({ timeframe: 'M1' })));
+
+    expect(state.view().snapshot.candleCount).toBe(0);
+  });
+
+  it('keeps a failed section in error until a request succeeds', () => {
+    const { state } = setup();
+    state.setSection('markers', 'error');
+
+    state.startLoading('markers');
+    expect(state.view().sections.markers).toBe('error');
+
+    state.setSection('markers', 'ok');
+    state.startLoading('markers');
+    expect(state.view().sections.markers).toBe('loading');
+  });
+
+  it('allows Start without an active run and Stop with one, once the run section is loaded', () => {
+    const { state } = setup();
+    expect(state.view().canStart()).toBe(false);
+
+    state.setSection('run', 'ok');
+    expect(state.view().canStart()).toBe(true);
+    expect(state.view().canStop()).toBe(false);
+
+    state.applyRun(run({ state: 'running' }));
+    expect(state.view().canStart()).toBe(false);
+    expect(state.view().canStop()).toBe(true);
+
+    state.applyRun(run({ state: 'stopped', state_version: 5 }));
+    expect(state.view().canStart()).toBe(true);
+    expect(state.view().canStop()).toBe(false);
+  });
+
+  it('is data unavailable exactly while the chart section is in error', () => {
+    const { state } = setup();
+
+    state.setSection('chart', 'error');
+    expect(state.view().isDataUnavailable()).toBe(true);
+
+    state.setSection('chart', 'ok');
+    expect(state.view().isDataUnavailable()).toBe(false);
+  });
+
+  it('turns delayed when no candle message arrived for three update intervals', () => {
+    const { state, clock, history } = setup();
+    state.applyHistory(history('M5'));
+
+    clock.advance(1600);
+    expect(state.view().freshness.label).toBe('delayed');
+
+    state.applyLiveCandle(
+      new Candle(Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T09:00:00Z', sequence: 9 })),
+    );
+    expect(state.view().freshness.label).toBe('fresh');
+  });
+});

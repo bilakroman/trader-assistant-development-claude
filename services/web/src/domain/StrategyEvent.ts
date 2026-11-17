@@ -47,4 +47,13 @@ export class StrategyEvent {
   isMarker(): boolean {
     return this.type === MARKER_TYPE;
   }
+
+  belongsToRun(runId: string): boolean {
+    return this.runId === runId;
+  }
+
+  /** True when the strategy placed the event on this instrument (details.instrument). */
+  concerns(instrument: string): boolean {
+    return this.details['instrument'] === instrument;
+  }
 }

@@ -458,6 +458,9 @@ services:
     <<: *hardening
     build:
       context: ../services/web
+      args:
+        GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+        GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
     image: trader-assistant/web:local
     user: "101:101"
     restart: unless-stopped

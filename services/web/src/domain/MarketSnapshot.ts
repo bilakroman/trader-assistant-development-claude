@@ -1,23 +1,17 @@
 import { Candle } from './Candle';
-import { CandleSeries } from './CandleSeries';
-import { EventLog } from './EventLog';
-import { StrategyEvent } from './StrategyEvent';
+import { PlacedMarker } from './PlacedMarker';
 
-const MARKER_TIME_SEPARATOR = ',';
+const LIST_SEPARATOR = ',';
 
 /** Immutable view of what the chart shows: candles ascending and the markers drawn on them. */
 export class MarketSnapshot {
-  private constructor(
+  constructor(
     readonly candles: readonly Candle[],
-    readonly markers: readonly StrategyEvent[],
+    readonly markers: readonly PlacedMarker[],
   ) {}
 
   static empty(): MarketSnapshot {
     return new MarketSnapshot([], []);
-  }
-
-  static of(series: CandleSeries, log: EventLog): MarketSnapshot {
-    return new MarketSnapshot(series.candles(), log.markersOn(series));
   }
 
   get candleCount(): number {
@@ -43,8 +37,18 @@ export class MarketSnapshot {
     return this.candles.at(-1)?.isSynthetic() ?? false;
   }
 
-  /** Comma-separated event_time values of the drawn markers, ascending. */
+  /** Comma-separated event_time values of the drawn markers. */
   markerTimes(): string {
-    return this.markers.map((marker) => marker.eventTime).join(MARKER_TIME_SEPARATOR);
+    return this.markers.map((marker) => marker.event.eventTime).join(LIST_SEPARATOR);
+  }
+
+  /** Comma-separated open_time of the chart candle each drawn marker sits on, in marker order. */
+  markerCandleTimes(): string {
+    return this.markers.map((marker) => marker.candleOpenTime).join(LIST_SEPARATOR);
+  }
+
+  /** Comma-separated labels of the drawn markers, in marker order. */
+  markerLabels(): string {
+    return this.markers.map((marker) => marker.label).join(LIST_SEPARATOR);
   }
 }

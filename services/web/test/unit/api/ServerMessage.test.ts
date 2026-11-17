@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidPayloadError } from '../../../src/api/errors';
-import { ServerMessageParser } from '../../../src/api/ServerMessage';
+import { ServerMessageParser, SubscriptionKey, Subscription } from '../../../src/api/ServerMessage';
 import { ContractSchemas } from '../../support/ContractSchemas';
 import { Fixtures } from '../../support/fixtures';
 
-const SUBSCRIPTION = { channel: 'candles', instrument: 'EURUSD', timeframe: 'M1' };
+const SUBSCRIPTION: Subscription = { channel: 'candles', instrument: 'EURUSD', timeframe: 'M1' };
+const SUBSCRIPTION_FRAME = SUBSCRIPTION;
 
 describe('ServerMessageParser', () => {
   const parser = new ServerMessageParser();
 
   it('parses a subscribed answer', () => {
     expect(
-      parser.parse(JSON.stringify({ type: 'subscribed', subscription: SUBSCRIPTION })),
-    ).toEqual({
-      kind: 'subscribed',
-      channel: 'candles',
-    });
+      parser.parse(JSON.stringify({ type: 'subscribed', subscription: SUBSCRIPTION_FRAME })),
+    ).toEqual({ kind: 'subscribed', subscription: SUBSCRIPTION });
   });
 
   it('parses a candle frame into a Candle', () => {
@@ -30,6 +28,26 @@ describe('ServerMessageParser', () => {
     );
 
     expect(message.kind === 'strategy_event' && message.event.isMarker()).toBe(true);
+  });
+
+  it('parses a subscribed answer of the runs channel, which has no instrument', () => {
+    const message = parser.parse(
+      JSON.stringify({ type: 'subscribed', subscription: { channel: 'runs' } }),
+    );
+
+    expect(message).toEqual({ kind: 'subscribed', subscription: { channel: 'runs' } });
+  });
+
+  it('parses a run frame into a RunState', () => {
+    const message = parser.parse(JSON.stringify({ type: 'run', payload: Fixtures.run() }));
+
+    expect(message.kind === 'run' && message.run.state).toBe('running');
+    expect(message.kind === 'run' && message.run.timeframe.name).toBe('M5');
+  });
+
+  it('identifies subscriptions by a stable key', () => {
+    expect(SubscriptionKey.of({ channel: 'runs' })).toBe('runs');
+    expect(SubscriptionKey.of(SUBSCRIPTION)).toBe('candles/EURUSD/M1');
   });
 
   it('parses an error frame', () => {

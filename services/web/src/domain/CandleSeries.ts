@@ -6,7 +6,7 @@ export class CandleSeries {
 
   constructor(
     private readonly instrument: string,
-    private readonly timeframe: string,
+    private timeframe: string,
   ) {}
 
   /** Applies one version; returns true when the series changed. Other streams are ignored. */
@@ -31,8 +31,18 @@ export class CandleSeries {
     return changed;
   }
 
+  /** Drops every candle and, when given, follows another timeframe (a reload starts from nothing). */
+  reset(timeframe: string = this.timeframe): void {
+    this.byOpenTime.clear();
+    this.timeframe = timeframe;
+  }
+
   hasOpenTime(openTimeMs: number): boolean {
     return this.byOpenTime.has(openTimeMs);
+  }
+
+  candleOpeningAt(openTimeMs: number): Candle | undefined {
+    return this.byOpenTime.get(openTimeMs);
   }
 
   get size(): number {

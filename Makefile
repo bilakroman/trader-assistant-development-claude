@@ -11,7 +11,7 @@ NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
 
 PYTHON_IMAGE := python:3.12.16-slim
-SERVICES := market-data strategy-execution gateway web
+SERVICES := market-data strategy-execution gateway web strategy-management
 # Directories with a dev/ toolchain: the services and the tools.
 DEV_UNITS := $(SERVICES) tools
 DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
@@ -74,9 +74,12 @@ $(addprefix lint-,$(DEV_UNITS)): lint-%:
 $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
+# strategy-management tests use the real service accounts: the secret files are mounted read-only, as in the container.
+INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+
 $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092)
+	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 $(INTEGRATION_FLAGS_$*))
 
 acceptance: ## Run tests/acceptance (restarts the stack, restores the default one; takes about 20 minutes)
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
@@ -140,8 +143,8 @@ audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm aud
 	  echo "== npm audit services/$$unit"; \
 	  docker run --rm $(AUDIT_USER) -v $(CURDIR)/services/$$unit:/src:ro -w /src $(NODE_IMAGE) npm audit --omit=dev --audit-level=high || exit 1; \
 	done
-	@if find services -name composer.lock | grep -q .; then \
-	  for lock in $$(find services -name composer.lock); do \
+	@if find services -name composer.lock -not -path '*/vendor/*' | grep -q .; then \
+	  for lock in $$(find services -name composer.lock -not -path '*/vendor/*'); do \
 	    dir=$$(dirname $$lock); echo "== composer audit $$dir"; \
 	    docker run --rm $(AUDIT_USER) -v $(CURDIR)/$$dir:/app:ro -w /app $(COMPOSER_IMAGE) composer audit --locked || exit 1; \
 	  done; \

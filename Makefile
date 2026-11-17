@@ -11,7 +11,7 @@ NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
 
 PYTHON_IMAGE := python:3.12.16-slim
-SERVICES := market-data strategy-execution gateway web strategy-outcomes
+SERVICES := market-data strategy-execution gateway web strategy-outcomes strategy-management
 # Directories with a dev/ toolchain: the services and the tools.
 DEV_UNITS := $(SERVICES) tools
 DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
@@ -74,9 +74,10 @@ $(addprefix lint-,$(DEV_UNITS)): lint-%:
 $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
-# strategy-outcomes tests use the real service accounts: the secret files are mounted read-only, as in the container.
+# The integration tests of these services use the real service accounts: the secret files are mounted read-only, as in the container.
 INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 
 $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }

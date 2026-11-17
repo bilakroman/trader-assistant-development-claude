@@ -313,6 +313,105 @@ services:
       start_period: 30s
     networks: [backend]
 
+  strategy-management:
+    <<: *hardening
+    build:
+      context: ../services/strategy-management
+    image: trader-assistant/strategy-management:local
+    command: ["http"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 160m
+    cpus: 0.5
+    environment:
+      SERVICE_NAME: strategy-management
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_management
+      DATABASE_USER: strategy_management
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_management_password
+      RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
+      DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
+      DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
+      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      METRICS_STORAGE: apcu
+    secrets:
+      - db_strategy_management_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  # Same image as strategy-management, worker command: outbox relay, status consumer, start timeout loop and its own
+  # health and metrics port.
+  strategy-management-worker:
+    <<: *hardening
+    image: trader-assistant/strategy-management:local
+    pull_policy: never
+    command: ["worker"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 96m
+    cpus: 0.25
+    environment:
+      SERVICE_NAME: strategy-management-worker
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_management
+      DATABASE_USER: strategy_management
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_management_password
+      RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
+      DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
+      DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
+      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-management
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_management_password
+      RABBITMQ_URL_HOST: rabbitmq
+      RABBITMQ_USERNAME: strategy-management
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_management_password
+      METRICS_STORAGE: memory
+    secrets:
+      - db_strategy_management_password
+      - kafka_strategy_management_password
+      - rabbitmq_strategy_management_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend]
+
   gateway:
     <<: *hardening
     build:

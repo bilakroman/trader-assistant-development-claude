@@ -10,6 +10,7 @@ import { PlatformModule } from './PlatformModule';
 import { ProblemFilter } from './ProblemFilter';
 import { ProxyModule } from './ProxyModule';
 import { RealtimeModule } from './RealtimeModule';
+import { SessionApiModule } from './SessionApiModule';
 
 @Module({})
 export class AppModule implements NestModule {
@@ -19,6 +20,7 @@ export class AppModule implements NestModule {
       imports: [
         PlatformModule.register(settings),
         AccessModule,
+        SessionApiModule,
         ProxyModule,
         RealtimeModule,
         HealthModule,

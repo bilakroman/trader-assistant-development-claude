@@ -21,7 +21,6 @@ import {
   SessionTokens,
 } from '../application/ports';
 import { ConnectionsModule } from './ConnectionsModule';
-import { SessionController } from './SessionController';
 import { SessionLifecycle } from './SessionLifecycle';
 import {
   ACCOUNT_STORE,
@@ -46,7 +45,6 @@ const DECOY_HASH = Symbol('DECOY_HASH');
 /** Sessions: account file, Argon2id check, Redis store, signed cookie, audit lines and the periodic check. */
 @Module({
   imports: [ConnectionsModule],
-  controllers: [SessionController],
   providers: [
     {
       provide: ACCOUNT_STORE,
@@ -163,6 +161,6 @@ const DECOY_HASH = Symbol('DECOY_HASH');
     },
     SessionLifecycle,
   ],
-  exports: [ACCOUNT_STORE, GET_SESSION, SESSION_STORE, SESSION_MONITOR],
+  exports: [ACCOUNT_STORE, GET_SESSION, SESSION_STORE, SESSION_MONITOR, LOGIN, LOGOUT],
 })
 export class SessionModule {}

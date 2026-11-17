@@ -12,6 +12,8 @@ from domain.errors import InvalidRunTransitionError, InvalidStrategyConfiguratio
 from domain.event_draft import EventType
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, RunState
+from domain.run_record import RunPhase, RunRecord
+from domain.run_status import ReportedState, RunStatusReport, StatusReason
 from tests.support import candle
 
 RUN_ID = uuid.UUID("3fa85f64-5717-4562-b3fc-2c963f66afa6")
@@ -121,3 +123,79 @@ def test_run_fail_and_read_only_parameters() -> None:
     assert (run.strategy_id, run.instrument, run.timeframe) == ("every-fifth-candle", "EURUSD", "M1")
     with pytest.raises(InvalidRunTransitionError):
         run.fail()
+
+
+RECORD_RUN_ID = uuid.UUID("6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11")
+RECORD_COMMAND_ID = uuid.UUID("a3e4c1d2-7b8f-4e9a-9c0d-1e2f3a4b5c6d")
+
+
+def new_record() -> RunRecord:
+    return RunRecord(Run(RECORD_RUN_ID, "every-fifth-candle", "EURUSD", "M5", {}), RECORD_COMMAND_ID)
+
+
+def test_record_starts_live_without_a_status_to_report() -> None:
+    record = new_record()
+
+    assert record.is_live and record.is_starting
+    assert record.current_status(RECORD_COMMAND_ID) is None
+
+
+def test_confirmed_run_reports_running_for_the_start_command() -> None:
+    record = new_record()
+
+    report = record.confirm_running()
+
+    assert report == RunStatusReport(RECORD_RUN_ID, ReportedState.RUNNING, None, RECORD_COMMAND_ID)
+    assert record.phase is RunPhase.RUNNING and not record.is_starting
+
+
+def test_stop_ends_the_record_and_remembers_the_reason() -> None:
+    record = new_record()
+    record.confirm_running()
+
+    record.stop(StatusReason.USER_REQUEST)
+
+    again = record.current_status(None)
+    assert again is not None and (again.state, again.reason) == (ReportedState.STOPPED, StatusReason.USER_REQUEST)
+    assert not record.is_live
+
+
+def test_failure_keeps_reason_and_detail() -> None:
+    record = new_record()
+
+    record.fail(StatusReason.PROCESS_EXITED, "exit 1")
+
+    again = record.current_status(RECORD_COMMAND_ID)
+    assert again == RunStatusReport(
+        RECORD_RUN_ID, ReportedState.FAILED, StatusReason.PROCESS_EXITED, RECORD_COMMAND_ID, "exit 1"
+    )
+
+
+def test_rejected_record_is_failed_with_start_rejected() -> None:
+    run = Run(RECORD_RUN_ID, "x", "EURUSD", "M5", {})
+
+    record = RunRecord.rejected(run, RECORD_COMMAND_ID, "unknown strategy")
+
+    assert not record.is_live and record.phase is RunPhase.FAILED
+    status = record.current_status(RECORD_COMMAND_ID)
+    assert status is not None and status.reason is StatusReason.START_REJECTED
+
+
+@pytest.mark.parametrize("action", ["stop", "fail"])
+def test_a_finished_record_cannot_change_again(action: str) -> None:
+    record = new_record()
+    record.stop(StatusReason.USER_REQUEST)
+
+    with pytest.raises(InvalidRunTransitionError):
+        if action == "stop":
+            record.stop(StatusReason.SHUTDOWN)
+        else:
+            record.fail(StatusReason.PROCESS_EXITED)
+
+
+def test_only_a_starting_record_can_be_confirmed() -> None:
+    record = new_record()
+    record.confirm_running()
+
+    with pytest.raises(InvalidRunTransitionError):
+        record.confirm_running()

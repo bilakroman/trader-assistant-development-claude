@@ -15,3 +15,19 @@ class CandleSourceError(ApplicationError):
 
 class EventPublishError(ApplicationError):
     """An event could not be delivered to the event stream."""
+
+
+class CapacityReachedError(ApplicationError):
+    """The executor already holds as many live runs as it may."""
+
+
+class RunLaunchError(ApplicationError):
+    """The execution unit of a run could not be started."""
+
+
+class StatusDeliveryError(ApplicationError):
+    """A status message was not confirmed by the broker."""
+
+
+class UnsupportedModeError(ApplicationError):
+    """The command asks for a run mode the executor does not execute."""

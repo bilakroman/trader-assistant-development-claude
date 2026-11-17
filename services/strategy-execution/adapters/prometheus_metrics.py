@@ -1,0 +1,69 @@
+"""Prometheus metrics of the supervisor process (docs/design.md, strategy-execution)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable
+
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
+from prometheus_client.core import CounterMetricFamily
+from prometheus_client.gc_collector import GCCollector
+from prometheus_client.metrics_core import Metric
+from prometheus_client.platform_collector import PlatformCollector
+from prometheus_client.process_collector import ProcessCollector
+from prometheus_client.registry import Collector
+
+from application.command_metrics import CommandMetrics
+from application.commands import CommandResult, CommandType
+from application.http_metrics import HttpMetrics
+
+
+class _EventsPublishedCollector(Collector):
+    """Reports the events published by all run processes; the total lives in shared memory."""
+
+    def __init__(self, total: Callable[[], int]) -> None:
+        self._total = total
+
+    def collect(self) -> Iterable[Metric]:
+        family = CounterMetricFamily("strategy_events_published", "Strategy events published by runs.")
+        family.add_metric([], float(self._total()))
+        yield family
+
+
+class PrometheusMetrics(CommandMetrics, HttpMetrics):
+    """Owns the registry; renders it for `/metrics`."""
+
+    def __init__(self, live_runs: Callable[[], int], events_published: Callable[[], int]) -> None:
+        """Receive the functions that read the current values of the gauge and the cross-process counter."""
+        self._registry = CollectorRegistry()
+        ProcessCollector(registry=self._registry)
+        PlatformCollector(registry=self._registry)
+        GCCollector(registry=self._registry)
+        self._registry.register(_EventsPublishedCollector(events_published))
+        runs_active = Gauge("runs_active", "Run processes that are starting or running.", registry=self._registry)
+        runs_active.set_function(lambda: float(live_runs()))
+        self._commands = Counter(
+            "run_commands_total", "Commands handled.", ["type", "result"], registry=self._registry
+        )
+        self._requests = Counter(
+            "http_requests_total", "HTTP requests served.", ["method", "route", "status"], registry=self._registry
+        )
+        self._durations = Histogram(
+            "http_request_duration_seconds",
+            "HTTP request duration.",
+            ["method", "route", "status"],
+            registry=self._registry,
+        )
+
+    def command_handled(self, command_type: CommandType, result: CommandResult) -> None:
+        """Count one command with its outcome."""
+        self._commands.labels(command_type.value, result.value).inc()
+
+    def request_served(self, method: str, route: str, status: int, duration_s: float) -> None:
+        """Record one HTTP request."""
+        labels = (method, route, str(status))
+        self._requests.labels(*labels).inc()
+        self._durations.labels(*labels).observe(duration_s)
+
+    def render(self) -> bytes:
+        """The registry in the Prometheus text format."""
+        return generate_latest(self._registry)

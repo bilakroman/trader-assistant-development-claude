@@ -72,6 +72,7 @@ final class SettingsTest extends TestCase
         self::assertSame('strategy.runs.v1', $settings->topic());
         self::assertSame('all', $properties['acks']);
         self::assertSame('true', $properties['enable.idempotence']);
+        self::assertSame('none', $properties['compression.codec']);
         self::assertSame('SASL_PLAINTEXT', $properties['security.protocol']);
         self::assertSame('SCRAM-SHA-512', $properties['sasl.mechanisms']);
         self::assertSame('strategy-management', $properties['sasl.username']);

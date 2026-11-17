@@ -48,6 +48,8 @@ final readonly class KafkaSettings
             'bootstrap.servers' => $this->bootstrapServers,
             'acks' => 'all',
             'enable.idempotence' => 'true',
+            // The broker image cannot load native compression libraries (read-only, no-exec /tmp): send uncompressed.
+            'compression.codec' => 'none',
             'message.timeout.ms' => self::DELIVERY_TIMEOUT_MS,
             'log_level' => '6',
         ];

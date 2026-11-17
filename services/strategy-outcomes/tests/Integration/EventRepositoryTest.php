@@ -133,7 +133,7 @@ final class EventRepositoryTest extends TestCase
         self::assertNull($read->details());
     }
 
-    public function testATextTheDatabaseCannotHoldIsRejectedForGood(): void
+    public function testDetailsTheDatabaseCannotHoldAreRejectedForGood(): void
     {
         $event = new StrategyEvent(
             EventId::fromString(EventFactory::eventId($this->runId, 1)),
@@ -142,8 +142,8 @@ final class EventRepositoryTest extends TestCase
             Sequence::of(1),
             EventTime::fromString('2026-01-05T05:04:00Z'),
             EventType::Marker,
-            EventText::fromString("nul \x00 byte"),
-            null,
+            EventText::fromString('text'),
+            EventDetails::fromStoredJson('{"note":"a\\u0000b"}'),
         );
 
         $this->expectException(EventNotStorable::class);

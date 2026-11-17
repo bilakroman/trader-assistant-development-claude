@@ -57,6 +57,13 @@ final class EventValuesTest extends TestCase
         EventText::fromString("bad \xB1 byte");
     }
 
+    public function testEventTextRejectsNul(): void
+    {
+        $this->expectException(InvalidStrategyEvent::class);
+
+        EventText::fromString("nul \0 byte");
+    }
+
     public function testEventTimeKeepsWholeSecondsWithoutAFraction(): void
     {
         self::assertSame('2026-01-05T05:04:00Z', EventTime::fromString('2026-01-05T05:04:00Z')->toString());

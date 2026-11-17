@@ -18,6 +18,10 @@ final readonly class EventText
         if (!mb_check_encoding($value, 'UTF-8')) {
             throw InvalidStrategyEvent::because('content.text must be valid UTF-8');
         }
+        // PostgreSQL text cannot hold NUL, and the driver would silently cut the value there.
+        if (str_contains($value, "\0")) {
+            throw InvalidStrategyEvent::because('content.text must not contain NUL');
+        }
         if (mb_strlen($value, 'UTF-8') > self::MAX_LENGTH) {
             throw InvalidStrategyEvent::because('content.text is longer than 500 characters');
         }

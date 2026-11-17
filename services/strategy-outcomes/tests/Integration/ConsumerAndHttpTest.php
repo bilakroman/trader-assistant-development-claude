@@ -68,25 +68,26 @@ final class ConsumerAndHttpTest extends TestCase
 
     public function testFiftyEventsPublishedTwiceAreStoredOnceAndServedInOrderAndACaughtUpRestartLosesNothing(): void
     {
+        // The deployed worker may be consuming the same topic and storing first, so the split of one consumer's
+        // outcomes into "stored" and "duplicate" is not asserted; the database and the number of deliveries are.
         $this->publishShuffledTwice(1, self::FIRST_BATCH);
         $firstRun = new RecordingMetrics();
 
         $this->consumeUntil($firstRun, static fn (RecordingMetrics $m): bool => 2 * self::FIRST_BATCH === $m->stored + $m->duplicates);
 
-        self::assertSame(self::FIRST_BATCH, $firstRun->stored);
-        self::assertSame(self::FIRST_BATCH, $firstRun->duplicates);
+        self::assertSame(2 * self::FIRST_BATCH, $firstRun->stored + $firstRun->duplicates);
         self::assertSame(self::FIRST_BATCH, $this->countEvents());
         self::assertSame(range(1, self::FIRST_BATCH), $this->sequencesByPaging(7));
 
-        // The consumer is stopped now. Events arrive meanwhile, some of them again.
+        // The consumer is stopped now. Events arrive meanwhile, one of the old ones again.
         $this->publishShuffledTwice(self::FIRST_BATCH + 1, self::FIRST_BATCH + self::SECOND_BATCH);
         $this->publishShuffledTwice(self::FIRST_BATCH, self::FIRST_BATCH);
+        $deliveries = 2 * self::SECOND_BATCH + 2;
         $secondRun = new RecordingMetrics();
 
-        $this->consumeUntil($secondRun, static fn (RecordingMetrics $m): bool => 2 * self::SECOND_BATCH + 2 === $m->stored + $m->duplicates);
+        $this->consumeUntil($secondRun, static fn (RecordingMetrics $m): bool => $deliveries <= $m->stored + $m->duplicates);
 
-        self::assertSame(self::SECOND_BATCH, $secondRun->stored, 'the restarted consumer stored the events published while it was away');
-        self::assertSame(self::SECOND_BATCH + 2, $secondRun->duplicates, 'and nothing of the first run was delivered again');
+        self::assertSame($deliveries, $secondRun->stored + $secondRun->duplicates, 'the restarted consumer got the new messages and none of the committed ones again');
         self::assertSame(range(1, self::FIRST_BATCH + self::SECOND_BATCH), $this->sequencesByPaging(13));
     }
 

@@ -8,7 +8,16 @@ import sys
 from datetime import UTC, datetime
 
 LEVELS = {"debug": logging.DEBUG, "info": logging.INFO, "warn": logging.WARNING, "error": logging.ERROR}
-EXTRA_FIELDS = ("correlation_id", "run_id", "sequence", "exit_code", "topic", "partition", "offset")
+EXTRA_FIELDS = (
+    "correlation_id",
+    "command_id",
+    "run_id",
+    "sequence",
+    "exit_code",
+    "topic",
+    "partition",
+    "offset",
+)
 
 
 class JsonLineFormatter(logging.Formatter):
@@ -50,3 +59,5 @@ class JsonLogging:
         root = logging.getLogger()
         root.handlers[:] = [handler]
         root.setLevel(self._level)
+        # pika logs every connection step at info level; only problems are worth a line.
+        logging.getLogger("pika").setLevel(max(self._level, logging.WARNING))

@@ -60,13 +60,10 @@ lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of al
 
 test: $(addprefix test-,$(DEV_UNITS)) ## Unit tests of all services and tools (no broker needed)
 
-# The strategy-execution test counts candles from a fresh run and reads the shared events topic, so on the full stack the
-# market-data feed must be silent and the run restarted first. The feed is started again afterwards, whatever the result.
+# The strategy-execution test needs the live market-data feed, so market-data keeps running.
 integration: ## Integration and smoke tests against the running broker (run `make up` first)
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(COMPOSE) stop market-data
-	$(COMPOSE) restart strategy-execution
-	$(MAKE) $(addprefix integration-,$(SERVICES)); status=$$?; $(COMPOSE) start market-data; exit $$status
+	$(MAKE) $(addprefix integration-,$(SERVICES))
 
 $(addprefix lint-,$(DEV_UNITS)): lint-%:
 	$(call RUN_DEV,$*,lint,)
@@ -77,6 +74,7 @@ $(addprefix test-,$(DEV_UNITS)): test-%:
 # The integration tests of these services use the real service accounts: the secret files are mounted read-only, as in the container.
 INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-execution = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 
 $(addprefix integration-,$(SERVICES)): integration-%:

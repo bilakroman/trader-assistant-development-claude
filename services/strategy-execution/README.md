@@ -1,8 +1,21 @@
 # strategy-execution
 
-Python service: strategies and one run process per strategy run (`docs/design.md`). Layers:
-`domain/`, `application/`, `adapters/`, `entrypoints/`. Implemented by task T-I1-03; this
-directory currently holds the toolchain and the Kafka client smoke test.
+Python service: runs strategies, one OS process per run, started and stopped by commands from RabbitMQ
+(`contracts/commands.md`, `docs/design.md`). Layers: `domain/`, `application/`, `adapters/`, `entrypoints/`.
+
+- The supervisor process (`entrypoints/main.py`) consumes `strategy-execution.commands` (`CommandConsumer`), starts or
+  stops run processes (`StartRun`, `StopRun`, `ProcessRunLauncher`, capacity `MAX_LIVE_RUNS`), reports `running`,
+  `stopped` and `failed` on `run.status` (`AmqpStatusReporter`, publisher confirms) and announces `executor.started`.
+- A run process consumes `market.candles.v1` for the run's instrument and timeframe and publishes events to
+  `strategy.events.v1`. Kafka producers use no compression: the broker cannot load Snappy's native library.
+- `/health/live`, `/health/ready` (command consumer connected and Kafka reachable, independent of runs) and `/metrics`
+  on port 8080.
+- SIGTERM: stop every run, report each `stopped` with reason `shutdown`, exit.
+
+## Configuration
+
+`KAFKA_BOOTSTRAP`, `KAFKA_USERNAME`, `KAFKA_PASSWORD_FILE`, `RABBITMQ_URL_HOST` (host or host:port),
+`RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD_FILE`, `MAX_LIVE_RUNS` (default 1), `LOG_LEVEL`.
 
 ## Toolchain convention
 
@@ -12,10 +25,6 @@ directory currently holds the toolchain and the Kafka client smoke test.
   with this directory as context and mounts the directory at `/work`.
 - `make lint-strategy-execution` runs `dev/lint.sh` (ruff format and lint, `mypy --strict`).
 - `make test-strategy-execution` runs `dev/test.sh` (pytest, unit tests, no broker).
-- `make integration-strategy-execution` runs `dev/integration.sh` (pytest marker `integration`)
-  attached to the compose network with `KAFKA_BOOTSTRAP=kafka:9092`; needs `make up` first.
+- `make integration-strategy-execution` runs `dev/integration.sh` (pytest marker `integration`) on the compose
+  network with the secret files mounted at `/run/secrets`; needs `make up` first (market-data must run).
 - Unit tests live in `tests/unit/`, integration tests in `tests/integration/`.
-- The runtime `Dockerfile` of the service is written by T-I1-03.
-
-`tests/integration/test_kafka_smoke.py` creates a temporary topic, produces and consumes one
-message with `confluent-kafka`, then deletes the topic.

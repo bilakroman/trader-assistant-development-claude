@@ -2,7 +2,7 @@
 export interface SocketHandlers {
   onOpen(): void;
   onMessage(text: string): void;
-  onClose(): void;
+  onClose(code: number): void;
 }
 
 export interface SocketPort {
@@ -27,8 +27,8 @@ export class BrowserSocketFactory implements SocketFactory {
         handlers.onMessage(event.data);
       }
     });
-    socket.addEventListener('close', () => {
-      handlers.onClose();
+    socket.addEventListener('close', (event: CloseEvent) => {
+      handlers.onClose(event.code);
     });
     return {
       send: (text: string): void => {

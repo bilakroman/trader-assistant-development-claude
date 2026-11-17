@@ -30,6 +30,18 @@ export class ContractSchemas {
     return this.byRef('https://trader-assistant.local/contracts/v1/candle.schema.json');
   }
 
+  run(): Check {
+    return this.byRef('https://trader-assistant.local/contracts/v1/run.schema.json');
+  }
+
+  strategyEvent(): Check {
+    return this.byRef('https://trader-assistant.local/contracts/v1/strategy-event.schema.json');
+  }
+
+  problem(): Check {
+    return this.byRef('https://trader-assistant.local/contracts/v1/error.schema.json');
+  }
+
   private byRef(ref: string): Check {
     const validate = this.ajv.getSchema(ref);
     if (validate === undefined) {

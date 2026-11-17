@@ -77,3 +77,40 @@ describe('CandleSeries', () => {
     expect(series.hasOpenTime(Date.parse('2026-01-05T00:01:00Z'))).toBe(false);
   });
 });
+
+describe('CandleSeries reset', () => {
+  it('drops every candle', () => {
+    const series = new CandleSeries('EURUSD', 'M1');
+    series.apply(candleAt('2026-01-05T00:00:00Z', 1));
+
+    series.reset();
+
+    expect(series.size).toBe(0);
+  });
+
+  it('accepts the versions of a lower sequence after a reset', () => {
+    const series = new CandleSeries('EURUSD', 'M1');
+    series.apply(candleAt('2026-01-05T00:00:00Z', 5));
+    series.reset();
+
+    expect(series.apply(candleAt('2026-01-05T00:00:00Z', 1))).toBe(true);
+  });
+
+  it('follows another timeframe when given one', () => {
+    const series = new CandleSeries('EURUSD', 'M1');
+    series.reset('M5');
+
+    const m5 = new Candle(Fixtures.candle({ timeframe: 'M5' }));
+
+    expect(series.apply(m5)).toBe(true);
+    expect(series.apply(candleAt('2026-01-05T00:01:00Z', 1))).toBe(false);
+  });
+
+  it('finds the candle that opens at a time', () => {
+    const series = new CandleSeries('EURUSD', 'M1');
+    series.apply(candleAt('2026-01-05T00:00:00Z', 1));
+
+    expect(series.candleOpeningAt(Date.parse('2026-01-05T00:00:00Z'))?.sequence).toBe(1);
+    expect(series.candleOpeningAt(Date.parse('2026-01-05T00:01:00Z'))).toBeUndefined();
+  });
+});

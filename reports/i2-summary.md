@@ -151,6 +151,14 @@ A and C.
 
 ## Known limitations
 
+- BUG (owner, 2026-11-18, fix in a later iteration): test stacks and the operator's stack share the Compose project
+  `trader-assistant` and therefore its volumes. Kafka stores the `admin` SCRAM credential in its data volume when the
+  volume is formatted. After `make acceptance` (throwaway secrets) or a stack started from another working copy,
+  the operator's `make up` fails: `kafka-init` exits 1 with `SaslAuthenticationException ... invalid credentials`,
+  until `make clean` removes the volumes. Found by the owner when starting the stack for AC-I2-18. Fix options: a
+  separate Compose project (and volumes) for acceptance and test stacks; `kafka-init` re-applying the `admin` SCRAM
+  credential from the current secret; at least `make up` detecting the mismatch and naming `make clean`.
+
 - Acceptance takes about an hour and loads the host heavily; on the 6-core VM the load stays above 3 while it runs.
 - `session_expired` audit lines are lost for sessions a restarted gateway never saw.
 - One alloy measurement reached 83 % of its 128 MiB limit.
@@ -165,6 +173,8 @@ A and C.
    Docker operations through fewer, longer-lived processes.
 3. Resolve the open informational CRs in the contracts (UUIDv5 examples, `commands.md` status cases, gateway 403 and
    readiness keys, Redis prefix) and decide CR-T-I2-11-1.
-4. Give alloy more memory headroom or measure it under a heavier log load.
-5. Keep the process rules that worked: one heavy job at a time under a host lock, the lead re-running every check,
+4. Separate the acceptance and test stacks from the operator's stack (own Compose project and volumes), see the
+   shared-volumes bug under Known limitations.
+5. Give alloy more memory headroom or measure it under a heavier log load.
+6. Keep the process rules that worked: one heavy job at a time under a host lock, the lead re-running every check,
    workers committing WIP every 30 minutes, usage-limit pauses before 90 %.

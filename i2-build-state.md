@@ -20,6 +20,8 @@
   (health-check process spawning drove system CPU to 48 % and load ~10 during acceptance). PR #23 CI failed once on
   `install-php-extensions` in the strategy-outcomes dev image (CI network, unrelated), green on re-run. Verified: up
   136 s / 168 s, all healthy, compose-check ok (also after merges); idle full stack load falling to 2.8, sys CPU 25 %.
+- OWNER INSTRUCTION 2026-11-18 ~16:10 UTC: the acceptance run in progress may finish, but NO new `make acceptance`
+  run starts until the owner agrees; acceptance runs are discussed separately afterwards. Worker told.
 - LOAD ANALYSIS (lead, 2026-11-18 15:50 UTC, acceptance running after PR #23): load 23, CPU 26 % user / 62 % sys,
   CPU pressure some avg10 77 %, no memory pressure. Per-process kernel+user time over 5 s: Claude desktop app
   processes ~1.5 cores, containerd + dockerd ~0.9 cores, Kafka JVM ~0.6, Chromium (Playwright) ~0.4, Loki ~0.2,

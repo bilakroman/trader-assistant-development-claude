@@ -7,7 +7,14 @@
 - T-I2-11 part 1 merged (PR #20, lead): Kafka health check `nc -z localhost 9092` (was a JVM every 15 s), tool
   containers `--cpus $(DEV_CPUS)` (2), market-data `go build -p 2`. Verified: `make up` 153 s all healthy, Kafka idle
   CPU 6.7 % (was 46-125 % in acceptance), compose-check ok (also after the merge). CI green.
-- Running: NC-I2-07 AMQP reconnect worker on `task/T-I2-11-amqp` (no upstream). Then T-I2-10 counted runs.
+- T-I2-11 part 2 merged (PR #21, Sonnet worker): NC-I2-07 fix, strategy-execution `ResilientAmqpSession` reconnects
+  (backoff 1-15 s), statuses buffered (1000, oldest dropped with a warning) and sent in order after reconnect,
+  `executor.started` only at process start, readiness false while disconnected; new `make outage-strategy-execution`
+  (host stops RabbitMQ 5 s between two test phases). Lead verified: lint ok, unit 172, `make up`, integration 6 passed
+  (2 outage phases skipped there), outage target both phases passed, one `executor started` line (no restart),
+  compose-check ok (also after the merge). CI green. Not checked by the worker: strategy-management-worker reconnect
+  (covered end to end by NC-I2-07 in acceptance); outage test not seen failing on the old code.
+- Next: T-I2-10 counted runs (worker ae7b93c4b3a4b718e, merge integration first).
 
 ## PAUSED BY LIMIT 2026-11-18 06:58 UTC
 

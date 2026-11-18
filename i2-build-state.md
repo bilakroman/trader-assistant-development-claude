@@ -2,6 +2,11 @@
 
 ## Resumed 2026-11-18 04:22 UTC (latest)
 
+- ACCEPTANCE LOAD (for the iteration summary): the first T-I2-10 acceptance run held load 13-16 on 6 cores for > 10 min
+  (Kafka JVM CLI per check, many `docker run`/`exec`, Kafka > 1 core). Owner (via docs session): a test defect, the suite
+  must pass on 2-3 cores. Worker told: one long-lived client per broker, suite container `cpus` 1-1.5, checks
+  sequential, before/after load in the T-I2-10 report.
+
 - OWNER DECISION D-050 (resolves CR-T-I2-09-1; docs branch `docs/i2-cr-09-1` `e20ace2`, package 1.1.1, contracts
   unchanged): (1) AC-I2-12 suite itself loads the page, starts a run, waits for the first event, stops it, then
   checks Loki lines of every application container in the last 5 min; (2) new AGENTS.md logging rule: info line per

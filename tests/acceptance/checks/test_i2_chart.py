@@ -188,7 +188,7 @@ def _reconnect_cycle(page: ChartPage, trigger: threading.Thread | None) -> set[s
 
 
 def _equals_rest_and_events(
-    page: ChartPage, api: GatewayApi, runs: RunApi, run_id: str, since: float, interval_s: float
+    page: ChartPage, api: GatewayApi, runs: RunApi, run_id: str, interval_s: float
 ) -> None:
     def probe() -> bool | None:
         rest = _candles(api, "M1", HISTORY_CANDLES)
@@ -203,6 +203,7 @@ def _equals_rest_and_events(
     state = page.state()
     # The chart is the REST result of the reconnect (300 candles) plus the candles opened after that request,
     # at most those opened since the outage ended: a larger count means duplicates.
+    since = page.traffic.last_response_time("/api/v1/candles")
     opened_since = int((time.monotonic() - since) / interval_s) + CANDLE_SLACK
     assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + opened_since, (
         f"{state.candle_count} candles after reconnecting, at most {HISTORY_CANDLES + opened_since} expected"
@@ -236,20 +237,14 @@ def test_AC_I2_10(
             "the chart",
         )
         page.mark_as_loaded()
-        finished: list[float] = []
-
-        def restart_gateway() -> None:
-            bridge.request("ac10-restart-gateway", BRIDGE_TIMEOUT_S)
-            finished.append(time.monotonic())
-
-        trigger = threading.Thread(target=restart_gateway)
+        trigger = threading.Thread(target=bridge.request, args=("ac10-restart-gateway", BRIDGE_TIMEOUT_S))
         trigger.start()
         try:
             _reconnect_cycle(page, trigger)
         finally:
             trigger.join()
         assert page.is_same_document(), "the page was reloaded after the gateway restart"
-        _equals_rest_and_events(page, api, runs, run_id, finished[0], settings.candle_interval_s)
+        _equals_rest_and_events(page, api, runs, run_id, settings.candle_interval_s)
         page.traffic.verify()
 
     bridge.request("ac10-small-buffer", BRIDGE_TIMEOUT_S)
@@ -265,11 +260,10 @@ def test_AC_I2_10(
                 "the chart",
             )
             page.mark_as_loaded()
-            flooded_at = time.monotonic()
             page.flood_socket(FLOOD_FRAMES)
             _reconnect_cycle(page, None)
             assert page.is_same_document(), "the page was reloaded after the overflow"
-            _equals_rest_and_events(page, fresh_api, runs, run_id, flooded_at, settings.candle_interval_s)
+            _equals_rest_and_events(page, fresh_api, runs, run_id, settings.candle_interval_s)
             page.traffic.verify()
     finally:
         bridge.request("ac10-default-buffer", BRIDGE_TIMEOUT_S)

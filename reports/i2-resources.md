@@ -1,21 +1,21 @@
 tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v /home/roman/Documents/projects/trading/ta-worktrees/T-I2-10/tools/measure:/app:ro -w /app python:3.12.16-slim python -m measure
 | container                                     | mem avg MiB | mem max MiB | mem limit MiB | cpu avg % | cpu max % | cpu limit |
 | --------------------------------------------- | ----------- | ----------- | ------------- | --------- | --------- | --------- |
-| trader-assistant-alloy-1                      | 79.1        | 92.4        | 128           | 5.4       | 11.3      | 0.25      |
-| trader-assistant-gateway-1                    | 101.4       | 102.0       | 192           | 16.1      | 22.7      | 0.50      |
-| trader-assistant-grafana-1                    | 81.8        | 81.8        | 192           | 1.5       | 4.2       | 0.50      |
-| trader-assistant-kafka-1                      | 391.9       | 394.0       | 640           | 58.2      | 96.6      | 1.00      |
+| trader-assistant-alloy-1                      | 60.2        | 60.2        | 128           | 8.9       | 13.9      | 0.25      |
+| trader-assistant-gateway-1                    | 102.0       | 102.4       | 192           | 22.7      | 32.8      | 0.50      |
+| trader-assistant-grafana-1                    | 71.6        | 71.7        | 192           | 2.8       | 8.2       | 0.50      |
+| trader-assistant-kafka-1                      | 379.8       | 381.6       | 640           | 61.5      | 86.4      | 1.00      |
 | trader-assistant-kafka-init-1                 | -           | -           | 256           | -         | -         | 0.50      |
-| trader-assistant-loki-1                       | 77.3        | 77.6        | 192           | 11.9      | 16.2      | 0.50      |
-| trader-assistant-market-data-1                | 18.1        | 18.4        | 96            | 10.6      | 16.5      | 0.50      |
-| trader-assistant-postgres-1                   | 38.9        | 39.1        | 320           | 6.8       | 12.3      | 0.50      |
-| trader-assistant-prometheus-1                 | 33.1        | 33.1        | 192           | 3.0       | 9.3       | 0.50      |
-| trader-assistant-rabbitmq-1                   | 96.0        | 96.3        | 320           | 4.5       | 9.8       | 0.50      |
+| trader-assistant-loki-1                       | 72.1        | 78.0        | 192           | 12.1      | 23.6      | 0.50      |
+| trader-assistant-market-data-1                | 18.4        | 19.1        | 96            | 10.8      | 16.1      | 0.50      |
+| trader-assistant-postgres-1                   | 39.3        | 39.3        | 320           | 4.8       | 7.6       | 0.50      |
+| trader-assistant-prometheus-1                 | 31.2        | 31.2        | 192           | 2.2       | 7.6       | 0.50      |
+| trader-assistant-rabbitmq-1                   | 94.9        | 96.4        | 320           | 12.3      | 20.4      | 0.50      |
 | trader-assistant-rabbitmq-init-1              | -           | -           | 64            | -         | -         | 0.25      |
-| trader-assistant-redis-1                      | 9.5         | 9.5         | 64            | 5.6       | 12.9      | 0.25      |
-| trader-assistant-strategy-execution-1         | 69.6        | 77.2        | 384           | 23.6      | 76.6      | 1.00      |
-| trader-assistant-strategy-management-1        | 37.1        | 37.1        | 160           | 2.9       | 9.6       | 0.50      |
-| trader-assistant-strategy-management-worker-1 | 21.4        | 27.5        | 96            | 4.3       | 9.7       | 0.25      |
-| trader-assistant-strategy-outcomes-1          | 39.2        | 39.2        | 160           | 1.9       | 10.9      | 0.50      |
-| trader-assistant-strategy-outcomes-worker-1   | 21.3        | 21.3        | 96            | 3.5       | 9.6       | 0.25      |
-| trader-assistant-web-1                        | 6.7         | 6.7         | 48            | 4.3       | 9.6       | 0.25      |
+| trader-assistant-redis-1                      | 11.0        | 11.0        | 64            | 4.2       | 10.2      | 0.25      |
+| trader-assistant-strategy-execution-1         | 65.1        | 65.3        | 384           | 10.0      | 19.9      | 1.00      |
+| trader-assistant-strategy-management-1        | 38.6        | 43.6        | 160           | 1.0       | 3.2       | 0.50      |
+| trader-assistant-strategy-management-worker-1 | 20.1        | 20.1        | 96            | 3.4       | 6.4       | 0.25      |
+| trader-assistant-strategy-outcomes-1          | 37.5        | 37.5        | 160           | 0.1       | 0.2       | 0.50      |
+| trader-assistant-strategy-outcomes-worker-1   | 21.5        | 21.5        | 96            | 2.4       | 5.8       | 0.25      |
+| trader-assistant-web-1                        | 7.2         | 7.2         | 48            | 0.3       | 2.1       | 0.25      |

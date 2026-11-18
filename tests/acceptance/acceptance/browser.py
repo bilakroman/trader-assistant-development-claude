@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
@@ -275,6 +276,7 @@ class TrafficObserver:
         self._api_bodies: list[tuple[str, str, int, str]] = []
         self._main_frame_navigations = 0
         self._requests: list[tuple[str, str]] = []
+        self._response_times: list[tuple[str, float]] = []
         page.on("request", self._on_request)
         page.on("websocket", self._on_websocket)
         page.on("response", self._on_response)
@@ -301,6 +303,13 @@ class TrafficObserver:
     def requests_since(self, mark: int) -> list[tuple[str, str]]:
         """(method, url) of the API requests the page made after the mark."""
         return self._requests[mark:]
+
+    def last_response_time(self, fragment: str) -> float:
+        """Monotonic time of the latest API response whose URL contains the fragment."""
+        times = [moment for url, moment in self._response_times if fragment in url]
+        if not times:
+            raise AssertionError(f"the page received no response of {fragment}")
+        return times[-1]
 
     def request_mark(self) -> int:
         """A position in the request log."""
@@ -338,6 +347,7 @@ class TrafficObserver:
             # web's own error page while the gateway is down: not a gateway response, so no gateway contract.
             return
         method = response.request.method
+        self._response_times.append((response.url, time.monotonic()))
         try:
             self._api_bodies.append((method, response.url, response.status, response.text()))
         except Error:

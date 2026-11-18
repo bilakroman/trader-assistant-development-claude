@@ -27,6 +27,7 @@ class Frame:
 
     received_at: float
     message: JsonObject
+    received_wall: float = 0.0
 
     @property
     def type(self) -> str:
@@ -106,12 +107,13 @@ class WebSocketSession:
         except TimeoutError:
             return None
         arrived = time.monotonic()
+        arrived_wall = time.time()
         try:
             message: JsonObject = json.loads(text)
         except ValueError as error:
             raise ContractViolationError(f"{self._source}: frame is not JSON: {text!r}") from error
         self._validator.validate(ContractKind.WS_SERVER_MESSAGE, message, self._source)
-        return Frame(arrived, message)
+        return Frame(arrived, message, arrived_wall)
 
     def is_alive(self) -> bool:
         """Whether the server still answers a ping."""

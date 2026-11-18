@@ -78,15 +78,9 @@ def test_AC_I2_06(settings: Settings, validator: ContractValidator, api: Gateway
         assert running_seen - clicked <= STATE_TIMEOUT_S, "the run needed more than 10 s to run"
         run_id = running.run_id
         run = runs.get(run_id)
+        started_wall = parse_time(str(run["started_at"])).timestamp()
         assert run["timeframe"] == "M5", f"the run's timeframe is {run['timeframe']} (D-047)"
         assert page.state().start_disabled
-        closed_before_running = len(
-            [
-                f
-                for f in collector.frames("candle")
-                if f.message["payload"]["is_closed"] and f.received_at < running_seen - 1.0
-            ]
-        )
         deadline = time.monotonic() + M5_CANDLES_OBSERVED * M1_PER_M5 * interval_s + EVENT_WAIT_S
         stored = Poller(1.0).until(
             lambda: (
@@ -96,6 +90,13 @@ def test_AC_I2_06(settings: Settings, validator: ContractValidator, api: Gateway
             ),
             deadline - time.monotonic(),
             "six closed M5 candles and the first event",
+        )
+        closed_before_start = len(
+            {
+                f.message["payload"]["open_time"]
+                for f in collector.frames("candle")
+                if f.message["payload"]["is_closed"] and f.received_wall < started_wall
+            }
         )
         closed = sorted(
             {
@@ -112,9 +113,10 @@ def test_AC_I2_06(settings: Settings, validator: ContractValidator, api: Gateway
                 f"event_time {event['event_time']} is not a closed M5 candle seen after the start"
             )
             expected = EVENT_EVERY * (position + 1) - 1
-            assert index in (expected, expected + closed_before_running), (
-                f"event {position + 1} is on closed candle #{index + 1}"
-            )
+            # Candles that closed before the executor consumed (at most those before started_at) are not
+            # counted by the run; one closed between its subscription and started_at is counted by both.
+            lowest, highest = expected + max(closed_before_start - 1, 0), expected + closed_before_start
+            assert lowest <= index <= highest, f"event {position + 1} is on closed candle #{index + 1}"
         page.wait_for(
             lambda s: list(s.marker_times) == _times(runs.events(run_id)),
             STATE_TIMEOUT_S,

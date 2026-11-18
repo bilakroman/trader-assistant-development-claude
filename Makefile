@@ -16,7 +16,9 @@ PYTHON_IMAGE := python:3.12.16-slim
 SERVICES := market-data strategy-execution gateway web strategy-outcomes strategy-management
 # Directories with a dev/ toolchain: the services and the tools.
 DEV_UNITS := $(SERVICES) tools
-DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+# Tool containers (lint, test, audit) get at most DEV_CPUS cores, so one heavy job cannot saturate the 2-3 core target.
+DEV_CPUS ?= 2
+DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 
 # Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
 # with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
@@ -32,7 +34,7 @@ endef
 $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))
 dir_of_tools := tools
 
-.PHONY: secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -86,12 +88,20 @@ $(addprefix test-,$(DEV_UNITS)): test-%:
 INTEGRATION_FLAGS_gateway = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
-INTEGRATION_FLAGS_strategy-execution = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-execution = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro $(OUTAGE_FLAGS)
 INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
 
 $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
 	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 $(INTEGRATION_FLAGS_$*))
+
+# NC-I2-07 at service level: the host stops RabbitMQ between the two phases of the strategy-execution outage test (a test
+# container has no Docker access). Needs `make up`. The state directory is a small temporary directory under /tmp.
+outage-strategy-execution: ## Stop RabbitMQ for 5 s after run.start and check that the executor survives (run `make up` first)
+	@set -e; state=$$(mktemp -d); chmod 777 $$state; \
+	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=prepare -e OUTAGE_DIR=/outage -v $$state:/outage"; \
+	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
+	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
 acceptance: ## Run tests/acceptance on a throwaway account and secrets (restarts the stack, restores the default one; takes about 50 minutes)
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
@@ -109,7 +119,7 @@ PIP_AUDIT_VERSION := 2.9.0
 NODE_IMAGE := node:22.23.5-bookworm-slim
 GO_IMAGE := golang:1.26.11-bookworm
 COMPOSER_IMAGE := composer:2.8.12
-AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 # Passwords are typed into the container's standard input only; with a terminal they are hidden.
 TTY_FLAG := $(shell [ -t 0 ] && echo -t)
 

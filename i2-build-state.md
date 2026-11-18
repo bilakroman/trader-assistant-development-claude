@@ -1,6 +1,46 @@
 # Iteration 2 build: state
 
-## Resumed 2026-11-18 04:22 UTC (latest)
+## Resumed 2026-11-18 09:55 UTC (latest)
+
+- After a reboot and the limit reset (5-hour 14 %, weekly 60 %). Docs package 1.1.2 (D-051, D-052) copied to
+  `integration/i2` (`a695606`).
+- T-I2-11 part 1 merged (PR #20, lead): Kafka health check `nc -z localhost 9092` (was a JVM every 15 s), tool
+  containers `--cpus $(DEV_CPUS)` (2), market-data `go build -p 2`. Verified: `make up` 153 s all healthy, Kafka idle
+  CPU 6.7 % (was 46-125 % in acceptance), compose-check ok (also after the merge). CI green.
+- T-I2-11 part 2 merged (PR #21, Sonnet worker): NC-I2-07 fix, strategy-execution `ResilientAmqpSession` reconnects
+  (backoff 1-15 s), statuses buffered (1000, oldest dropped with a warning) and sent in order after reconnect,
+  `executor.started` only at process start, readiness false while disconnected; new `make outage-strategy-execution`
+  (host stops RabbitMQ 5 s between two test phases). Lead verified: lint ok, unit 172, `make up`, integration 6 passed
+  (2 outage phases skipped there), outage target both phases passed, one `executor started` line (no restart),
+  compose-check ok (also after the merge). CI green. Not checked by the worker: strategy-management-worker reconnect
+  (covered end to end by NC-I2-07 in acceptance); outage test not seen failing on the old code.
+- Next: T-I2-10 counted runs (worker ae7b93c4b3a4b718e, merge integration first).
+
+## PAUSED BY LIMIT 2026-11-18 06:58 UTC
+
+- 5-hour limit 82 %; resets 09:20 UTC (10:20 local). Nothing running.
+- `task/T-I2-10` = `632d047` (wip, pushed, no upstream: `git push origin HEAD:refs/heads/task/T-I2-10`). All AC-I2
+  checks except 16 and 18, all NC-I2, AC-I1-02/03/06/07/11. Throwaway secrets/account via compose override; bridge in
+  `run.sh` for stack operations; load sampler `facts/load.log`. CR-T-I2-10-1 (canvas axis labels), CR-T-I2-10-2
+  (Kyiv/Kiev) written. Run 1 (~55 min, not counted): 20/31 passed incl. AC-I2-12 (D-050) and AC-I2-15; harness
+  failures AC-I2-01/13/14/19, AC-I1-11 (-> AC-I2-17) fixed but not re-run.
+- PRODUCT DEFECTS found by T-I2-10 (for T-I2-11, lead):
+  (1) NC-I2-07: after RabbitMQ stop/start the strategy-execution process crashes, restarts and sends
+      `executor.started`, so the run ends `stopped/executor_restarted` instead of staying `running` (or
+      `failed/start_timeout`). Fix: reconnect the AMQP consumer/publisher instead of exiting.
+  (2) AC-I2-21(d): Chromium reports `Europe/Kiev` for Kyiv -> CR-T-I2-10-2 (docs decision).
+  (3) LOAD: 9-20 during acceptance; the Kafka container's own health check starts a JVM (`java -Xmx48m`) every
+      interval. Fix in deploy (lighter check or longer interval) in T-I2-11.
+- Left in T-I2-10: three counted runs (cannot all be green while NC-I2-07 and AC-I2-21(d) fail), two broken-build
+  experiments (AC-I2-02 events guard, AC-I2-07 old markers), report, PR, load before/after.
+- OWNER DECISIONS (docs branch `docs/i2-cr-10` `fc8bce9`, package 1.1.2, contracts unchanged; copy
+  `docs/acceptance.md` verbatim once merged to docs main): D-051 (CR-T-I2-10-1) time-axis labels not checked
+  automatically, AC-I2-21(d) checks only `time-zone`, labels checked manually by the owner in AC-I2-18; D-052
+  (CR-T-I2-10-2) `time-zone` shows the browser's zone name as reported; the check accepts `Europe/Kyiv` or the IANA
+  alias `Europe/Kiev`. Docs session agrees to fix NC-I2-07 and the Kafka health check in T-I2-11.
+- Resume plan: fix defect (1) and load (3) first (T-I2-11 branch, lead/worker), merge, then T-I2-10 counted runs.
+
+## Resumed 2026-11-18 04:22 UTC
 
 - D-050 LOGGING FIX merged (PR #19, part of T-I2-11, Sonnet worker). Worker: lint+test all six services (management
   276, outcomes 185, execution 155, gateway 236, market-data, web), nginx -t ok. Lead stack check under the lock

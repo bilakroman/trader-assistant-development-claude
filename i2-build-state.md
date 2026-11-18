@@ -17,6 +17,11 @@
       interval. Fix in deploy (lighter check or longer interval) in T-I2-11.
 - Left in T-I2-10: three counted runs (cannot all be green while NC-I2-07 and AC-I2-21(d) fail), two broken-build
   experiments (AC-I2-02 events guard, AC-I2-07 old markers), report, PR, load before/after.
+- OWNER DECISIONS (docs branch `docs/i2-cr-10` `fc8bce9`, package 1.1.2, contracts unchanged; copy
+  `docs/acceptance.md` verbatim once merged to docs main): D-051 (CR-T-I2-10-1) time-axis labels not checked
+  automatically, AC-I2-21(d) checks only `time-zone`, labels checked manually by the owner in AC-I2-18; D-052
+  (CR-T-I2-10-2) `time-zone` shows the browser's zone name as reported; the check accepts `Europe/Kyiv` or the IANA
+  alias `Europe/Kiev`. Docs session agrees to fix NC-I2-07 and the Kafka health check in T-I2-11.
 - Resume plan: fix defect (1) and load (3) first (T-I2-11 branch, lead/worker), merge, then T-I2-10 counted runs.
 
 ## Resumed 2026-11-18 04:22 UTC

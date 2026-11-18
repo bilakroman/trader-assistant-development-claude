@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import pytest
 
+from acceptance.account import SecretFiles, ThrowawayAccount
+from acceptance.bridge import HostBridge
 from acceptance.catalog import CheckCatalog
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractValidator, ValidationLedger
 from acceptance.history import HistoryQuery
 from acceptance.hostfacts import HostFacts
+from acceptance.observability import GrafanaClient
 from acceptance.observations import ObservationStore
 from acceptance.reporting import RESULTS_FILE
+from acceptance.rest import GatewayApi
 from acceptance.results import FAIL, PASS, CheckResult, ResultStore
+from acceptance.runs import RunApi
 
 SKIPPED = "SKIP"
 MAX_DETAIL_CHARS = 2000
@@ -91,3 +96,48 @@ def history(deploy_defaults: DeployDefaults) -> HistoryQuery:
 def attribute_validations_to_check(request: pytest.FixtureRequest, validator: ContractValidator) -> None:
     """Label the ledger entries of a test with its check identifier."""
     validator.enter_scope(CheckCatalog.identifier_in(request.node.name) or "unscoped")
+
+
+@pytest.fixture(scope="session")
+def account() -> ThrowawayAccount:
+    """The throwaway application account of this run."""
+    return ThrowawayAccount.from_environment()
+
+
+@pytest.fixture(scope="session")
+def secret_files(settings: Settings) -> SecretFiles:
+    """The throwaway secrets of the test stack."""
+    return SecretFiles(settings.secrets_dir)
+
+
+@pytest.fixture(scope="session")
+def bridge(settings: Settings) -> HostBridge:
+    """Requests to the host-side orchestrator."""
+    return HostBridge(settings.run_dir / "bridge")
+
+
+@pytest.fixture
+def anonymous_api(settings: Settings, validator: ContractValidator) -> GatewayApi:
+    """A REST client without a session, through web."""
+    return GatewayApi(settings.web_url, validator, "rest:web")
+
+
+@pytest.fixture
+def api(settings: Settings, validator: ContractValidator, account: ThrowawayAccount) -> GatewayApi:
+    """A REST client with a fresh session, through web."""
+    client = GatewayApi(settings.web_url, validator, "rest:web")
+    reply = client.login(account)
+    assert reply.status_code == 200, f"the harness could not log in: {reply.body}"
+    return client
+
+
+@pytest.fixture
+def runs(api: GatewayApi) -> RunApi:
+    """Runs through the public REST API with a fresh session."""
+    return RunApi(api)
+
+
+@pytest.fixture(scope="session")
+def grafana(settings: Settings, secret_files: SecretFiles) -> GrafanaClient:
+    """Grafana (and Loki behind it) with the administrator account of the test stack."""
+    return GrafanaClient(settings.grafana_url, secret_files.read("grafana_admin_password"))

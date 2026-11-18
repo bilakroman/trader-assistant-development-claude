@@ -3,17 +3,36 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
+from typing import Any
+from urllib.parse import urlparse
 
-from playwright.sync_api import Browser, Error, Frame, Page, Playwright, Response, WebSocket, sync_playwright
+from playwright.sync_api import (
+    Browser,
+    BrowserContext,
+    Error,
+    Frame,
+    Page,
+    Playwright,
+    Request,
+    Response,
+    WebSocket,
+    sync_playwright,
+)
 
+from acceptance.account import ThrowawayAccount
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError
 from acceptance.jsontypes import JsonObject
 from acceptance.polling import Poller, PollTimeoutError
+from acceptance.restroutes import RestRoutes
 
 API_PATH_PREFIX = "/api/"
+PROXY_ERROR_STATUSES = (502, 503, 504)
+FLOOD_FRAME_PREFIX = "not json "
+PAGE_POLL_INTERVAL_S = 0.25
 NAVIGATION_TIMEOUT_MS = 15_000
 CHROMIUM_ARGUMENTS = ("--no-sandbox", "--disable-dev-shm-usage")
 CONNECTED = "connected"
@@ -44,6 +63,171 @@ SNAPSHOT_SCRIPT = """
   };
 }
 """
+
+
+SOCKET_CAPTURE_SCRIPT = """
+(() => {
+  const Native = window.WebSocket;
+  window.__sockets = [];
+  window.WebSocket = new Proxy(Native, {
+    construct(target, args) {
+      const socket = new target(...args);
+      window.__sockets.push(socket);
+      return socket;
+    },
+  });
+})();
+"""
+FLOOD_SCRIPT = """
+(count) => {
+  const socket = window.__sockets[window.__sockets.length - 1];
+  for (let i = 0; i < count; i++) { socket.send("not json " + i); }
+}
+"""
+
+STATE_SCRIPT = """
+() => {
+  const byId = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const text = (id) => { const e = byId(id); return e ? e.textContent.trim() : null; };
+  const attr = (id, name) => { const e = byId(id); return e ? e.getAttribute(name) : null; };
+  const visible = (id) => {
+    const element = byId(id);
+    if (!element) return false;
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+  };
+  const list = (id) => (text(id) || "").split(",").map((p) => p.trim()).filter((p) => p !== "");
+  const pressed = ["M1", "M5", "M15"].filter((n) => attr("timeframe-" + n, "aria-pressed") === "true");
+  const disabled = (id) => { const e = byId(id); return e ? e.disabled : null; };
+  return {
+    loginFormVisible: visible("login-form"),
+    loginErrorVisible: visible("login-error"),
+    chartPresent: byId("chart") !== null,
+    chartTimeframe: attr("chart", "data-timeframe"),
+    candleCount: Number(attr("chart", "data-candle-count") || 0),
+    lastOpenTime: attr("chart", "data-last-open-time") || "",
+    lastClose: attr("chart", "data-last-close") || "",
+    markerTimes: list("marker-times"),
+    markerCandleTimes: list("marker-candle-times"),
+    markerLabels: list("marker-labels"),
+    runState: text("run-state"),
+    runId: attr("run-state", "data-run-id"),
+    runReason: attr("run-state", "data-reason"),
+    startDisabled: disabled("run-start"),
+    stopDisabled: disabled("run-stop"),
+    dataUnavailable: visible("data-unavailable"),
+    sectionChart: text("section-status-chart"),
+    sectionRun: text("section-status-run"),
+    sectionMarkers: text("section-status-markers"),
+    freshness: text("data-freshness"),
+    freshnessAge: attr("data-freshness", "data-age-seconds"),
+    timeZone: text("time-zone"),
+    connectionStatus: text("connection-status"),
+    pressedTimeframes: pressed,
+    syntheticLabelVisible: visible("synthetic-label"),
+    logoutVisible: visible("logout"),
+  };
+}
+"""
+
+
+@dataclass(frozen=True)
+class PageState:
+    """Every stable selector of docs/acceptance.md read at one instant."""
+
+    login_form_visible: bool
+    login_error_visible: bool
+    chart_present: bool
+    chart_timeframe: str
+    candle_count: int
+    last_open_time: str
+    last_close: str
+    marker_times: tuple[str, ...]
+    marker_candle_times: tuple[str, ...]
+    marker_labels: tuple[str, ...]
+    run_state: str
+    run_id: str
+    run_reason: str
+    start_disabled: bool
+    stop_disabled: bool
+    data_unavailable: bool
+    section_chart: str
+    section_run: str
+    section_markers: str
+    freshness: str
+    freshness_age: str
+    time_zone: str
+    connection_status: str
+    pressed_timeframes: tuple[str, ...]
+    synthetic_label_visible: bool
+    logout_visible: bool
+
+    @classmethod
+    def from_page(cls, raw: JsonObject) -> PageState:
+        """Convert the values read by STATE_SCRIPT."""
+        return cls(
+            login_form_visible=bool(raw["loginFormVisible"]),
+            login_error_visible=bool(raw["loginErrorVisible"]),
+            chart_present=bool(raw["chartPresent"]),
+            chart_timeframe=raw["chartTimeframe"] or "",
+            candle_count=int(raw["candleCount"]),
+            last_open_time=raw["lastOpenTime"],
+            last_close=raw["lastClose"],
+            marker_times=tuple(raw["markerTimes"]),
+            marker_candle_times=tuple(raw["markerCandleTimes"]),
+            marker_labels=tuple(raw["markerLabels"]),
+            run_state=raw["runState"] or "",
+            run_id=raw["runId"] or "",
+            run_reason=raw["runReason"] or "",
+            start_disabled=bool(raw["startDisabled"]),
+            stop_disabled=bool(raw["stopDisabled"]),
+            data_unavailable=bool(raw["dataUnavailable"]),
+            section_chart=raw["sectionChart"] or "",
+            section_run=raw["sectionRun"] or "",
+            section_markers=raw["sectionMarkers"] or "",
+            freshness=raw["freshness"] or "",
+            freshness_age=raw["freshnessAge"] or "",
+            time_zone=raw["timeZone"] or "",
+            connection_status=raw["connectionStatus"] or "",
+            pressed_timeframes=tuple(raw["pressedTimeframes"]),
+            synthetic_label_visible=bool(raw["syntheticLabelVisible"]),
+            logout_visible=bool(raw["logoutVisible"]),
+        )
+
+    @classmethod
+    def absent(cls) -> PageState:
+        """The state while the page is in navigation."""
+        return cls.from_page(
+            {
+                "loginFormVisible": False,
+                "loginErrorVisible": False,
+                "chartPresent": False,
+                "chartTimeframe": None,
+                "candleCount": 0,
+                "lastOpenTime": "",
+                "lastClose": "",
+                "markerTimes": [],
+                "markerCandleTimes": [],
+                "markerLabels": [],
+                "runState": None,
+                "runId": None,
+                "runReason": None,
+                "startDisabled": True,
+                "stopDisabled": True,
+                "dataUnavailable": False,
+                "sectionChart": None,
+                "sectionRun": None,
+                "sectionMarkers": None,
+                "freshness": None,
+                "freshnessAge": None,
+                "timeZone": None,
+                "connectionStatus": None,
+                "pressedTimeframes": [],
+                "syntheticLabelVisible": False,
+                "logoutVisible": False,
+            }
+        )
 
 
 @dataclass(frozen=True)
@@ -89,8 +273,11 @@ class TrafficObserver:
         self._validator = validator
         self._received: list[str] = []
         self._sent: list[str] = []
-        self._api_bodies: list[tuple[str, int, str]] = []
+        self._api_bodies: list[tuple[str, str, int, str]] = []
         self._main_frame_navigations = 0
+        self._requests: list[tuple[str, str]] = []
+        self._response_times: list[tuple[str, float]] = []
+        page.on("request", self._on_request)
         page.on("websocket", self._on_websocket)
         page.on("response", self._on_response)
         page.on("framenavigated", self._on_navigated)
@@ -105,10 +292,32 @@ class TrafficObserver:
         for text in self._received:
             self._validate_frame(ContractKind.WS_SERVER_MESSAGE, text, "ws:browser-received")
         for text in self._sent:
+            if text.startswith(FLOOD_FRAME_PREFIX):
+                continue  # sent invalid on purpose (flood_socket)
             self._validate_frame(ContractKind.WS_CLIENT_MESSAGE, text, "ws:browser-sent")
-        for url, status, text in self._api_bodies:
-            kind = ContractKind.CANDLE_LIST if status < 400 else ContractKind.PROBLEM
-            self._validate_frame(kind, text, f"rest:browser {url}")
+        for method, url, status, text in self._api_bodies:
+            kind = RestRoutes.kind_of(method, url, status)
+            if kind is not None and text:
+                self._validate_frame(kind, text, f"rest:browser {url}")
+
+    def requests_since(self, mark: int) -> list[tuple[str, str]]:
+        """(method, url) of the API requests the page made after the mark."""
+        return self._requests[mark:]
+
+    def last_response_time(self, fragment: str) -> float:
+        """Monotonic time of the latest API response whose URL contains the fragment."""
+        times = [moment for url, moment in self._response_times if fragment in url]
+        if not times:
+            raise AssertionError(f"the page received no response of {fragment}")
+        return times[-1]
+
+    def request_mark(self) -> int:
+        """A position in the request log."""
+        return len(self._requests)
+
+    def received_text_frames(self) -> list[str]:
+        """Server frames recorded so far (JSON text)."""
+        return list(self._received)
 
     def received_frames(self) -> int:
         """Number of server frames recorded."""
@@ -134,10 +343,19 @@ class TrafficObserver:
     def _on_response(self, response: Response) -> None:
         if API_PATH_PREFIX not in response.url:
             return
+        if response.status in PROXY_ERROR_STATUSES and "html" in response.headers.get("content-type", ""):
+            # web's own error page while the gateway is down: not a gateway response, so no gateway contract.
+            return
+        method = response.request.method
+        self._response_times.append((response.url, time.monotonic()))
         try:
-            self._api_bodies.append((response.url, response.status, response.text()))
+            self._api_bodies.append((method, response.url, response.status, response.text()))
         except Error:
-            self._api_bodies.append((response.url, response.status, ""))
+            self._api_bodies.append((method, response.url, response.status, ""))
+
+    def _on_request(self, request: Request) -> None:
+        if API_PATH_PREFIX in request.url:
+            self._requests.append((request.method, request.url))
 
     def _on_navigated(self, frame: Frame) -> None:
         if frame == self._page.main_frame:
@@ -147,11 +365,14 @@ class TrafficObserver:
 class ChartPage:
     """Page object of the single page of the web application."""
 
-    def __init__(self, page: Page, base_url: str, validator: ContractValidator) -> None:
+    def __init__(
+        self, page: Page, base_url: str, validator: ContractValidator, context: BrowserContext | None = None
+    ) -> None:
         """Wrap page; base_url is the web container as seen from the compose network."""
+        self._context = context
         self._page = page
         self._base_url = base_url
-        self._poller = Poller()
+        self._poller = Poller(PAGE_POLL_INTERVAL_S)
         self.traffic = TrafficObserver(page, validator)
 
     def open(self) -> None:
@@ -161,6 +382,62 @@ class ChartPage:
     def reload(self) -> None:
         """Reload the page."""
         self._page.reload(wait_until="commit")
+
+    def state(self) -> PageState:
+        """Read every acceptance element; a page in navigation gives the empty state."""
+        try:
+            raw: JsonObject = self._page.evaluate(STATE_SCRIPT)
+        except Error:
+            return PageState.absent()
+        return PageState.from_page(raw)
+
+    def wait_for(
+        self, predicate: Callable[[PageState], bool], timeout_s: float, description: str
+    ) -> PageState:
+        """Poll the page state until predicate holds; the failure message shows the last state seen."""
+        last = PageState.absent()
+
+        def probe() -> PageState | None:
+            nonlocal last
+            last = self.state()
+            return last if predicate(last) else None
+
+        try:
+            return self._poller.until(probe, timeout_s, description)
+        except PollTimeoutError as timeout:
+            raise PollTimeoutError(f"{timeout}; last page state: {last}") from timeout
+
+    def click(self, testid: str) -> None:
+        """Click the element with the data-testid."""
+        self._page.click(f'[data-testid="{testid}"]')
+
+    def log_in(self, account: ThrowawayAccount, password: str | None = None) -> None:
+        """Fill the login form and submit it."""
+        self._page.fill('[data-testid="login-username"]', account.username)
+        self._page.fill('[data-testid="login-password"]', account.password if password is None else password)
+        self._page.click('[data-testid="login-submit"]')
+
+    def cookies(self) -> list[dict[str, Any]]:
+        """Cookies of the browser context."""
+        if self._context is None:
+            raise RuntimeError("this page has no context")
+        return [dict(cookie) for cookie in self._context.cookies()]
+
+    def session_cookie_value(self) -> str:
+        """The ta_session value held by the browser."""
+        for cookie in self.cookies():
+            if cookie["name"] == "ta_session":
+                return str(cookie["value"])
+        raise AssertionError("the browser holds no ta_session cookie")
+
+    def close(self) -> None:
+        """Close the page (and its context)."""
+        if self._context is not None:
+            self._context.close()
+
+    def flood_socket(self, frames: int) -> None:
+        """Send invalid frames on the application's own WebSocket (needs capture_sockets)."""
+        self._page.evaluate(FLOOD_SCRIPT, frames)
 
     def mark_as_loaded(self) -> None:
         """Set a flag on the current document; it disappears when the page reloads."""
@@ -226,10 +503,42 @@ class BrowserSession:
         if self._playwright is not None:
             self._playwright.stop()
 
-    def new_chart_page(self) -> ChartPage:
-        """Open a fresh page in a fresh context."""
+    def new_chart_page(
+        self,
+        *,
+        logged_in: bool = True,
+        timezone_id: str | None = None,
+        capture_sockets: bool = False,
+        session_cookie: str | None = None,
+    ) -> ChartPage:
+        """Open a fresh page in a fresh context; by default the harness has logged in already (AC-I2-17)."""
         if self._browser is None:
             raise RuntimeError("the browser session is not started")
-        context = self._browser.new_context()
+        options: dict[str, Any] = {"timezone_id": timezone_id} if timezone_id else {}
+        context = self._browser.new_context(**options)
         context.set_default_timeout(NAVIGATION_TIMEOUT_MS)
-        return ChartPage(context.new_page(), self._base_url, self._validator)
+        if capture_sockets:
+            context.add_init_script(SOCKET_CAPTURE_SCRIPT)
+        if session_cookie is not None:
+            host = urlparse(self._base_url).hostname or ""
+            context.add_cookies(
+                [
+                    {
+                        "name": "ta_session",
+                        "value": session_cookie,
+                        "domain": host,
+                        "path": "/",
+                        "httpOnly": True,
+                        "sameSite": "Strict",
+                    }
+                ]
+            )
+        if logged_in:
+            account = ThrowawayAccount.from_environment()
+            reply = context.request.post(
+                self._base_url + "/api/v1/session",
+                data={"username": account.username, "password": account.password},
+            )
+            if not reply.ok:
+                raise AssertionError(f"the harness could not log in: HTTP {reply.status}")
+        return ChartPage(context.new_page(), self._base_url, self._validator, context)

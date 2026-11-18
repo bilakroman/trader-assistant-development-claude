@@ -103,7 +103,7 @@ outage-strategy-execution: ## Stop RabbitMQ for 5 s after run.start and check th
 	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
-acceptance: ## Run tests/acceptance (restarts the stack, restores the default one; takes about 20 minutes)
+acceptance: ## Run tests/acceptance on a throwaway account and secrets (restarts the stack, restores the default one; takes about 50 minutes)
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
 
 measure: ## Sample memory and CPU of the running containers and print a table

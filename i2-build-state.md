@@ -20,6 +20,12 @@
   (health-check process spawning drove system CPU to 48 % and load ~10 during acceptance). PR #23 CI failed once on
   `install-php-extensions` in the strategy-outcomes dev image (CI network, unrelated), green on re-run. Verified: up
   136 s / 168 s, all healthy, compose-check ok (also after merges); idle full stack load falling to 2.8, sys CPU 25 %.
+- LOAD ANALYSIS (lead, 2026-11-18 15:50 UTC, acceptance running after PR #23): load 23, CPU 26 % user / 62 % sys,
+  CPU pressure some avg10 77 %, no memory pressure. Per-process kernel+user time over 5 s: Claude desktop app
+  processes ~1.5 cores, containerd + dockerd ~0.9 cores, Kafka JVM ~0.6, Chromium (Playwright) ~0.4, Loki ~0.2,
+  xfwm4 ~0.2. The host itself (a VM, desktop app, Docker daemon handling the suite's docker calls) is a large share;
+  the stack's own containers ~1.4 GiB. For the summary: acceptance load on this VM is not representative of the
+  target laptop; recommend measuring there and running acceptance without the desktop app in the foreground.
 - T-I2-11 static hardening (lead, 2026-11-18 11:00 UTC): no migration file has more than one commit (none edited
   after merge); all 20 compose services (incl. profiles) run non-root with `no-new-privileges`; published ports only
   on 127.0.0.1 (3000, 5432, 6379, 8080, 8081 admin-tools, 9090, 9094, 12201 alloy GELF, 15672); read-only root

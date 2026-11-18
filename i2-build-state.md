@@ -1,6 +1,19 @@
 # Iteration 2 build: state
 
-## Resumed 2026-11-18 09:55 UTC (latest)
+## Waiting for the owner 2026-11-18 16:30 UTC (latest)
+
+- T-I2-10 PARTIAL, PR #24 open (`e02b464`), stack down, worker waiting. Counted runs: A 31/31 (2820 s, integration
+  `1adfd4a`), B 30/31 (AC-I2-10 harness bound, load), C 31/31 (3315 s, `1adfd4a`), D 28/31 after PR #23 (`3215e28`):
+  AC-I2-06, -10, -19 harness races under load 20-44; fixes committed, not run. Not achieved: three consecutive green
+  runs on the final configuration. Mutation experiments done (AC-I2-02 via the outcomes guard, AC-I2-07 via
+  EventLog/markers). Load mean/max: A 6.9/13.4, B 10.5/16.9, C 10.4/19.8, D 20.8/44.2 (cause of D not isolated;
+  lead's per-process sample during D: desktop app ~1.3-1.5 cores, dockerd/containerd ~0.9, Kafka ~0.6, pytest ~0.5;
+  idle stack after #23 2.8).
+- Owner: acceptance runs to be discussed before any new run.
+- Remaining after that: lead verification and merge of T-I2-10; T-I2-11 locked checks (Loki secret search, account
+  least privilege, `make audit`), `reports/i2-resources.md`, `reports/i2-summary.md`, final PR, merge to main (owner).
+
+## Resumed 2026-11-18 09:55 UTC
 
 - After a reboot and the limit reset (5-hour 14 %, weekly 60 %). Docs package 1.1.2 (D-051, D-052) copied to
   `integration/i2` (`a695606`).

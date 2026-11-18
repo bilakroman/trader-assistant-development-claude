@@ -415,8 +415,12 @@ def _check_kafka_ui(settings: Settings, secret_files: SecretFiles, wrong: str) -
         clusters = client.get("/api/clusters")
         assert clusters.status_code == 200 and clusters.json(), clusters.text[:200]
         name = clusters.json()[0]["name"]
-        topics = client.get(f"/api/clusters/{name}/topics")
-        assert topics.status_code == 200 and "strategy.events.v1" in topics.text, topics.text[:200]
+        topics = Poller(3.0).until(
+            lambda: r if (r := client.get(f"/api/clusters/{name}/topics")).status_code == 200 else None,
+            KAFKA_UI_START_S,
+            "Kafka UI to list the topics",
+        )
+        assert "strategy.events.v1" in topics.text, topics.text[:200]
 
 
 def host_facts_available(url: str) -> bool:

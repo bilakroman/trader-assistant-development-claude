@@ -323,7 +323,11 @@ run_checks measure AC_I2_15
 
 # 6. Degraded dependencies, then the restart with an active run (AC-I1-06 compares the history across it)
 run_checks degraded AC_I2_21 AC_I2_11
+# The broker's definitions are re-applied by rabbitmq-init at every start, which removes the test queue and account:
+# drain before the restart, create again after it.
+run_stage rabbit-drain
 run_checks restart AC_I2_09 AC_I1_06
+run_stage rabbit-create
 
 # 7. Failures
 run_checks failures NC_I2_04 NC_I2_07 NC_I2_06

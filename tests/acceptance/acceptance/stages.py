@@ -83,6 +83,14 @@ class Stages:
                 counts[source] += 1
             except (ContractViolationError, ValueError) as problem:
                 invalid.append(f"{source}: {problem}")
+        previous = (
+            self._store.read(RABBIT_DRAINED_FILE)
+            if (self._settings.data_dir / RABBIT_DRAINED_FILE).exists()
+            else None
+        )
+        if previous is not None:
+            counts = {source: counts[source] + previous["counts"][source] for source in counts}
+            invalid = previous["invalid"] + invalid
         self._store.write(RABBIT_DRAINED_FILE, {"counts": counts, "invalid": invalid})
 
     def rabbit_remove(self) -> None:

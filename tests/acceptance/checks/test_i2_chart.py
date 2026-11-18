@@ -30,6 +30,8 @@ EQUAL_TO_REST_TIMEOUT_S = 15.0
 FLOOD_FRAMES = 40
 MARKER_EVENT_TYPE = "MARKER"
 CYCLE = ("M15", "M1", "M5")
+# D-052: the name the browser reports for Europe/Kyiv; the axis labels are checked manually (D-051).
+KYIV_NAMES = ("Europe/Kyiv", "Europe/Kiev")
 M1_PER_M5 = 5
 M1_PER_M15 = 15
 CANDLE_WINDOW = {"M5": timedelta(minutes=5), "M15": timedelta(minutes=15), "M1": timedelta(minutes=1)}
@@ -367,4 +369,4 @@ def test_AC_I2_21(
         shown = page.wait_for(
             lambda s: s.time_zone != "" and s.candle_count >= HISTORY_CANDLES, PAGE_LOAD_BUDGET_S, "the zone"
         )
-        assert shown.time_zone == "Europe/Kyiv", shown.time_zone
+        assert shown.time_zone in KYIV_NAMES, shown.time_zone

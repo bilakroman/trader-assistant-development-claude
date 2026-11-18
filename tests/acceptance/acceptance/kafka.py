@@ -11,6 +11,7 @@ from typing import Any
 
 from confluent_kafka import OFFSET_BEGINNING, Consumer, KafkaError, Message, Producer, TopicPartition
 
+from acceptance.account import SecretFiles
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError
 from acceptance.jsontypes import JsonObject
 
@@ -18,6 +19,33 @@ METADATA_TIMEOUT_S = 10.0
 POLL_TIMEOUT_S = 0.2
 JOIN_TIMEOUT_S = 5.0
 FLUSH_TIMEOUT_S = 10.0
+
+
+@dataclass(frozen=True)
+class KafkaCredentials:
+    """A SCRAM account of the test stack."""
+
+    username: str
+    password: str
+
+    @classmethod
+    def of_account(cls, username: str, secret_file: str) -> KafkaCredentials:
+        """The account `username` whose password is in the secret file of the test stack."""
+        return cls(username, SecretFiles.from_environment().read(secret_file))
+
+    @classmethod
+    def admin(cls) -> KafkaCredentials:
+        """The administrator account, used by the harness to observe topics."""
+        return cls.of_account("admin", "kafka_admin_password")
+
+    def client_config(self) -> dict[str, str]:
+        """librdkafka settings for SASL_PLAINTEXT with SCRAM-SHA-512."""
+        return {
+            "security.protocol": "SASL_PLAINTEXT",
+            "sasl.mechanism": "SCRAM-SHA-512",
+            "sasl.username": self.username,
+            "sasl.password": self.password,
+        }
 
 
 @dataclass(frozen=True)
@@ -56,8 +84,16 @@ class PublishedMessage:
 class TopicTap:
     """Collects the messages of a topic in a background thread, from a deterministic start position."""
 
-    def __init__(self, bootstrap: str, topic: str, *, from_beginning: bool) -> None:
+    def __init__(
+        self,
+        bootstrap: str,
+        topic: str,
+        *,
+        from_beginning: bool,
+        credentials: KafkaCredentials | None = None,
+    ) -> None:
         """Observe topic; from_beginning reads the retained history, otherwise only new messages."""
+        self._credentials = credentials or KafkaCredentials.admin()
         self._bootstrap = bootstrap
         self._topic = topic
         self._from_beginning = from_beginning
@@ -76,6 +112,7 @@ class TopicTap:
                 "group.id": f"acceptance-{uuid.uuid4()}",
                 "enable.auto.commit": False,
                 "auto.offset.reset": "earliest",
+                **self._credentials.client_config(),
             }
         )
         partitions = sorted(
@@ -183,12 +220,13 @@ class ValidatedView:
 class KafkaPublisher:
     """Publishes test messages."""
 
-    def __init__(self, bootstrap: str) -> None:
-        """Connect lazily to bootstrap."""
-        self._producer = Producer({"bootstrap.servers": bootstrap, "acks": "all"})
+    def __init__(self, bootstrap: str, credentials: KafkaCredentials | None = None) -> None:
+        """Connect lazily to bootstrap with the given account (default: administrator)."""
+        account = credentials or KafkaCredentials.admin()
+        self._producer = Producer({"bootstrap.servers": bootstrap, "acks": "all", **account.client_config()})
 
     def publish(self, topic: str, key: str, value: bytes) -> PublishedMessage:
-        """Publish one message and return its offset."""
+        """Publish one message and return its offset; a refusal by the broker raises AssertionError."""
         outcome: dict[str, Any] = {}
 
         def on_delivery(error: object, message: Message) -> None:

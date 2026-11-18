@@ -1,39 +1,31 @@
-"""Stages: observations that must be taken before the host changes the stack or collects logs.
+"""Stages: observations and setup that the orchestrator triggers between checks.
 
-A stage only records raw observations; the check that follows judges them.
 Usage inside the test container: python -m acceptance.stages <stage>
 """
 
 from __future__ import annotations
 
+import json
+import secrets
 import sys
-import time
-from datetime import UTC, datetime
-from pathlib import Path
 
+from acceptance.account import SecretFiles
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError, ValidationLedger
 from acceptance.history import HistoryQuery
-from acceptance.jsontypes import JsonObject
-from acceptance.kafka import KafkaPublisher, PublishedMessage, TopicTap, ValidatedView
 from acceptance.observations import ObservationStore
+from acceptance.rabbit import ObservationQueue, RabbitManagement, decode_message
 from acceptance.rest import CandleApi
-from acceptance.websocket import WebSocketSession
 
-CANDLES_TOPIC = "market.candles.v1"
-EVENTS_TOPIC = "strategy.events.v1"
 SNAPSHOT_SIZE = 300
 SNAPSHOT_FILE = "candles-seed42-first300.json"
-NC02_FILE = "nc02-probe.json"
-NC03_FILE = "nc03-publish.json"
-SUBSCRIBE_TIMEOUT_S = 10.0
-FRAME_WAIT_S = 0.5
-OBSERVE_CANDLES_AFTER_PUBLISH = 2
-EVENT_WAIT_IN_INTERVALS = 12
-INVALID_JSON_BYTES = b"this is not json {"
-INVALID_SCHEMA_EXAMPLE = "invalid.candle-message.numeric-price.json"
-NC02_PROBES = 3
-NC02_PAUSE_S = 1.0
+RABBIT_QUEUE_FILE = "rabbit-observation-queue.json"
+RABBIT_DRAINED_FILE = "rabbit-drained.json"
+ADMIN_ACCOUNT = "admin"
+COMMAND_SOURCE = "rabbitmq:run.commands"
+STATUS_SOURCE = "rabbitmq:run.status"
+EXCHANGE_KINDS = {"run.commands": ContractKind.RUN_COMMAND, "run.status": ContractKind.RUN_STATUS}
+EXCHANGE_SOURCES = {"run.commands": COMMAND_SOURCE, "run.status": STATUS_SOURCE}
 
 
 class Stages:
@@ -47,6 +39,7 @@ class Stages:
         )
         self._history = HistoryQuery(DeployDefaults(settings.deploy_defaults_file))
         self._store = ObservationStore(settings.data_dir)
+        self._secrets = SecretFiles(settings.secrets_dir)
 
     def snapshot_history(self) -> None:
         """AC-I1-06, before the restart: the first 300 candles of the history."""
@@ -55,95 +48,45 @@ class Stages:
         response = api.candles(self._history.first_candles(SNAPSHOT_SIZE))
         self._store.write(SNAPSHOT_FILE, {"status": response.status_code, "items": response.items})
 
-    def probe_stopped_market_data(self) -> None:
-        """NC-I1-02, while market-data is stopped: request candles through the gateway and through web."""
-        self._validator.enter_scope("NC-I1-02")
-        observations: list[JsonObject] = []
-        for via, base_url in (("gateway", self._settings.gateway_url), ("web", self._settings.web_url)):
-            api = CandleApi(base_url, self._validator, f"rest:{via}")
-            for _ in range(NC02_PROBES):
-                observations.append(self._probe_once(via, api))
-                time.sleep(NC02_PAUSE_S)
-        self._store.write(NC02_FILE, observations)
-
-    def publish_malformed_candles(self) -> None:
-        """NC-I1-03: publish two malformed messages and record what the consumers deliver afterwards."""
-        self._validator.enter_scope("NC-I1-03")
-        key = f"{self._history.instrument}:{self._history.timeframe}"
-        events_tap = TopicTap(self._settings.kafka_bootstrap, EVENTS_TOPIC, from_beginning=False)
-        events_tap.start()
-        events = ValidatedView(events_tap, ContractKind.STRATEGY_EVENT_MESSAGE, self._validator)
-        try:
-            with WebSocketSession(self._settings.websocket_url, self._validator, "ws:nc03") as socket:
-                socket.subscribe("candles", self._history.instrument, self._history.timeframe)
-                self._await_subscribed(socket)
-                events_before = len(events.refresh())
-                published = [
-                    (
-                        "invalid-json",
-                        KafkaPublisher(self._settings.kafka_bootstrap).publish(
-                            CANDLES_TOPIC, key, INVALID_JSON_BYTES
-                        ),
-                    ),
-                    ("schema-invalid", self._publish_schema_invalid_example(key)),
-                ]
-                published_at = datetime.now(UTC).isoformat()
-                candle_sequences, event_ids = self._observe_after_publish(socket, events, events_before)
-        finally:
-            events_tap.stop()
+    def rabbit_create(self) -> None:
+        """Create the test-only queue and its account (AC-I2-13); remembered for the later stages."""
+        admin = self._admin()
+        queue = ObservationQueue(admin, self._settings.rabbitmq_management_url, secrets.token_urlsafe(24))
+        queue.create()
         self._store.write(
-            NC03_FILE,
-            {
-                "topic": CANDLES_TOPIC,
-                "published_at": published_at,
-                "published": [{"kind": kind, "offset": message.offset} for kind, message in published],
-                "candle_sequences_after": candle_sequences,
-                "event_ids_after": event_ids,
-            },
+            RABBIT_QUEUE_FILE,
+            {"account": queue.account, "queue": queue.queue, "password": queue.password}
         )
 
-    def _probe_once(self, via: str, api: CandleApi) -> JsonObject:
-        try:
-            response = api.candles(self._history.latest_candles())
-        except ContractViolationError as violation:
-            return {"via": via, "violation": str(violation)}
-        return {
-            "via": via,
-            "status": response.status_code,
-            "content_type": response.content_type,
-            "body": response.body,
-            "correlation_id": response.correlation_id,
-        }
+    def rabbit_drain(self) -> None:
+        """Take every observed message, validate it against its schema, and record the totals."""
+        self._validator.enter_scope("AC-I2-13")
+        queue = self._queue()
+        counts = {source: 0 for source in EXCHANGE_SOURCES.values()}
+        invalid: list[str] = []
+        for message in queue.drain():
+            source = EXCHANGE_SOURCES[message.exchange]
+            try:
+                self._validator.validate(EXCHANGE_KINDS[message.exchange], decode_message(message.body), source)
+                counts[source] += 1
+            except (ContractViolationError, ValueError) as problem:
+                invalid.append(f"{source}: {problem}")
+        self._store.write(RABBIT_DRAINED_FILE, {"counts": counts, "invalid": invalid})
 
-    def _publish_schema_invalid_example(self, key: str) -> PublishedMessage:
-        example = Path(self._settings.contracts_dir) / "examples" / INVALID_SCHEMA_EXAMPLE
-        return KafkaPublisher(self._settings.kafka_bootstrap).publish(
-            CANDLES_TOPIC, key, example.read_bytes()
+    def rabbit_remove(self) -> None:
+        """Delete the test queue and account."""
+        self._queue().remove()
+
+    def _admin(self) -> RabbitManagement:
+        return RabbitManagement(
+            self._settings.rabbitmq_management_url, ADMIN_ACCOUNT, self._secrets.read("rabbitmq_admin_password")
         )
 
-    @staticmethod
-    def _await_subscribed(socket: WebSocketSession) -> None:
-        deadline = time.monotonic() + SUBSCRIBE_TIMEOUT_S
-        while time.monotonic() < deadline:
-            frame = socket.receive(FRAME_WAIT_S)
-            if frame is not None and frame.type == "subscribed":
-                return
-        raise AssertionError("no 'subscribed' frame within the timeout")
-
-    def _observe_after_publish(
-        self, socket: WebSocketSession, events: ValidatedView, events_before: int
-    ) -> tuple[list[int], list[str]]:
-        candle_sequences: list[int] = []
-        event_ids: list[str] = []
-        deadline = time.monotonic() + EVENT_WAIT_IN_INTERVALS * self._settings.candle_interval_s
-        while time.monotonic() < deadline:
-            frame = socket.receive(FRAME_WAIT_S)
-            if frame is not None and frame.type == "candle":
-                candle_sequences.append(int(frame.message["payload"]["sequence"]))
-            event_ids = [str(m.payload["event_id"]) for m in events.refresh()[events_before:]]
-            if len(candle_sequences) >= OBSERVE_CANDLES_AFTER_PUBLISH and event_ids:
-                break
-        return candle_sequences, event_ids
+    def _queue(self) -> ObservationQueue:
+        saved = json.loads((self._settings.data_dir / RABBIT_QUEUE_FILE).read_text(encoding="utf-8"))
+        return ObservationQueue.restore(
+            self._admin(), self._settings.rabbitmq_management_url, saved["account"], saved["queue"], saved["password"]
+        )
 
 
 class StageCli:
@@ -153,8 +96,9 @@ class StageCli:
         """Dispatch to stages."""
         self._commands = {
             "snapshot-history": stages.snapshot_history,
-            "probe-stopped-market-data": stages.probe_stopped_market_data,
-            "publish-malformed-candles": stages.publish_malformed_candles,
+            "rabbit-create": stages.rabbit_create,
+            "rabbit-drain": stages.rabbit_drain,
+            "rabbit-remove": stages.rabbit_remove,
         }
 
     def run(self, arguments: list[str]) -> int:

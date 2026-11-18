@@ -15,6 +15,12 @@
   compose-check ok (also after the merge). CI green. Not checked by the worker: strategy-management-worker reconnect
   (covered end to end by NC-I2-07 in acceptance); outage test not seen failing on the old code.
 - Next: T-I2-10 counted runs (worker ae7b93c4b3a4b718e, merge integration first).
+- T-I2-11 static hardening (lead, 2026-11-18 11:00 UTC): no migration file has more than one commit (none edited
+  after merge); all 20 compose services (incl. profiles) run non-root with `no-new-privileges`; published ports only
+  on 127.0.0.1 (3000, 5432, 6379, 8080, 8081 admin-tools, 9090, 9094, 12201 alloy GELF, 15672); read-only root
+  everywhere except kafka, kafka-init, kafka-ui, rabbitmq (they write to their image paths; design allows "where the
+  service allows it"). Still to do under the lock: search Loki for the test secrets, broker/database least privilege,
+  `make audit`.
 
 ## PAUSED BY LIMIT 2026-11-18 06:58 UTC
 

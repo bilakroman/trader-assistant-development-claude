@@ -30,6 +30,7 @@ EQUAL_TO_REST_TIMEOUT_S = 15.0
 FLOOD_FRAMES = 40
 MARKER_EVENT_TYPE = "MARKER"
 CYCLE = ("M15", "M1", "M5")
+CANDLE_SLACK = 2
 # D-052: the name the browser reports for Europe/Kyiv; the axis labels are checked manually (D-051).
 KYIV_NAMES = ("Europe/Kyiv", "Europe/Kiev")
 M1_PER_M5 = 5
@@ -185,7 +186,9 @@ def _reconnect_cycle(page: ChartPage, trigger: threading.Thread | None) -> set[s
     raise AssertionError(f"the page did not reconnect; statuses seen: {sorted(seen)}")
 
 
-def _equals_rest_and_events(page: ChartPage, api: GatewayApi, runs: RunApi, run_id: str) -> None:
+def _equals_rest_and_events(
+    page: ChartPage, api: GatewayApi, runs: RunApi, run_id: str, since: float, interval_s: float
+) -> None:
     def probe() -> bool | None:
         rest = _candles(api, "M1", HISTORY_CANDLES)
         state = page.state()
@@ -197,8 +200,11 @@ def _equals_rest_and_events(page: ChartPage, api: GatewayApi, runs: RunApi, run_
 
     Poller(1.0).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
     state = page.state()
-    assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + 5, (
-        f"{state.candle_count} candles after reconnecting"
+    # The chart is the REST result of the reconnect (300 candles) plus the candles that opened after that request,
+    # which cannot be more than the candles that opened since the outage ended: a larger count means duplicates.
+    opened_since = int((time.monotonic() - since) / interval_s) + CANDLE_SLACK
+    assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + opened_since, (
+        f"{state.candle_count} candles after reconnecting, at most {HISTORY_CANDLES + opened_since} expected"
     )
     expected = [str(e["event_time"]) for e in _marker_events(runs, run_id)]
     page.wait_for(
@@ -210,7 +216,12 @@ def _equals_rest_and_events(page: ChartPage, api: GatewayApi, runs: RunApi, run_
 
 
 def test_AC_I2_10(
-    settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, bridge: HostBridge
+    settings: Settings,
+    validator: ContractValidator,
+    api: GatewayApi,
+    runs: RunApi,
+    bridge: HostBridge,
+    account: ThrowawayAccount,
 ) -> None:
     """A gateway restart and a forced buffer overflow end in a reconnect without reload and the same data."""
     run = runs.ensure_running(minimum_events=1)
@@ -224,24 +235,26 @@ def test_AC_I2_10(
             "the chart",
         )
         page.mark_as_loaded()
-        trigger = threading.Thread(target=bridge.request, args=("ac10-restart-gateway", BRIDGE_TIMEOUT_S))
+        finished: list[float] = []
+
+        def restart_gateway() -> None:
+            bridge.request("ac10-restart-gateway", BRIDGE_TIMEOUT_S)
+            finished.append(time.monotonic())
+
+        trigger = threading.Thread(target=restart_gateway)
         trigger.start()
         try:
             _reconnect_cycle(page, trigger)
         finally:
             trigger.join()
         assert page.is_same_document(), "the page was reloaded after the gateway restart"
-        _equals_rest_and_events(page, api, runs, run_id)
+        _equals_rest_and_events(page, api, runs, run_id, finished[0], settings.candle_interval_s)
         page.traffic.verify()
 
     bridge.request("ac10-small-buffer", BRIDGE_TIMEOUT_S)
     try:
         fresh_api = GatewayApi(settings.web_url, validator, "rest:web")
-        fresh_api.login(
-            __import__(
-                "acceptance.account", fromlist=["ThrowawayAccount"]
-            ).ThrowawayAccount.from_environment()
-        )
+        fresh_api.login(account)
         with BrowserSession(settings.web_url, validator) as browser:
             page = browser.new_chart_page(capture_sockets=True)
             page.open()
@@ -251,10 +264,11 @@ def test_AC_I2_10(
                 "the chart",
             )
             page.mark_as_loaded()
+            flooded_at = time.monotonic()
             page.flood_socket(FLOOD_FRAMES)
             _reconnect_cycle(page, None)
             assert page.is_same_document(), "the page was reloaded after the overflow"
-            _equals_rest_and_events(page, fresh_api, runs, run_id)
+            _equals_rest_and_events(page, fresh_api, runs, run_id, flooded_at, settings.candle_interval_s)
             page.traffic.verify()
     finally:
         bridge.request("ac10-default-buffer", BRIDGE_TIMEOUT_S)

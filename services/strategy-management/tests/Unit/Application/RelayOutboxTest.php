@@ -40,6 +40,21 @@ final class RelayOutboxTest extends TestCase
         self::assertSame(0, $this->fixture->metrics->pending);
     }
 
+    public function testEveryDeliveredMessageIsLoggedAtInfoLevelWithoutItsPayload(): void
+    {
+        $this->fixture->startedRunId();
+        $before = count($this->fixture->logger->recordsAt('info'));
+
+        $this->relay->execute();
+
+        $delivered = array_slice($this->fixture->logger->recordsAt('info'), $before);
+        self::assertCount(2, $delivered);
+        foreach ($delivered as $record) {
+            self::assertSame('outbox message delivered', $record['message']);
+            self::assertSame(['destination', 'message_id'], array_keys($record['context']));
+        }
+    }
+
     public function testNothingPendingDeliversNothing(): void
     {
         self::assertSame(0, $this->relay->execute());

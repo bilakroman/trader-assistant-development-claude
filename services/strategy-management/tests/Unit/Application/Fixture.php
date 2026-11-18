@@ -57,7 +57,7 @@ final class Fixture
         $this->logger = new RecordingLogger();
         $transactions = new InMemoryTransactions($this->database);
         $ids = new SequentialIds();
-        $runOutbox = new RunOutbox($this->outbox, new RunMessages($this->clock, $ids), $this->metrics);
+        $runOutbox = new RunOutbox($this->outbox, new RunMessages($this->clock, $ids), $this->metrics, $this->logger);
         $defaults = new RunDefaults(StrategyId::fromString('every-fifth-candle'), Timeframe::M5, [Instrument::fromString('EURUSD')]);
 
         $this->startRun = new StartRun($this->runs, $runOutbox, $transactions, $defaults, $this->clock, $ids, $this->metrics);

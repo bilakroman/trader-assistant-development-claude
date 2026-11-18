@@ -74,7 +74,7 @@ final readonly class RequestLifecycleSubscriber implements EventSubscriberInterf
         $this->logger->log(
             in_array($route, self::OPERATIONAL_ROUTES, true) ? LogLevel::DEBUG : LogLevel::INFO,
             'request served',
-            ['method' => $request->getMethod(), 'route' => $route, 'status' => $response->getStatusCode(), 'duration_seconds' => round($elapsed, 4)],
+            ['method' => $request->getMethod(), 'path_template' => $route, 'status' => $response->getStatusCode(), 'duration_seconds' => round($elapsed, 4)],
         );
     }
 

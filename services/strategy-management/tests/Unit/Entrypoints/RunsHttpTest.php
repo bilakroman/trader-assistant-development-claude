@@ -50,9 +50,9 @@ final class RunsHttpTest extends TestCase
             static fn (array $record): bool => 'request served' === $record['message'],
         ));
         self::assertCount(1, $served);
-        self::assertSame(['method', 'route', 'status', 'duration_seconds'], array_keys($served[0]['context']));
+        self::assertSame(['method', 'path_template', 'status', 'duration_seconds'], array_keys($served[0]['context']));
         self::assertSame('POST', $served[0]['context']['method']);
-        self::assertSame('/api/v1/runs', $served[0]['context']['route']);
+        self::assertSame('/api/v1/runs', $served[0]['context']['path_template']);
         self::assertSame(202, $served[0]['context']['status']);
     }
 

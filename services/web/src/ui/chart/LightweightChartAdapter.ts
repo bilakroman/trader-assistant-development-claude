@@ -9,12 +9,14 @@ import {
   ISeriesMarkersPluginApi,
   SeriesMarker,
   Time,
+  TickMarkType,
   UTCTimestamp,
 } from 'lightweight-charts';
 import { Candle } from '../../domain/Candle';
 import { MarketSnapshot } from '../../domain/MarketSnapshot';
-import { StrategyEvent } from '../../domain/StrategyEvent';
+import { PlacedMarker } from '../../domain/PlacedMarker';
 import { ChartAdapter } from './ChartAdapter';
+import { LocalTimeZone } from './LocalTimeZone';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const MARKER_COLOR = '#f59e0b';
@@ -24,13 +26,13 @@ const BACKGROUND_COLOR = '#0f172a';
 const TEXT_COLOR = '#cbd5e1';
 const GRID_COLOR = '#1e293b';
 
-/** TradingView Lightweight Charts behind the ChartAdapter port. The time axis shows UTC. */
+/** TradingView Lightweight Charts behind the ChartAdapter port. Times are shown in the local time zone. */
 export class LightweightChartAdapter implements ChartAdapter {
   private readonly chart: IChartApi;
   private readonly series: ISeriesApi<'Candlestick'>;
   private readonly markers: ISeriesMarkersPluginApi<Time>;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, zone: LocalTimeZone) {
     this.chart = createChart(container, {
       autoSize: true,
       layout: {
@@ -38,7 +40,16 @@ export class LightweightChartAdapter implements ChartAdapter {
         textColor: TEXT_COLOR,
       },
       grid: { vertLines: { color: GRID_COLOR }, horzLines: { color: GRID_COLOR } },
-      timeScale: { timeVisible: true, secondsVisible: false },
+      timeScale: {
+        timeVisible: true,
+        secondsVisible: false,
+        tickMarkFormatter: (time: Time, type: TickMarkType): string =>
+          zone.formatTick(Number(time) * MILLISECONDS_PER_SECOND, type),
+      },
+      localization: {
+        timeFormatter: (time: Time): string =>
+          zone.formatInstant(Number(time) * MILLISECONDS_PER_SECOND),
+      },
     });
     this.series = this.chart.addSeries(CandlestickSeries, {
       upColor: UP_COLOR,
@@ -52,7 +63,7 @@ export class LightweightChartAdapter implements ChartAdapter {
 
   draw(snapshot: MarketSnapshot): void {
     this.series.setData(snapshot.candles.map((candle) => this.toBar(candle)));
-    this.markers.setMarkers(snapshot.markers.map((event) => this.toMarker(event)));
+    this.markers.setMarkers(snapshot.markers.map((marker) => this.toMarker(marker)));
   }
 
   dispose(): void {
@@ -69,13 +80,15 @@ export class LightweightChartAdapter implements ChartAdapter {
     };
   }
 
-  private toMarker(event: StrategyEvent): SeriesMarker<Time> {
+  /** Markers on one candle share its time; the chart stacks them, each with its own label. */
+  private toMarker(marker: PlacedMarker): SeriesMarker<Time> {
     return {
-      time: this.toTime(event.eventTimeMs),
+      id: marker.id,
+      time: this.toTime(marker.candleOpenTimeMs),
       position: 'aboveBar',
       shape: 'arrowDown',
       color: MARKER_COLOR,
-      text: event.text,
+      text: marker.label,
     };
   }
 

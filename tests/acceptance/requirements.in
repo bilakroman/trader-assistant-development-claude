@@ -10,3 +10,6 @@ confluent-kafka
 ruff
 mypy
 types-jsonschema
+pika
+pyyaml
+types-pyyaml

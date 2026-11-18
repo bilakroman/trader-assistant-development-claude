@@ -1,54 +1,56 @@
 openapi: 3.1.0
 info:
   title: Gateway public API
-  version: 1.0.0
-  description: >
-    API for the web application, reached through the web container at /api.
-    Iteration 1 scope: candle history proxied from market-data, health probes. WebSocket endpoint /ws is described in ws-protocol.md.
+  version: 1.1.0
+  description: 'API for the web application, reached through the web container at /api. Iteration 2: session login,
+    candle history, runs and stored events proxied to internal services. Every /api path except POST /api/v1/session
+    and DELETE /api/v1/session requires a valid session cookie and answers 401 UNAUTHORIZED without one. The WebSocket
+    endpoint /ws is described in ws-protocol.md.'
 servers:
-  - url: http://gateway:8080
+- url: http://gateway:8080
 paths:
   /api/v1/candles:
     get:
       operationId: listCandles
       summary: Candle history
-      description: >
-        Returns candles of one instrument and timeframe ordered by open_time
-        ascending. The range is half-open: from <= open_time < to. The candle
-        in progress (is_closed = false) is included when it falls into the range.
+      description: 'Returns candles of one instrument and timeframe ordered by open_time ascending. The range is
+        half-open: from <= open_time < to. The candle in progress (is_closed = false) is included when it falls
+        into the range. An instrument or timeframe of valid format that this instance does not serve is answered
+        404 NOT_FOUND (from contract set 1.1.0; iteration 1 implementations answered 200 with empty items, decision
+        D-035, change request CR-T-I1-02-1).'
       parameters:
-        - name: instrument
-          in: query
-          required: true
-          schema:
-            $ref: '#/components/schemas/Instrument'
-        - name: timeframe
-          in: query
-          required: true
-          schema:
-            $ref: '#/components/schemas/Timeframe'
-        - name: from
-          in: query
-          required: false
-          description: Inclusive lower bound of open_time. Default - no lower bound.
-          schema:
-            $ref: '#/components/schemas/Timestamp'
-        - name: to
-          in: query
-          required: false
-          description: Exclusive upper bound of open_time. Default - no upper bound.
-          schema:
-            $ref: '#/components/schemas/Timestamp'
-        - name: limit
-          in: query
-          required: false
-          description: Maximum number of candles. The most recent candles of the range are returned.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            default: 300
-        - $ref: '#/components/parameters/CorrelationId'
+      - name: instrument
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Instrument'
+      - name: timeframe
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Timeframe'
+      - name: from
+        in: query
+        required: false
+        description: Inclusive lower bound of open_time. Default - no lower bound.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: to
+        in: query
+        required: false
+        description: Exclusive upper bound of open_time. Default - no upper bound.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of candles. The most recent candles of the range are returned.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 300
+      - $ref: '#/components/parameters/CorrelationId'
       responses:
         '200':
           description: Candles of the requested range.
@@ -61,10 +63,259 @@ paths:
                 $ref: '#/components/schemas/CandleList'
         '400':
           $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
         '502':
           $ref: '#/components/responses/Problem'
         '500':
           $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+  /api/v1/session:
+    post:
+      operationId: login
+      summary: Log in
+      security: []
+      description: Checks the credentials against the account secret. On success creates a server-side session in
+        Redis and sets the session cookie. Wrong credentials are answered 401 UNAUTHORIZED without saying which
+        part was wrong. Every attempt is written to the audit log.
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getSession
+      summary: Current session
+      security:
+      - session: []
+      description: Answers 200 for a valid session and extends its idle timeout, like every authenticated request.
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The session.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: logout
+      summary: Log out
+      security: []
+      description: 'Deletes the session, clears the cookie and closes the WebSocket connections of this session.
+        Idempotent: without a valid session it also answers 204.'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '204':
+          description: Logged out.
+        '500':
+          $ref: '#/components/responses/Problem'
+  /api/v1/runs:
+    post:
+      operationId: startRun
+      summary: Create and start a run
+      description: Creates a run in state starting and, in the same database transaction, records a run.start command
+        for delivery (commands.md). Answers immediately; the run becomes running only when the executor confirms.
+        A second start while a run is active is refused with 409 CONFLICT. An instrument that market data does not
+        serve is answered 404 NOT_FOUND. Proxied to strategy-management.
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRunRequest'
+      responses:
+        '202':
+          description: Run created, start requested.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+  /api/v1/runs/latest:
+    get:
+      operationId: getLatestRun
+      summary: The latest run, active or not
+      description: Used by the web application to decide whose markers to draw (decision D-044) and whether Start
+        is allowed. Proxied to strategy-management.
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Latest run or null.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LatestRun'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+  /api/v1/runs/{run_id}:
+    get:
+      operationId: getRun
+      summary: One run
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The run.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+      description: Proxied to strategy-management.
+  /api/v1/runs/{run_id}/stop:
+    post:
+      operationId: stopRun
+      summary: Request a stop
+      description: Idempotent. An active run moves to stopping and a run.stop command is recorded in the same transaction.
+        A run already stopping or terminal is returned unchanged with 202. Proxied to strategy-management.
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '202':
+          description: Stop requested, or the run is already stopping or terminal.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+  /api/v1/runs/{run_id}/events:
+    get:
+      operationId: listRunEvents
+      summary: Stored events of a run
+      description: 'Events ordered by sequence ascending, with sequence > after_sequence. A run with no stored events
+        yields an empty page (the service knows events, not runs). Events are stored asynchronously from the stream:
+        the newest events may appear here a moment after they were shown live. Proxied to strategy-outcomes.'
+      parameters:
+      - $ref: '#/components/parameters/RunId'
+      - name: after_sequence
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 500
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: A page of events.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
   /health/live:
     get:
       operationId: live
@@ -80,7 +331,8 @@ paths:
     get:
       operationId: ready
       summary: Service can serve requests
-      description: Ready when Kafka consumers are connected and market-data is reachable.
+      description: 'Ready when Kafka consumers are connected and Redis is reachable. Upstream services are not part
+        of readiness: their failure is answered 502 per request.'
       responses:
         '200':
           description: Ready.
@@ -94,6 +346,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Reachable only on the internal network; never proxied by web.
+      responses:
+        '200':
+          description: Metrics.
+          content:
+            text/plain:
+              schema:
+                type: string
 components:
   parameters:
     CorrelationId:
@@ -104,11 +368,22 @@ components:
       schema:
         type: string
         format: uuid
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
   headers:
     CorrelationId:
       schema:
         type: string
         format: uuid
+    SetSessionCookie:
+      description: 'Session cookie ta_session: HttpOnly, SameSite=Strict, Path=/. No Max-Age: the session ends on
+        the server after the idle timeout.'
+      schema:
+        type: string
   responses:
     Problem:
       description: Error, RFC 9457.
@@ -119,22 +394,35 @@ components:
   schemas:
     Instrument:
       type: string
-      pattern: '^[A-Z0-9]{3,12}$'
+      pattern: ^[A-Z0-9]{3,12}$
     Timeframe:
       type: string
-      enum: [M1, M5, M15]
+      enum:
+      - M1
+      - M5
+      - M15
     Timestamp:
       type: string
       format: date-time
-      pattern: 'Z$'
+      pattern: Z$
     Decimal:
       type: string
-      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      pattern: ^-?[0-9]+(\.[0-9]+)?$
     Candle:
       description: Same structure as schemas/candle.schema.json, which is authoritative.
       type: object
       additionalProperties: false
-      required: [instrument, timeframe, open_time, open, high, low, close, is_closed, source, sequence]
+      required:
+      - instrument
+      - timeframe
+      - open_time
+      - open
+      - high
+      - low
+      - close
+      - is_closed
+      - source
+      - sequence
       properties:
         instrument:
           $ref: '#/components/schemas/Instrument'
@@ -154,14 +442,17 @@ components:
           type: boolean
         source:
           type: string
-          enum: [synthetic, provider]
+          enum:
+          - synthetic
+          - provider
         sequence:
           type: integer
           minimum: 1
     CandleList:
       type: object
       additionalProperties: false
-      required: [items]
+      required:
+      - items
       properties:
         items:
           type: array
@@ -169,20 +460,31 @@ components:
             $ref: '#/components/schemas/Candle'
     Health:
       type: object
-      required: [status]
+      required:
+      - status
       properties:
         status:
           type: string
-          enum: [ok, unavailable]
+          enum:
+          - ok
+          - unavailable
         checks:
           type: object
           additionalProperties:
             type: string
-            enum: [ok, unavailable]
+            enum:
+            - ok
+            - unavailable
     Problem:
       description: Same structure as schemas/error.schema.json, which is authoritative.
       type: object
-      required: [type, title, status, code, retryable, correlation_id]
+      required:
+      - type
+      - title
+      - status
+      - code
+      - retryable
+      - correlation_id
       properties:
         type:
           type: string
@@ -194,9 +496,209 @@ components:
           type: string
         code:
           type: string
-          enum: [VALIDATION_FAILED, NOT_FOUND, UPSTREAM_UNAVAILABLE, INTERNAL_ERROR]
+          enum:
+          - VALIDATION_FAILED
+          - UNAUTHORIZED
+          - FORBIDDEN
+          - NOT_FOUND
+          - CONFLICT
+          - UPSTREAM_UNAVAILABLE
+          - INTERNAL_ERROR
         retryable:
           type: boolean
         correlation_id:
           type: string
           format: uuid
+    StrategyId:
+      type: string
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+    Uuid:
+      type: string
+      format: uuid
+    Run:
+      description: Same structure as schemas/run.schema.json, which is authoritative.
+      type: object
+      additionalProperties: false
+      required:
+      - run_id
+      - strategy_id
+      - instrument
+      - timeframe
+      - mode
+      - state
+      - state_version
+      - created_at
+      - updated_at
+      properties:
+        run_id:
+          $ref: '#/components/schemas/Uuid'
+        strategy_id:
+          $ref: '#/components/schemas/StrategyId'
+        instrument:
+          $ref: '#/components/schemas/Instrument'
+        timeframe:
+          $ref: '#/components/schemas/Timeframe'
+        mode:
+          type: string
+          enum:
+          - live
+          - historical
+        state:
+          type: string
+          enum:
+          - created
+          - starting
+          - running
+          - waiting_for_data
+          - stopping
+          - stopped
+          - completed
+          - failed
+          - unknown
+        state_reason:
+          type: string
+          enum:
+          - user_request
+          - shutdown
+          - executor_restarted
+          - process_exited
+          - start_timeout
+          - start_rejected
+        state_version:
+          type: integer
+          minimum: 1
+        created_at:
+          $ref: '#/components/schemas/Timestamp'
+        started_at:
+          $ref: '#/components/schemas/Timestamp'
+        stopped_at:
+          $ref: '#/components/schemas/Timestamp'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+    LatestRun:
+      type: object
+      additionalProperties: false
+      required:
+      - run
+      properties:
+        run:
+          description: The most recently created run, active or not, or null when no run exists yet. At most one
+            run is active, and an active run is always the latest one.
+          oneOf:
+          - $ref: '#/components/schemas/Run'
+          - type: 'null'
+    StartRunRequest:
+      description: Iteration 2 starts the configured default strategy in live mode on the strategy's own timeframe
+        (M5, decision D-047 of the documentation repository), independent of the chart. strategy_id, parameters
+        and mode are added compatibly in MVP.
+      type: object
+      additionalProperties: false
+      required:
+      - instrument
+      properties:
+        instrument:
+          $ref: '#/components/schemas/Instrument'
+    StrategyEvent:
+      description: Same structure as schemas/strategy-event.schema.json, which is authoritative.
+      type: object
+      additionalProperties: false
+      required:
+      - event_id
+      - run_id
+      - strategy_id
+      - sequence
+      - event_time
+      - type
+      - content
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Uuid'
+        run_id:
+          $ref: '#/components/schemas/Uuid'
+        strategy_id:
+          $ref: '#/components/schemas/StrategyId'
+        sequence:
+          type: integer
+          minimum: 1
+        event_time:
+          $ref: '#/components/schemas/Timestamp'
+        type:
+          type: string
+          enum:
+          - BUY
+          - SELL
+          - MARKER
+          - MESSAGE
+        content:
+          type: object
+          additionalProperties: false
+          required:
+          - text
+          properties:
+            text:
+              type: string
+              maxLength: 500
+        details:
+          type: object
+          additionalProperties: true
+          properties:
+            instrument:
+              $ref: '#/components/schemas/Instrument'
+            timeframe:
+              $ref: '#/components/schemas/Timeframe'
+            price:
+              $ref: '#/components/schemas/Decimal'
+            stop_loss:
+              $ref: '#/components/schemas/Decimal'
+            take_profit:
+              $ref: '#/components/schemas/Decimal'
+    EventPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_after_sequence
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StrategyEvent'
+        next_after_sequence:
+          description: Pass as after_sequence to get the next page; null when this page is the last one at the time
+            of the request.
+          oneOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - idle_timeout_seconds
+      properties:
+        username:
+          type: string
+        idle_timeout_seconds:
+          type: integer
+          minimum: 1
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: ta_session

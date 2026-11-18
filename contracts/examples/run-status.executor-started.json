@@ -1,0 +1,8 @@
+{
+  "message_id": "e7c8a5b6-1fcd-4d2e-9a4b-5c6d7e8f9a01",
+  "type": "executor.started",
+  "schema_version": 1,
+  "occurred_at": "2026-11-20T09:59:30.000Z",
+  "producer": "strategy-execution",
+  "executor_instance_id": "d6b7f4a5-0ebc-4c1d-8f3a-4b5c6d7e8f90"
+}

@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -27,54 +28,93 @@ func query(t *testing.T, raw application.RawCandleQuery) application.CandleQuery
 	return q
 }
 
-func TestMemoryStoreRejectsBadCapacity(t *testing.T) {
-	if _, err := NewMemoryCandleStore(0); err == nil {
-		t.Error("capacity 0 must be rejected")
+func m1Query(t *testing.T) application.CandleQuery {
+	return query(t, application.RawCandleQuery{Instrument: "EURUSD", Timeframe: "M1"})
+}
+
+func TestMemoryStoreReplacesOnlyWithAHigherSequence(t *testing.T) {
+	generator := newGenerator(t, 4)
+	store := NewMemoryCandleStore()
+	ctx := context.Background()
+	_ = store.Save(ctx, versionOf(t, generator, 0, 1, 5))
+	_ = store.Save(ctx, versionOf(t, generator, 0, 4, 7))
+	_ = store.Save(ctx, versionOf(t, generator, 0, 2, 6))
+
+	got, err := store.Query(ctx, m1Query(t))
+
+	if err != nil || len(got) != 1 || got[0].Sequence() != 7 || !got[0].IsClosed() {
+		t.Errorf("got %v %v", got, err)
 	}
 }
 
-func TestMemoryStoreReplacesVersionOfSameCandle(t *testing.T) {
+func TestMemoryStoreSaveAllStoresEveryVersion(t *testing.T) {
 	generator := newGenerator(t, 4)
-	store, _ := NewMemoryCandleStore(10)
-	store.Append(versionOf(t, generator, 0, 1, 1))
-	store.Append(versionOf(t, generator, 0, 4, 2))
-	got := store.Query(query(t, application.RawCandleQuery{Instrument: "EURUSD", Timeframe: "M1"}))
-	if len(got) != 1 || got[0].Sequence() != 2 || !got[0].IsClosed() {
-		t.Errorf("got %v", got)
-	}
-}
-
-func TestMemoryStoreDropsOldestWhenFull(t *testing.T) {
-	generator := newGenerator(t, 4)
-	store, _ := NewMemoryCandleStore(3)
+	store := NewMemoryCandleStore()
+	var batch []domain.Candle
 	for i := uint64(0); i < 5; i++ {
-		store.Append(versionOf(t, generator, i, 4, i+1))
+		batch = append(batch, versionOf(t, generator, i, 4, i+1))
 	}
-	got := store.Query(query(t, application.RawCandleQuery{Instrument: "EURUSD", Timeframe: "M1"}))
-	if len(got) != 3 || got[0].Sequence() != 3 || got[2].Sequence() != 5 {
+
+	if err := store.SaveAll(context.Background(), batch); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _ := store.Query(context.Background(), m1Query(t))
+	if len(got) != 5 || got[0].Sequence() != 1 || got[4].Sequence() != 5 {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestMemoryStoreRangeAndLimitReturnMostRecentOfRange(t *testing.T) {
 	generator := newGenerator(t, 4)
-	store, _ := NewMemoryCandleStore(100)
+	store := NewMemoryCandleStore()
 	for i := uint64(0); i < 20; i++ {
-		store.Append(versionOf(t, generator, i, 4, i+1))
+		_ = store.Save(context.Background(), versionOf(t, generator, i, 4, i+1))
 	}
 	raw := application.RawCandleQuery{Instrument: "EURUSD", Timeframe: "M1", From: "2026-01-05T00:05:00Z", To: "2026-01-05T00:15:00Z", Limit: "3"}
-	got := store.Query(query(t, raw))
+
+	got, _ := store.Query(context.Background(), query(t, raw))
+
 	if len(got) != 3 || !got[0].OpenTime().Equal(time.Date(2026, 1, 5, 0, 12, 0, 0, time.UTC)) || !got[2].OpenTime().Equal(time.Date(2026, 1, 5, 0, 14, 0, 0, time.UTC)) {
 		t.Errorf("got %v", got)
 	}
 }
 
 func TestMemoryStoreUnknownStreamIsEmpty(t *testing.T) {
-	store, _ := NewMemoryCandleStore(10)
-	store.Append(versionOf(t, newGenerator(t, 4), 0, 4, 1))
+	store := NewMemoryCandleStore()
+	_ = store.Save(context.Background(), versionOf(t, newGenerator(t, 4), 0, 4, 1))
 	for _, raw := range []application.RawCandleQuery{{Instrument: "GBPUSD", Timeframe: "M1"}, {Instrument: "EURUSD", Timeframe: "M5"}} {
-		if got := store.Query(query(t, raw)); got == nil || len(got) != 0 {
+		if got, _ := store.Query(context.Background(), query(t, raw)); got == nil || len(got) != 0 {
 			t.Errorf("%v: got %v", raw, got)
 		}
+	}
+}
+
+func TestMemoryStoreMaxSequenceAndLatestClosed(t *testing.T) {
+	generator := newGenerator(t, 4)
+	store := NewMemoryCandleStore()
+	ctx := context.Background()
+	key := domain.NewStreamKey(versionOf(t, generator, 0, 4, 1).Instrument(), versionOf(t, generator, 0, 4, 1).Timeframe())
+	if highest, _ := store.MaxSequence(ctx, key); highest != 0 {
+		t.Errorf("empty stream has highest %d", highest)
+	}
+	if _, found, _ := store.LatestClosedOpenTime(ctx, key); found {
+		t.Error("empty stream has no closed candle")
+	}
+	_ = store.Save(ctx, versionOf(t, generator, 0, 4, 1))
+	_ = store.Save(ctx, versionOf(t, generator, 1, 4, 2))
+	_ = store.Save(ctx, versionOf(t, generator, 2, 1, 3))
+
+	highest, _ := store.MaxSequence(ctx, key)
+	latest, found, _ := store.LatestClosedOpenTime(ctx, key)
+
+	if highest != 3 || !found || !latest.Equal(time.Date(2026, 1, 5, 0, 1, 0, 0, time.UTC)) {
+		t.Errorf("highest %d latest %s found %v", highest, latest, found)
+	}
+}
+
+func TestMemoryStorePingSucceeds(t *testing.T) {
+	if err := NewMemoryCandleStore().Ping(context.Background()); err != nil {
+		t.Error(err)
 	}
 }

@@ -1,0 +1,14 @@
+{
+  "run_id": "6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11",
+  "strategy_id": "every-fifth-candle",
+  "instrument": "EURUSD",
+  "timeframe": "M5",
+  "mode": "live",
+  "state": "stopped",
+  "state_version": 4,
+  "created_at": "2026-11-20T10:00:00.120Z",
+  "started_at": "2026-11-20T10:00:01.480Z",
+  "updated_at": "2026-11-20T10:05:00.300Z",
+  "state_reason": "user_request",
+  "stopped_at": "2026-11-20T10:05:00.300Z"
+}

@@ -1,0 +1,8 @@
+{
+  "command_id": "b4f5d2e3-8c9a-4fab-8d1e-2f3a4b5c6d7e",
+  "type": "run.stop",
+  "schema_version": 1,
+  "issued_at": "2026-11-20T10:04:59.900Z",
+  "producer": "strategy-management",
+  "run_id": "6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11"
+}

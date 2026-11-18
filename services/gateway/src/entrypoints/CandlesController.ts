@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { GetCandles } from '../application/GetCandles';
 import { AccessGuard } from './AccessGuard';
 import { GET_CANDLES } from './tokens';
+import { upstreamAnswer } from './UpstreamAnswer';
 
 /** GET /api/v1/candles: translation only, the use case does the work. */
 @Controller('api/v1/candles')
@@ -12,8 +13,10 @@ export class CandlesController {
 
   @Get()
   async list(@Req() request: Request, @Res() response: Response): Promise<void> {
-    const locals = response.locals as { correlationId: string };
-    const body = await this.getCandles.execute(request.query, locals.correlationId);
-    response.status(200).type('application/json').send(body);
+    const result = await this.getCandles.execute(
+      request.query,
+      upstreamAnswer.correlationIdOf(response),
+    );
+    upstreamAnswer.send(response, result);
   }
 }

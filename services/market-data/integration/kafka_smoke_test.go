@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
@@ -15,10 +14,10 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
-const (
-	defaultBootstrap = "kafka:9092"
-	operationTimeout = 30 * time.Second
-)
+const operationTimeout = 30 * time.Second
+
+// adminSecret is the account that may create topics; application accounts may not.
+const adminSecret = "kafka_admin_password"
 
 // kafkaRoundTrip creates a temporary topic, sends one message through it,
 // reads it back and deletes the topic.
@@ -27,19 +26,21 @@ type kafkaRoundTrip struct {
 	topic     string
 	admin     *kadm.Client
 	adminConn *kgo.Client
+	auth      kgo.Opt
 }
 
-func newKafkaRoundTrip(bootstrap string) (*kafkaRoundTrip, error) {
+func newKafkaRoundTrip(bootstrap string, authentication kgo.Opt) (*kafkaRoundTrip, error) {
 	if bootstrap == "" {
 		return nil, errors.New("bootstrap address is empty")
 	}
-	conn, err := kgo.NewClient(kgo.SeedBrokers(bootstrap))
+	conn, err := kgo.NewClient(kgo.SeedBrokers(bootstrap), authentication)
 	if err != nil {
 		return nil, fmt.Errorf("create admin connection: %w", err)
 	}
 	return &kafkaRoundTrip{
 		bootstrap: bootstrap,
 		topic:     fmt.Sprintf("smoke.go.%d", time.Now().UnixNano()),
+		auth:      authentication,
 		admin:     kadm.NewClient(conn),
 		adminConn: conn,
 	}, nil
@@ -70,6 +71,7 @@ func (r *kafkaRoundTrip) produce(ctx context.Context, key, value string) error {
 		kgo.SeedBrokers(r.bootstrap),
 		kgo.RequiredAcks(kgo.AllISRAcks()),
 		kgo.DefaultProduceTopic(r.topic),
+		r.auth,
 	)
 	if err != nil {
 		return fmt.Errorf("create producer: %w", err)
@@ -87,6 +89,7 @@ func (r *kafkaRoundTrip) consumeOne(ctx context.Context) (*kgo.Record, error) {
 		kgo.SeedBrokers(r.bootstrap),
 		kgo.ConsumeTopics(r.topic),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		r.auth,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("create consumer: %w", err)
@@ -104,13 +107,10 @@ func (r *kafkaRoundTrip) consumeOne(ctx context.Context) (*kgo.Record, error) {
 }
 
 func TestProduceAndConsumeOneMessage(t *testing.T) {
-	bootstrap := os.Getenv("KAFKA_BOOTSTRAP")
-	if bootstrap == "" {
-		bootstrap = defaultBootstrap
-	}
+	bootstrap := bootstrapServers()[0]
 	ctx, cancel := context.WithTimeout(context.Background(), operationTimeout)
 	defer cancel()
-	trip, err := newKafkaRoundTrip(bootstrap)
+	trip, err := newKafkaRoundTrip(bootstrap, saslOption(t, "admin", adminSecret))
 	if err != nil {
 		t.Fatal(err)
 	}

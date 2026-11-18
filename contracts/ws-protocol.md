@@ -1,19 +1,33 @@
-# WebSocket protocol, iteration 1
+# WebSocket protocol, iteration 2
 
 Endpoint: `GET /ws` on `gateway`, reached by the browser through the `web`
 container. Text frames; each frame is one JSON object defined in
-`schemas/ws-message.schema.json`.
+`schemas/ws-message.schema.json`. Everything iteration 1 defined still holds;
+this document replaces the iteration 1 version and marks what changed.
 
-No authentication in iteration 1. The handshake passes through the gateway
-access guard, which allows every connection in this iteration and is the place
-where session checks are added in iteration 2.
+## Session (new)
+
+- The handshake requires a valid session cookie. Without one the gateway
+  answers the HTTP upgrade request with `401` and a problem body with code
+  `UNAUTHORIZED`; a session the access policy refuses is answered `403`
+  `FORBIDDEN`. No WebSocket is opened in either case.
+- An open connection belongs to its session. When the session ends (logout or
+  idle timeout), the gateway closes the connection with code `4401`. The
+  gateway checks open connections at least every 60 s.
+- While a session has at least one open WebSocket connection, it does not
+  expire: the gateway refreshes its idle timeout at every periodic check
+  (owner decision D-043 of the documentation repository). The idle timeout
+  starts counting when the last connection of the session closes. REST
+  requests refresh it as well.
 
 ## Subscription
 
 The client sends:
 
 ```json
-{"action": "subscribe", "subscription": {"channel": "candles", "instrument": "EURUSD", "timeframe": "M1"}}
+{"action": "subscribe", "subscription": {"channel": "candles", "instrument": "EURUSD", "timeframe": "M5"}}
+{"action": "subscribe", "subscription": {"channel": "strategy_events", "instrument": "EURUSD", "timeframe": "M5"}}
+{"action": "subscribe", "subscription": {"channel": "runs"}}
 ```
 
 The server answers `{"type": "subscribed", "subscription": {...}}` and then
@@ -23,24 +37,85 @@ pushes matching messages:
 | --- | --- | --- |
 | `candles` | `{"type": "candle", "payload": Candle}` | Every candle version from `market.candles.v1` for the instrument and timeframe |
 | `strategy_events` | `{"type": "strategy_event", "payload": StrategyEvent}` | Every event from `strategy.events.v1` whose `details.instrument` and `details.timeframe` match |
+| `runs` (new) | `{"type": "run", "payload": Run}` | Every state change from `strategy.runs.v1` |
 
-`unsubscribe` stops the flow and is answered with `unsubscribed`. An invalid
-frame is answered with `{"type": "error", ...}`; the connection stays open.
+`unsubscribe` stops the flow and is answered with `unsubscribed`.
 
-The server sends only messages produced after the subscription. It never
-replays earlier candles or events (decision D-019 of the documentation
-repository: earlier markers are not restored in iteration 1).
+The page holds two independent streams (decision D-047 of the documentation
+repository): candles of the chart's timeframe, and markers. The strategy of
+iteration 2 runs only on M5, so the client subscribes to `strategy_events` of
+its instrument on the strategy timeframe `M5`, whatever the chart's timeframe
+is; it is the `timeframe` of the latest run, and the client resubscribes only
+if a new run has another one. Changing the chart timeframe touches only the
+candle stream: `unsubscribe` of the old `candles` subscription and
+`subscribe` of the new one. The `strategy_events` and `runs` subscriptions
+stay. An invalid frame is answered
+with `{"type": "error", ...}`; the connection stays open.
+
+The server sends only messages produced after the subscription and never
+replays earlier ones. Earlier data comes from REST.
 
 ## Page loading order
 
-The client must avoid both gaps and duplicates between REST history and the
-live flow:
+The client must avoid gaps and duplicates between REST and the live flow.
 
-1. Open the WebSocket and subscribe to `candles` and `strategy_events`.
+Full load, on first load and after every reconnection:
+
+1. Open the WebSocket (if not open) and subscribe to `candles` for the
+   chart's instrument and timeframe, to `strategy_events` for the instrument
+   and the strategy timeframe (`M5`), and to `runs`.
 2. Buffer incoming messages; do not draw them yet.
-3. After both `subscribed` answers arrive, request `GET /api/v1/candles`.
-4. Draw the REST candles, then apply the buffered messages, then apply live
-   messages as they arrive.
+3. After all `subscribed` answers arrive, request in parallel
+   `GET /api/v1/candles` and `GET /api/v1/runs/latest`.
+4. If the latest run exists and its instrument equals the chart's, request
+   its stored events with `GET /api/v1/runs/{run_id}/events`, following
+   `next_after_sequence` until it is `null`.
+5. Replace the chart state with the REST results, then apply the buffered
+   messages, then apply live messages as they arrive.
+
+Timeframe change, the same rule applied to the candle stream only:
+
+1. `unsubscribe` the old `candles` subscription, `subscribe` the new one.
+2. Buffer its candle messages until `subscribed` arrives, then request
+   `GET /api/v1/candles` for the new timeframe.
+3. Replace the candles with the REST result, apply the buffered candle
+   messages, then live ones.
+4. Markers are not requested again: the events already held are placed anew
+   on the new timeframe's candles (see below). Marker messages that arrive
+   meanwhile are applied as usual.
+
+## Which markers are drawn (new)
+
+Decision D-044 of the documentation repository: the markers of the latest
+run, which is the active run if there is one, otherwise the last stored run.
+
+- The latest run is the one returned by `GET /api/v1/runs/latest`, updated by
+  `run` messages: a `run` message with a different `run_id` and state
+  `starting` makes that run the latest one.
+- A marker is drawn for every `MARKER` event of the latest run whose
+  `details.instrument` equals the chart's, whatever the chart's timeframe.
+- Events of other runs are ignored.
+
+Placement (decision D-046), one rule for every timeframe: the marker is drawn
+on the chart candle whose interval `[open_time, open_time + timeframe)`
+contains the event's `event_time`. For the strategy of iteration 2
+`event_time` is the `open_time` of the run's candle that produced it, so:
+
+| Run timeframe -> chart timeframe | Candle that carries the marker |
+| --- | --- |
+| same | the run's candle itself |
+| coarser (M5 -> M15, M1 -> M5) | the candle that contains the run's candle |
+| finer (M5 -> M1) | the candle that starts at `event_time` |
+
+Several markers on one candle are expected on any timeframe. Each is drawn as
+a separate marker with its own label (the candle count of `content.text`),
+stacked so that none hides another; markers are never merged or dropped. If a
+marker's candle is not in the loaded range, the marker is kept and appears
+when the candle is loaded. Rules specific to showing markers across
+timeframes come after the MVP.
+- When the latest run becomes `stopped` or `failed`, its markers stay.
+  When a new run becomes the latest, the previous run's markers are removed.
+- When no run exists yet, no markers are drawn.
 
 ## Merge rules
 
@@ -48,11 +123,39 @@ live flow:
   version with the highest `sequence` wins; a version with a lower or equal
   `sequence` is ignored.
 - Strategy events are deduplicated by `event_id`.
+- A run is identified by `run_id`; the representation with the highest
+  `state_version` wins (new).
 - A marker is drawn at the candle whose `open_time` equals the event's
   `event_time`.
+
+## Reconnection (new)
+
+- When the connection closes for any reason other than code `4401`, the client
+  shows `reconnecting` and reconnects with exponential backoff: 1 s, 2 s, 4 s,
+  capped at 15 s, with up to 20 % random jitter, without limit on attempts.
+  After 3 failed attempts it shows `disconnected` and keeps trying.
+- After reconnecting it repeats the page loading order. The result must equal
+  a fresh page load: no duplicate candles or markers, no missing candles.
+- Code `4401` means the session ended: the client shows the login screen and
+  does not reconnect.
+- A REST answer `401` anywhere has the same meaning as `4401`.
+
+## Data availability (new)
+
+When `GET /api/v1/candles` answers `502` `UPSTREAM_UNAVAILABLE`, the client
+shows the "data unavailable" state and retries with the same backoff as
+reconnection. The state clears when a request succeeds.
 
 ## Backpressure
 
 The gateway keeps a bounded outgoing buffer per connection (default 1000
-messages). When it overflows, the gateway closes the connection with code 1013.
-Iteration 1 does not require automatic reconnection in the browser.
+messages). When it overflows, the gateway closes the connection with code 1013
+and logs it. The client reconnects as above; the loading order repairs the gap.
+
+## Close codes
+
+| Code | Meaning | Client action |
+| --- | --- | --- |
+| 1000, 1001 | Normal close, server going away | Reconnect |
+| 1013 | Outgoing buffer overflow | Reconnect |
+| 4401 | Session ended | Show login, do not reconnect |

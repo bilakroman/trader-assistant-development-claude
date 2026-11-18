@@ -18,6 +18,11 @@ ignore = ["D203", "D213"]
 strict = true
 explicit_package_bases = true
 
+# pika ships neither type hints nor stubs; only its use inside adapters/amqp_session.py is untyped.
+[[tool.mypy.overrides]]
+module = ["pika", "pika.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

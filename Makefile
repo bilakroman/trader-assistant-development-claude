@@ -8,13 +8,17 @@ PROJECT ?= $(or $(COMPOSE_PROJECT_NAME),trader-assistant)
 ENV_FILES := --env-file deploy/.env.example $(if $(wildcard deploy/.env),--env-file deploy/.env)
 export COMPOSE := docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
 NETWORK := $(PROJECT)_backend
-WAIT_TIMEOUT_S ?= 180
+WAIT_TIMEOUT_S ?= 300
+# Images are built one at a time: the target laptop has two or three cores.
+export COMPOSE_PARALLEL_LIMIT ?= 1
 
 PYTHON_IMAGE := python:3.12.16-slim
-SERVICES := market-data strategy-execution gateway web
+SERVICES := market-data strategy-execution gateway web strategy-outcomes strategy-management
 # Directories with a dev/ toolchain: the services and the tools.
 DEV_UNITS := $(SERVICES) tools
-DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+# Tool containers (lint, test, audit) get at most DEV_CPUS cores, so one heavy job cannot saturate the 2-3 core target.
+DEV_CPUS ?= 2
+DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 
 # Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
 # with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
@@ -30,12 +34,12 @@ endef
 $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))
 dir_of_tools := tools
 
-.PHONY: help up down clean contracts lint test integration acceptance measure boundaries $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-up: ## Build images, start all containers, wait up to 180 s for readiness
+up: check-secrets ## Build images, start all containers, wait up to 300 s for readiness
 	$(COMPOSE) build
 	$(COMPOSE) up -d
 	WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh
@@ -60,13 +64,19 @@ lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of al
 
 test: $(addprefix test-,$(DEV_UNITS)) ## Unit tests of all services and tools (no broker needed)
 
-# The strategy-execution test counts candles from a fresh run and reads the shared events topic, so on the full stack the
-# market-data feed must be silent and the run restarted first. The feed is started again afterwards, whatever the result.
-integration: ## Integration and smoke tests against the running broker (run `make up` first)
+# The strategy-management integration test reads the status queue that strategy-management-worker consumes and the command
+# queue that strategy-execution consumes. Both containers are therefore stopped for that last step and started again
+# afterwards (also when a test fails); the exit status of the tests is kept. The strategy-execution test needs the live
+# market-data feed, so market-data keeps running.
+QUEUE_CONSUMERS := strategy-management-worker strategy-execution
+integration: ## Integration and smoke tests against the running stack (run `make up` first)
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(COMPOSE) stop market-data
-	$(COMPOSE) restart strategy-execution
-	$(MAKE) $(addprefix integration-,$(SERVICES)); status=$$?; $(COMPOSE) start market-data; exit $$status
+	@$(MAKE) $(addprefix integration-,$(filter-out strategy-management,$(SERVICES))) || exit $$?; \
+	running=$$($(COMPOSE) ps --status running --services | grep -x $(addprefix -e ,$(QUEUE_CONSUMERS)) | tr '\n' ' '); \
+	if [ -n "$$running" ]; then $(COMPOSE) stop $$running; fi; \
+	$(MAKE) integration-strategy-management; status=$$?; \
+	if [ -n "$$running" ]; then $(COMPOSE) start $$running; fi; \
+	exit $$status
 
 $(addprefix lint-,$(DEV_UNITS)): lint-%:
 	$(call RUN_DEV,$*,lint,)
@@ -74,12 +84,91 @@ $(addprefix lint-,$(DEV_UNITS)): lint-%:
 $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
+# The integration tests of these services use the real service accounts: the secret files are mounted read-only, as in the container.
+INTEGRATION_FLAGS_gateway = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-execution = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro $(OUTAGE_FLAGS)
+INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+
 $(addprefix integration-,$(SERVICES)): integration-%:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
-	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092)
+	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 $(INTEGRATION_FLAGS_$*))
 
-acceptance: ## Run tests/acceptance (restarts the stack, restores the default one; takes about 20 minutes)
+# NC-I2-07 at service level: the host stops RabbitMQ between the two phases of the strategy-execution outage test (a test
+# container has no Docker access). Needs `make up`. The state directory is a small temporary directory under /tmp.
+outage-strategy-execution: ## Stop RabbitMQ for 5 s after run.start and check that the executor survives (run `make up` first)
+	@set -e; state=$$(mktemp -d); chmod 777 $$state; \
+	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=prepare -e OUTAGE_DIR=/outage -v $$state:/outage"; \
+	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
+	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
+
+acceptance: ## Run tests/acceptance on a throwaway account and secrets (restarts the stack, restores the default one; takes about 50 minutes)
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure
+
+# --- Iteration 2: secrets, checks, administrator access ---------------------------------------------------------------
+
+SECRETS_IMAGE := trader-assistant-secrets:local
+SECRETS_DIR := deploy/secrets
+GOVULNCHECK_VERSION := v1.1.4
+GOVULNCHECK_IMAGE := trader-assistant-govulncheck:local
+PIP_AUDIT_VERSION := 2.9.0
+NODE_IMAGE := node:22.23.5-bookworm-slim
+GO_IMAGE := golang:1.26.11-bookworm
+COMPOSER_IMAGE := composer:2.8.12
+AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
+# Passwords are typed into the container's standard input only; with a terminal they are hidden.
+TTY_FLAG := $(shell [ -t 0 ] && echo -t)
+
+secrets-image:
+	@docker build -q -t $(SECRETS_IMAGE) tools/secrets >/dev/null
+
+secrets: secrets-image ## Create every missing file in deploy/secrets/ with a random value (never overwrites)
+	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) generate
+
+set-password: secrets-image ## Ask for the application user name and password, write deploy/secrets/app_account (Argon2id)
+	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+	@docker run --rm -i $(TTY_FLAG) $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) set-password
+
+check-secrets: secrets-image
+	@mkdir -p $(SECRETS_DIR)
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets:ro $(SECRETS_IMAGE) check
+
+compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md
+	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
+	  -v $(CURDIR)/tools/compose-check:/app:ro -w /app $(PYTHON_IMAGE) python -m compose_check
+
+infra-check: ## Negative access checks against the running stack (run `make up` first)
+	PROJECT=$(PROJECT) tools/infra-check/run.sh
+
+admin-info: ## Print the administrator endpoints, user names and password file paths (never passwords)
+	@deploy/admin-info.sh
+
+admin-tools-up: check-secrets ## Start the optional admin-tools profile (Kafka UI on 127.0.0.1:8081)
+	$(COMPOSE) --profile admin-tools up -d kafka-ui
+
+admin-tools-down: ## Stop and remove the admin-tools profile
+	$(COMPOSE) --profile admin-tools stop kafka-ui
+	$(COMPOSE) --profile admin-tools rm --force kafka-ui
+
+audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm audit, composer audit); fails on findings
+	docker build -q -t $(GOVULNCHECK_IMAGE) --build-arg GO_IMAGE=$(GO_IMAGE) --build-arg GOVULNCHECK_VERSION=$(GOVULNCHECK_VERSION) tools/govulncheck >/dev/null
+	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GOVULNCHECK_IMAGE) govulncheck ./...
+	docker run --rm $(AUDIT_USER) -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v $(CURDIR):/repo:ro -w /repo $(PYTHON_IMAGE) \
+	  sh -c 'python -m venv /tmp/venv && /tmp/venv/bin/pip install -q pip-audit==$(PIP_AUDIT_VERSION) && \
+	  for f in services/strategy-execution/requirements.txt tools/secrets/requirements.txt tools/contracts/requirements.txt; do \
+	    echo "== pip-audit $$f"; /tmp/venv/bin/pip-audit -r $$f --disable-pip --no-deps --progress-spinner off || exit 1; done'
+	for unit in gateway web; do \
+	  echo "== npm audit services/$$unit"; \
+	  docker run --rm $(AUDIT_USER) -v $(CURDIR)/services/$$unit:/src:ro -w /src $(NODE_IMAGE) npm audit --omit=dev --audit-level=high || exit 1; \
+	done
+	@if find services -name composer.lock -not -path '*/vendor/*' | grep -q .; then \
+	  for lock in $$(find services -name composer.lock -not -path '*/vendor/*'); do \
+	    dir=$$(dirname $$lock); echo "== composer audit $$dir"; \
+	    docker run --rm $(AUDIT_USER) -v $(CURDIR)/$$dir:/app:ro -w /app $(COMPOSER_IMAGE) composer audit --locked || exit 1; \
+	  done; \
+	else echo "== composer audit: no composer.lock yet"; fi

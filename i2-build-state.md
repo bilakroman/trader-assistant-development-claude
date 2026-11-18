@@ -1,6 +1,33 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-17 18:35 UTC (latest)
+## Resumed 2026-11-18 04:22 UTC (latest)
+
+- OWNER DECISION D-050 (resolves CR-T-I2-09-1; docs branch `docs/i2-cr-09-1` `e20ace2`, package 1.1.1, contracts
+  unchanged): (1) AC-I2-12 suite itself loads the page, starts a run, waits for the first event, stops it, then
+  checks Loki lines of every application container in the last 5 min; (2) new AGENTS.md logging rule: info line per
+  served REST request (not health/metrics: method, route template, status, duration, correlation id), per run state
+  change made or applied, per published/stored strategy event, per received command/status message; no heartbeats.
+  When the docs main merges it (owner confirmation), copy protected `docs/acceptance.md` and `AGENTS.md` verbatim in a
+  separate commit to `integration/i2`, citing the docs commit.
+- T-I2-10 worker told to implement AC-I2-12 per D-050. Logging fix started as part of T-I2-11: worker on `task/T-I2-11-logging` from `4578bac` (no upstream). Two workers now (the old maximum).
+
+- After a reboot and the limit reset (5-hour 12 %, weekly 48 %). Machine now 6 cores; owner keeps the old rules (one
+  heavy job, same number of workers, load below 3). T-I2-10 worker (ae7b93c4b3a4b718e) resumed from `b846ac6`; AC-I2-12
+  implemented as written and marked "awaiting decision on CR-T-I2-09-1" (no owner decision yet).
+
+## PAUSED BY LIMIT 2026-11-17 18:50 UTC
+
+- 5-hour limit 80 % and rising +9 per 10 min; paused early. Resets 20:50 UTC (21:50 local). Nothing running.
+- `task/T-I2-10` = `b846ac6` (wip, pushed, NO upstream: push with `git push origin HEAD:refs/heads/task/T-I2-10`).
+  Done: requirements (pika, pyyaml, hash-locked), `tests/acceptance/compose.acceptance.yaml` override (throwaway
+  secrets in `tests/acceptance/.run/secrets`, acceptance container on frontend+observability, `acceptance-host` on the
+  host network for 127.0.0.1 checks), `config.py`, `account.py`. Left: page objects, REST/WS/Kafka/RabbitMQ/Loki
+  clients, all AC-I2/NC-I2 checks, `run.sh`, result table, three full runs, two broken-build experiments, report, PR.
+  Planned CR-T-I2-10-1: chart axis labels are canvas-drawn, no DOM selector for AC-I2-21(d).
+- Resume: SendMessage to agent ae7b93c4b3a4b718e (T-I2-10) if the session survived, otherwise a fresh Sonnet worker
+  from the WIP branch. Then T-I2-11 (lead).
+
+## Checkpoint 2026-11-17 18:35 UTC
 
 - T-I2-09 ACCEPTED, PR #18 merged. Sonnet worker (PARTIAL: browser check left to the lead). Lead verification under
   the lock: `make clean && make secrets && make up` 152 s (< 300), 0 unhealthy; `make compose-check` ok (also after the

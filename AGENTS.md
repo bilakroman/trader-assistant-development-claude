@@ -171,6 +171,12 @@ Log one line per significant event with fields `timestamp`, `level`, `service`,
 session identifiers or full message payloads at info level. Health and metrics
 requests are not logged above debug.
 
+At info level every service logs at least: each REST request it serves, except
+health and metrics (method, path template, status, duration, correlation id);
+each run state change it makes or applies; each strategy event it publishes
+or stores; each command or status message it consumes. No periodic
+"heartbeat" lines (decision D-050 of the documentation repository).
+
 Audit lines additionally carry `audit: true`, `action` (`login`,
 `login_failed`, `logout`, `session_expired`) and `username`, and are written
 at info level. A failed login never logs the password or which part was wrong.

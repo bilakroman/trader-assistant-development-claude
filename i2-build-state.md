@@ -1,6 +1,12 @@
 # Iteration 2 build: state
 
-## Iteration 2 complete except AC-I2-18 and the merge to main 2026-11-18 18:05 UTC (latest)
+## ITERATION 2 DONE 2026-11-18 (latest)
+
+- PR #27 `integration/i2` -> `main` merged (`5860ea0`, CI green), on the owner's acceptance of AC-I2-18.
+- Open for later iterations: shared Compose volumes bug (test stacks vs operator stack), axis time-zone check with
+  real-time data, open CRs (01-1, 02-1, 04-1, 05-1, 07-1, 11-1), CPU budget on the target laptop.
+
+## Iteration 2 complete except AC-I2-18 and the merge to main 2026-11-18 18:05 UTC
 
 - Final clean-state verification (owner go-ahead, acceptance selective) on `task/T-I2-11` `98e34b6`: make clean,
   secrets, up (125 s), lint (stack stopped, 0 boundary violations), test, contracts, audit, acceptance selective

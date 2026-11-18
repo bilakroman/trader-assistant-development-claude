@@ -1,6 +1,14 @@
 # Iteration 2 build: state
 
-## Waiting for the owner's go-ahead 2026-11-18 17:20 UTC (latest)
+## Iteration 2 complete except AC-I2-18 and the merge to main 2026-11-18 18:05 UTC (latest)
+
+- Final clean-state verification (owner go-ahead, acceptance selective) on `task/T-I2-11` `98e34b6`: make clean,
+  secrets, up (125 s), lint (stack stopped, 0 boundary violations), test, contracts, audit, acceptance selective
+  (AC-I2-01, 06, 10, 19): all exit 0; load 0.7-3.6. Recorded in `reports/i2-summary.md`.
+- T-I2-11 final PR #25 merged (CI green). `integration/i2` holds iteration 2 complete.
+- Waiting for the owner: AC-I2-18 (manual, browser), then the word to merge `integration/i2` into `main`.
+
+## Waiting for the owner's go-ahead 2026-11-18 17:20 UTC
 
 - T-I2-11 lead checks done: `make lint` (stack stopped) exit 0, boundaries 6 services 0 violations (AC-I2-16);
   `make audit` exit 0; Loki secret search after activity (wrong/correct login, candles, run start/stop, logout):

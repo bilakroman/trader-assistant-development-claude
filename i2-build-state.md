@@ -9,6 +9,8 @@
   EventLog/markers). Load mean/max: A 6.9/13.4, B 10.5/16.9, C 10.4/19.8, D 20.8/44.2 (cause of D not isolated;
   lead's per-process sample during D: desktop app ~1.3-1.5 cores, dockerd/containerd ~0.9, Kafka ~0.6, pytest ~0.5;
   idle stack after #23 2.8).
+- OWNER INSTRUCTION 2026-11-18 ~17:00 UTC: before the T-I2-11 final clean-state run (`make clean` ... `make acceptance`)
+  STOP and wait for the owner's explicit confirmation.
 - OWNER DECISION 2026-11-18 ~16:50 UTC: given the green full runs A and C, only a selective run is needed: clean start
   with AC-I2-01 (PR #23 health checks) plus AC-I2-06, AC-I2-10, AC-I2-19 (harness changed after run D). If they pass,
   T-I2-10 acceptance is considered complete (instead of three more consecutive full runs). Lead runs it with

@@ -7,6 +7,7 @@ import time
 from datetime import timedelta
 from decimal import Decimal
 
+from acceptance.account import ThrowawayAccount
 from acceptance.bridge import HostBridge
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.config import DeployDefaults, Settings
@@ -200,7 +201,7 @@ def _equals_rest_and_events(
 
     Poller(1.0).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
     state = page.state()
-    # The chart is the REST result of the reconnect (300 candles) plus the candles that opened after that request,
+    # which cannot be more than the candles opened since the outage ended: a larger count means duplicates.
     # which cannot be more than the candles that opened since the outage ended: a larger count means duplicates.
     opened_since = int((time.monotonic() - since) / interval_s) + CANDLE_SLACK
     assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + opened_since, (

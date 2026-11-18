@@ -2,6 +2,17 @@
 
 ## Resumed 2026-11-18 04:22 UTC (latest)
 
+- D-050 LOGGING FIX merged (PR #19, part of T-I2-11, Sonnet worker). Worker: lint+test all six services (management
+  276, outcomes 185, execution 155, gateway 236, market-data, web), nginx -t ok. Lead stack check under the lock
+  (make clean, up, login, candles, start run, first event, stop, logout): Loki info lines in the last 5 min for every
+  application container (gateway, market-data, strategy-execution, strategy-management, -worker, strategy-outcomes,
+  -worker, web) with `request served`, `run state changed`, `executor message received`, `outbox message delivered`,
+  `strategy event stored`, `command received`, `run status sent`; compose-check ok (also after the merge). CI green.
+  Deviations: market-data `duration_ms` (others `duration_seconds`); gateway does not log each consumed Kafka message
+  (candles, run states) - lead reading: rule targets commands/statuses; web path_template `/api/`, `/ws`, `static`.
+- Load finding for T-I2-11: `docker build` of market-data compiles Go with all cores (load 24 during build); add
+  `-p 2` or similar to the Go build in its Dockerfile.
+
 - ACCEPTANCE LOAD (for the iteration summary): the first T-I2-10 acceptance run held load 13-16 on 6 cores for > 10 min
   (Kafka JVM CLI per check, many `docker run`/`exec`, Kafka > 1 core). Owner (via docs session): a test defect, the suite
   must pass on 2-3 cores. Worker told: one long-lived client per broker, suite container `cpus` 1-1.5, checks

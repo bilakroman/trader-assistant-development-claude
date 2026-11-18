@@ -2,6 +2,15 @@
 
 ## Resumed 2026-11-18 04:22 UTC (latest)
 
+- OWNER DECISION D-050 (resolves CR-T-I2-09-1; docs branch `docs/i2-cr-09-1` `e20ace2`, package 1.1.1, contracts
+  unchanged): (1) AC-I2-12 suite itself loads the page, starts a run, waits for the first event, stops it, then
+  checks Loki lines of every application container in the last 5 min; (2) new AGENTS.md logging rule: info line per
+  served REST request (not health/metrics: method, route template, status, duration, correlation id), per run state
+  change made or applied, per published/stored strategy event, per received command/status message; no heartbeats.
+  When the docs main merges it (owner confirmation), copy protected `docs/acceptance.md` and `AGENTS.md` verbatim in a
+  separate commit to `integration/i2`, citing the docs commit.
+- T-I2-10 worker told to implement AC-I2-12 per D-050. Logging fix started as part of T-I2-11: worker on `task/T-I2-11-logging` from `4578bac` (no upstream). Two workers now (the old maximum).
+
 - After a reboot and the limit reset (5-hour 12 %, weekly 48 %). Machine now 6 cores; owner keeps the old rules (one
   heavy job, same number of workers, load below 3). T-I2-10 worker (ae7b93c4b3a4b718e) resumed from `b846ac6`; AC-I2-12
   implemented as written and marked "awaiting decision on CR-T-I2-09-1" (no owner decision yet).

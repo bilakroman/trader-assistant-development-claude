@@ -183,6 +183,30 @@ func TestCorrelationIDIsPropagatedOrGeneratedAndLogged(t *testing.T) {
 	}
 }
 
+func TestServedRequestIsLoggedAtInfoWithPathTemplateStatusAndDuration(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+	get(router, candlesTarget, nil)
+	var line map[string]any
+	if err := json.Unmarshal([]byte(logs.String()), &line); err != nil {
+		t.Fatalf("not one JSON line: %v: %s", err, logs)
+	}
+	if line["level"] != "INFO" || line["msg"] != "request served" || line["method"] != "GET" ||
+		line["path_template"] != "/api/v1/candles" || line["status"] != float64(200) || line["correlation_id"] != fixedID {
+		t.Errorf("unexpected line: %v", line)
+	}
+	if _, ok := line["duration_ms"]; !ok {
+		t.Errorf("no duration: %v", line)
+	}
+}
+
+func TestUnmatchedRequestIsLoggedWithoutItsRawPath(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+	get(router, "/scanner-probe", nil)
+	if strings.Contains(logs.String(), "scanner-probe") || !strings.Contains(logs.String(), `"path_template":"unmatched"`) {
+		t.Errorf("unexpected line: %s", logs)
+	}
+}
+
 func TestHealthProbesAreLoggedAtDebugOnly(t *testing.T) {
 	router, logs := newRouter(t, true, nil)
 	get(router, "/health/live", nil)

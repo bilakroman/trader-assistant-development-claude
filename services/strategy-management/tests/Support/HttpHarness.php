@@ -47,19 +47,21 @@ final class HttpHarness
     public readonly InMemoryOutbox $outbox;
     public readonly PrometheusMetrics $metrics;
     public readonly FixedClock $clock;
+    public readonly RecordingLogger $logger;
     private readonly HttpKernel $kernel;
 
     /** @param list<ReadinessCheck> $readiness */
     public function __construct(array $readiness = [], ?FixedClock $clock = null)
     {
         $this->clock = $clock ?? new FixedClock();
+        $this->logger = new RecordingLogger();
         $this->database = new InMemoryDatabase();
         $this->outbox = new InMemoryOutbox($this->database);
         $this->metrics = new PrometheusMetrics(new CollectorRegistry(new InMemory(), false), new RuntimeMetrics());
 
         $runs = new InMemoryRunRepository($this->database);
         $transactions = new InMemoryTransactions($this->database);
-        $runOutbox = new RunOutbox($this->outbox, new RunMessages($this->clock, new SequentialIds()), $this->metrics);
+        $runOutbox = new RunOutbox($this->outbox, new RunMessages($this->clock, new SequentialIds()), $this->metrics, $this->logger);
         $defaults = new RunDefaults(StrategyId::fromString('every-fifth-candle'), Timeframe::M5, [Instrument::fromString('EURUSD')]);
         $controller = new RunsController(
             new StartRun($runs, $runOutbox, $transactions, $defaults, $this->clock, new SequentialIds(), $this->metrics),
@@ -82,7 +84,7 @@ final class HttpHarness
         $requests = new RequestStack();
         $dispatcher = new EventDispatcher();
         $dispatcher->addSubscriber(new RouterListener($router, $requests));
-        $dispatcher->addSubscriber(new RequestLifecycleSubscriber(new CorrelationIds(), new CorrelationContext(), $this->metrics, $this->clock, $router));
+        $dispatcher->addSubscriber(new RequestLifecycleSubscriber(new CorrelationIds(), new CorrelationContext(), $this->metrics, $this->clock, $router, $this->logger));
         $dispatcher->addSubscriber(new ProblemResponseSubscriber(new NullLogger()));
         $this->kernel = new HttpKernel($dispatcher, new ControllerResolver(), $requests, new ArgumentResolver());
     }

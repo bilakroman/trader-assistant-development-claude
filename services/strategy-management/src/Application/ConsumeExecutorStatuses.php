@@ -87,6 +87,7 @@ final class ConsumeExecutorStatuses
 
     private function handle(ExecutorMessage $message): void
     {
+        $this->logger->info('executor message received', ['message_id' => $message->messageId(), 'type' => $message instanceof ExecutorStatus ? 'run.status' : 'executor.started']);
         if ($message instanceof ExecutorStatus) {
             $this->applyStatus->execute($message);
 

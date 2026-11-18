@@ -37,10 +37,12 @@ final class HttpHarness
 {
     private readonly HttpKernel $kernel;
     public readonly PrometheusMetrics $metrics;
+    public readonly RecordingLogger $logger;
 
     /** @param list<ReadinessCheck> $readiness */
     public function __construct(InMemoryEventRepository $repository, array $readiness = [], ?FixedClock $clock = null)
     {
+        $this->logger = new RecordingLogger();
         $this->metrics = new PrometheusMetrics(new CollectorRegistry(new InMemory(), false), new RuntimeMetrics());
         $routes = new RouteCollection();
         $routes->add('list_run_events', new Route('/api/v1/runs/{run_id}/events', ['_controller' => new RunEventsController(new ListRunEvents($repository), new EventPagePresenter())], [], [], '', [], ['GET']));
@@ -53,7 +55,7 @@ final class HttpHarness
         $requests = new RequestStack();
         $dispatcher = new EventDispatcher();
         $dispatcher->addSubscriber(new RouterListener($router, $requests));
-        $dispatcher->addSubscriber(new RequestLifecycleSubscriber(new CorrelationIds(), new CorrelationContext(), $this->metrics, $clock ?? new FixedClock(), $router));
+        $dispatcher->addSubscriber(new RequestLifecycleSubscriber(new CorrelationIds(), new CorrelationContext(), $this->metrics, $clock ?? new FixedClock(), $router, $this->logger));
         $dispatcher->addSubscriber(new ProblemResponseSubscriber(new NullLogger()));
         $this->kernel = new HttpKernel($dispatcher, new ControllerResolver(), $requests, new ArgumentResolver());
     }

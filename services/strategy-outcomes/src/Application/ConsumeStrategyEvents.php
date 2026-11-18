@@ -66,7 +66,7 @@ final readonly class ConsumeStrategyEvents
     {
         for ($attempt = 1;; ++$attempt) {
             try {
-                $this->recordOutcome($this->storeEvent->execute($event));
+                $this->recordOutcome($this->storeEvent->execute($event), $event);
 
                 return true;
             } catch (EventNotStorable $error) {
@@ -84,12 +84,32 @@ final readonly class ConsumeStrategyEvents
         }
     }
 
-    private function recordOutcome(StoreOutcome $outcome): void
+    private function recordOutcome(StoreOutcome $outcome, StrategyEvent $event): void
     {
+        $identity = [
+            'event_id' => $event->eventId()->toString(),
+            'run_id' => $event->runId()->toString(),
+            'sequence' => $event->sequence()->toInt(),
+            'event_type' => $event->type()->value,
+        ];
         match ($outcome) {
-            StoreOutcome::Stored => $this->metrics->eventStored(),
-            StoreOutcome::Duplicate => $this->metrics->eventDuplicate(),
+            StoreOutcome::Stored => $this->recordStored($identity),
+            StoreOutcome::Duplicate => $this->recordDuplicate($identity),
         };
+    }
+
+    /** @param array<string, int|string> $identity */
+    private function recordStored(array $identity): void
+    {
+        $this->metrics->eventStored();
+        $this->logger->info('strategy event stored', $identity);
+    }
+
+    /** @param array<string, int|string> $identity */
+    private function recordDuplicate(array $identity): void
+    {
+        $this->metrics->eventDuplicate();
+        $this->logger->info('strategy event already stored, delivery ignored', $identity);
     }
 
     private function commit(StreamMessage $message): void

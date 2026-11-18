@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Application;
 
+use Psr\Log\LoggerInterface;
 use StrategyManagement\Domain\Run;
 use StrategyManagement\Domain\RunId;
 
 /** Records, in the transaction of a state change, the messages that change causes. */
 final readonly class RunOutbox
 {
-    public function __construct(private Outbox $outbox, private RunMessages $messages, private RunMetrics $metrics)
+    public function __construct(private Outbox $outbox, private RunMessages $messages, private RunMetrics $metrics, private LoggerInterface $logger)
     {
     }
 
@@ -20,6 +21,12 @@ final readonly class RunOutbox
         foreach ($run->pullEvents() as $change) {
             $this->outbox->record($this->messages->stateChanged($change));
             $this->metrics->stateChanged($change->run->state);
+            $this->logger->info('run state changed', [
+                'run_id' => $change->run->runId->toString(),
+                'state' => $change->run->state->value,
+                'previous_state' => $change->previous?->value,
+                'state_version' => $change->run->stateVersion->toInt(),
+            ]);
         }
     }
 

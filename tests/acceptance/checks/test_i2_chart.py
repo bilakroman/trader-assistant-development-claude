@@ -143,7 +143,11 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
         deadline = time.monotonic() + MARKER_WAIT_S
         published_during = False
         while time.monotonic() < deadline and not (position >= len(sequence) and published_during):
-            timeframe = sequence[position] if position < len(sequence) else CYCLE[(position - len(sequence)) % len(CYCLE)]
+            timeframe = (
+                sequence[position]
+                if position < len(sequence)
+                else CYCLE[(position - len(sequence)) % len(CYCLE)]
+            )
             mark = page.traffic.request_mark()
             _select(page, timeframe)
             Poller(0.5).until(

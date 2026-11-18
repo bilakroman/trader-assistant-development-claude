@@ -54,6 +54,25 @@ final class ConsumeExecutorStatusesTest extends TestCase
         self::assertSame([], $this->queue->deadLettered);
     }
 
+    public function testEveryReceivedMessageIsLoggedAtInfoLevelWithItsIdAndType(): void
+    {
+        $runId = $this->fixture->startedRunId();
+        $this->queue->push($this->statusBody($runId, 'running'));
+        $this->queue->push($this->started());
+
+        $this->consumer->tick();
+        $this->consumer->tick();
+
+        $received = array_values(array_filter(
+            $this->fixture->logger->recordsAt('info'),
+            static fn (array $record): bool => 'executor message received' === $record['message'],
+        ));
+        self::assertCount(2, $received);
+        self::assertSame('run.status', $received[0]['context']['type']);
+        self::assertSame('executor.started', $received[1]['context']['type']);
+        self::assertSame(['message_id', 'type'], array_keys($received[0]['context']));
+    }
+
     public function testExecutorStartedStopsTheActiveRun(): void
     {
         $runId = $this->fixture->startedRunId();

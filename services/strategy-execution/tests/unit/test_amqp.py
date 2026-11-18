@@ -159,7 +159,7 @@ COMMAND_ID = uuid.UUID(START_EXAMPLE["command_id"])
 
 
 def reporter_for(publisher: RecordingPublisher) -> AmqpStatusReporter:
-    return AmqpStatusReporter(publisher, EXECUTOR_ID, FixedClock())
+    return AmqpStatusReporter(publisher, EXECUTOR_ID, FixedClock(), logging.getLogger("test"))
 
 
 @pytest.mark.parametrize(
@@ -183,6 +183,22 @@ def test_every_run_status_message_is_valid_against_the_contract(status: RunStatu
     assert message["state"] == status.state.value
     assert message["executor_instance_id"] == str(EXECUTOR_ID)
     assert message["occurred_at"] == "2026-11-20T10:00:01.250Z"
+
+
+def test_every_sent_run_status_is_logged_at_info_level_without_the_detail(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    status = RunStatusReport(
+        RUN_ID, ReportedState.FAILED, StatusReason.START_REJECTED, COMMAND_ID, "secret detail"
+    )
+
+    with caplog.at_level(logging.INFO):
+        reporter_for(RecordingPublisher()).report(status)
+
+    [record] = caplog.records
+    assert (record.levelno, record.getMessage()) == (logging.INFO, "run status sent")
+    assert (record.run_id, record.state, record.reason) == (str(RUN_ID), "failed", "start_rejected")  # type: ignore[attr-defined]
+    assert "secret detail" not in str(record.__dict__)
 
 
 def test_executor_started_is_valid_against_the_contract() -> None:
@@ -296,6 +312,24 @@ def test_valid_start_command_is_delegated_and_acknowledged_after_processing() ->
 
     assert consumption.launcher.launched == [RUN_ID]
     assert consumption.channel.acknowledged == [1]
+
+
+def test_every_received_command_is_logged_at_info_level_with_its_ids_and_type(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    consumption = Consumption()
+    consumption.consumer.start()
+
+    with caplog.at_level(logging.INFO, logger="test"):
+        consumption.channel.deliver(1, json.dumps(START_EXAMPLE).encode())
+        consumption.channel.deliver(2, json.dumps(STOP_EXAMPLE).encode())
+
+    received = [r for r in caplog.records if r.getMessage() == "command received"]
+    assert [r.levelno for r in received] == [logging.INFO, logging.INFO]
+    assert [r.command_type for r in received] == ["run.start", "run.stop"]  # type: ignore[attr-defined]
+    assert received[0].command_id == START_EXAMPLE["command_id"]  # type: ignore[attr-defined]
+    assert received[0].run_id == START_EXAMPLE["run_id"]  # type: ignore[attr-defined]
+    assert "strategy_id" not in received[0].__dict__
 
 
 def test_valid_stop_command_is_delegated_and_acknowledged() -> None:

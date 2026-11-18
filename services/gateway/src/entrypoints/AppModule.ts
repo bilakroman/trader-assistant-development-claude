@@ -5,6 +5,7 @@ import { AppSettings } from './AppSettings';
 import { CorrelationIdMiddleware } from './CorrelationIdMiddleware';
 import { HealthModule } from './HealthModule';
 import { HttpMetricsMiddleware } from './HttpMetricsMiddleware';
+import { HttpRequestLogMiddleware } from './HttpRequestLogMiddleware';
 import { MetricsModule } from './MetricsModule';
 import { PlatformModule } from './PlatformModule';
 import { ProblemFilter } from './ProblemFilter';
@@ -30,11 +31,14 @@ export class AppModule implements NestModule {
         { provide: APP_FILTER, useClass: ProblemFilter },
         CorrelationIdMiddleware,
         HttpMetricsMiddleware,
+        HttpRequestLogMiddleware,
       ],
     };
   }
 
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(HttpMetricsMiddleware, CorrelationIdMiddleware).forRoutes('*path');
+    consumer
+      .apply(HttpMetricsMiddleware, HttpRequestLogMiddleware, CorrelationIdMiddleware)
+      .forRoutes('*path');
   }
 }

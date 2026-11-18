@@ -94,6 +94,17 @@ def test_ten_candles_give_two_events_with_consecutive_sequence() -> None:
     assert [e.event_time for e in publisher.events] == [candle(4).open_time, candle(9).open_time]
 
 
+def test_every_published_event_is_logged_at_info_level_with_run_and_sequence(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="test"):
+        run_loop(10)
+
+    published = [r for r in caplog.records if r.getMessage() == "event published"]
+    assert [(r.levelno, r.sequence) for r in published] == [(logging.INFO, 1), (logging.INFO, 2)]  # type: ignore[attr-defined]
+    assert all(r.run_id == str(RUN_ID) for r in published)  # type: ignore[attr-defined]
+
+
 def test_event_ids_are_deterministic() -> None:
     _, first, _, _ = run_loop(10)
     _, second, _, _ = run_loop(10)

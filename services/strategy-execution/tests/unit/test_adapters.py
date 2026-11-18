@@ -312,6 +312,15 @@ def test_log_line_has_required_fields() -> None:
     assert line["message"] == "boom now" and line["run_id"] == "r1" and "timestamp" in line
 
 
+def test_log_line_carries_command_and_status_fields() -> None:
+    record = logging.LogRecord("x", logging.INFO, __file__, 1, "m", (), None)
+    record.command_type, record.state, record.reason = "run.stop", "stopped", "user_request"
+
+    line = json.loads(JsonLineFormatter("strategy-execution").format(record))
+
+    assert (line["command_type"], line["state"], line["reason"]) == ("run.stop", "stopped", "user_request")
+
+
 class StubReadiness(ReadinessCheck):
     def __init__(self) -> None:
         self.ready = False

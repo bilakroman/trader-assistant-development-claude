@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Entrypoints\Http;
 
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use StrategyManagement\Adapters\Logging\CorrelationContext;
 use StrategyManagement\Adapters\Metrics\PrometheusMetrics;
 use StrategyManagement\Application\Clock;
+use StrategyManagement\Entrypoints\OperationalEndpoints;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -14,13 +17,14 @@ use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\RouterInterface;
 
-/** Per request: the correlation id (accepted or generated, echoed in the response) and the HTTP metrics. */
+/** Per request: the correlation id (accepted or generated, echoed in the response), the HTTP metrics and the request log line. */
 final readonly class RequestLifecycleSubscriber implements EventSubscriberInterface
 {
     public const CORRELATION_HEADER = 'X-Correlation-Id';
     public const CORRELATION_ATTRIBUTE = 'correlation_id';
     private const STARTED_ATTRIBUTE = 'request_started_at';
     private const UNMATCHED_ROUTE = 'unmatched';
+    private const OPERATIONAL_ROUTES = [OperationalEndpoints::LIVE, OperationalEndpoints::READY, OperationalEndpoints::METRICS];
 
     public function __construct(
         private CorrelationIds $correlationIds,
@@ -28,6 +32,7 @@ final readonly class RequestLifecycleSubscriber implements EventSubscriberInterf
         private PrometheusMetrics $metrics,
         private Clock $clock,
         private RouterInterface $router,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -63,7 +68,14 @@ final readonly class RequestLifecycleSubscriber implements EventSubscriberInterf
 
         $started = $request->attributes->get(self::STARTED_ATTRIBUTE);
         $elapsed = is_float($started) ? (float) $this->clock->now()->format('U.u') - $started : 0.0;
-        $this->metrics->observeRequest($request->getMethod(), $this->routeTemplate($request->attributes->get('_route')), $response->getStatusCode(), max(0.0, $elapsed));
+        $route = $this->routeTemplate($request->attributes->get('_route'));
+        $elapsed = max(0.0, $elapsed);
+        $this->metrics->observeRequest($request->getMethod(), $route, $response->getStatusCode(), $elapsed);
+        $this->logger->log(
+            in_array($route, self::OPERATIONAL_ROUTES, true) ? LogLevel::DEBUG : LogLevel::INFO,
+            'request served',
+            ['method' => $request->getMethod(), 'path_template' => $route, 'status' => $response->getStatusCode(), 'duration_seconds' => round($elapsed, 4)],
+        );
     }
 
     public function onTerminate(TerminateEvent $event): void

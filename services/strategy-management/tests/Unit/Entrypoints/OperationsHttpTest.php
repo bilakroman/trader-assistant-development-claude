@@ -19,6 +19,18 @@ final class OperationsHttpTest extends TestCase
         self::assertSame('{"status":"ok"}', $response->getContent());
     }
 
+    public function testHealthAndMetricsRequestsAreLoggedAtDebugLevelOnly(): void
+    {
+        $http = new HttpHarness();
+
+        $http->get('/health/live');
+        $http->get('/health/ready');
+        $http->get('/metrics');
+
+        self::assertSame([], $http->logger->recordsAt('info'));
+        self::assertCount(3, $http->logger->recordsAt('debug'));
+    }
+
     public function testReadinessAnswersOkWhenEveryCheckIsReady(): void
     {
         $http = new HttpHarness([new StubReadiness('database', true)]);

@@ -58,7 +58,7 @@ final readonly class RelayOutbox
             OutgoingDestination::ExecutorCommands => $this->commands->publish($message),
             OutgoingDestination::RunStates => $this->runStates->publish($message),
         };
-        $this->logger->debug('outbox message delivered', ['destination' => $message->destination()->value, 'message_id' => $message->messageId()]);
+        $this->logger->info('outbox message delivered', ['destination' => $message->destination()->value, 'message_id' => $message->messageId()]);
     }
 
     private function pendingCountOrZero(): int

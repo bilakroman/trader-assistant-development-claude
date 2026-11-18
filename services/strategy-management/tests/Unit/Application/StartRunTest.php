@@ -38,6 +38,18 @@ final class StartRunTest extends TestCase
         self::assertSame(['run.start '.$runId], $fixture->outbox->commandTypes());
     }
 
+    public function testLogsTheStateChangeAtInfoLevelWithoutPayload(): void
+    {
+        $fixture = new Fixture();
+
+        $runId = $fixture->startedRunId();
+
+        $info = $fixture->logger->recordsAt('info');
+        self::assertCount(1, $info);
+        self::assertSame('run state changed', $info[0]['message']);
+        self::assertSame(['run_id' => $runId, 'state' => 'starting', 'previous_state' => null, 'state_version' => 1], $info[0]['context']);
+    }
+
     public function testASecondStartWhileARunIsActiveIsAConflict(): void
     {
         $fixture = new Fixture();

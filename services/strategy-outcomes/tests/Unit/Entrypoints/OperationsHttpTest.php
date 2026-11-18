@@ -12,6 +12,18 @@ use StrategyOutcomes\Tests\Support\StubReadiness;
 
 final class OperationsHttpTest extends TestCase
 {
+    public function testHealthAndMetricsRequestsAreLoggedAtDebugLevelOnly(): void
+    {
+        $http = new HttpHarness(new InMemoryEventRepository());
+
+        $http->get('/health/live');
+        $http->get('/health/ready');
+        $http->get('/metrics');
+
+        self::assertSame([], $http->logger->recordsAt('info'));
+        self::assertCount(3, $http->logger->recordsAt('debug'));
+    }
+
     public function testLivenessAnswersOk(): void
     {
         $response = (new HttpHarness(new InMemoryEventRepository()))->get('/health/live');

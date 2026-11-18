@@ -45,6 +45,18 @@ final class RunEventsHttpTest extends TestCase
         self::assertNull($body->next_after_sequence);
     }
 
+    public function testAServedRequestIsLoggedAtInfoLevelWithPathTemplateStatusAndDuration(): void
+    {
+        $this->http->get(self::ENDPOINT.'?limit=5');
+
+        $info = $this->http->logger->recordsAt('info');
+        self::assertCount(1, $info);
+        self::assertSame('request served', $info[0]['message']);
+        self::assertSame(['method', 'path_template', 'status', 'duration_seconds'], array_keys($info[0]['context']));
+        self::assertSame('/api/v1/runs/{run_id}/events', $info[0]['context']['path_template']);
+        self::assertSame(200, $info[0]['context']['status']);
+    }
+
     public function testPagesAreServedInOrderAcrossTheCursor(): void
     {
         $this->storeEvents(50);

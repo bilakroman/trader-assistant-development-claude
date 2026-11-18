@@ -59,6 +59,30 @@ final class ConsumeStrategyEventsTest extends TestCase
         self::assertSame(2, $this->metrics->stored);
     }
 
+    public function testEveryStoredEventIsLoggedAtInfoLevelWithItsIdentityOnly(): void
+    {
+        $this->stream->publish(EventFactory::messageJson(1));
+
+        $this->consumer($this->repository)->run();
+
+        $info = $this->logger->recordsAt('info');
+        self::assertCount(1, $info);
+        self::assertSame('strategy event stored', $info[0]['message']);
+        self::assertSame(['event_id', 'run_id', 'sequence', 'event_type'], array_keys($info[0]['context']));
+        self::assertSame(1, $info[0]['context']['sequence']);
+    }
+
+    public function testARedeliveredEventIsLoggedAtInfoLevelAsAlreadyStored(): void
+    {
+        $this->stream->publish(EventFactory::messageJson(1));
+        $this->stream->publish(EventFactory::messageJson(1));
+
+        $this->consumer($this->repository)->run();
+
+        $messages = array_column($this->logger->recordsAt('info'), 'message');
+        self::assertSame(['strategy event stored', 'strategy event already stored, delivery ignored'], $messages);
+    }
+
     public function testRedeliveredEventIsStoredOnceAndStillCommitted(): void
     {
         $this->stream->publish(EventFactory::messageJson(1));

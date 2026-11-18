@@ -151,7 +151,7 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
             mark = page.traffic.request_mark()
             _select(page, timeframe)
             Poller(0.5).until(
-                lambda: True if page.traffic.requests_since(mark) else None,
+                lambda since=mark: True if page.traffic.requests_since(since) else None,  # type: ignore[misc]
                 SWITCH_TIMEOUT_S,
                 f"the request of the switch to {timeframe}",
             )

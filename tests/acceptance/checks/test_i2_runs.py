@@ -405,6 +405,7 @@ def test_NC_I2_07(settings: Settings, validator: ContractValidator, runs: RunApi
     runs.ensure_stopped()
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)
+        previous = page.state().run_id
         page.click("run-start")
         try:
             bridge.request("nc07-stop-rabbitmq", BRIDGE_TIMEOUT_S)
@@ -412,7 +413,9 @@ def test_NC_I2_07(settings: Settings, validator: ContractValidator, runs: RunApi
         finally:
             bridge.request("nc07-start-rabbitmq", BRIDGE_TIMEOUT_S)
         settled = page.wait_for(
-            lambda s: s.run_state not in ("starting", "none", ""), START_SETTLE_S, "the run to leave starting"
+            lambda s: s.run_id not in ("", previous) and s.run_state not in ("starting", "none", ""),
+            START_SETTLE_S,
+            "the new run to leave starting",
         )
         assert settled.run_state in ("running", "failed"), settled.run_state
         if settled.run_state == "failed":

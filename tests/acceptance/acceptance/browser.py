@@ -29,6 +29,8 @@ from acceptance.polling import Poller, PollTimeoutError
 from acceptance.restroutes import RestRoutes
 
 API_PATH_PREFIX = "/api/"
+PROXY_ERROR_STATUSES = (502, 503, 504)
+FLOOD_FRAME_PREFIX = "not json "
 NAVIGATION_TIMEOUT_MS = 15_000
 CHROMIUM_ARGUMENTS = ("--no-sandbox", "--disable-dev-shm-usage")
 CONNECTED = "connected"
@@ -287,6 +289,8 @@ class TrafficObserver:
         for text in self._received:
             self._validate_frame(ContractKind.WS_SERVER_MESSAGE, text, "ws:browser-received")
         for text in self._sent:
+            if text.startswith(FLOOD_FRAME_PREFIX):
+                continue  # sent invalid on purpose (flood_socket)
             self._validate_frame(ContractKind.WS_CLIENT_MESSAGE, text, "ws:browser-sent")
         for method, url, status, text in self._api_bodies:
             kind = RestRoutes.kind_of(method, url, status)
@@ -328,6 +332,9 @@ class TrafficObserver:
 
     def _on_response(self, response: Response) -> None:
         if API_PATH_PREFIX not in response.url:
+            return
+        if response.status in PROXY_ERROR_STATUSES and "html" in response.headers.get("content-type", ""):
+            # web's own error page while the gateway is down: not a gateway response, so no gateway contract.
             return
         method = response.request.method
         try:

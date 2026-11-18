@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Any
 from dataclasses import dataclass
 from types import TracebackType
+from typing import Any
 from urllib.parse import urlparse
 
 from playwright.sync_api import (
@@ -24,9 +24,9 @@ from playwright.sync_api import (
 
 from acceptance.account import ThrowawayAccount
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError
-from acceptance.restroutes import RestRoutes
 from acceptance.jsontypes import JsonObject
 from acceptance.polling import Poller, PollTimeoutError
+from acceptance.restroutes import RestRoutes
 
 API_PATH_PREFIX = "/api/"
 NAVIGATION_TIMEOUT_MS = 15_000
@@ -66,7 +66,11 @@ SOCKET_CAPTURE_SCRIPT = """
   const Native = window.WebSocket;
   window.__sockets = [];
   window.WebSocket = new Proxy(Native, {
-    construct(target, args) { const socket = new target(...args); window.__sockets.push(socket); return socket; },
+    construct(target, args) {
+      const socket = new target(...args);
+      window.__sockets.push(socket);
+      return socket;
+    },
   });
 })();
 """
@@ -192,13 +196,31 @@ class PageState:
         """The state while the page is in navigation."""
         return cls.from_page(
             {
-                "loginFormVisible": False, "loginErrorVisible": False, "chartPresent": False,
-                "chartTimeframe": None, "candleCount": 0, "lastOpenTime": "", "lastClose": "",
-                "markerTimes": [], "markerCandleTimes": [], "markerLabels": [], "runState": None,
-                "runId": None, "runReason": None, "startDisabled": True, "stopDisabled": True,
-                "dataUnavailable": False, "sectionChart": None, "sectionRun": None,
-                "sectionMarkers": None, "freshness": None, "freshnessAge": None, "timeZone": None,
-                "connectionStatus": None, "pressedTimeframes": [], "syntheticLabelVisible": False,
+                "loginFormVisible": False,
+                "loginErrorVisible": False,
+                "chartPresent": False,
+                "chartTimeframe": None,
+                "candleCount": 0,
+                "lastOpenTime": "",
+                "lastClose": "",
+                "markerTimes": [],
+                "markerCandleTimes": [],
+                "markerLabels": [],
+                "runState": None,
+                "runId": None,
+                "runReason": None,
+                "startDisabled": True,
+                "stopDisabled": True,
+                "dataUnavailable": False,
+                "sectionChart": None,
+                "sectionRun": None,
+                "sectionMarkers": None,
+                "freshness": None,
+                "freshnessAge": None,
+                "timeZone": None,
+                "connectionStatus": None,
+                "pressedTimeframes": [],
+                "syntheticLabelVisible": False,
                 "logoutVisible": False,
             }
         )
@@ -482,7 +504,16 @@ class BrowserSession:
         if session_cookie is not None:
             host = urlparse(self._base_url).hostname or ""
             context.add_cookies(
-                [{"name": "ta_session", "value": session_cookie, "domain": host, "path": "/", "httpOnly": True, "sameSite": "Strict"}]
+                [
+                    {
+                        "name": "ta_session",
+                        "value": session_cookie,
+                        "domain": host,
+                        "path": "/",
+                        "httpOnly": True,
+                        "sameSite": "Strict",
+                    }
+                ]
             )
         if logged_in:
             account = ThrowawayAccount.from_environment()

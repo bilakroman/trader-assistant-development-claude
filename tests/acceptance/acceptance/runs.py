@@ -83,7 +83,7 @@ class RunApi:
         )
 
     def ensure_running(self, minimum_events: int = 0, timeout_s: float = RUNNING_TIMEOUT_S) -> JsonObject:
-        """Start a run unless one is active; wait for `running` and for the minimum number of stored events."""
+        """Start a run unless one is active; wait for `running` and for the minimum number of events."""
         poller = Poller(0.5)
         if self.active_run() is None:
             started = self.start()

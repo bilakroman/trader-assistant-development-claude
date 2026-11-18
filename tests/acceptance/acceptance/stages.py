@@ -8,16 +8,27 @@ from __future__ import annotations
 import json
 import secrets
 import sys
+import time
 
-from acceptance.account import SecretFiles
+from acceptance.account import SecretFiles, ThrowawayAccount
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError, ValidationLedger
 from acceptance.history import HistoryQuery
+from acceptance.kafka import TopicTap, ValidatedView
 from acceptance.observations import ObservationStore
 from acceptance.rabbit import ObservationQueue, RabbitManagement, decode_message
-from acceptance.rest import CandleApi
+from acceptance.rest import CandleApi, GatewayApi
+from acceptance.runs import RunApi
 
 SNAPSHOT_SIZE = 300
+MEASURE_RUN_FILE = "measure-run.json"
+SWEEP_QUIET_S = 4.0
+SWEEP_POLL_S = 1.0
+SWEPT_TOPICS = {
+    "market.candles.v1": ContractKind.CANDLE_MESSAGE,
+    "strategy.events.v1": ContractKind.STRATEGY_EVENT_MESSAGE,
+    "strategy.runs.v1": ContractKind.RUN_MESSAGE,
+}
 SNAPSHOT_FILE = "candles-seed42-first300.json"
 RABBIT_QUEUE_FILE = "rabbit-observation-queue.json"
 RABBIT_DRAINED_FILE = "rabbit-drained.json"
@@ -54,20 +65,21 @@ class Stages:
         queue = ObservationQueue(admin, self._settings.rabbitmq_management_url, secrets.token_urlsafe(24))
         queue.create()
         self._store.write(
-            RABBIT_QUEUE_FILE,
-            {"account": queue.account, "queue": queue.queue, "password": queue.password}
+            RABBIT_QUEUE_FILE, {"account": queue.account, "queue": queue.queue, "password": queue.password}
         )
 
     def rabbit_drain(self) -> None:
         """Take every observed message, validate it against its schema, and record the totals."""
         self._validator.enter_scope("AC-I2-13")
         queue = self._queue()
-        counts = {source: 0 for source in EXCHANGE_SOURCES.values()}
+        counts = dict.fromkeys(EXCHANGE_SOURCES.values(), 0)
         invalid: list[str] = []
         for message in queue.drain():
             source = EXCHANGE_SOURCES[message.exchange]
             try:
-                self._validator.validate(EXCHANGE_KINDS[message.exchange], decode_message(message.body), source)
+                self._validator.validate(
+                    EXCHANGE_KINDS[message.exchange], decode_message(message.body), source
+                )
                 counts[source] += 1
             except (ContractViolationError, ValueError) as problem:
                 invalid.append(f"{source}: {problem}")
@@ -77,15 +89,45 @@ class Stages:
         """Delete the test queue and account."""
         self._queue().remove()
 
+    def kafka_sweep(self) -> None:
+        """Validate everything the three topics still hold (AC-I2-13)."""
+        self._validator.enter_scope("AC-I2-13")
+        for topic, kind in SWEPT_TOPICS.items():
+            tap = TopicTap(self._settings.kafka_bootstrap, topic, from_beginning=True)
+            tap.start()
+            try:
+                view = ValidatedView(tap, kind, self._validator)
+                count, quiet_since = -1, time.monotonic()
+                while time.monotonic() - quiet_since < SWEEP_QUIET_S:
+                    time.sleep(SWEEP_POLL_S)
+                    parsed = len(view.refresh())
+                    if parsed != count:
+                        count, quiet_since = parsed, time.monotonic()
+            finally:
+                tap.stop()
+
+    def ensure_run(self) -> None:
+        """Start a run (unless one is active) and wait for its first stored event."""
+        api = GatewayApi(self._settings.web_url, self._validator, "rest:web")
+        api.login(ThrowawayAccount.from_directory(self._settings.account_dir))
+        run = RunApi(api).ensure_running(minimum_events=1)
+        self._store.write(MEASURE_RUN_FILE, {"run_id": run["run_id"], "created_at": run["created_at"]})
+
     def _admin(self) -> RabbitManagement:
         return RabbitManagement(
-            self._settings.rabbitmq_management_url, ADMIN_ACCOUNT, self._secrets.read("rabbitmq_admin_password")
+            self._settings.rabbitmq_management_url,
+            ADMIN_ACCOUNT,
+            self._secrets.read("rabbitmq_admin_password"),
         )
 
     def _queue(self) -> ObservationQueue:
         saved = json.loads((self._settings.data_dir / RABBIT_QUEUE_FILE).read_text(encoding="utf-8"))
         return ObservationQueue.restore(
-            self._admin(), self._settings.rabbitmq_management_url, saved["account"], saved["queue"], saved["password"]
+            self._admin(),
+            self._settings.rabbitmq_management_url,
+            saved["account"],
+            saved["queue"],
+            saved["password"],
         )
 
 
@@ -99,6 +141,8 @@ class StageCli:
             "rabbit-create": stages.rabbit_create,
             "rabbit-drain": stages.rabbit_drain,
             "rabbit-remove": stages.rabbit_remove,
+            "kafka-sweep": stages.kafka_sweep,
+            "ensure-run": stages.ensure_run,
         }
 
     def run(self, arguments: list[str]) -> int:

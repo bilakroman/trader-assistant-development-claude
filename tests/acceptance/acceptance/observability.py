@@ -54,7 +54,10 @@ class GrafanaClient:
     def dashboard_titles(self) -> list[str]:
         """Titles of the dashboards the administrator sees."""
         response = httpx.get(
-            f"{self._base_url}/api/search", params={"type": "dash-db"}, auth=self._auth, timeout=HTTP_TIMEOUT_S
+            f"{self._base_url}/api/search",
+            params={"type": "dash-db"},
+            auth=self._auth,
+            timeout=HTTP_TIMEOUT_S,
         )
         response.raise_for_status()
         return [str(item["title"]) for item in response.json()]
@@ -100,7 +103,9 @@ class PrometheusClient:
 
     def status_without_credentials(self) -> int:
         """Status of the ready probe without credentials."""
-        return httpx.get(f"{self._base_url}/api/v1/query", params={"query": "up"}, timeout=HTTP_TIMEOUT_S).status_code
+        return httpx.get(
+            f"{self._base_url}/api/v1/query", params={"query": "up"}, timeout=HTTP_TIMEOUT_S
+        ).status_code
 
     def instant(self, query: str) -> list[JsonDocument]:
         """Result vector of an instant query."""
@@ -124,7 +129,12 @@ class AuditLog:
         found: list[JsonObject] = []
         for line in self._grafana.log_lines(f'{{service="gateway"}} |= "{action}"', since_s):
             entry = line.as_json()
-            if entry and entry.get("audit") is True and entry.get("action") == action and entry.get("username") == username:
+            if (
+                entry
+                and entry.get("audit") is True
+                and entry.get("action") == action
+                and entry.get("username") == username
+            ):
                 found.append(entry)
         return found
 

@@ -155,7 +155,10 @@ class ContractValidator:
                 "additionalProperties": False,
                 "required": ["items", "next_after_sequence"],
                 "properties": {
-                    "items": {"type": "array", "items": {"$ref": SCHEMA_BASE_ID + ContractKind.STRATEGY_EVENT.value}},
+                    "items": {
+                        "type": "array",
+                        "items": {"$ref": SCHEMA_BASE_ID + ContractKind.STRATEGY_EVENT.value},
+                    },
                     "next_after_sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
                 },
             }

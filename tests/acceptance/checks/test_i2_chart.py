@@ -7,12 +7,10 @@ import time
 from datetime import timedelta
 from decimal import Decimal
 
-from acceptance.browser import ChartPage, PageState
 from acceptance.bridge import HostBridge
-from acceptance.browser import BrowserSession
+from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractValidator
-from acceptance.history import HistoryQuery
 from acceptance.jsontypes import JsonObject
 from acceptance.polling import Poller
 from acceptance.rest import GatewayApi
@@ -39,7 +37,9 @@ REST_LIMIT = 1000
 
 def _candles(api: GatewayApi, timeframe: str, limit: int) -> list[JsonObject]:
     reply = api.call(
-        "GET", "/api/v1/candles", params={"instrument": INSTRUMENT, "timeframe": timeframe, "limit": str(limit)}
+        "GET",
+        "/api/v1/candles",
+        params={"instrument": INSTRUMENT, "timeframe": timeframe, "limit": str(limit)},
     )
     assert reply.status_code == 200, reply.body
     return reply.items
@@ -65,16 +65,24 @@ def _window_start(moment: str, timeframe: str) -> str:
 
 
 def _marker_events(runs: RunApi, run_id: str) -> list[JsonObject]:
-    return [e for e in runs.events(run_id) if e["type"] == MARKER_EVENT_TYPE and e["details"]["instrument"] == INSTRUMENT]
+    return [
+        e
+        for e in runs.events(run_id)
+        if e["type"] == MARKER_EVENT_TYPE and e["details"]["instrument"] == INSTRUMENT
+    ]
 
 
 def test_AC_I2_05(settings: Settings, validator: ContractValidator, api: GatewayApi) -> None:
-    """M5, M15 and M1 show >= 300 candles; closed M5/M15 candles equal their M1 aggregation; M5 updates live."""
+    """M5, M15, M1 show >= 300 candles; closed M5/M15 candles equal their M1 aggregation; M5 is live."""
     interval_s = settings.candle_interval_s
     with BrowserSession(settings.web_url, validator) as browser:
         page = browser.new_chart_page()
         page.open()
-        page.wait_for(lambda s: s.candle_count >= HISTORY_CANDLES and s.chart_timeframe == "M1", PAGE_LOAD_BUDGET_S, "M1 chart")
+        page.wait_for(
+            lambda s: s.candle_count >= HISTORY_CANDLES and s.chart_timeframe == "M1",
+            PAGE_LOAD_BUDGET_S,
+            "M1 chart",
+        )
         for timeframe in ("M5", "M15", "M1"):
             first = _select(page, timeframe)
             watch_s = 4 * interval_s if timeframe == "M1" else M1_PER_M5 * interval_s
@@ -96,14 +104,18 @@ def test_AC_I2_05(settings: Settings, validator: ContractValidator, api: Gateway
         for candle in closed:
             start = parse_time(candle["open_time"])
             parts = [c for c in m1 if start <= parse_time(c["open_time"]) < start + CANDLE_WINDOW[timeframe]]
-            assert len(parts) == size and all(c["is_closed"] for c in parts), f"{timeframe} {candle['open_time']}: {len(parts)} M1 candles"
+            assert len(parts) == size and all(c["is_closed"] for c in parts), (
+                f"{timeframe} {candle['open_time']}: {len(parts)} M1 candles"
+            )
             expected = aggregate(parts)
             actual = tuple(str(Decimal(candle[f])) for f in ("open", "high", "low", "close"))
-            assert actual == tuple(str(Decimal(v)) for v in expected), f"{timeframe} {candle['open_time']}: {actual} != {expected}"
+            assert actual == tuple(str(Decimal(v)) for v in expected), (
+                f"{timeframe} {candle['open_time']}: {actual} != {expected}"
+            )
 
 
 def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi) -> None:
-    """Markers of the run stay equal to its events on M5, M15, M1, M5, placed per D-046, one request per switch."""
+    """Markers equal the run's events on M5, M15, M1, M5, placed per D-046, one request per switch."""
     run = runs.ensure_running(minimum_events=2)
     run_id = str(run["run_id"])
 
@@ -111,8 +123,12 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
         events = _marker_events(runs, run_id)
         expected_times = [str(e["event_time"]) for e in events]
         expected_candles = [_window_start(t, timeframe) for t in expected_times]
-        state = page.wait_for(lambda s: list(s.marker_times) == expected_times, SWITCH_TIMEOUT_S, f"{timeframe}: marker-times")
-        assert list(state.marker_candle_times) == expected_candles, f"{timeframe}: {state.marker_candle_times} != {expected_candles}"
+        state = page.wait_for(
+            lambda s: list(s.marker_times) == expected_times, SWITCH_TIMEOUT_S, f"{timeframe}: marker-times"
+        )
+        assert list(state.marker_candle_times) == expected_candles, (
+            f"{timeframe}: {state.marker_candle_times} != {expected_candles}"
+        )
         assert len(state.marker_labels) == len(expected_times), f"{timeframe}: labels {state.marker_labels}"
 
     with BrowserSession(settings.web_url, validator) as browser:
@@ -145,7 +161,7 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
 
 
 def _reconnect_cycle(page: ChartPage, trigger: threading.Thread | None) -> set[str]:
-    """Poll the connection status until it was not connected and is connected again; return the statuses seen."""
+    """Poll the status until it was reconnecting and is connected again; return the statuses seen."""
     seen: set[str] = set()
     deadline = time.monotonic() + RECONNECT_TIMEOUT_S
     while time.monotonic() < deadline:
@@ -161,24 +177,40 @@ def _equals_rest_and_events(page: ChartPage, api: GatewayApi, runs: RunApi, run_
     def probe() -> bool | None:
         rest = _candles(api, "M1", HISTORY_CANDLES)
         state = page.state()
-        return True if (state.last_open_time, state.last_close) == (rest[-1]["open_time"], rest[-1]["close"]) else None
+        return (
+            True
+            if (state.last_open_time, state.last_close) == (rest[-1]["open_time"], rest[-1]["close"])
+            else None
+        )
 
     Poller(0.2).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
     state = page.state()
-    assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + 5, f"{state.candle_count} candles after reconnecting"
+    assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + 5, (
+        f"{state.candle_count} candles after reconnecting"
+    )
     expected = [str(e["event_time"]) for e in _marker_events(runs, run_id)]
-    page.wait_for(lambda s: list(s.marker_times) == expected, SWITCH_TIMEOUT_S, "marker-times equal to the stored events")
+    page.wait_for(
+        lambda s: list(s.marker_times) == expected,
+        SWITCH_TIMEOUT_S,
+        "marker-times equal to the stored events",
+    )
     assert len(set(expected)) == len(expected)
 
 
-def test_AC_I2_10(settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, bridge: HostBridge) -> None:
+def test_AC_I2_10(
+    settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, bridge: HostBridge
+) -> None:
     """A gateway restart and a forced buffer overflow end in a reconnect without reload and the same data."""
     run = runs.ensure_running(minimum_events=1)
     run_id = str(run["run_id"])
     with BrowserSession(settings.web_url, validator) as browser:
         page = browser.new_chart_page(capture_sockets=True)
         page.open()
-        page.wait_for(lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+        page.wait_for(
+            lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected",
+            PAGE_LOAD_BUDGET_S,
+            "the chart",
+        )
         page.mark_as_loaded()
         trigger = threading.Thread(target=bridge.request, args=("ac10-restart-gateway", BRIDGE_TIMEOUT_S))
         trigger.start()
@@ -193,11 +225,19 @@ def test_AC_I2_10(settings: Settings, validator: ContractValidator, api: Gateway
     bridge.request("ac10-small-buffer", BRIDGE_TIMEOUT_S)
     try:
         fresh_api = GatewayApi(settings.web_url, validator, "rest:web")
-        fresh_api.login(__import__("acceptance.account", fromlist=["ThrowawayAccount"]).ThrowawayAccount.from_environment())
+        fresh_api.login(
+            __import__(
+                "acceptance.account", fromlist=["ThrowawayAccount"]
+            ).ThrowawayAccount.from_environment()
+        )
         with BrowserSession(settings.web_url, validator) as browser:
             page = browser.new_chart_page(capture_sockets=True)
             page.open()
-            page.wait_for(lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+            page.wait_for(
+                lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected",
+                PAGE_LOAD_BUDGET_S,
+                "the chart",
+            )
             page.mark_as_loaded()
             page.flood_socket(FLOOD_FRAMES)
             _reconnect_cycle(page, None)
@@ -214,19 +254,31 @@ def test_AC_I2_11(settings: Settings, validator: ContractValidator, bridge: Host
     with BrowserSession(settings.web_url, validator) as browser:
         page = browser.new_chart_page()
         page.open()
-        page.wait_for(lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+        page.wait_for(
+            lambda s: s.candle_count >= HISTORY_CANDLES and s.connection_status == "connected",
+            PAGE_LOAD_BUDGET_S,
+            "the chart",
+        )
         page.mark_as_loaded()
         bridge.request("ac11-stop-market-data", BRIDGE_TIMEOUT_S)
         stopped_at = time.monotonic()
         try:
             page.click("timeframe-M5")
-            page.wait_for(lambda s: s.data_unavailable, UNAVAILABLE_AFTER_FAILURE_INTERVALS * interval_s, "data-unavailable after a failing request")
+            page.wait_for(
+                lambda s: s.data_unavailable,
+                UNAVAILABLE_AFTER_FAILURE_INTERVALS * interval_s,
+                "data-unavailable after a failing request",
+            )
             remaining = UNAVAILABLE_AFTER_FAILURE_INTERVALS * interval_s - (time.monotonic() - stopped_at)
             if remaining > 0:
                 time.sleep(remaining)
         finally:
             bridge.request("ac11-start-market-data", BRIDGE_TIMEOUT_S)
-        page.wait_for(lambda s: not s.data_unavailable and s.candle_count >= HISTORY_CANDLES, CLEARED_AFTER_HEALTHY_S, "data-unavailable to clear")
+        page.wait_for(
+            lambda s: not s.data_unavailable and s.candle_count >= HISTORY_CANDLES,
+            CLEARED_AFTER_HEALTHY_S,
+            "data-unavailable to clear",
+        )
         assert page.is_same_document() and page.traffic.main_frame_navigations == 1, "the page was reloaded"
 
 
@@ -252,7 +304,9 @@ def test_AC_I2_21(
                 PAGE_LOAD_BUDGET_S + 20.0,
                 "the markers section in error",
             )
-            assert state.section_chart == "ok" and state.section_run == "ok", f"other sections affected: {state}"
+            assert state.section_chart == "ok" and state.section_run == "ok", (
+                f"other sections affected: {state}"
+            )
             moving = page.wait_for(lambda s: s.last_close != state.last_close, 10.0, "candles to move")
             assert moving.connection_status == "connected"
             assert not state.stop_disabled and state.start_disabled, f"run buttons: {state}"
@@ -260,14 +314,22 @@ def test_AC_I2_21(
             page.wait_for(lambda s: s.run_state == "stopped", 20.0, "the run to stop")
             page.wait_for(lambda s: not s.start_disabled, 5.0, "start to be enabled")
             page.click("run-start")
-            started = page.wait_for(lambda s: s.run_state in ("starting", "running") and s.section_chart == "ok", 15.0, "the run to start")
+            started = page.wait_for(
+                lambda s: s.run_state in ("starting", "running") and s.section_chart == "ok",
+                15.0,
+                "the run to start",
+            )
             assert started.section_run == "ok"
         finally:
             bridge.request("ac21-start-outcomes", BRIDGE_TIMEOUT_S)
         page.mark_as_loaded()
         page.wait_for(lambda s: s.section_markers == "ok", 60.0, "the markers section to recover")
         run_id = page.state().run_id
-        stored = Poller(1.0).until(lambda: [e["event_time"] for e in _marker_events(runs, run_id)] or None, 90.0, "an event of the new run")
+        stored = Poller(1.0).until(
+            lambda: [e["event_time"] for e in _marker_events(runs, run_id)] or None,
+            90.0,
+            "an event of the new run",
+        )
         page.wait_for(lambda s: list(s.marker_times) == stored, 30.0, "markers to appear without a reload")
         assert page.is_same_document()
         page.traffic.verify()
@@ -283,10 +345,16 @@ def test_AC_I2_21(
         # (c) the timeframe survives a reload.
         _select(page, "M15")
         page.reload()
-        page.wait_for(lambda s: s.chart_timeframe == "M15" and s.pressed_timeframes == ("M15",), PAGE_LOAD_BUDGET_S, "the chart on M15")
+        page.wait_for(
+            lambda s: s.chart_timeframe == "M15" and s.pressed_timeframes == ("M15",),
+            PAGE_LOAD_BUDGET_S,
+            "the chart on M15",
+        )
     # (d) the browser's time zone.
     with BrowserSession(settings.web_url, validator) as browser:
         page = browser.new_chart_page(timezone_id="Europe/Kyiv")
         page.open()
-        shown = page.wait_for(lambda s: s.time_zone != "" and s.candle_count >= HISTORY_CANDLES, PAGE_LOAD_BUDGET_S, "the zone")
+        shown = page.wait_for(
+            lambda s: s.time_zone != "" and s.candle_count >= HISTORY_CANDLES, PAGE_LOAD_BUDGET_S, "the zone"
+        )
         assert shown.time_zone == "Europe/Kyiv", shown.time_zone

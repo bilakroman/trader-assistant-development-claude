@@ -1,4 +1,4 @@
-"""RabbitMQ: the management API as administrator, AMQP as a service account, and the test-only observation queue."""
+"""RabbitMQ: the management API, AMQP as a service account, and the test-only observation queue."""
 
 from __future__ import annotations
 
@@ -57,7 +57,9 @@ class RabbitManagement:
 
     def put(self, path: str, body: JsonObject) -> None:
         """PUT a definition."""
-        httpx.put(f"{self._base_url}{path}", json=body, auth=self._auth, timeout=HTTP_TIMEOUT_S).raise_for_status()
+        httpx.put(
+            f"{self._base_url}{path}", json=body, auth=self._auth, timeout=HTTP_TIMEOUT_S
+        ).raise_for_status()
 
     def post(self, path: str, body: JsonObject) -> JsonDocument:
         """POST and decode."""
@@ -79,7 +81,11 @@ class RabbitManagement:
         """Messages of a queue; requeue keeps them in the queue."""
         reply = self.post(
             f"/api/queues/{VHOST}/{quote(queue, safe='')}/get",
-            {"count": count, "ackmode": "ack_requeue_true" if requeue else "ack_requeue_false", "encoding": "auto"},
+            {
+                "count": count,
+                "ackmode": "ack_requeue_true" if requeue else "ack_requeue_false",
+                "encoding": "auto",
+            },
         )
         messages: list[JsonObject] = reply
         return messages
@@ -99,7 +105,7 @@ class RabbitManagement:
 
 
 class ObservationQueue:
-    """The test-only queue bound to both exchanges, owned by a test account; created and removed by the suite."""
+    """The test-only queue bound to both exchanges, owned by a test account; created and removed here."""
 
     def __init__(self, admin: RabbitManagement, base_url: str, account_password: str) -> None:
         """Prepare names; nothing exists until create()."""
@@ -111,7 +117,9 @@ class ObservationQueue:
         self._password = account_password
 
     @classmethod
-    def restore(cls, admin: RabbitManagement, base_url: str, account: str, queue: str, password: str) -> ObservationQueue:
+    def restore(
+        cls, admin: RabbitManagement, base_url: str, account: str, queue: str, password: str
+    ) -> ObservationQueue:
         """Re-attach to the queue and account created earlier."""
         instance = cls(admin, base_url, password)
         instance.account = account
@@ -173,7 +181,7 @@ class AmqpClient:
         )
 
     def can_read(self, queue: str) -> bool:
-        """Whether basic_get on the queue is allowed; a fetched message is left unacknowledged and requeued."""
+        """Whether basic_get on the queue is allowed; a fetched message is left unacknowledged (requeued)."""
         try:
             connection = pika.BlockingConnection(self._parameters)
         except AMQPError:

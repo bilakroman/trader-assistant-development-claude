@@ -72,8 +72,14 @@ class ResultTable:
         """AC-I2-17 passes when the five iteration 1 checks it names pass."""
         parts = [self._results.get(check_id) for check_id in DERIVED_FROM]
         seconds = sum(part.seconds for part in parts if part)
-        failing = [check_id for check_id, part in zip(DERIVED_FROM, parts, strict=True) if part is None or part.outcome != PASS]
-        return CheckResult(DERIVED_CHECK, FAIL if failing else PASS, seconds, "not passed: " + ", ".join(failing))
+        failing = [
+            check_id
+            for check_id, part in zip(DERIVED_FROM, parts, strict=True)
+            if part is None or part.outcome != PASS
+        ]
+        return CheckResult(
+            DERIVED_CHECK, FAIL if failing else PASS, seconds, "not passed: " + ", ".join(failing)
+        )
 
     def render(self) -> str:
         """The table, followed by the details of failed checks."""
@@ -86,7 +92,7 @@ class ResultTable:
             outcome = self._outcome(definition.check_id)
             lines.append(f"| {definition.check_id} | {outcome} | {seconds:.1f} s | {definition.title} |")
         lines.append(
-            f"| total | {PASS if self.all_passed() else FAIL} | {total:.1f} s | AC-I2-16 and AC-I2-18 are not part of this run |"
+            f"| total | {PASS if self.all_passed() else FAIL} | {total:.1f} s | AC-I2-16, 18: not run |"
         )
         for definition in CheckCatalog.DEFINITIONS:
             result = self._results.get(definition.check_id)

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import httpx
 
 from acceptance.account import ThrowawayAccount
-from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError
+from acceptance.contracts import ContractValidator, ContractViolationError
 from acceptance.jsontypes import JsonObject
 from acceptance.restroutes import RestRoutes
 

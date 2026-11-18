@@ -1,6 +1,17 @@
 # Iteration 2 build: state
 
-## Waiting for the owner 2026-11-18 16:30 UTC (latest)
+## Checkpoint 2026-11-18 16:55 UTC (latest)
+
+- SELECTIVE ACCEPTANCE RUN (lead, owner decision): T-I2-10 suite at `e02b464` (integration `3215e28`, incl. PR #23),
+  clean start: AC-I2-01 passed, AC-I2-06 passed (64 s), AC-I2-10 passed (74 s), AC-I2-19 passed (114 s);
+  preparation ops ok (secrets-canary exit 1 is the expected detection of the planted secret). Stack down after.
+- T-I2-10 ACCEPTED, PR #24 merged (`d71a729`), CI green, compose-check ok. Full runs A and C 31/31 on `1adfd4a`;
+  B and D failures were harness races, fixed and covered by the selective run. Mutation experiments: AC-I2-02 (outcomes
+  guard removed), AC-I2-07 (old markers kept). Outside tests/acceptance only the Makefile help text.
+- Next: T-I2-11 (lead): make lint (AC-I2-16) and the locked hardening checks, i2-resources and i2-summary reports,
+  final PR. STOP before the final clean-state run and wait for the owner.
+
+## Waiting for the owner 2026-11-18 16:30 UTC
 
 - T-I2-10 PARTIAL, PR #24 open (`e02b464`), stack down, worker waiting. Counted runs: A 31/31 (2820 s, integration
   `1adfd4a`), B 30/31 (AC-I2-10 harness bound, load), C 31/31 (3315 s, `1adfd4a`), D 28/31 after PR #23 (`3215e28`):

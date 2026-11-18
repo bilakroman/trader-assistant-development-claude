@@ -65,6 +65,14 @@ class CommandConsumer(ReadinessCheck):
             self._metrics.command_handled(CommandType.UNKNOWN, CommandResult.INVALID)
             self._channel.reject(delivery.tag, requeue=False)
             return
+        self._logger.info(
+            "command received",
+            extra={
+                "command_id": str(command.command_id),
+                "run_id": str(command.run_id),
+                "command_type": self._type_of(command).value,
+            },
+        )
         try:
             self._dispatch(command)
         except Exception:
@@ -72,6 +80,10 @@ class CommandConsumer(ReadinessCheck):
             return
         self._failures.pop(str(command.command_id), None)
         self._channel.acknowledge(delivery.tag)
+
+    @staticmethod
+    def _type_of(command: StartRunCommand | StopRunCommand) -> CommandType:
+        return CommandType.RUN_START if isinstance(command, StartRunCommand) else CommandType.RUN_STOP
 
     def _dispatch(self, command: StartRunCommand | StopRunCommand) -> None:
         if isinstance(command, StartRunCommand):

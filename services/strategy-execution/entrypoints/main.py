@@ -80,7 +80,7 @@ class SupervisorMain:
             settings.rabbitmq_username,
             settings.rabbitmq_password(),
         )
-        reporter = AmqpStatusReporter(session, self._new_instance_id(), clock)
+        reporter = AmqpStatusReporter(session, self._new_instance_id(), clock, logger)
         stop_all = StopAllRuns(registry, launcher, reporter, STOP_TIMEOUT_S, logger)
         consumer = CommandConsumer(
             session,

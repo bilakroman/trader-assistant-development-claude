@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from collections.abc import Callable
 
@@ -25,12 +26,14 @@ class AmqpStatusReporter(StatusReporter):
         publisher: AmqpPublisher,
         executor_instance_id: uuid.UUID,
         clock: Clock,
+        logger: logging.Logger,
         new_message_id: Callable[[], uuid.UUID] = uuid.uuid4,
     ) -> None:
-        """Receive the publisher, the identity of this executor process, the clock and the id source."""
+        """Receive the publisher, the identity of this executor process, the clock, logger and id source."""
         self._publisher = publisher
         self._executor_instance_id = executor_instance_id
         self._clock = clock
+        self._logger = logger
         self._new_message_id = new_message_id
 
     def report(self, status: RunStatusReport) -> None:
@@ -45,6 +48,14 @@ class AmqpStatusReporter(StatusReporter):
         if status.detail is not None:
             message["detail"] = status.detail
         self._send(message)
+        self._logger.info(
+            "run status sent",
+            extra={
+                "run_id": str(status.run_id),
+                "state": status.state.value,
+                "reason": None if status.reason is None else status.reason.value,
+            },
+        )
 
     def announce_started(self) -> None:
         """Send `executor.started`."""

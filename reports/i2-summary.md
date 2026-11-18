@@ -47,9 +47,21 @@ endpoint fails AC-I2-02; keeping an older run's markers fails AC-I2-07.
 AC-I2-16 (`make lint`, stack stopped): exit 0, boundary check 6 services, 0 violations (lead, 2026-11-18).
 AC-I2-18 (manual): pending the owner.
 
-Final clean-state verification of T-I2-11 (`make clean`, `make secrets`, `make up`, `make lint`, `make test`,
-`make contracts`, `make audit`, `make acceptance`): **pending the owner's go-ahead** (owner instruction: stop before
-it). Result to be added here.
+Final clean-state verification of T-I2-11 (lead, 2026-11-18 17:31-17:53 UTC, branch `task/T-I2-11` `98e34b6`, on
+the owner's go-ahead; acceptance selective on the owner's decision):
+
+| Command | Result |
+| --- | --- |
+| `make clean` | exit 0 |
+| `make secrets` | exit 0 |
+| `make up` | exit 0, 125 s, all containers ready |
+| `make lint` (stack stopped) | exit 0, boundary check 6 services, 0 violations |
+| `make test` | exit 0 (gateway 236, web 163, strategy-outcomes 185, strategy-management 276, strategy-execution, market-data, tools 23) |
+| `make contracts` | exit 0, failures 0 |
+| `make audit` | exit 0 |
+| acceptance, selective (clean start, AC-I2-01, AC-I2-06, AC-I2-10, AC-I2-19) | exit 0, all four passed |
+
+Load average during this verification stayed between 0.7 and 3.6.
 
 ## Defects found and fixed in this iteration
 

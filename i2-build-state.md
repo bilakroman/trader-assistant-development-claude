@@ -6,7 +6,8 @@
   secrets, up (125 s), lint (stack stopped, 0 boundary violations), test, contracts, audit, acceptance selective
   (AC-I2-01, 06, 10, 19): all exit 0; load 0.7-3.6. Recorded in `reports/i2-summary.md`.
 - T-I2-11 final PR #25 merged (CI green). `integration/i2` holds iteration 2 complete.
-- Waiting for the owner: AC-I2-18 (manual, browser), then the word to merge `integration/i2` into `main`.
+- AC-I2-18 accepted by the owner (2026-11-18); time-zone check of the axis deferred to real-time data. Owner: accepted;
+  merging `integration/i2` into `main` via PR.
 
 ## Waiting for the owner's go-ahead 2026-11-18 17:20 UTC
 

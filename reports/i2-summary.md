@@ -45,7 +45,11 @@ No run found a product defect after the fixes below. Mutation experiments: remov
 endpoint fails AC-I2-02; keeping an older run's markers fails AC-I2-07.
 
 AC-I2-16 (`make lint`, stack stopped): exit 0, boundary check 6 services, 0 violations (lead, 2026-11-18).
-AC-I2-18 (manual): pending the owner.
+AC-I2-18 (manual): accepted by the owner on 2026-11-18. Login, timeframes, run start/stop, markers (one per M15
+candle, as expected with a signal every 25 market minutes), Grafana and the administrator interfaces work. The time
+zone of the axis labels could not be judged reliably: the synthetic candles start at `GENERATOR_START_TIME`
+(2026-01-05) and run accelerated, so their times are far from the wall clock. Owner: check the axis time zone again
+in a later iteration, once candles arrive in real time.
 
 Final clean-state verification of T-I2-11 (lead, 2026-11-18 17:31-17:53 UTC, branch `task/T-I2-11` `98e34b6`, on
 the owner's go-ahead; acceptance selective on the owner's decision):
@@ -176,5 +180,6 @@ A and C.
 4. Separate the acceptance and test stacks from the operator's stack (own Compose project and volumes), see the
    shared-volumes bug under Known limitations.
 5. Give alloy more memory headroom or measure it under a heavier log load.
-6. Keep the process rules that worked: one heavy job at a time under a host lock, the lead re-running every check,
+6. Check the chart's time-axis time zone again once candles arrive in real time (owner, AC-I2-18).
+7. Keep the process rules that worked: one heavy job at a time under a host lock, the lead re-running every check,
    workers committing WIP every 30 minutes, usage-limit pauses before 90 %.

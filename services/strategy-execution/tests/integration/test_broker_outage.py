@@ -1,8 +1,8 @@
 """NC-I2-07 at service level: the executor survives a RabbitMQ outage and reports `running` afterwards.
 
 The outage itself is made by the host (a test container has no Docker access), so the test runs in two phases
-driven by `make outage-strategy-execution`: `prepare` sends `run.start`; the host stops RabbitMQ, waits 5 s and
-starts it again; `verify` checks the outcome. Without `OUTAGE_PHASE` the tests are skipped.
+driven by `make outage-strategy-execution`: `prepare` sends `run.start`; the host stops RabbitMQ, waits 5 s
+and starts it again; `verify` checks the outcome. Without `OUTAGE_PHASE` the tests are skipped.
 """
 
 from __future__ import annotations

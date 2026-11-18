@@ -109,7 +109,9 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_port_connectivity"]
+      # A TCP check of the AMQP listener; rabbitmq-diagnostics boots an Erlang VM on every interval and was the
+      # second-largest CPU cost of the idle stack. rabbitmq-init still verifies the broker before clients start.
+      test: ["CMD", "nc", "-z", "-w", "3", "localhost", "5672"]
       interval: 10s
       timeout: 15s
       retries: 18

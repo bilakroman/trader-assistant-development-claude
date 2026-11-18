@@ -1,6 +1,15 @@
 # Iteration 2 build: state
 
-## PAUSED BY LIMIT 2026-11-18 06:58 UTC (latest)
+## Resumed 2026-11-18 09:55 UTC (latest)
+
+- After a reboot and the limit reset (5-hour 14 %, weekly 60 %). Docs package 1.1.2 (D-051, D-052) copied to
+  `integration/i2` (`a695606`).
+- T-I2-11 part 1 merged (PR #20, lead): Kafka health check `nc -z localhost 9092` (was a JVM every 15 s), tool
+  containers `--cpus $(DEV_CPUS)` (2), market-data `go build -p 2`. Verified: `make up` 153 s all healthy, Kafka idle
+  CPU 6.7 % (was 46-125 % in acceptance), compose-check ok (also after the merge). CI green.
+- Running: NC-I2-07 AMQP reconnect worker on `task/T-I2-11-amqp` (no upstream). Then T-I2-10 counted runs.
+
+## PAUSED BY LIMIT 2026-11-18 06:58 UTC
 
 - 5-hour limit 82 %; resets 09:20 UTC (10:20 local). Nothing running.
 - `task/T-I2-10` = `632d047` (wip, pushed, no upstream: `git push origin HEAD:refs/heads/task/T-I2-10`). All AC-I2

@@ -1,5 +1,5 @@
 #!/bin/sh
-# An authenticated metadata request against the internal listener; the client JVM gets a small heap
-# so the check does not push the container over its memory limit.
-KAFKA_HEAP_OPTS='-Xmx48m -Xms16m' exec /opt/kafka/bin/kafka-broker-api-versions.sh \
-  --bootstrap-server localhost:9092 --command-config /tmp/admin-client.properties >/dev/null 2>&1
+# Health is "the broker accepts connections on its internal listener". A TCP check costs nothing; the previous
+# authenticated metadata request started a JVM on every interval and dominated the CPU load of the stack.
+# kafka-init still verifies authentication and topics before any client service starts.
+exec nc -z -w 3 localhost 9092

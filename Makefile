@@ -16,7 +16,9 @@ PYTHON_IMAGE := python:3.12.16-slim
 SERVICES := market-data strategy-execution gateway web strategy-outcomes strategy-management
 # Directories with a dev/ toolchain: the services and the tools.
 DEV_UNITS := $(SERVICES) tools
-DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+# Tool containers (lint, test, audit) get at most DEV_CPUS cores, so one heavy job cannot saturate the 2-3 core target.
+DEV_CPUS ?= 2
+DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 
 # Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
 # with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
@@ -109,7 +111,7 @@ PIP_AUDIT_VERSION := 2.9.0
 NODE_IMAGE := node:22.23.5-bookworm-slim
 GO_IMAGE := golang:1.26.11-bookworm
 COMPOSER_IMAGE := composer:2.8.12
-AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp
+AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 # Passwords are typed into the container's standard input only; with a terminal they are hidden.
 TTY_FLAG := $(shell [ -t 0 ] && echo -t)
 

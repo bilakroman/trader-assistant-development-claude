@@ -267,16 +267,29 @@ printf '%s\n%s\n%s\n' "${ACCOUNT_NAME}" "$(cat "${ACCOUNT}/password")" "$(cat "$
 
 bridge_server &
 bridge_pid=$!
-trap 'touch "${RUN_DIR}/bridge.stop"; kill "${bridge_pid}" 2>/dev/null' EXIT
+# Load average once a minute, for the report (the suite must not load a 2-3 core laptop, see AGENTS.md).
+sample_load() {
+  while true; do
+    uptime >>"${FACTS}/load.log"
+    sleep 60 3>&-
+  done
+}
+sample_load &
+load_pid=$!
+trap 'touch "${RUN_DIR}/bridge.stop"; kill "${bridge_pid}" "${load_pid}" 2>/dev/null' EXIT
 
 # 1. AC-I2-01
 op clean make_target clean
 op secrets-generate make_target secrets
-UP_BEGIN="$(date +%s)"
+# The Docker daemon keeps only the last few hundred events and health probes flood them, so the start events are
+# recorded live while `make up` runs.
+docker events --filter type=container --filter "label=com.docker.compose.project=${PROJECT}" --filter event=start \
+  --filter event=die --filter event=health_status --format '{{json .}}' >"${FACTS}/up-events.jsonl" &
+events_pid=$!
 op up make_target up
+sleep 2
+kill "${events_pid}" 2>/dev/null
 ${COMPOSE} ps -a --format json >"${FACTS}/up-ps.json"
-docker events --since "$((UP_BEGIN - 1))" --until "$(($(date +%s) + 1))" --filter type=container \
-  --filter "label=com.docker.compose.project=${PROJECT}" --format '{{json .}}' >"${FACTS}/up-events.jsonl"
 
 # 2. Repository facts (AC-I2-14) and contracts (AC-I2-13)
 op audit make_target audit

@@ -11,8 +11,10 @@ from types import TracebackType
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import ClientConnection, connect
 
+from acceptance.account import ThrowawayAccount
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError
 from acceptance.jsontypes import JsonObject
+from acceptance.rest import GatewayApi
 
 OPEN_TIMEOUT_S = 10.0
 PONG_TIMEOUT_S = 5.0
@@ -40,8 +42,8 @@ class WebSocketSession:
     ) -> None:
         """Connect to url when entered; source labels the ledger; cookie is a ta_session value."""
         self._url = url
-        self._cookie = cookie
         self._validator = validator
+        self._cookie = cookie if cookie is not None else self._log_in(url)
         self._source = source
         self._connection: ClientConnection | None = None
         self._exit_stack = ExitStack()
@@ -61,6 +63,13 @@ class WebSocketSession:
     ) -> None:
         """Close the connection."""
         self._exit_stack.close()
+
+    def _log_in(self, url: str) -> str:
+        """The harness logs in with the throwaway account when the caller brings no session (AC-I2-17)."""
+        base = url.replace("ws", "http", 1).removesuffix("/ws")
+        reply = GatewayApi(base, self._validator, "rest:ws-login").login(ThrowawayAccount.from_environment())
+        assert reply.status_code == 200, f"the harness could not log in: {reply.body}"
+        return GatewayApi.cookie_value(reply.set_cookie)
 
     def _headers(self) -> dict[str, str]:
         return {"Cookie": f"ta_session={self._cookie}"} if self._cookie else {}

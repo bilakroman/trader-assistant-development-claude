@@ -22,7 +22,7 @@ from acceptance.runs import RunApi
 
 SNAPSHOT_SIZE = 300
 MEASURE_RUN_FILE = "measure-run.json"
-SWEEP_QUIET_S = 4.0
+SWEEP_TIMEOUT_S = 900.0
 SWEEP_POLL_S = 1.0
 SWEPT_TOPICS = {
     "market.candles.v1": ContractKind.CANDLE_MESSAGE,
@@ -97,12 +97,9 @@ class Stages:
             tap.start()
             try:
                 view = ValidatedView(tap, kind, self._validator)
-                count, quiet_since = -1, time.monotonic()
-                while time.monotonic() - quiet_since < SWEEP_QUIET_S:
+                deadline = time.monotonic() + SWEEP_TIMEOUT_S
+                while len(view.refresh()) < tap.backlog and time.monotonic() < deadline:
                     time.sleep(SWEEP_POLL_S)
-                    parsed = len(view.refresh())
-                    if parsed != count:
-                        count, quiet_since = parsed, time.monotonic()
             finally:
                 tap.stop()
 

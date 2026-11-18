@@ -102,6 +102,7 @@ LIMITS = {
     "grafana": (192, 0.5),
 }
 MEASURE_RUN_AGE_S = 600
+KAFKA_UI_START_S = 150
 LOG_WINDOW_S = 300.0
 LOG_WAIT_S = 90.0
 FIRST_EVENT_WAIT_S = 150.0
@@ -257,7 +258,7 @@ def test_AC_I2_14(host_facts: HostFacts, settings: Settings, secret_files: Secre
     assert host_facts.operation("secrets-canary").exit_code != 0, (
         "the secret scanner does not detect a planted secret"
     )
-    isolation = host_facts.text("db-isolation.txt")
+    isolation = host_facts.text("db-isolation.log")
     assert "own-database-ok" in isolation, f"market-data cannot open its own database:\n{isolation}"
     assert re.search(r"strategy_outcomes-denied: .*(denied|FATAL)", isolation, re.IGNORECASE), (
         f"market-data reached strategy_outcomes:\n{isolation}"
@@ -420,7 +421,7 @@ def _check_kafka_ui(settings: Settings, secret_files: SecretFiles, wrong: str) -
 
 def host_facts_available(url: str) -> bool:
     """Whether the URL answers at all within a few seconds."""
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + KAFKA_UI_START_S
     while time.monotonic() < deadline:
         try:
             httpx.get(url, timeout=5, follow_redirects=False)

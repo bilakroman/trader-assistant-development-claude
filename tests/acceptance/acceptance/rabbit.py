@@ -65,7 +65,7 @@ class RabbitManagement:
         """POST and decode."""
         response = httpx.post(f"{self._base_url}{path}", json=body, auth=self._auth, timeout=HTTP_TIMEOUT_S)
         response.raise_for_status()
-        return response.json()
+        return response.json() if response.content else {}
 
     def delete(self, path: str) -> None:
         """DELETE; a missing object is not an error."""

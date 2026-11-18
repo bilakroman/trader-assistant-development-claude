@@ -99,6 +99,7 @@ class TopicTap:
         self._from_beginning = from_beginning
         self._records: list[KafkaRecord] = []
         self._errors: list[str] = []
+        self._backlog = 0
         self._lock = threading.Lock()
         self._stopped = threading.Event()
         self._thread: threading.Thread | None = None
@@ -119,10 +120,12 @@ class TopicTap:
             consumer.list_topics(self._topic, timeout=METADATA_TIMEOUT_S).topics[self._topic].partitions
         )
         assignments = []
+        self._backlog = 0
         for partition in partitions:
-            _, high = consumer.get_watermark_offsets(
+            low, high = consumer.get_watermark_offsets(
                 TopicPartition(self._topic, partition), timeout=METADATA_TIMEOUT_S
             )
+            self._backlog += high - low if self._from_beginning else 0
             assignments.append(
                 TopicPartition(self._topic, partition, OFFSET_BEGINNING if self._from_beginning else high)
             )
@@ -130,6 +133,11 @@ class TopicTap:
         self._consumer = consumer
         self._thread = threading.Thread(target=self._read_loop, name=f"tap-{self._topic}", daemon=True)
         self._thread.start()
+
+    @property
+    def backlog(self) -> int:
+        """Messages that were in the topic when reading from the beginning started."""
+        return self._backlog
 
     def stop(self) -> None:
         """Stop reading and release the consumer."""

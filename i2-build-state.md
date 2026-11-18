@@ -1,6 +1,12 @@
 # Iteration 2 build: state
 
-## PAUSED BY LIMIT 2026-11-17 18:50 UTC (latest)
+## Resumed 2026-11-18 04:22 UTC (latest)
+
+- After a reboot and the limit reset (5-hour 12 %, weekly 48 %). Machine now 6 cores; owner keeps the old rules (one
+  heavy job, same number of workers, load below 3). T-I2-10 worker (ae7b93c4b3a4b718e) resumed from `b846ac6`; AC-I2-12
+  implemented as written and marked "awaiting decision on CR-T-I2-09-1" (no owner decision yet).
+
+## PAUSED BY LIMIT 2026-11-17 18:50 UTC
 
 - 5-hour limit 80 % and rising +9 per 10 min; paused early. Resets 20:50 UTC (21:50 local). Nothing running.
 - `task/T-I2-10` = `b846ac6` (wip, pushed, NO upstream: push with `git push origin HEAD:refs/heads/task/T-I2-10`).

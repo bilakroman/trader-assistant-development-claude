@@ -13,14 +13,17 @@ from types import FrameType
 
 from confluent_kafka.admin import AdminClient
 
-from adapters.amqp_session import AmqpError, AmqpSession
+from adapters.amqp_session import AmqpError, AmqpLinkFactory
 from adapters.amqp_status_reporter import AmqpStatusReporter
 from adapters.json_logging import JsonLogging
 from adapters.kafka_reachability_probe import KafkaReachabilityProbe
 from adapters.process_run_launcher import ProcessRunLauncher
 from adapters.prometheus_metrics import PrometheusMetrics
+from adapters.reconnect_backoff import ReconnectBackoff
+from adapters.resilient_amqp_session import ResilientAmqpSession
 from adapters.run_command_decoder import RunCommandDecoder
 from adapters.system_clock import SystemClock
+from adapters.system_pause import SystemPause
 from application.errors import ApplicationError
 from application.readiness import AllReady
 from application.run_monitor import RunMonitor
@@ -73,13 +76,14 @@ class SupervisorMain:
         registry = RunRegistry()
         launcher = ProcessRunLauncher(LiveRunWorker(settings), settings.max_live_runs)
         metrics = PrometheusMetrics(registry.live_count, launcher.events.total)
-        session = AmqpSession(
+        links = AmqpLinkFactory(
             settings.rabbitmq_host,
             settings.rabbitmq_port,
             RABBITMQ_VIRTUAL_HOST,
             settings.rabbitmq_username,
             settings.rabbitmq_password(),
         )
+        session = ResilientAmqpSession(links, clock, SystemPause(), ReconnectBackoff(), logger)
         reporter = AmqpStatusReporter(session, self._new_instance_id(), clock, logger)
         stop_all = StopAllRuns(registry, launcher, reporter, STOP_TIMEOUT_S, logger)
         consumer = CommandConsumer(
@@ -111,7 +115,7 @@ class SupervisorMain:
         return 0
 
     @staticmethod
-    def _shutdown(stop_all: StopAllRuns, session: AmqpSession, server: HealthServer) -> None:
+    def _shutdown(stop_all: StopAllRuns, session: ResilientAmqpSession, server: HealthServer) -> None:
         try:
             stop_all.execute()
         finally:

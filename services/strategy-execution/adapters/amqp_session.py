@@ -9,7 +9,7 @@ import pika
 from pika.exceptions import AMQPError, NackError, UnroutableError
 from pika.spec import PERSISTENT_DELIVERY_MODE
 
-from adapters.amqp_clients import AmqpCommandChannel, AmqpPublisher, Delivery
+from adapters.amqp_clients import AmqpCommandChannel, AmqpLink, AmqpLinkSource, AmqpPublisher, Delivery
 from application.errors import StatusDeliveryError
 
 AmqpError = AMQPError
@@ -99,3 +99,21 @@ class AmqpSession(AmqpPublisher, AmqpCommandChannel):
     def process_events(self, time_limit_s: float) -> None:
         """Serve the connection for up to the time limit."""
         self._connection.process_data_events(time_limit=time_limit_s)
+
+
+class AmqpLinkFactory(AmqpLinkSource):
+    """Opens a fresh `AmqpSession` for every connection attempt."""
+
+    def __init__(self, host: str, port: int, virtual_host: str, username: str, password: str) -> None:
+        """Receive the connection data."""
+        self._host = host
+        self._port = port
+        self._virtual_host = virtual_host
+        self._username = username
+        self._password = password
+
+    def connect(self) -> AmqpLink:
+        """Connect and return the open session."""
+        session = AmqpSession(self._host, self._port, self._virtual_host, self._username, self._password)
+        session.open()
+        return session

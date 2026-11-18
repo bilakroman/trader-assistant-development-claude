@@ -27,6 +27,7 @@ AMQP_PORT = 5672
 AMQP_TIMEOUT_S = 10.0
 QUEUE_EXPIRY_MS = 6 * 3600 * 1000
 FETCH_BATCH = 200
+MALFORMED_COMMAND = "this is not json {"  # published on purpose by NC-I2-06, followed by a random suffix
 
 
 @dataclass(frozen=True)

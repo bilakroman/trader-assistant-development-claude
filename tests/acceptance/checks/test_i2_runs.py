@@ -21,6 +21,7 @@ from acceptance.rabbit import (
     COMMANDS_EXCHANGE,
     COMMANDS_KEY,
     DEAD_LETTER_QUEUE,
+    MALFORMED_COMMAND,
     AmqpClient,
     RabbitManagement,
 )
@@ -37,7 +38,6 @@ EVENT_EVERY = 5
 EVENTS_TOPIC = "strategy.events.v1"
 EVENT_WAIT_S = 120.0
 NEXT_MARKER_CANDLES = 5
-MALFORMED_COMMAND = "this is not json {"
 LOG_WINDOW_S = 300.0
 START_SETTLE_S = 130.0
 

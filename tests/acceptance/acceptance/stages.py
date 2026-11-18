@@ -16,7 +16,7 @@ from acceptance.contracts import ContractKind, ContractValidator, ContractViolat
 from acceptance.history import HistoryQuery
 from acceptance.kafka import TopicTap, ValidatedView
 from acceptance.observations import ObservationStore
-from acceptance.rabbit import ObservationQueue, RabbitManagement, decode_message
+from acceptance.rabbit import MALFORMED_COMMAND, ObservationQueue, RabbitManagement, decode_message
 from acceptance.rest import CandleApi, GatewayApi
 from acceptance.runs import RunApi
 
@@ -75,6 +75,8 @@ class Stages:
         counts = dict.fromkeys(EXCHANGE_SOURCES.values(), 0)
         invalid: list[str] = []
         for message in queue.drain():
+            if message.body.startswith(MALFORMED_COMMAND):
+                continue  # NC-I2-06 published it invalid on purpose
             source = EXCHANGE_SOURCES[message.exchange]
             try:
                 self._validator.validate(

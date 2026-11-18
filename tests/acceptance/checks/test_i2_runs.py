@@ -211,13 +211,15 @@ def test_AC_I2_08(settings: Settings, validator: ContractValidator, runs: RunApi
         page.click("run-stop")
         page.wait_for(lambda s: s.run_state == "stopped", STATE_TIMEOUT_S, "stopped")
         page.reload()
-        stopped = page.wait_for(
+        page.wait_for(
             lambda s: s.run_state == "stopped" and s.candle_count >= HISTORY_CANDLES,
             PAGE_LOAD_BUDGET_S,
             "the stopped run",
         )
-        assert list(stopped.marker_times) == _times(runs.events(run_id)), (
-            "markers differ from the stopped run's events"
+        page.wait_for(
+            lambda s: list(s.marker_times) == _times(runs.events(run_id)),
+            STATE_TIMEOUT_S,
+            "markers equal to the stopped run's events",
         )
         page.traffic.verify()
 

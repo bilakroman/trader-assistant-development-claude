@@ -29,6 +29,7 @@ RECONNECT_TIMEOUT_S = 90.0
 EQUAL_TO_REST_TIMEOUT_S = 15.0
 FLOOD_FRAMES = 40
 MARKER_EVENT_TYPE = "MARKER"
+CYCLE = ("M15", "M1", "M5")
 M1_PER_M5 = 5
 M1_PER_M15 = 15
 CANDLE_WINDOW = {"M5": timedelta(minutes=5), "M15": timedelta(minutes=15), "M1": timedelta(minutes=1)}
@@ -142,10 +143,15 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
         deadline = time.monotonic() + MARKER_WAIT_S
         published_during = False
         while time.monotonic() < deadline and not (position >= len(sequence) and published_during):
-            timeframe = sequence[position % len(sequence)]
+            timeframe = sequence[position] if position < len(sequence) else CYCLE[(position - len(sequence)) % len(CYCLE)]
             mark = page.traffic.request_mark()
             _select(page, timeframe)
-            time.sleep(0.5)
+            Poller(0.1).until(
+                lambda: True if page.traffic.requests_since(mark) else None,
+                SWITCH_TIMEOUT_S,
+                f"the request of the switch to {timeframe}",
+            )
+            time.sleep(1.0)
             requests = page.traffic.requests_since(mark)
             candles = [r for r in requests if r[0] == "GET" and "/api/v1/candles" in r[1]]
             events_requests = [r for r in requests if "/events" in r[1]]

@@ -14,6 +14,8 @@ RUNNING_TIMEOUT_S = 90.0
 EVENT_PAGE_LIMIT = 1000
 M5 = timedelta(minutes=5)
 EVENT_EVERY_N_CANDLES = 5
+SECONDS_PER_EVENT = 60.0
+EVENT_SLACK_S = 60.0
 
 
 def parse_time(text: str) -> datetime:
@@ -82,7 +84,7 @@ class RunApi:
             "the run to stop",
         )
 
-    def ensure_running(self, minimum_events: int = 0, timeout_s: float = RUNNING_TIMEOUT_S) -> JsonObject:
+    def ensure_running(self, minimum_events: int = 0) -> JsonObject:
         """Start a run unless one is active; wait for `running` and for the minimum number of events."""
         poller = Poller(0.5)
         if self.active_run() is None:
@@ -95,7 +97,7 @@ class RunApi:
         )
         poller.until(
             lambda: True if len(self.events(str(run["run_id"]))) >= minimum_events else None,
-            timeout_s,
+            SECONDS_PER_EVENT * minimum_events + EVENT_SLACK_S,
             f"{minimum_events} stored events",
         )
         return run

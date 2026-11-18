@@ -93,7 +93,7 @@ def test_AC_I2_05(settings: Settings, validator: ContractValidator, api: Gateway
             while time.monotonic() < deadline:
                 last = page.state()
                 closes.add(last.last_close)
-                time.sleep(0.1)
+                time.sleep(0.25)
             assert last.candle_count >= HISTORY_CANDLES, f"{timeframe}: {last.candle_count} candles"
             if timeframe == "M5":
                 assert len(closes) >= 2, "the last M5 candle did not update while M1 candles closed"
@@ -146,7 +146,7 @@ def test_AC_I2_20(settings: Settings, validator: ContractValidator, api: Gateway
             timeframe = sequence[position] if position < len(sequence) else CYCLE[(position - len(sequence)) % len(CYCLE)]
             mark = page.traffic.request_mark()
             _select(page, timeframe)
-            Poller(0.1).until(
+            Poller(0.5).until(
                 lambda: True if page.traffic.requests_since(mark) else None,
                 SWITCH_TIMEOUT_S,
                 f"the request of the switch to {timeframe}",
@@ -175,7 +175,7 @@ def _reconnect_cycle(page: ChartPage, trigger: threading.Thread | None) -> set[s
         seen.add(status)
         if status == "connected" and "reconnecting" in seen and (trigger is None or not trigger.is_alive()):
             return seen
-        time.sleep(0.1)
+        time.sleep(0.25)
     raise AssertionError(f"the page did not reconnect; statuses seen: {sorted(seen)}")
 
 
@@ -189,7 +189,7 @@ def _equals_rest_and_events(page: ChartPage, api: GatewayApi, runs: RunApi, run_
             else None
         )
 
-    Poller(0.2).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
+    Poller(1.0).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
     state = page.state()
     assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + 5, (
         f"{state.candle_count} candles after reconnecting"

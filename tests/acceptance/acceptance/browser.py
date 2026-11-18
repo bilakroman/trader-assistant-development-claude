@@ -31,6 +31,7 @@ from acceptance.restroutes import RestRoutes
 API_PATH_PREFIX = "/api/"
 PROXY_ERROR_STATUSES = (502, 503, 504)
 FLOOD_FRAME_PREFIX = "not json "
+PAGE_POLL_INTERVAL_S = 0.25
 NAVIGATION_TIMEOUT_MS = 15_000
 CHROMIUM_ARGUMENTS = ("--no-sandbox", "--disable-dev-shm-usage")
 CONNECTED = "connected"
@@ -361,7 +362,7 @@ class ChartPage:
         self._context = context
         self._page = page
         self._base_url = base_url
-        self._poller = Poller()
+        self._poller = Poller(PAGE_POLL_INTERVAL_S)
         self.traffic = TrafficObserver(page, validator)
 
     def open(self) -> None:

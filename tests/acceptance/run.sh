@@ -159,18 +159,23 @@ db_isolation() {
 host_client() { docker run --rm -i --network host --user "$(id -u):$(id -g)" "$@"; }
 
 # AC-I2-19: PostgreSQL and Redis through the published loopback ports, with and without the right password.
+# One short container per client image (two in total), each running all of its probes.
 admin_clients() {
   local pg_password redis_password
   pg_password="$(cat "${SECRETS}/postgres_admin_password")"
   redis_password="$(cat "${SECRETS}/redis_admin_password")"
-  host_client -e PGPASSWORD="${pg_password}" "${POSTGRES_IMAGE}" psql -h 127.0.0.1 -U admin -d postgres -tAc 'select datname from pg_database' >"${FACTS}/admin-postgres.txt" 2>&1
-  host_client -e PGPASSWORD= "${POSTGRES_IMAGE}" psql -w -h 127.0.0.1 -U admin -d postgres -tAc 'select 1' >/dev/null 2>&1 || echo refused-without-password >>"${FACTS}/admin-postgres.txt"
-  host_client -e PGPASSWORD=wrong-password "${POSTGRES_IMAGE}" psql -w -h 127.0.0.1 -U admin -d postgres -tAc 'select 1' >/dev/null 2>&1 || echo refused-with-wrong-password >>"${FACTS}/admin-postgres.txt"
-  : >"${FACTS}/admin-redis.txt"
-  host_client -e REDISCLI_AUTH="${redis_password}" "${REDIS_IMAGE}" redis-cli -h 127.0.0.1 --user admin --no-auth-warning ping >>"${FACTS}/admin-redis.txt" 2>&1
-  host_client -e REDISCLI_AUTH="${redis_password}" "${REDIS_IMAGE}" redis-cli -h 127.0.0.1 --user admin --no-auth-warning --scan >/dev/null 2>&1 && echo scan-ok >>"${FACTS}/admin-redis.txt"
-  if [[ "$(host_client "${REDIS_IMAGE}" redis-cli -h 127.0.0.1 --user admin ping 2>&1)" != *PONG* ]]; then echo refused-without-password >>"${FACTS}/admin-redis.txt"; fi
-  if [[ "$(host_client "${REDIS_IMAGE}" redis-cli -h 127.0.0.1 --user admin --pass wrong-password --no-auth-warning ping 2>&1)" != *PONG* ]]; then echo refused-with-wrong-password >>"${FACTS}/admin-redis.txt"; fi
+  host_client -e PGPASSWORD="${pg_password}" "${POSTGRES_IMAGE}" sh -c '
+    psql -h 127.0.0.1 -U admin -d postgres -tAc "select datname from pg_database" 2>&1
+    PGPASSWORD= psql -w -h 127.0.0.1 -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-without-password
+    PGPASSWORD=wrong-password psql -w -h 127.0.0.1 -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-with-wrong-password
+  ' >"${FACTS}/admin-postgres.txt" 2>&1
+  host_client -e REDISCLI_AUTH="${redis_password}" "${REDIS_IMAGE}" sh -c '
+    redis-cli -h 127.0.0.1 --user admin --no-auth-warning ping 2>&1
+    redis-cli -h 127.0.0.1 --user admin --no-auth-warning --scan >/dev/null 2>&1 && echo scan-ok
+    unset REDISCLI_AUTH
+    [ "$(redis-cli -h 127.0.0.1 --user admin ping 2>&1)" != PONG ] && echo refused-without-password
+    [ "$(redis-cli -h 127.0.0.1 --user admin --pass wrong-password --no-auth-warning ping 2>&1)" != PONG ] && echo refused-with-wrong-password
+  ' >"${FACTS}/admin-redis.txt" 2>&1
 }
 
 wait_for_run_age() { # $1 = epoch second at which the run was seen running

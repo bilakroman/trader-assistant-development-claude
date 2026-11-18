@@ -404,9 +404,7 @@ def _check_kafka_ui(settings: Settings, secret_files: SecretFiles, wrong: str) -
     ok = httpx.post(
         f"{base}/login", data={"username": "admin", "password": password}, follow_redirects=False, timeout=10
     )
-    assert ok.headers.get("location", "").rstrip("/").endswith(
-        ("8081", "")
-    ) and "error" not in ok.headers.get("location", ""), ok.headers
+    assert ok.status_code in (302, 303) and "login" not in ok.headers.get("location", "login"), ok.headers
     bad = httpx.post(
         f"{base}/login", data={"username": "admin", "password": wrong}, follow_redirects=False, timeout=10
     )

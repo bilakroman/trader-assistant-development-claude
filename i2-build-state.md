@@ -1,6 +1,25 @@
 # Iteration 2 build: state
 
-## Resumed 2026-11-18 04:22 UTC (latest)
+## PAUSED BY LIMIT 2026-11-18 06:58 UTC (latest)
+
+- 5-hour limit 82 %; resets 09:20 UTC (10:20 local). Nothing running.
+- `task/T-I2-10` = `632d047` (wip, pushed, no upstream: `git push origin HEAD:refs/heads/task/T-I2-10`). All AC-I2
+  checks except 16 and 18, all NC-I2, AC-I1-02/03/06/07/11. Throwaway secrets/account via compose override; bridge in
+  `run.sh` for stack operations; load sampler `facts/load.log`. CR-T-I2-10-1 (canvas axis labels), CR-T-I2-10-2
+  (Kyiv/Kiev) written. Run 1 (~55 min, not counted): 20/31 passed incl. AC-I2-12 (D-050) and AC-I2-15; harness
+  failures AC-I2-01/13/14/19, AC-I1-11 (-> AC-I2-17) fixed but not re-run.
+- PRODUCT DEFECTS found by T-I2-10 (for T-I2-11, lead):
+  (1) NC-I2-07: after RabbitMQ stop/start the strategy-execution process crashes, restarts and sends
+      `executor.started`, so the run ends `stopped/executor_restarted` instead of staying `running` (or
+      `failed/start_timeout`). Fix: reconnect the AMQP consumer/publisher instead of exiting.
+  (2) AC-I2-21(d): Chromium reports `Europe/Kiev` for Kyiv -> CR-T-I2-10-2 (docs decision).
+  (3) LOAD: 9-20 during acceptance; the Kafka container's own health check starts a JVM (`java -Xmx48m`) every
+      interval. Fix in deploy (lighter check or longer interval) in T-I2-11.
+- Left in T-I2-10: three counted runs (cannot all be green while NC-I2-07 and AC-I2-21(d) fail), two broken-build
+  experiments (AC-I2-02 events guard, AC-I2-07 old markers), report, PR, load before/after.
+- Resume plan: fix defect (1) and load (3) first (T-I2-11 branch, lead/worker), merge, then T-I2-10 counted runs.
+
+## Resumed 2026-11-18 04:22 UTC
 
 - D-050 LOGGING FIX merged (PR #19, part of T-I2-11, Sonnet worker). Worker: lint+test all six services (management
   276, outcomes 185, execution 155, gateway 236, market-data, web), nginx -t ok. Lead stack check under the lock

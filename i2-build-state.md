@@ -1,6 +1,18 @@
 # Iteration 2 build: state
 
-## Checkpoint 2026-11-18 16:55 UTC (latest)
+## Waiting for the owner's go-ahead 2026-11-18 17:20 UTC (latest)
+
+- T-I2-11 lead checks done: `make lint` (stack stopped) exit 0, boundaries 6 services 0 violations (AC-I2-16);
+  `make audit` exit 0; Loki secret search after activity (wrong/correct login, candles, run start/stop, logout):
+  none of 18 secret files, the signing key, the owner's password or the cookie id in 1377 lines.
+- `task/T-I2-11` = `98e34b6` (pushed; earlier parts merged as PR #20, #22, #23): `reports/i2-resources.md`,
+  `reports/i2-summary.md` (final verification marked pending), `change-requests/CR-T-I2-11-1.md` (Kafka ANONYMOUS
+  super user on loopback listeners, documented exception recommended).
+- WAITING: owner's go-ahead for the final clean-state run (`make clean`, `make secrets`, `make up`, `make lint`,
+  `make test`, `make contracts`, `make audit`, `make acceptance`; acceptance full or selective per owner). Then fill
+  the summary, open the T-I2-11 PR, owner AC-I2-18, merge `integration/i2` to `main` on the owner's word.
+
+## Checkpoint 2026-11-18 16:55 UTC
 
 - SELECTIVE ACCEPTANCE RUN (lead, owner decision): T-I2-10 suite at `e02b464` (integration `3215e28`, incl. PR #23),
   clean start: AC-I2-01 passed, AC-I2-06 passed (64 s), AC-I2-10 passed (74 s), AC-I2-19 passed (114 s);

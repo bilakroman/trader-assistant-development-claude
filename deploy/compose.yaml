@@ -322,6 +322,7 @@ services:
       RABBITMQ_USERNAME: strategy-execution
       RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_execution_password
       MAX_LIVE_RUNS: ${MAX_LIVE_RUNS:-1}
+      MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
     secrets:
       - kafka_strategy_execution_password
       - rabbitmq_strategy_execution_password

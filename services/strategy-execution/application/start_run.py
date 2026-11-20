@@ -9,6 +9,7 @@ from application.commands import CommandResult, CommandType, StartRunCommand
 from application.errors import (
     CapacityReachedError,
     RunLaunchError,
+    TimeframeMismatchError,
     UnknownStrategyError,
     UnsupportedModeError,
 )
@@ -64,7 +65,13 @@ class StartRun:
         try:
             self._ensure_supported(command)
             self._launcher.launch(run)
-        except (UnknownStrategyError, CapacityReachedError, RunLaunchError, UnsupportedModeError) as error:
+        except (
+            UnknownStrategyError,
+            TimeframeMismatchError,
+            CapacityReachedError,
+            RunLaunchError,
+            UnsupportedModeError,
+        ) as error:
             self._reject(run, command, str(error)[:MAX_DETAIL_LENGTH])
             return
         self._registry.add(RunRecord(run, command.command_id))
@@ -72,7 +79,7 @@ class StartRun:
         self._logger.info("run launched", extra={"run_id": str(run.run_id)})
 
     def _ensure_supported(self, command: StartRunCommand) -> None:
-        self._catalog.require(command.strategy_id)
+        self._catalog.require_timeframe(command.strategy_id, command.timeframe)
         if command.mode != LIVE_MODE:
             raise UnsupportedModeError(f"mode {command.mode!r} is not supported")
 

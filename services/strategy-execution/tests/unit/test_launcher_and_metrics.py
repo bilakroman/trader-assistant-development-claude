@@ -12,12 +12,13 @@ from confluent_kafka import KafkaError, KafkaException
 from adapters.kafka_reachability_probe import RESULT_VALIDITY, KafkaReachabilityProbe
 from adapters.process_run_launcher import ProcessRunLauncher
 from adapters.prometheus_metrics import PrometheusMetrics
+from application.candle_metrics import TimeframeRole
 from application.clock import Clock
 from application.commands import CommandResult, CommandType
 from application.errors import CapacityReachedError
-from application.event_metrics import EventMetrics
 from application.readiness import AllReady, ReadinessCheck
 from application.run_launcher import RunStatus
+from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from application.signals import ReadinessSignal, StopSignal
 from domain.run import Run
@@ -30,7 +31,7 @@ OTHER_RUN_ID = uuid.UUID("7a1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c22")
 class WaitingWorker(RunWorker):
     """Announces readiness, counts one event and runs until asked to stop."""
 
-    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: RunMetrics) -> None:
         readiness.mark_ready()
         metrics.event_published()
         while not stop.is_set():
@@ -38,14 +39,14 @@ class WaitingWorker(RunWorker):
 
 
 class FailingWorker(RunWorker):
-    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: RunMetrics) -> None:
         raise SystemExit(3)
 
 
 class IgnoringWorker(RunWorker):
     """Never looks at the stop signal: has to be terminated."""
 
-    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: RunMetrics) -> None:
         readiness.mark_ready()
         time.sleep(60)
 
@@ -70,7 +71,7 @@ def test_launched_run_becomes_consuming_counts_events_and_stops_gracefully() -> 
     wait_for(launcher, RUN_ID, RunStatus.CONSUMING)
     launcher.stop(RUN_ID, 10.0)
 
-    assert launcher.events.total() == 1
+    assert launcher.counters.events_total() == 1
     assert launcher.report(RUN_ID).status is RunStatus.NOT_LAUNCHED
 
 
@@ -116,7 +117,7 @@ def test_stopping_an_unknown_run_does_nothing() -> None:
 
 
 def test_metrics_page_has_the_design_metrics_and_the_runtime_defaults() -> None:
-    metrics = PrometheusMetrics(lambda: 1, lambda: 7)
+    metrics = PrometheusMetrics(lambda: 1, lambda: 7, lambda role: 3 if role is TimeframeRole.MAIN else 5)
     metrics.command_handled(CommandType.RUN_START, CommandResult.STARTED)
     metrics.request_served("GET", "/metrics", 200, 0.01)
 
@@ -124,6 +125,8 @@ def test_metrics_page_has_the_design_metrics_and_the_runtime_defaults() -> None:
 
     assert "runs_active 1.0" in page
     assert "strategy_events_published_total 7.0" in page
+    assert 'run_candles_processed_total{timeframe_role="main"} 3.0' in page
+    assert 'run_candles_processed_total{timeframe_role="extra"} 5.0' in page
     assert 'run_commands_total{result="started",type="run.start"} 1.0' in page
     assert 'http_requests_total{method="GET",route="/metrics",status="200"} 1.0' in page
     assert "http_request_duration_seconds_bucket" in page

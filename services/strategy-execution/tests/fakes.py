@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import uuid
 
+from application.candle_metrics import TimeframeRole
 from application.command_metrics import CommandMetrics
 from application.commands import CommandResult, CommandType
 from application.errors import CapacityReachedError
-from application.event_metrics import EventMetrics
 from application.run_launcher import RunLauncher, RunReport, RunStatus
+from application.run_metrics import RunMetrics
 from application.status_reporter import StatusReporter
 from domain.run import Run
 from domain.run_status import RunStatusReport
@@ -57,13 +58,17 @@ class RecordingReporter(StatusReporter):
         self.started_announcements += 1
 
 
-class RecordingMetrics(CommandMetrics, EventMetrics):
+class RecordingMetrics(CommandMetrics, RunMetrics):
     def __init__(self) -> None:
         self.commands: list[tuple[CommandType, CommandResult]] = []
         self.events = 0
+        self.candles: list[TimeframeRole] = []
 
     def command_handled(self, command_type: CommandType, result: CommandResult) -> None:
         self.commands.append((command_type, result))
 
     def event_published(self) -> None:
         self.events += 1
+
+    def candle_processed(self, role: TimeframeRole) -> None:
+        self.candles.append(role)

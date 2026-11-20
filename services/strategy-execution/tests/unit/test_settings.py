@@ -98,3 +98,18 @@ def test_an_empty_rabbitmq_password_file_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ConfigurationError):
         settings.rabbitmq_password()
+
+
+def test_market_data_url_defaults_to_the_compose_service() -> None:
+    assert Settings.from_environment(RABBITMQ).market_data_url == "http://market-data:8080"
+
+
+def test_market_data_url_is_read_from_the_environment() -> None:
+    settings = Settings.from_environment({**RABBITMQ, "MARKET_DATA_URL": "http://stub:9000"})
+
+    assert settings.market_data_url == "http://stub:9000"
+
+
+def test_market_data_url_must_be_http() -> None:
+    with pytest.raises(ConfigurationError):
+        Settings.from_environment({**RABBITMQ, "MARKET_DATA_URL": "https://market-data"})

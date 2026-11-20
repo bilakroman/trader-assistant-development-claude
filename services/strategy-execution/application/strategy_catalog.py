@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
-from application.errors import UnknownStrategyError
+from application.errors import TimeframeMismatchError, UnknownStrategyError
 from domain.strategy import Strategy
 
 StrategyFactory = Callable[[Mapping[str, str]], Strategy]
@@ -26,3 +26,9 @@ class StrategyCatalog:
         """Build a fresh strategy instance."""
         self.require(strategy_id)
         return self._factories[strategy_id](parameters)
+
+    def require_timeframe(self, strategy_id: str, timeframe: str) -> None:
+        """Fail fast when `timeframe` is not the main timeframe of the strategy."""
+        main = self.create(strategy_id, {}).timeframe
+        if main != timeframe:
+            raise TimeframeMismatchError(f"strategy {strategy_id!r} runs on {main.value}, not on {timeframe}")

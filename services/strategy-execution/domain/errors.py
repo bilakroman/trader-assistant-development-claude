@@ -19,3 +19,11 @@ class InvalidRunTransitionError(DomainError):
 
 class InvalidStrategyConfigurationError(DomainError):
     """A strategy was configured with parameters it cannot work with."""
+
+
+class UndeclaredTimeframeError(DomainError):
+    """A strategy asked its context for a timeframe it did not declare."""
+
+
+class StreamRewoundError(DomainError):
+    """A closed candle of a stream is earlier than the previous one: the data source started again."""

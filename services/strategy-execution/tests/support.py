@@ -58,3 +58,28 @@ def candle(
         is_closed=closed,
         sequence=index + 1 if sequence is None else sequence,
     )
+
+
+def bar(
+    timeframe: str,
+    open_time: datetime,
+    *,
+    open_: str = "1.08000",
+    high: str = "1.08100",
+    low: str = "1.07900",
+    close: str = "1.08050",
+    sequence: int = 1,
+    closed: bool = True,
+) -> Candle:
+    """Build a candle of any timeframe at any time, with prices given as decimal strings."""
+    return Candle(
+        instrument="EURUSD",
+        timeframe=timeframe,
+        open_time=open_time,
+        open=Decimal(open_),
+        high=Decimal(high),
+        low=Decimal(low),
+        close=Decimal(close),
+        is_closed=closed,
+        sequence=sequence,
+    )

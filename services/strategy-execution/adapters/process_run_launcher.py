@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import multiprocessing
+import sys
 import uuid
 from dataclasses import dataclass
 from multiprocessing.process import BaseProcess
 
-from adapters.shared_event_counter import SharedEventCounter
 from adapters.shared_flag import SharedFlag
-from application.errors import CapacityReachedError, RunLaunchError
-from application.event_metrics import EventMetrics
+from adapters.shared_run_counters import SharedRunCounters
+from application.candle_metrics import TimeframeRole
+from application.errors import CapacityReachedError, RunAbortedError, RunLaunchError
 from application.run_launcher import RunLauncher, RunReport, RunStatus
+from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from domain.run import Run
 
@@ -22,7 +24,7 @@ class _RunProcessEntry:
     """Picklable target of the child process."""
 
     def __init__(
-        self, worker: RunWorker, run: Run, stop: SharedFlag, ready: SharedFlag, metrics: EventMetrics
+        self, worker: RunWorker, run: Run, stop: SharedFlag, ready: SharedFlag, metrics: RunMetrics
     ) -> None:
         self._worker = worker
         self._run = run
@@ -31,8 +33,11 @@ class _RunProcessEntry:
         self._metrics = metrics
 
     def __call__(self) -> None:
-        """Execute the run in the child."""
-        self._worker.execute(self._run, self._stop, self._ready, self._metrics)
+        """Execute the run in the child; a run that aborts itself exits with the code of its reason."""
+        try:
+            self._worker.execute(self._run, self._stop, self._ready, self._metrics)
+        except RunAbortedError as error:
+            sys.exit(error.exit_code.code)
 
 
 @dataclass(frozen=True)
@@ -50,13 +55,15 @@ class ProcessRunLauncher(RunLauncher):
         self._worker = worker
         self._max_live_runs = max_live_runs
         self._context = multiprocessing.get_context("spawn")
-        self._events = SharedEventCounter(self._context.Value("q", 0))
+        self._counters = SharedRunCounters(
+            self._context.Value("q", 0), {role: self._context.Value("q", 0) for role in TimeframeRole}
+        )
         self._processes: dict[uuid.UUID, _RunProcess] = {}
 
     @property
-    def events(self) -> SharedEventCounter:
-        """Counter of the events published by the runs."""
-        return self._events
+    def counters(self) -> SharedRunCounters:
+        """Counters of the events published and the candles processed by the runs."""
+        return self._counters
 
     def launch(self, run: Run) -> None:
         """Start the child process; refuse when the capacity is used."""
@@ -65,7 +72,7 @@ class ProcessRunLauncher(RunLauncher):
         stop = SharedFlag(self._context.Event())
         ready = SharedFlag(self._context.Event())
         process = self._context.Process(
-            target=_RunProcessEntry(self._worker, run, stop, ready, self._events),
+            target=_RunProcessEntry(self._worker, run, stop, ready, self._counters),
             name=f"run-{run.run_id}",
             daemon=True,
         )

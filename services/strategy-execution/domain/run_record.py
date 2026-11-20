@@ -82,12 +82,13 @@ class RunRecord:
         return RunStatusReport(self.run_id, ReportedState.STOPPED, reason, command_id)
 
     def fail(self, reason: StatusReason, detail: str | None = None) -> RunStatusReport:
-        """Move a live run to FAILED."""
+        """Move a live run to FAILED; a rejected start answers the start command."""
         self._require_live("fail")
         self._phase = RunPhase.FAILED
         self._reason = reason
         self._detail = detail
-        return RunStatusReport(self.run_id, ReportedState.FAILED, reason, None, detail)
+        answered = self._start_command_id if reason is StatusReason.START_REJECTED else None
+        return RunStatusReport(self.run_id, ReportedState.FAILED, reason, answered, detail)
 
     def current_status(self, command_id: uuid.UUID | None) -> RunStatusReport | None:
         """Return the status to answer `command_id` with; None while the process has not started consuming."""

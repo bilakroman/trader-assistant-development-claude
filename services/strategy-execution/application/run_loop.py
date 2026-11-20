@@ -1,15 +1,23 @@
-"""The run loop: closed candles in, published events out."""
+"""The run loop: subscribe and buffer, warm up, apply, then closed candles in and published events out."""
 
 from __future__ import annotations
 
 import logging
 
+from application.candle_metrics import TimeframeRole
 from application.candle_source import CandleSource
-from application.event_metrics import EventMetrics
+from application.errors import DataRewoundError
 from application.event_publisher import EventPublisher
+from application.run_metrics import RunMetrics
 from application.signals import ReadinessSignal, StopSignal
+from application.warm_up import WarmUp
+from domain.candle import Candle
+from domain.candle_windows import CandleWindows
+from domain.errors import StreamRewoundError
 from domain.run import Run
 from domain.strategy import Strategy
+from domain.strategy_context import StrategyContext
+from domain.stream_progress import StreamProgress
 
 POLL_TIMEOUT_S = 1.0
 
@@ -22,8 +30,9 @@ class RunLoop:
         run: Run,
         strategy: Strategy,
         source: CandleSource,
+        warm_up: WarmUp,
         publisher: EventPublisher,
-        metrics: EventMetrics,
+        metrics: RunMetrics,
         readiness: ReadinessSignal,
         stop: StopSignal,
         logger: logging.Logger,
@@ -32,36 +41,72 @@ class RunLoop:
         self._run = run
         self._strategy = strategy
         self._source = source
+        self._warm_up = warm_up
         self._publisher = publisher
         self._metrics = metrics
         self._readiness = readiness
         self._stop = stop
         self._logger = logger
-        self._announced = False
+        self._windows = CandleWindows(strategy.history)
+        self._context = StrategyContext(self._windows)
+        self._progress = StreamProgress()
 
     def execute(self) -> None:
-        """Process candles until a stop is requested; always release the ports."""
+        """Start up, then process candles until a stop is requested; always release the ports."""
         try:
-            while not self._stop.is_set():
-                candle = self._source.poll(POLL_TIMEOUT_S)
-                self._announce_readiness()
-                if candle is None:
-                    continue
-                for draft in self._strategy.on_candle(candle):
-                    event = self._run.assign(draft)
-                    self._publisher.publish(event)
-                    self._metrics.event_published()
-                    self._logger.info(
-                        "event published",
-                        extra={"run_id": str(event.run_id), "sequence": event.sequence},
-                    )
-                self._source.acknowledge()
+            if self._start_up():
+                self._process_live()
         finally:
             self._source.close()
             self._publisher.close()
 
-    def _announce_readiness(self) -> None:
-        if self._announced or not self._source.has_partition_assignment():
-            return
-        self._announced = True
+    def _start_up(self) -> bool:
+        """Subscribe and buffer, warm up, apply the buffer; return False when a stop came first."""
+        buffered = self._subscribe_and_buffer()
+        if buffered is None:
+            return False
+        read = self._warm_up.fill(self._strategy, self._windows, self._progress)
+        self._logger.info("warm-up done", extra={"run_id": str(self._run.run_id), "candles": read})
+        for candle in buffered:
+            self._apply(candle)
+        self._source.acknowledge()
         self._readiness.mark_ready()
+        return True
+
+    def _subscribe_and_buffer(self) -> list[Candle] | None:
+        buffered: list[Candle] = []
+        while not self._source.has_partition_assignment():
+            if self._stop.is_set():
+                return None
+            candle = self._source.poll(POLL_TIMEOUT_S)
+            if candle is not None:
+                buffered.append(candle)
+        return buffered
+
+    def _process_live(self) -> None:
+        while not self._stop.is_set():
+            candle = self._source.poll(POLL_TIMEOUT_S)
+            if candle is None:
+                continue
+            self._apply(candle)
+            self._source.acknowledge()
+
+    def _apply(self, candle: Candle) -> None:
+        try:
+            if not self._progress.admit(candle):
+                return
+        except StreamRewoundError as error:
+            self._logger.error("stream rewound: %s", error, extra={"run_id": str(self._run.run_id)})
+            raise DataRewoundError(str(error)) from error
+        self._windows.add(candle)
+        if candle.timeframe != self._strategy.timeframe:
+            self._metrics.candle_processed(TimeframeRole.EXTRA)
+            return
+        self._metrics.candle_processed(TimeframeRole.MAIN)
+        for draft in self._strategy.on_candle(candle, self._context):
+            event = self._run.assign(draft)
+            self._publisher.publish(event)
+            self._metrics.event_published()
+            self._logger.info(
+                "event published", extra={"run_id": str(event.run_id), "sequence": event.sequence}
+            )

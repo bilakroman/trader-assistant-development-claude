@@ -13,7 +13,8 @@ from domain.errors import InvalidCandleError
 class Candle:
     """One version of an OHLC candle; identity is (instrument, timeframe, open_time).
 
-    Prices are `Decimal`, never binary floating point (contracts/README.md, rule 3).
+    Prices and the optional volume are `Decimal`, never binary floating point (contracts/README.md, rule 3).
+    `timeframe` holds the contract code, for example `"M5"`; `Timeframe` compares equal to it.
     """
 
     instrument: str
@@ -25,6 +26,7 @@ class Candle:
     close: Decimal
     is_closed: bool
     sequence: int
+    volume: Decimal | None = None
 
     def __post_init__(self) -> None:
         """Reject a candle that cannot exist."""
@@ -32,7 +34,3 @@ class Candle:
             raise InvalidCandleError("open_time must be timezone-aware (UTC)")
         if self.sequence < 1:
             raise InvalidCandleError(f"sequence must be at least 1, got {self.sequence}")
-
-    def belongs_to(self, instrument: str, timeframe: str) -> bool:
-        """Tell whether the candle is part of the stream (instrument, timeframe)."""
-        return self.instrument == instrument and self.timeframe == timeframe

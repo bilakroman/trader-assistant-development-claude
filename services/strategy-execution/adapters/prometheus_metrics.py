@@ -12,6 +12,7 @@ from prometheus_client.platform_collector import PlatformCollector
 from prometheus_client.process_collector import ProcessCollector
 from prometheus_client.registry import Collector
 
+from application.candle_metrics import TimeframeRole
 from application.command_metrics import CommandMetrics
 from application.commands import CommandResult, CommandType
 from application.http_metrics import HttpMetrics
@@ -29,16 +30,37 @@ class _EventsPublishedCollector(Collector):
         yield family
 
 
+class _CandlesProcessedCollector(Collector):
+    """Reports the candles processed by all run processes, by timeframe role."""
+
+    def __init__(self, total: Callable[[TimeframeRole], int]) -> None:
+        self._total = total
+
+    def collect(self) -> Iterable[Metric]:
+        family = CounterMetricFamily(
+            "run_candles_processed", "Closed candles processed by runs.", labels=["timeframe_role"]
+        )
+        for role in TimeframeRole:
+            family.add_metric([role.value], float(self._total(role)))
+        yield family
+
+
 class PrometheusMetrics(CommandMetrics, HttpMetrics):
     """Owns the registry; renders it for `/metrics`."""
 
-    def __init__(self, live_runs: Callable[[], int], events_published: Callable[[], int]) -> None:
-        """Receive the functions that read the current values of the gauge and the cross-process counter."""
+    def __init__(
+        self,
+        live_runs: Callable[[], int],
+        events_published: Callable[[], int],
+        candles_processed: Callable[[TimeframeRole], int],
+    ) -> None:
+        """Receive the functions that read the current values of the gauge and the cross-process counters."""
         self._registry = CollectorRegistry()
         ProcessCollector(registry=self._registry)
         PlatformCollector(registry=self._registry)
         GCCollector(registry=self._registry)
         self._registry.register(_EventsPublishedCollector(events_published))
+        self._registry.register(_CandlesProcessedCollector(candles_processed))
         runs_active = Gauge(
             "runs_active", "Run processes that are starting or running.", registry=self._registry
         )

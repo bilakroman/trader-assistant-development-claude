@@ -1,26 +1,54 @@
-"""Unit tests of the application layer with fake ports."""
+"""Unit tests of the run loop, the start-up sequence (subscribe, buffer, warm up, apply) and the catalog."""
 
 from __future__ import annotations
 
 import logging
 import uuid
 from collections import deque
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from application.candle_history import CandleHistory
+from application.candle_metrics import TimeframeRole
 from application.candle_source import CandleSource
-from application.errors import UnknownStrategyError
+from application.errors import (
+    DataRewoundError,
+    StartRejectedError,
+    TimeframeMismatchError,
+    TimeframeNotServedError,
+    UnknownStrategyError,
+)
 from application.event_publisher import EventPublisher
+from application.run_exit_code import RunExitCode
 from application.run_loop import RunLoop
 from application.signals import ReadinessSignal, StopSignal
 from application.strategy_catalog import StrategyCatalog
+from application.warm_up import WarmUp
 from domain.candle import Candle
+from domain.candle_windows import CandleWindows
+from domain.demo_message import DemoMessage
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, StrategyEvent
+from domain.run_status import StatusReason
+from domain.strategy import Strategy
+from domain.stream_progress import StreamProgress
+from domain.timeframe import Timeframe
 from tests.fakes import RecordingMetrics
-from tests.support import candle
+from tests.support import bar
 
 RUN_ID = uuid.UUID("3fa85f64-5717-4562-b3fc-2c963f66afa6")
+FIRST_HOUR = datetime(2025, 1, 2, 9, 0, tzinfo=UTC)
+M5_STEP = timedelta(minutes=5)
+H1_STEP = timedelta(hours=1)
+
+
+class Journal:
+    """Order in which the fakes were used."""
+
+    def __init__(self) -> None:
+        self.entries: list[str] = []
 
 
 class FakeStop(StopSignal):
@@ -32,36 +60,70 @@ class FakeStop(StopSignal):
 
 
 class FakeReadiness(ReadinessSignal):
-    def __init__(self) -> None:
+    def __init__(self, journal: Journal) -> None:
+        self._journal = journal
         self.calls = 0
 
     def mark_ready(self) -> None:
         self.calls += 1
+        self._journal.entries.append("ready")
 
 
 class FakeSource(CandleSource):
-    """Hands out its candles, then stops the run on the next poll."""
+    """Hands out its scripted polls (a candle or None), then stops the run on the next poll.
 
-    def __init__(self, candles: list[Candle], stop: FakeStop) -> None:
-        self._candles = deque(candles)
+    The partition is assigned once `polls_before_assignment` polls were made.
+    """
+
+    def __init__(
+        self,
+        script: Sequence[Candle | None],
+        stop: FakeStop,
+        journal: Journal,
+        polls_before_assignment: int = 0,
+    ) -> None:
+        self._script = deque(script)
         self._stop = stop
+        self._journal = journal
+        self._polls_before_assignment = polls_before_assignment
+        self._polls = 0
+        self._announced = False
         self.acknowledged = 0
         self.closed = False
 
     def poll(self, timeout_s: float) -> Candle | None:
-        if not self._candles:
+        self._polls += 1
+        if not self._script:
             self._stop.stopped = True
             return None
-        return self._candles.popleft()
+        return self._script.popleft()
 
     def acknowledge(self) -> None:
         self.acknowledged += 1
 
     def has_partition_assignment(self) -> bool:
-        return True
+        assigned = self._polls >= self._polls_before_assignment
+        if assigned and not self._announced:
+            self._announced = True
+            self._journal.entries.append("assigned")
+        return assigned
 
     def close(self) -> None:
         self.closed = True
+
+
+class FakeHistory(CandleHistory):
+    def __init__(self, journal: Journal, candles: dict[Timeframe, list[Candle]]) -> None:
+        self._journal = journal
+        self._candles = candles
+        self.requests: list[tuple[str, Timeframe, int]] = []
+
+    def closed_candles(self, instrument: str, timeframe: Timeframe, limit: int) -> list[Candle]:
+        self._journal.entries.append(f"history {timeframe.value}")
+        self.requests.append((instrument, timeframe, limit))
+        if timeframe not in self._candles:
+            raise TimeframeNotServedError(f"{timeframe.value} is not served")
+        return self._candles[timeframe][-limit:]
 
 
 class FakePublisher(EventPublisher):
@@ -76,29 +138,72 @@ class FakePublisher(EventPublisher):
         self.closed = True
 
 
-def run_loop(count: int) -> tuple[FakeSource, FakePublisher, FakeReadiness, RecordingMetrics]:
-    stop, publisher, readiness, metrics = FakeStop(), FakePublisher(), FakeReadiness(), RecordingMetrics()
-    source = FakeSource([candle(i) for i in range(count)], stop)
-    run = Run(RUN_ID, "every-fifth-candle", "EURUSD", "M1", {})
-    run.start()
-    RunLoop(
-        run, EveryFifthCandle(), source, publisher, metrics, readiness, stop, logging.getLogger("test")
-    ).execute()
-    return source, publisher, readiness, metrics
+class RunHarness:
+    """One run wired to fakes; `play` executes the loop until the script is exhausted."""
+
+    def __init__(
+        self,
+        strategy: Strategy,
+        script: Sequence[Candle | None],
+        history: dict[Timeframe, list[Candle]],
+        polls_before_assignment: int = 0,
+    ) -> None:
+        self.journal = Journal()
+        self.stop = FakeStop()
+        self.source = FakeSource(script, self.stop, self.journal, polls_before_assignment)
+        self.history = FakeHistory(self.journal, history)
+        self.publisher = FakePublisher()
+        self.readiness = FakeReadiness(self.journal)
+        self.metrics = RecordingMetrics()
+        self.strategy = strategy
+        self.run = Run(RUN_ID, strategy.id, "EURUSD", strategy.timeframe.value, {})
+        self.run.start()
+
+    def play(self) -> None:
+        RunLoop(
+            self.run,
+            self.strategy,
+            self.source,
+            WarmUp(self.history, "EURUSD"),
+            self.publisher,
+            self.metrics,
+            self.readiness,
+            self.stop,
+            logging.getLogger("test"),
+        ).execute()
+
+
+def m5(index: int, sequence: int | None = None, close: str = "1.08050") -> Candle:
+    return bar(
+        "M5", FIRST_HOUR + M5_STEP * index, close=close, sequence=index + 1 if sequence is None else sequence
+    )
+
+
+def h1(index: int, sequence: int, open_: str = "1.0", close: str = "1.1") -> Candle:
+    return bar("H1", FIRST_HOUR + H1_STEP * index, open_=open_, close=close, sequence=sequence)
+
+
+def fifth_candle_run(count: int) -> RunHarness:
+    harness = RunHarness(EveryFifthCandle(), [m5(i) for i in range(count)], {Timeframe.M5: []})
+    harness.play()
+    return harness
+
+
+# --- run loop ---
 
 
 def test_ten_candles_give_two_events_with_consecutive_sequence() -> None:
-    _, publisher, _, _ = run_loop(10)
+    harness = fifth_candle_run(10)
 
-    assert [(e.sequence, e.content.text) for e in publisher.events] == [(1, "5"), (2, "10")]
-    assert [e.event_time for e in publisher.events] == [candle(4).open_time, candle(9).open_time]
+    assert [(e.sequence, e.content.text) for e in harness.publisher.events] == [(1, "5"), (2, "10")]
+    assert [e.event_time for e in harness.publisher.events] == [m5(4).open_time, m5(9).open_time]
 
 
 def test_every_published_event_is_logged_at_info_level_with_run_and_sequence(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO, logger="test"):
-        run_loop(10)
+        fifth_candle_run(10)
 
     published = [r for r in caplog.records if r.getMessage() == "event published"]
     assert [(r.levelno, r.sequence) for r in published] == [(logging.INFO, 1), (logging.INFO, 2)]  # type: ignore[attr-defined]
@@ -106,30 +211,229 @@ def test_every_published_event_is_logged_at_info_level_with_run_and_sequence(
 
 
 def test_event_ids_are_deterministic() -> None:
-    _, first, _, _ = run_loop(10)
-    _, second, _, _ = run_loop(10)
+    first, second = fifth_candle_run(10), fifth_candle_run(10)
 
-    assert [e.event_id for e in first.events] == [e.event_id for e in second.events]
-    assert first.events[0].event_id == uuid.uuid5(RUN_ID, "1")
+    assert [e.event_id for e in first.publisher.events] == [e.event_id for e in second.publisher.events]
+    assert first.publisher.events[0].event_id == uuid.uuid5(RUN_ID, "1")
 
 
 def test_every_published_event_is_counted() -> None:
-    _, _, _, metrics = run_loop(10)
-
-    assert metrics.events == 2
+    assert fifth_candle_run(10).metrics.events == 2
 
 
-def test_every_candle_is_acknowledged_and_ports_are_closed() -> None:
-    source, publisher, _, _ = run_loop(7)
+def test_every_live_candle_is_acknowledged_and_ports_are_closed() -> None:
+    harness = fifth_candle_run(7)
 
-    assert source.acknowledged == 7
-    assert source.closed and publisher.closed
+    assert harness.source.acknowledged == 7 + 1
+    assert harness.source.closed and harness.publisher.closed
 
 
 def test_readiness_is_announced_once() -> None:
-    _, _, readiness, _ = run_loop(3)
+    assert fifth_candle_run(3).readiness.calls == 1
 
-    assert readiness.calls == 1
+
+def test_main_and_extra_candles_are_counted_by_role() -> None:
+    script = [m5(0), h1(0, 10), m5(1), m5(2), h1(1, 11)]
+    harness = RunHarness(DemoMessage(), script, {Timeframe.M5: [], Timeframe.H1: []})
+
+    harness.play()
+
+    assert harness.metrics.candles == [
+        TimeframeRole.MAIN,
+        TimeframeRole.EXTRA,
+        TimeframeRole.MAIN,
+        TimeframeRole.MAIN,
+        TimeframeRole.EXTRA,
+    ]
+
+
+def test_a_candle_that_was_already_applied_is_ignored_and_not_counted() -> None:
+    harness = RunHarness(EveryFifthCandle(n=1), [m5(0), m5(0), m5(1)], {Timeframe.M5: []})
+
+    harness.play()
+
+    assert len(harness.publisher.events) == 2
+    assert harness.metrics.candles == [TimeframeRole.MAIN, TimeframeRole.MAIN]
+
+
+def test_a_gap_between_candles_is_normal() -> None:
+    harness = RunHarness(EveryFifthCandle(n=1), [m5(0), m5(7)], {Timeframe.M5: []})
+
+    harness.play()
+
+    assert [e.event_time for e in harness.publisher.events] == [m5(0).open_time, m5(7).open_time]
+
+
+def test_a_stop_requested_before_assignment_ends_the_run_without_warm_up() -> None:
+    harness = RunHarness(EveryFifthCandle(), [], {Timeframe.M5: []}, polls_before_assignment=5)
+    harness.stop.stopped = True
+
+    harness.play()
+
+    assert harness.history.requests == []
+    assert harness.readiness.calls == 0
+    assert harness.source.closed and harness.publisher.closed
+
+
+# --- rewind ---
+
+
+def test_an_earlier_candle_with_a_newer_sequence_fails_the_run_with_data_rewound() -> None:
+    harness = RunHarness(EveryFifthCandle(n=1), [m5(10, 100), m5(0, 101)], {Timeframe.M5: []})
+
+    with pytest.raises(DataRewoundError) as raised:
+        harness.play()
+
+    assert raised.value.exit_code is RunExitCode.DATA_REWOUND
+    assert raised.value.exit_code.reason is StatusReason.DATA_REWOUND
+    assert len(harness.publisher.events) == 1
+    assert harness.source.closed and harness.publisher.closed
+
+
+def test_a_rewind_of_an_extra_key_also_fails_the_run() -> None:
+    harness = RunHarness(
+        DemoMessage(), [h1(3, 20), m5(0, 21), h1(0, 22)], {Timeframe.M5: [], Timeframe.H1: []}
+    )
+
+    with pytest.raises(DataRewoundError):
+        harness.play()
+
+
+def test_a_rewind_after_warm_up_fails_the_run() -> None:
+    harness = RunHarness(EveryFifthCandle(n=1), [m5(0, 500)], {Timeframe.M5: [m5(40, 41)]})
+
+    with pytest.raises(DataRewoundError):
+        harness.play()
+
+
+# --- start-up sequence: subscribe, buffer, warm up, apply ---
+
+
+def test_the_sequence_is_subscribe_buffer_warm_up_apply_then_ready() -> None:
+    script = [m5(3, 4), m5(4, 5)]
+    harness = RunHarness(EveryFifthCandle(n=1), script, {Timeframe.M5: [m5(2, 3)]}, polls_before_assignment=0)
+
+    harness.play()
+
+    assert harness.journal.entries == ["assigned", "history M5", "ready"]
+    assert [e.event_time for e in harness.publisher.events] == [m5(3).open_time, m5(4).open_time]
+
+
+def test_candles_that_arrive_before_the_assignment_are_buffered_and_applied_after_warm_up() -> None:
+    script = [m5(5, 6), m5(6, 7), None, m5(7, 8)]
+    harness = RunHarness(EveryFifthCandle(n=1), script, {Timeframe.M5: [m5(4, 5)]}, polls_before_assignment=2)
+
+    harness.play()
+
+    assert harness.journal.entries == ["assigned", "history M5", "ready"]
+    assert [e.event_time for e in harness.publisher.events] == [
+        m5(5).open_time,
+        m5(6).open_time,
+        m5(7).open_time,
+    ]
+
+
+def test_buffered_candles_the_warm_up_already_contains_are_dropped() -> None:
+    script = [m5(3, 4), m5(4, 5), m5(5, 6)]
+    harness = RunHarness(
+        EveryFifthCandle(n=1), script, {Timeframe.M5: [m5(3, 4), m5(4, 5)]}, polls_before_assignment=3
+    )
+
+    harness.play()
+
+    assert [e.event_time for e in harness.publisher.events] == [m5(5).open_time]
+
+
+def test_warm_up_fills_the_windows_but_the_strategy_emits_nothing_about_the_past() -> None:
+    history = {Timeframe.M5: [m5(i) for i in range(10)], Timeframe.H1: [h1(-2, 1), h1(-1, 2)]}
+    harness = RunHarness(DemoMessage(), [], history)
+
+    harness.play()
+
+    assert harness.publisher.events == []
+    assert harness.readiness.calls == 1
+
+
+def test_warm_up_asks_every_declared_timeframe_for_its_history_depth() -> None:
+    harness = RunHarness(DemoMessage(), [], {Timeframe.M5: [], Timeframe.H1: []})
+
+    harness.play()
+
+    assert sorted(harness.history.requests) == [("EURUSD", Timeframe.H1, 2), ("EURUSD", Timeframe.M5, 1)]
+
+
+def test_demo_message_reports_the_first_hour_after_warm_up_with_the_hour_already_in_the_window() -> None:
+    history = {Timeframe.M5: [m5(0, 1)], Timeframe.H1: [h1(-1, 1, "1.0", "1.1")]}
+    script = [m5(1, 2), h1(0, 3, "1.1", "1.2"), m5(2, 4)]
+    harness = RunHarness(DemoMessage(), script, history)
+
+    harness.play()
+
+    [event] = harness.publisher.events
+    assert event.content.text == "H1 closed: O 1.1 H 1.08100 L 1.07900 C 1.2"
+    assert event.event_time == m5(2).open_time
+
+
+def test_a_timeframe_that_market_data_does_not_serve_rejects_the_start() -> None:
+    harness = RunHarness(DemoMessage(), [m5(0)], {Timeframe.M5: []})
+
+    with pytest.raises(StartRejectedError) as raised:
+        harness.play()
+
+    assert raised.value.exit_code is RunExitCode.START_REJECTED
+    assert harness.readiness.calls == 0
+    assert harness.publisher.events == []
+    assert harness.source.closed and harness.publisher.closed
+
+
+# --- warm-up on its own and the progress of the streams ---
+
+
+def test_warm_up_reports_how_many_candles_it_read_and_seeds_the_progress() -> None:
+    journal = Journal()
+    history = FakeHistory(journal, {Timeframe.M5: [m5(0, 1), m5(1, 2)], Timeframe.H1: [h1(0, 3)]})
+    windows, progress = CandleWindows(DemoMessage().history), StreamProgress()
+
+    read = WarmUp(history, "EURUSD").fill(DemoMessage(), windows, progress)
+
+    assert read == 2
+    assert windows.latest_closed(Timeframe.H1) == h1(0, 3)
+    assert progress.admit(m5(1, 2)) is False
+    assert progress.admit(m5(2, 4)) is True
+
+
+def test_stream_progress_admits_a_candle_once_and_in_order() -> None:
+    progress = StreamProgress()
+
+    assert [progress.admit(m5(0, 1)), progress.admit(m5(0, 1)), progress.admit(m5(1, 2))] == [
+        True,
+        False,
+        True,
+    ]
+
+
+def test_stream_progress_drops_a_candle_with_an_older_sequence() -> None:
+    progress = StreamProgress()
+    progress.admit(m5(5, 10))
+
+    assert progress.admit(m5(3, 8)) is False
+
+
+def test_stream_progress_keeps_the_streams_apart() -> None:
+    progress = StreamProgress()
+    progress.admit(m5(5, 10))
+
+    assert progress.admit(h1(0, 3)) is True
+
+
+def test_stream_progress_accepts_a_gap() -> None:
+    progress = StreamProgress()
+    progress.admit(m5(0, 1))
+
+    assert progress.admit(m5(50, 2)) is True
+
+
+# --- catalog ---
 
 
 def test_catalog_creates_known_strategy_and_rejects_unknown() -> None:
@@ -138,3 +442,20 @@ def test_catalog_creates_known_strategy_and_rejects_unknown() -> None:
     assert isinstance(catalog.create("every-fifth-candle", {}), EveryFifthCandle)
     with pytest.raises(UnknownStrategyError):
         catalog.require("nope")
+
+
+def test_catalog_accepts_the_main_timeframe_of_the_strategy_and_rejects_another() -> None:
+    catalog = StrategyCatalog({"every-fifth-candle": lambda parameters: EveryFifthCandle()})
+
+    catalog.require_timeframe("every-fifth-candle", "M5")
+    with pytest.raises(TimeframeMismatchError):
+        catalog.require_timeframe("every-fifth-candle", "M1")
+    with pytest.raises(UnknownStrategyError):
+        catalog.require_timeframe("nope", "M5")
+
+
+def test_exit_codes_map_to_their_reason_and_unknown_codes_to_none() -> None:
+    assert RunExitCode.from_code(RunExitCode.START_REJECTED.code) is RunExitCode.START_REJECTED
+    assert RunExitCode.from_code(RunExitCode.DATA_REWOUND.code) is RunExitCode.DATA_REWOUND
+    assert RunExitCode.from_code(1) is None
+    assert RunExitCode.from_code(None) is None

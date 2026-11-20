@@ -8,6 +8,7 @@ import uuid
 import pytest
 
 from application.commands import CommandResult, CommandType, StartRunCommand, StopRunCommand
+from application.run_exit_code import RunExitCode
 from application.run_launcher import RunStatus
 from application.run_monitor import RunMonitor
 from application.run_registry import RunRegistry
@@ -323,3 +324,53 @@ def test_shutdown_stops_all_processes_even_when_reporting_fails() -> None:
         executor.stop_all.execute()
 
     assert len(executor.launcher.stopped) == 2
+
+
+def test_start_with_a_timeframe_other_than_the_strategy_main_timeframe_is_rejected() -> None:
+    executor = Executor()
+
+    executor.start.execute(StartRunCommand(START_ID, RUN_ID, "every-fifth-candle", "EURUSD", "M1", "live"))
+
+    [report] = executor.reporter.reports
+    assert (report.state, report.reason, report.command_id) == (
+        ReportedState.FAILED,
+        StatusReason.START_REJECTED,
+        START_ID,
+    )
+    assert report.detail is not None and "M5" in report.detail
+    assert executor.launcher.launched == []
+
+
+def test_a_run_that_rejects_its_own_start_is_reported_start_rejected_for_the_start_command() -> None:
+    executor = Executor()
+    executor.start.execute(start_command())
+    executor.launcher.set_status(RUN_ID, RunStatus.EXITED, RunExitCode.START_REJECTED.code)
+
+    executor.monitor.check()
+
+    [failed] = executor.reporter.reports
+    assert (failed.state, failed.reason, failed.command_id) == (
+        ReportedState.FAILED,
+        StatusReason.START_REJECTED,
+        START_ID,
+    )
+    assert failed.detail is not None and executor.launcher.released == [RUN_ID]
+
+
+def test_a_run_that_found_its_stream_rewound_is_reported_failed_data_rewound() -> None:
+    executor = Executor()
+    executor.start.execute(start_command())
+    executor.start_consuming()
+    executor.launcher.set_status(RUN_ID, RunStatus.EXITED, RunExitCode.DATA_REWOUND.code)
+
+    executor.monitor.check()
+
+    [running, failed] = executor.reporter.reports
+    assert running.state is ReportedState.RUNNING
+    assert (failed.state, failed.reason, failed.command_id) == (
+        ReportedState.FAILED,
+        StatusReason.DATA_REWOUND,
+        None,
+    )
+    assert failed.detail is not None
+    assert executor.registry.live_count() == 0

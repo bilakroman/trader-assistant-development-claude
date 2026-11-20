@@ -43,11 +43,11 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I3-01 | verified locally, CI red (03 scope) | PR 29 | not merged |
-| T-I3-02 | pending | | |
-| T-I3-03 | worker running | task/T-I3-03 | |
-| T-I3-04 | worker done, local checks verified, CI red (03 scope) | PR 28 | not merged |
-| T-I3-05 | pending | | |
+| T-I3-01 | ACCEPTED, merged | PR 29 | |
+| T-I3-02 | worker running | task/T-I3-02 | |
+| T-I3-03 | ACCEPTED, merged (memory check moved to T-I3-06) | PR 30 | |
+| T-I3-04 | ACCEPTED if CI passed (see git log) | PR 28 | conflict in compose resolved by lead |
+| T-I3-05 | worker running | task/T-I3-05 | |
 | T-I3-06 | pending | | |
 | T-I3-07 | pending | | |
 | T-I3-08 | pending | | |

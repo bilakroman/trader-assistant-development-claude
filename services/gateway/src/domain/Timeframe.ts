@@ -1,6 +1,6 @@
 import { ValidationError } from './errors';
 
-const TIMEFRAME_CODES = ['M1', 'M5', 'M15'] as const;
+const TIMEFRAME_CODES = ['M1', 'M5', 'M15', 'H1'] as const;
 
 /** Candle duration (common.schema.json). */
 export class Timeframe {

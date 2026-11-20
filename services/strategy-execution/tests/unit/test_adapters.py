@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import copy
 import http.client
+import http.server
 import json
 import logging
+import threading
 import uuid
 from collections import deque
 from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -22,12 +25,17 @@ from adapters.json_logging import JsonLineFormatter
 from adapters.kafka_clients import KafkaRecord
 from adapters.kafka_event_publisher import KafkaEventPublisher
 from adapters.kafka_live_candle_source import KafkaLiveCandleSource
+from adapters.market_data_history_client import MarketDataHistoryClient
 from application.clock import Clock
-from application.errors import EventPublishError
+from application.errors import EventPublishError, HistoryUnavailableError, TimeframeNotServedError
 from application.http_metrics import HttpMetrics
 from application.readiness import ReadinessCheck
+from domain.candle_windows import CandleWindows
+from domain.event_draft import EventContent, EventDetails, EventDraft, EventType
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run
+from domain.strategy_context import StrategyContext
+from domain.timeframe import Timeframe
 from entrypoints.health_server import HealthServer
 from tests.support import CONTRACTS_DIR, ContractSchemas, candle
 
@@ -70,7 +78,7 @@ MUTATIONS: dict[str, Callable[[Message], None]] = {
     "bad-message-id": lambda m: m.update(message_id="not-a-uuid"),
     "timestamp-without-z": lambda m: m["payload"].update(open_time="2026-01-05T05:00:00+00:00"),
     "bad-instrument": lambda m: m["payload"].update(instrument="eurusd"),
-    "bad-timeframe": lambda m: m["payload"].update(timeframe="H1"),
+    "bad-timeframe": lambda m: m["payload"].update(timeframe="H4"),
     "bad-source": lambda m: m["payload"].update(source="fake"),
     "sequence-zero": lambda m: m["payload"].update(sequence=0),
     "sequence-string": lambda m: m["payload"].update(sequence="7"),
@@ -123,7 +131,8 @@ def marker_event(count: int = 1) -> list[object]:
     run = Run(RUN_ID, "every-fifth-candle", "EURUSD", "M1", {})
     run.start()
     strategy = EveryFifthCandle(n=1)
-    return [run.assign(strategy.on_candle(candle(i))[0]) for i in range(count)]
+    context = StrategyContext(CandleWindows({Timeframe.M5: 1}))
+    return [run.assign(strategy.on_candle(candle(i), context)[0]) for i in range(count)]
 
 
 def test_encoded_event_message_is_valid_against_the_contract() -> None:
@@ -191,17 +200,24 @@ class FakeConsumer:
         self.closed = True
 
 
-def message_bytes(type_: str, sequence: int, instrument: str = "EURUSD") -> bytes:
+def message_bytes(type_: str, sequence: int, instrument: str = "EURUSD", timeframe: str = "M1") -> bytes:
     message = copy.deepcopy(CLOSED_EXAMPLE)
     message["type"] = type_
-    message["payload"].update(sequence=sequence, is_closed=type_ == "candle.closed", instrument=instrument)
+    message["payload"].update(
+        sequence=sequence, is_closed=type_ == "candle.closed", instrument=instrument, timeframe=timeframe
+    )
     return json.dumps(message).encode()
 
 
 def source_for(records: list[FakeRecord]) -> tuple[KafkaLiveCandleSource, FakeConsumer]:
     consumer = FakeConsumer(records)
     source = KafkaLiveCandleSource(
-        consumer, "market.candles.v1", "EURUSD", "M1", CandleMessageDecoder(), logging.getLogger("test")
+        consumer,
+        "market.candles.v1",
+        "EURUSD",
+        frozenset({"M1"}),
+        CandleMessageDecoder(),
+        logging.getLogger("test"),
     )
     return source, consumer
 
@@ -216,7 +232,7 @@ def test_source_starts_at_the_end_of_the_log_and_reports_assignment() -> None:
     assert consumer.assigned[0].offset == 42
 
 
-def test_source_drops_updated_duplicates_out_of_order_and_other_streams() -> None:
+def test_source_drops_updated_versions_and_other_streams_and_leaves_duplicates_to_the_run() -> None:
     records = [
         FakeRecord(message_bytes("candle.updated", 1), 0),
         FakeRecord(message_bytes("candle.closed", 2), 1),
@@ -229,7 +245,7 @@ def test_source_drops_updated_duplicates_out_of_order_and_other_streams() -> Non
 
     delivered = [source.poll(0.0) for _ in records]
 
-    assert [c.sequence if c else None for c in delivered] == [None, 2, None, None, None, 4]
+    assert [c.sequence if c else None for c in delivered] == [None, 2, 2, 1, None, 4]
 
 
 def test_source_commits_after_processing_the_candle() -> None:
@@ -368,3 +384,183 @@ def test_health_server_serves_live_ready_and_metrics() -> None:
         ("GET", "/health/ready", 200),
         ("GET", "/metrics", 200),
     ]
+
+
+def test_decoder_reads_the_optional_volume_as_decimal_and_its_absence_as_none() -> None:
+    with_volume = json.loads((CONTRACTS_DIR / "examples" / "candle-message.closed.volume.json").read_text())
+
+    assert CandleMessageDecoder().decode(json.dumps(with_volume).encode()).volume == Decimal(
+        with_volume["payload"]["volume"]
+    )
+    assert CandleMessageDecoder().decode(json.dumps(CLOSED_EXAMPLE).encode()).volume is None
+
+
+def test_decoder_accepts_h1_and_histdata() -> None:
+    raw = (CONTRACTS_DIR / "examples" / "candle-message.closed.histdata-h1.json").read_bytes()
+
+    decoded = CandleMessageDecoder().decode(raw)
+
+    assert decoded.timeframe == "H1"
+
+
+def test_source_passes_the_closed_candles_of_every_declared_timeframe_and_nothing_else() -> None:
+    records = [
+        FakeRecord(message_bytes("candle.closed", 2, timeframe="M5"), 0),
+        FakeRecord(message_bytes("candle.closed", 3, timeframe="H1"), 1),
+        FakeRecord(message_bytes("candle.closed", 4, timeframe="M1"), 2),
+        FakeRecord(message_bytes("candle.updated", 5, timeframe="M5"), 3),
+        FakeRecord(message_bytes("candle.closed", 6, instrument="GBPUSD", timeframe="M5"), 4),
+    ]
+    consumer = FakeConsumer(records)
+    source = KafkaLiveCandleSource(
+        consumer,
+        "market.candles.v1",
+        "EURUSD",
+        frozenset({"M5", "H1"}),
+        CandleMessageDecoder(),
+        logging.getLogger("test"),
+    )
+
+    delivered = [source.poll(0.0) for _ in records]
+
+    assert [(c.timeframe, c.sequence) if c else None for c in delivered] == [
+        ("M5", 2),
+        ("H1", 3),
+        None,
+        None,
+        None,
+    ]
+
+
+def test_encoder_writes_stop_loss_and_take_profit_only_when_the_event_has_them() -> None:
+    run = Run(RUN_ID, "demo-buy", "EURUSD", "M5", {})
+    run.start()
+    plain = run.assign(
+        EventDraft(
+            EventType.MESSAGE, candle(0).open_time, EventContent("hello"), EventDetails("EURUSD", "M5")
+        )
+    )
+    signal = run.assign(
+        EventDraft(
+            EventType.BUY,
+            candle(0).open_time,
+            EventContent("BUY 1"),
+            EventDetails(
+                "EURUSD",
+                "M5",
+                Decimal("1.08050"),
+                stop_loss=Decimal("1.07834"),
+                take_profit=Decimal("1.08482"),
+            ),
+        )
+    )
+
+    plain_message = json.loads(StrategyEventEncoder().encode(plain, FixedClock().now()))
+    signal_message = json.loads(StrategyEventEncoder().encode(signal, FixedClock().now()))
+
+    assert SCHEMAS.errors(EVENT_SCHEMA, plain_message) == []
+    assert SCHEMAS.errors(EVENT_SCHEMA, signal_message) == []
+    assert plain_message["payload"]["details"] == {"instrument": "EURUSD", "timeframe": "M5"}
+    assert signal_message["payload"]["details"] == {
+        "instrument": "EURUSD",
+        "timeframe": "M5",
+        "price": "1.08050",
+        "stop_loss": "1.07834",
+        "take_profit": "1.08482",
+    }
+
+
+class StubMarketData:
+    """A loopback HTTP server that answers `GET /api/v1/candles` with a scripted status and body."""
+
+    def __init__(self, status: int, body: bytes) -> None:
+        self.requests: list[tuple[str, str | None]] = []
+        requests = self.requests
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                requests.append((self.path, self.headers.get("X-Correlation-Id")))
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: object) -> None:
+                return
+
+        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self._server.server_address[1]}"
+
+    def __enter__(self) -> StubMarketData:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join(5)
+
+
+def candle_items(*closed_flags: bool) -> bytes:
+    items = []
+    for index, closed in enumerate(closed_flags):
+        payload = copy.deepcopy(CLOSED_EXAMPLE["payload"])
+        payload.update(timeframe="M5", is_closed=closed, sequence=index + 1)
+        items.append(payload)
+    return json.dumps({"items": items}).encode()
+
+
+def test_history_client_asks_for_the_newest_candles_and_keeps_the_closed_ones() -> None:
+    with StubMarketData(200, candle_items(True, True, False)) as server:
+        client = MarketDataHistoryClient(server.url, "run-1", 2.0)
+
+        candles = client.closed_candles("EURUSD", Timeframe.M5, 3)
+
+    assert [c.sequence for c in candles] == [1, 2]
+    assert server.requests == [("/api/v1/candles?instrument=EURUSD&timeframe=M5&limit=3", "run-1")]
+
+
+def test_history_client_answers_an_empty_list_for_an_empty_history() -> None:
+    with StubMarketData(200, b'{"items": []}') as server:
+        client = MarketDataHistoryClient(server.url, "run-1", 2.0)
+
+        assert client.closed_candles("EURUSD", Timeframe.H1, 2) == []
+
+
+def test_history_client_maps_404_to_timeframe_not_served() -> None:
+    with StubMarketData(404, b'{"code": "NOT_FOUND"}') as server:
+        client = MarketDataHistoryClient(server.url, "run-1", 2.0)
+
+        with pytest.raises(TimeframeNotServedError):
+            client.closed_candles("EURUSD", Timeframe.H1, 2)
+
+
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [(500, b"{}"), (200, b"not json"), (200, b'{"items": [{"instrument": "EURUSD"}]}'), (200, b"{}")],
+)
+def test_history_client_maps_every_other_failure_to_history_unavailable(status: int, body: bytes) -> None:
+    with StubMarketData(status, body) as server:
+        client = MarketDataHistoryClient(server.url, "run-1", 2.0)
+
+        with pytest.raises(HistoryUnavailableError):
+            client.closed_candles("EURUSD", Timeframe.M5, 2)
+
+
+def test_history_client_reports_an_unreachable_market_data() -> None:
+    with StubMarketData(200, b"{}") as server:
+        url = server.url
+    client = MarketDataHistoryClient(url, "run-1", 2.0)
+
+    with pytest.raises(HistoryUnavailableError):
+        client.closed_candles("EURUSD", Timeframe.M5, 2)
+
+
+@pytest.mark.parametrize("url", ["https://market-data:8080", "market-data", "http://"])
+def test_history_client_refuses_a_url_that_is_not_plain_http_with_a_host(url: str) -> None:
+    with pytest.raises(ValueError, match="MARKET_DATA_URL"):
+        MarketDataHistoryClient(url, "run-1", 2.0)

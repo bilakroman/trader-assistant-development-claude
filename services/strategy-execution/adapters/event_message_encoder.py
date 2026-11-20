@@ -32,14 +32,20 @@ class StrategyEventEncoder:
                 "event_time": self._timestamp(event.event_time, "auto"),
                 "type": event.type.value,
                 "content": {"text": event.content.text},
-                "details": {
-                    "instrument": event.details.instrument,
-                    "timeframe": event.details.timeframe,
-                    "price": self._decimal(event.details.price),
-                },
+                "details": self._details(event),
             },
         }
         return json.dumps(message).encode("utf-8")
+
+    def _details(self, event: StrategyEvent) -> dict[str, str]:
+        details = {"instrument": event.details.instrument, "timeframe": event.details.timeframe}
+        optional = {
+            "price": event.details.price,
+            "stop_loss": event.details.stop_loss,
+            "take_profit": event.details.take_profit,
+        }
+        details.update({name: self._decimal(value) for name, value in optional.items() if value is not None})
+        return details
 
     @staticmethod
     def _timestamp(value: datetime, precision: str) -> str:

@@ -12,16 +12,19 @@ from adapters.event_message_encoder import StrategyEventEncoder
 from adapters.json_logging import JsonLogging
 from adapters.kafka_event_publisher import KafkaEventPublisher
 from adapters.kafka_live_candle_source import KafkaLiveCandleSource
+from adapters.market_data_history_client import MarketDataHistoryClient
 from adapters.system_clock import SystemClock
-from application.event_metrics import EventMetrics
 from application.run_loop import RunLoop
+from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from application.signals import ReadinessSignal, StopSignal
+from application.warm_up import WarmUp
 from domain.run import Run
 from entrypoints.settings import CANDLES_TOPIC, EVENTS_TOPIC, SERVICE_NAME, Settings
 from entrypoints.strategy_catalog_factory import BuiltInStrategies
 
 DELIVERY_TIMEOUT_S = 30.0
+HISTORY_TIMEOUT_S = 10.0
 
 
 class LiveRunWorker(RunWorker):
@@ -31,7 +34,7 @@ class LiveRunWorker(RunWorker):
         """Receive the settings; everything else is created inside the child process."""
         self._settings = settings
 
-    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: RunMetrics) -> None:
         """Wire the collaborators and run the loop; log and re-raise any failure."""
         JsonLogging(SERVICE_NAME, self._settings.log_level).configure()
         logger = logging.getLogger("run")
@@ -47,9 +50,10 @@ class LiveRunWorker(RunWorker):
         run: Run,
         stop: StopSignal,
         readiness: ReadinessSignal,
-        metrics: EventMetrics,
+        metrics: RunMetrics,
         logger: logging.Logger,
     ) -> RunLoop:
+        strategy = BuiltInStrategies().catalog().create(run.strategy_id, run.parameters)
         consumer = Consumer(
             {
                 **self._settings.kafka_client_config(),
@@ -71,7 +75,7 @@ class LiveRunWorker(RunWorker):
             ConfluentConsumerClient(consumer),
             CANDLES_TOPIC,
             run.instrument,
-            run.timeframe,
+            frozenset(timeframe.value for timeframe in (strategy.timeframe, *strategy.extra_timeframes)),
             CandleMessageDecoder(),
             logger,
         )
@@ -82,5 +86,15 @@ class LiveRunWorker(RunWorker):
             SystemClock(),
             DELIVERY_TIMEOUT_S,
         )
-        strategy = BuiltInStrategies().catalog().create(run.strategy_id, run.parameters)
-        return RunLoop(run, strategy, source, publisher, metrics, readiness, stop, logger)
+        history = MarketDataHistoryClient(self._settings.market_data_url, str(run.run_id), HISTORY_TIMEOUT_S)
+        return RunLoop(
+            run,
+            strategy,
+            source,
+            WarmUp(history, run.instrument),
+            publisher,
+            metrics,
+            readiness,
+            stop,
+            logger,
+        )

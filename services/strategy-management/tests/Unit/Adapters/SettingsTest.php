@@ -167,6 +167,27 @@ final class SettingsTest extends TestCase
         self::assertSame(5, RunSettings::startTimeout($environment)->seconds());
     }
 
+    public function testKnownStrategiesDefaultToTheFiveDemoStrategies(): void
+    {
+        $known = RunSettings::knownStrategies(new Environment([]));
+
+        self::assertSame('every-fifth-candle, demo-buy, demo-sell, demo-message, demo-h1-direction', $known->describe());
+    }
+
+    public function testKnownStrategiesAreConfigurable(): void
+    {
+        $known = RunSettings::knownStrategies(new Environment(['KNOWN_STRATEGY_IDS' => 'demo-buy, demo-sell']));
+
+        self::assertSame('demo-buy, demo-sell', $known->describe());
+    }
+
+    public function testMalformedKnownStrategiesFailFast(): void
+    {
+        $this->expectException(ConfigurationError::class);
+
+        RunSettings::knownStrategies(new Environment(['KNOWN_STRATEGY_IDS' => 'demo-buy,Bad Id']));
+    }
+
     public function testInvalidRunConfigurationFailsFast(): void
     {
         foreach ([

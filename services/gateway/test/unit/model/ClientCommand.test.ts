@@ -26,6 +26,17 @@ describe('ClientCommand', () => {
     expect(JSON.stringify(command.subscription)).toBe('{"channel":"runs"}');
   });
 
+  it('accepts an H1 subscription of another instrument', () => {
+    const command = ClientCommand.parse(
+      JSON.stringify({
+        action: 'subscribe',
+        subscription: { channel: 'candles', instrument: 'GBPUSD', timeframe: 'H1' },
+      }),
+    );
+
+    expect(command.subscription.key()).toBe('candles:GBPUSD:H1');
+  });
+
   it.each([
     ['a runs subscription with an instrument', { channel: 'runs', instrument: 'EURUSD' }],
     ['a runs subscription with a timeframe', { channel: 'runs', timeframe: 'M5' }],
@@ -55,7 +66,7 @@ describe('ClientCommand', () => {
     ],
     [
       'a bad timeframe',
-      JSON.stringify({ action: 'subscribe', subscription: { ...SUBSCRIPTION, timeframe: 'H1' } }),
+      JSON.stringify({ action: 'subscribe', subscription: { ...SUBSCRIPTION, timeframe: 'H4' } }),
     ],
   ])('rejects %s', (_name, text) => {
     expect(() => ClientCommand.parse(text)).toThrow(ValidationError);

@@ -23,6 +23,10 @@ export class BufferedStream<T> {
     const held = this.buffer;
     this.buffer = [];
     for (const message of held) {
+      // An applied message may start a new load (rewind), which holds the stream again.
+      if (!this.flowing) {
+        return;
+      }
       this.apply(message);
     }
   }

@@ -1,6 +1,6 @@
 import { InvalidModelError } from './errors';
 
-export type DataSource = 'synthetic' | 'provider';
+export type DataSource = 'synthetic' | 'provider' | 'histdata';
 
 export interface CandleRecord {
   readonly instrument: string;
@@ -16,7 +16,7 @@ export interface CandleRecord {
 }
 
 const DECIMAL_PATTERN = /^-?[0-9]+(\.[0-9]+)?$/;
-const SOURCES: readonly string[] = ['synthetic', 'provider'];
+const SOURCES: readonly string[] = ['synthetic', 'provider', 'histdata'];
 
 /** One OHLC candle version. Prices stay decimal strings; the chart edge converts them. */
 export class Candle {

@@ -35,12 +35,10 @@ export class EventLog {
     return [...this.byEventId.values()];
   }
 
-  /** MARKER events of one run on one instrument, ordered by event_time then sequence. */
-  markersOf(runId: string, instrument: string): readonly StrategyEvent[] {
+  /** Events of every type of one run on one instrument, ordered by event_time then sequence. */
+  drawnOf(runId: string, instrument: string): readonly StrategyEvent[] {
     return this.all()
-      .filter(
-        (event) => event.isMarker() && event.belongsToRun(runId) && event.concerns(instrument),
-      )
+      .filter((event) => event.belongsToRun(runId) && event.concerns(instrument))
       .sort((a, b) => a.eventTimeMs - b.eventTimeMs || a.sequence - b.sequence);
   }
 }

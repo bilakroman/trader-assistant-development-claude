@@ -2,6 +2,7 @@ import { Candle } from './Candle';
 import { PlacedMarker } from './PlacedMarker';
 
 const LIST_SEPARATOR = ',';
+const TOOLTIP_SEPARATOR = ' | ';
 
 /** Immutable view of what the chart shows: candles ascending and the markers drawn on them. */
 export class MarketSnapshot {
@@ -45,6 +46,21 @@ export class MarketSnapshot {
   /** Comma-separated open_time of the chart candle each drawn marker sits on, in marker order. */
   markerCandleTimes(): string {
     return this.markers.map((marker) => marker.candleOpenTime).join(LIST_SEPARATOR);
+  }
+
+  /** Comma-separated event types of the drawn markers, in marker order. */
+  markerTypes(): string {
+    return this.markers.map((marker) => marker.type).join(LIST_SEPARATOR);
+  }
+
+  /** Comma-separated side (above or below) of the drawn markers, in marker order. */
+  markerSides(): string {
+    return this.markers.map((marker) => marker.appearance.side).join(LIST_SEPARATOR);
+  }
+
+  /** Tooltip texts of the drawn markers, in marker order, separated by " | ". */
+  markerTooltips(): string {
+    return this.markers.map((marker) => marker.tooltip).join(TOOLTIP_SEPARATOR);
   }
 
   /** Comma-separated labels of the drawn markers, in marker order. */

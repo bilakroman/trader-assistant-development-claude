@@ -33,6 +33,12 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
   next commit (kept on disk). History still holds them. Owner decision needed: history rewrite (force push) and/or rotating
   the secrets (`make secrets`). Nothing deleted or rewritten without the owner's word.
 
+- 2026-11-20 OWNER DECISION: rotating the secrets is enough (no history rewrite). Rotation = new `deploy/secrets/*` (`make secrets`
+  after the old files are moved away) AND recreating the working stack's volumes (postgres, kafka, rabbitmq, grafana keep the old
+  passwords) AND `make set-password` by the owner (his own password). Destructive for the working stack's data, so it is scheduled
+  with the owner's acceptance run (AC-I3-17: `make clean` + fresh `make up` in replay mode needs fresh volumes anyway). Until then the
+  stack is not running; ports bind to 127.0.0.1; the repository is private. Test stacks use throwaway secrets, unaffected.
+
 ## Task status
 
 | Task | Status | Branch / PR | Notes |

@@ -52,6 +52,15 @@ func (t Timeframe) AlignDown(instant time.Time) time.Time {
 	return instant.UTC().Truncate(t.duration)
 }
 
+// AlignUp returns the start of the first candle interval that begins at or after instant.
+func (t Timeframe) AlignUp(instant time.Time) time.Time {
+	aligned := t.AlignDown(instant)
+	if aligned.Equal(instant.UTC()) {
+		return aligned
+	}
+	return aligned.Add(t.duration)
+}
+
 // CandleCount returns how many M1 candles one candle of this timeframe consists of.
 func (t Timeframe) CandleCount() int {
 	return int(t.duration / BaseTimeframeDuration)

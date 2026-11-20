@@ -25,6 +25,7 @@ const (
 	historyM1          = 4500
 	historyM5          = 900
 	historyM15         = 300
+	historyH1          = 75
 	defaultListLimit   = 300
 	firstStartDeadline = 60 * time.Second
 	observeTimeout     = 90 * time.Second
@@ -38,15 +39,17 @@ const (
 var historyStart = time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
 
 type payload struct {
-	Instrument string `json:"instrument"`
-	Timeframe  string `json:"timeframe"`
-	OpenTime   string `json:"open_time"`
-	Open       string `json:"open"`
-	High       string `json:"high"`
-	Low        string `json:"low"`
-	Close      string `json:"close"`
-	IsClosed   bool   `json:"is_closed"`
-	Sequence   uint64 `json:"sequence"`
+	Instrument string  `json:"instrument"`
+	Timeframe  string  `json:"timeframe"`
+	OpenTime   string  `json:"open_time"`
+	Open       string  `json:"open"`
+	High       string  `json:"high"`
+	Low        string  `json:"low"`
+	Close      string  `json:"close"`
+	IsClosed   bool    `json:"is_closed"`
+	Source     string  `json:"source"`
+	Sequence   uint64  `json:"sequence"`
+	Volume     *string `json:"volume"`
 }
 
 type message struct {
@@ -63,12 +66,22 @@ type runningService struct {
 
 func startService(t *testing.T, instrument, schema string) *runningService {
 	t.Helper()
+	return startServiceWith(t, instrument, schema, nil)
+}
+
+// startServiceWith starts an instance; overrides replace or add environment variables of the defaults below.
+func startServiceWith(t *testing.T, instrument, schema string, overrides map[string]string) *runningService {
+	t.Helper()
 	env := map[string]string{
 		"KAFKA_BOOTSTRAP": strings.Join(bootstrapServers(), ","), "KAFKA_USERNAME": "market-data",
 		"KAFKA_PASSWORD_FILE": secretPath("kafka_market_data_password"),
 		"DATABASE_HOST":       envOrDefault("DATABASE_HOST", defaultDatabase), "DATABASE_PASSWORD_FILE": secretPath("db_market_data_password"),
-		"DATABASE_SCHEMA": schema, "GENERATOR_INSTRUMENT": instrument,
+		"DATABASE_SCHEMA": schema, "MARKET_INSTRUMENT": instrument,
 		"GENERATOR_CANDLE_INTERVAL_MS": candleIntervalMs, "GENERATOR_UPDATES_PER_CANDLE": updatesPerCandle,
+		"GENERATOR_HISTORY_CANDLES": strconv.Itoa(historyM1),
+	}
+	for name, value := range overrides {
+		env[name] = value
 	}
 	config, err := entrypoints.NewConfig(func(name string) (string, bool) { value, found := env[name]; return value, found })
 	if err != nil {
@@ -214,7 +227,7 @@ func TestMarketDataHistoryStreamRulesAndRestart(t *testing.T) {
 	elapsed := first.waitReady(t, firstStartDeadline)
 	t.Logf("first start with an empty database was ready after %s", elapsed)
 	assertHistoryRows(t, schema, instrument)
-	for _, timeframe := range []string{"M1", "M5", "M15"} {
+	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
 		assertHistoryEndpoint(t, first.baseURL, instrument, timeframe, candleSchema)
 	}
 	assertNotFound(t, first.baseURL, "GBPUSD", "M1", errorSchema)
@@ -259,8 +272,8 @@ func assertHistoryRows(t *testing.T, schema, instrument string) {
 		counts[timeframe] = count
 	}
 	rows.Close()
-	if counts["M1"] != historyM1 || counts["M5"] != historyM5 || counts["M15"] != historyM15 {
-		t.Errorf("history rows %v, want M1 %d M5 %d M15 %d", counts, historyM1, historyM5, historyM15)
+	if counts["M1"] != historyM1 || counts["M5"] != historyM5 || counts["M15"] != historyM15 || counts["H1"] != historyH1 {
+		t.Errorf("history rows %v, want M1 %d M5 %d M15 %d H1 %d", counts, historyM1, historyM5, historyM15, historyH1)
 	}
 }
 
@@ -338,7 +351,7 @@ func databaseState(t *testing.T, schema, instrument string) (time.Time, map[stri
 	return lastClosed.UTC(), highest
 }
 
-var timeframeMinutes = map[string]int{"M1": 1, "M5": 5, "M15": 15}
+var timeframeMinutes = map[string]int{"M1": 1, "M5": 5, "M15": 15, "H1": 60}
 
 func parseOpenTime(t *testing.T, text string) time.Time {
 	t.Helper()
@@ -481,7 +494,7 @@ func assertRestartContinues(t *testing.T, messages []message, restartIndex int, 
 	if want := lastClosed.Add(time.Minute); !firstM1.Equal(want) {
 		t.Errorf("first M1 candle after the restart opens at %s, want %s", firstM1, want)
 	}
-	for _, timeframe := range []string{"M1", "M5", "M15"} {
+	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
 		if first, seen := firstBySeq[timeframe]; seen && first != highest[timeframe]+1 {
 			t.Errorf("%s: first sequence after the restart is %d, want %d", timeframe, first, highest[timeframe]+1)
 		}

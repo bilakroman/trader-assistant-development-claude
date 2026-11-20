@@ -26,3 +26,21 @@ Candles live in PostgreSQL (`adapters/postgres_candle_store.go`, embedded migrat
 applied at start). M5 and M15 are aggregated from M1 (`domain/aggregator.go`). The integration test
 (`make integration-market-data`) needs `make up` and reads the secret files through `/run/secrets`; it works in
 a throwaway schema of the service database and under its own instrument code.
+
+## Iteration 3 (T-I3-02)
+
+Two sources of M1 candles behind one application loop (`MARKET_DATA_MODE`): the generator (default) and the replay of
+CSV files that `market-data-import` loaded into PostgreSQL. `H1` is aggregated from M1 next to `M5` and `M15`; the
+`Aggregator` tolerates gaps of the source (`docs/design-i3.md`, "Aggregation with gaps") and closes the intervals at the
+end of the data (`Flush`).
+
+- Feeds: `application.CandleFeed` with `adapters.GeneratorFeed` and `adapters.ReplayFeed`; the start-up of each
+  (`HistoryLoader`, `ReplayStartup`) applies the restart policy and builds missing aggregates from stored M1 candles
+  (`AggregateBackfill`).
+- Endpoints: `GET /api/v1/source`, `GET /internal/v1/imported-candles` (replay mode only), `H1` in the history.
+- Import: the second binary `market-data-import` (`cmd/market-data-import`) is started by the `tools` profile of
+  Compose. `HISTDATA_PATH` (default `/data/histdata`), `HISTDATA_INSTRUMENTS`, `MARKET_DATA_URL`, flag `--replace`.
+  One JSON log line per file and a final totals line; exit code 1 when a file failed.
+- Exit code 2 of `market-data`: replay mode and nothing imported for the instrument.
+- `dev/integration-stack.sh` runs the integration tests against a private PostgreSQL + Kafka project (`ta-test-<n>`)
+  on throwaway secrets, without `make up`.

@@ -261,7 +261,7 @@ services:
     user: "10001:10001"
     restart: unless-stopped
     read_only: true
-    mem_limit: 96m
+    mem_limit: 128m
     cpus: 0.5
     depends_on:
       postgres:
@@ -275,18 +275,22 @@ services:
       KAFKA_USERNAME: market-data
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_market_data_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
+      MARKET_DATA_MODE: ${MARKET_DATA_MODE:-generator}
+      MARKET_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
       GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
       GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
       GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
-      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-4500}
-      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-18000}
+      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15,H1}
+      REPLAY_START_TIME: ${REPLAY_START_TIME:-}
+      REPLAY_CANDLES_PER_SECOND: ${REPLAY_CANDLES_PER_SECOND:-5}
+      REPLAY_ON_RESTART: ${REPLAY_ON_RESTART:-from-start}
       DATABASE_HOST: postgres
       DATABASE_NAME: market_data
       DATABASE_USER: market_data
       DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
-      GOMEMLIMIT: 72MiB
+      GOMEMLIMIT: 96MiB
     secrets:
       - kafka_market_data_password
       - db_market_data_password
@@ -299,6 +303,42 @@ services:
       start_period: 5s
     stop_grace_period: 10s
     networks: [backend, observability]
+
+  # One-shot import of histdata CSV files (make import-histdata). The image comes from the market-data build (T-I3-02);
+  # the host directory HISTDATA_DIR is mounted read-only. Not part of the permanent stack: only with --profile tools.
+  market-data-import:
+    <<: *hardening
+    logging: *logging
+    profiles: ["tools"]
+    image: trader-assistant/market-data:local
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/market-data-import"]
+    user: "10001:10001"
+    restart: "no"
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: market_data
+      DATABASE_USER: market_data
+      DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
+      HISTDATA_INSTRUMENTS: ${HISTDATA_INSTRUMENTS:-}
+      GOMEMLIMIT: 96MiB
+    secrets:
+      - db_market_data_password
+    volumes:
+      - type: bind
+        source: ${HISTDATA_DIR:-/var/empty}
+        target: /data/histdata
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [backend]
 
   strategy-execution:
     <<: *hardening

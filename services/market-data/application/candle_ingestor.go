@@ -14,46 +14,49 @@ import (
 const (
 	publishTimeout = 5 * time.Second
 	storeTimeout   = 5 * time.Second
-	primeLimit     = 15
+	// primeLimit is the number of M1 candles of the longest served interval (H1).
+	primeLimit = 60
 )
 
 // ErrNotPrepared is returned when Run is called before Prepare.
 var ErrNotPrepared = errors.New("history is not loaded")
 
-// CandleIngestor moves M1 candle versions from the provider into the store and the stream and derives the
-// aggregated candles: each version is stored, then published, then aggregated (behaviour 3 of the design).
+// CandleIngestor moves M1 candle versions from the feed into the store and the stream and derives the aggregated
+// candles: each version is stored, then published, then aggregated. The same loop serves the generator and the replay.
 type CandleIngestor struct {
-	provider    MarketDataProvider
-	loader      *HistoryLoader
+	feed        CandleFeed
+	startup     FeedStartup
 	store       CandleStore
 	publisher   CandlePublisher
 	aggregation *CandleAggregation
 	counters    *SequenceCounters
 	metrics     IngestMetrics
 	served      domain.ServedStreams
+	status      *SourceStatus
 	logger      *slog.Logger
 	next        time.Time
 	prepared    atomic.Bool
 }
 
-// NewCandleIngestor wires the ingestor; counters are shared with the loader.
-func NewCandleIngestor(provider MarketDataProvider, loader *HistoryLoader, store CandleStore, publisher CandlePublisher,
-	counters *SequenceCounters, metrics IngestMetrics, served domain.ServedStreams, logger *slog.Logger) (*CandleIngestor, error) {
+// NewCandleIngestor wires the ingestor; counters are shared with the startup.
+func NewCandleIngestor(feed CandleFeed, startup FeedStartup, store CandleStore, publisher CandlePublisher,
+	counters *SequenceCounters, metrics IngestMetrics, served domain.ServedStreams, status *SourceStatus, logger *slog.Logger) (*CandleIngestor, error) {
 	aggregation, err := NewCandleAggregation(served.Aggregated())
 	if err != nil {
 		return nil, err
 	}
 	return &CandleIngestor{
-		provider: provider, loader: loader, store: store, publisher: publisher, aggregation: aggregation,
-		counters: counters, metrics: metrics, served: served, logger: logger,
+		feed: feed, startup: startup, store: store, publisher: publisher, aggregation: aggregation,
+		counters: counters, metrics: metrics, served: served, status: status, logger: logger,
 	}, nil
 }
 
-// Prepare loads or resumes the history and primes the aggregation with the M1 candles of the interval in progress.
+// Prepare brings the store to the starting position of the feed and primes the aggregation with the stored M1
+// candles of the intervals in progress.
 func (i *CandleIngestor) Prepare(ctx context.Context) error {
-	next, err := i.loader.Load(ctx)
+	next, err := i.startup.Load(ctx)
 	if err != nil {
-		return fmt.Errorf("load history: %w", err)
+		return fmt.Errorf("prepare feed: %w", err)
 	}
 	if err := i.primeAggregation(ctx, next); err != nil {
 		return err
@@ -68,16 +71,38 @@ func (i *CandleIngestor) HistoryLoaded() bool {
 	return i.prepared.Load()
 }
 
-// Run stores and publishes every live version until the provider stops.
+// Run stores and publishes every version of the feed until ctx ends or the data ends. At the end of the data the
+// pending aggregates are closed and the source becomes finished (rule 9 of streams.md); the process stays alive.
 func (i *CandleIngestor) Run(ctx context.Context) error {
 	if !i.prepared.Load() {
 		return ErrNotPrepared
 	}
-	for candle := range i.provider.Live(ctx, i.next) {
+	for candle := range i.feed.Live(ctx, i.next) {
 		if err := i.ingest(ctx, candle); err != nil {
 			return err
 		}
 	}
+	if err := i.feed.Err(); err != nil {
+		return fmt.Errorf("feed: %w", err)
+	}
+	if ctx.Err() != nil || !i.status.EndsWithData() {
+		return nil
+	}
+	return i.finish(ctx)
+}
+
+func (i *CandleIngestor) finish(ctx context.Context) error {
+	work := context.WithoutCancel(ctx)
+	closing, err := i.aggregation.Flush()
+	if err != nil {
+		return fmt.Errorf("flush aggregation: %w", err)
+	}
+	for _, version := range closing {
+		i.storeThenPublish(work, version)
+	}
+	i.status.Finish()
+	i.metrics.DataFinished()
+	i.logger.Info("data finished", "closed_aggregates", len(closing))
 	return nil
 }
 
@@ -124,7 +149,8 @@ func (i *CandleIngestor) ingest(ctx context.Context, candle domain.Candle) error
 		return nil
 	}
 	if stored.IsClosed() {
-		i.metrics.BaseCandleClosed()
+		i.metrics.BaseCandleClosed(stored.OpenTime())
+		i.status.Advance(stored.OpenTime())
 	}
 	aggregated, err := i.aggregation.Add(stored)
 	if err != nil {

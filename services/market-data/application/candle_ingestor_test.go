@@ -14,6 +14,7 @@ type ingestorFixture struct {
 	store     *fakeStore
 	publisher *recordingPublisher
 	metrics   *recordingMetrics
+	status    *SourceStatus
 	events    []string
 }
 
@@ -22,11 +23,12 @@ func newIngestor(t *testing.T, provider *fakeProvider, store *fakeStore) (*Candl
 	fixture := &ingestorFixture{provider: provider, store: store, publisher: &recordingPublisher{}, metrics: newRecordingMetrics()}
 	store.events, fixture.publisher.events = &fixture.events, &fixture.events
 	served, counters := testServed(t, "M5", "M15"), NewSequenceCounters()
-	loader, err := NewHistoryLoader(provider, store, served, counters, testLogger())
+	loader, err := NewHistoryLoader(provider, store, served, counters, NewAggregateBackfill(store, served, counters, testLogger()), testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}
-	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, testLogger())
+	fixture.status = newStatus(t, "generator")
+	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

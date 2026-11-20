@@ -73,7 +73,7 @@ func compileSchema(t *testing.T, name string) *jsonschema.Schema {
 	dir := envOrDefault("CONTRACTS_SCHEMA_DIR", defaultSchemaDir)
 	compiler := jsonschema.NewCompiler()
 	compiler.AssertFormat()
-	for _, file := range []string{"common.schema.json", "candle.schema.json", "candle-message.schema.json", "error.schema.json"} {
+	for _, file := range []string{"common.schema.json", "candle.schema.json", "candle-message.schema.json", "error.schema.json", "market-source.schema.json"} {
 		handle, err := os.Open(filepath.Join(dir, file))
 		if err != nil {
 			t.Fatal(err)

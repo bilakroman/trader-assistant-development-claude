@@ -57,3 +57,15 @@ func TestTimeframeCandleCountAndBase(t *testing.T) {
 		}
 	}
 }
+
+func TestTimeframeAlignUp(t *testing.T) {
+	h1 := mustTimeframe(t, "H1")
+	aligned := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
+
+	if got := h1.AlignUp(aligned); !got.Equal(aligned) {
+		t.Errorf("an aligned instant stays: %s", got)
+	}
+	if got := h1.AlignUp(aligned.Add(time.Second)); !got.Equal(aligned.Add(time.Hour)) {
+		t.Errorf("one second past the hour goes to the next: %s", got)
+	}
+}

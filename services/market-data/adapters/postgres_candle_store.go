@@ -18,38 +18,62 @@ const (
 	batchChunkSize = 500
 
 	upsertStatement = `
-INSERT INTO candles (instrument, timeframe, open_time, open, high, low, close, is_closed, source, sequence)
-VALUES ($1, $2, $3, $4::numeric, $5::numeric, $6::numeric, $7::numeric, $8, $9, $10)
-ON CONFLICT (instrument, timeframe, open_time) DO UPDATE
+INSERT INTO candles (instrument, timeframe, open_time, open, high, low, close, is_closed, source, sequence, volume)
+VALUES ($1, $2, $3, $4::numeric, $5::numeric, $6::numeric, $7::numeric, $8, $9, $10, $11::numeric)
+ON CONFLICT (source, instrument, timeframe, open_time) DO UPDATE
 SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close,
-    is_closed = EXCLUDED.is_closed, source = EXCLUDED.source, sequence = EXCLUDED.sequence
+    is_closed = EXCLUDED.is_closed, sequence = EXCLUDED.sequence, volume = EXCLUDED.volume
 WHERE candles.sequence < EXCLUDED.sequence`
+
+	// The sequence of the stream is recorded in the same statement, so a stored candle and the highest assigned
+	// sequence never disagree (streams.md rule 2). Data-modifying CTEs run whether or not they are referenced.
+	saveStatement = `
+WITH saved AS (` + upsertStatement + `)
+INSERT INTO stream_sequences (instrument, timeframe, sequence) VALUES ($1, $2, $10)
+ON CONFLICT (instrument, timeframe) DO UPDATE SET sequence = GREATEST(stream_sequences.sequence, EXCLUDED.sequence)`
+
+	recordSequenceStatement = `
+INSERT INTO stream_sequences (instrument, timeframe, sequence) VALUES ($1, $2, $3)
+ON CONFLICT (instrument, timeframe) DO UPDATE SET sequence = GREATEST(stream_sequences.sequence, EXCLUDED.sequence)`
+
+	candleColumns = `instrument, timeframe, open_time, open::text, high::text, low::text, close::text, is_closed, source, sequence, volume::text`
 
 	// The inner query takes the most recent rows, the outer one puts them in ascending order.
 	selectStatement = `
-SELECT instrument, timeframe, open_time, open::text, high::text, low::text, close::text, is_closed, source, sequence
+SELECT ` + candleColumns + `
 FROM (
     SELECT * FROM candles
-    WHERE instrument = $1 AND timeframe = $2
-      AND ($3::timestamptz IS NULL OR open_time >= $3)
-      AND ($4::timestamptz IS NULL OR open_time < $4)
+    WHERE source = $1 AND instrument = $2 AND timeframe = $3
+      AND ($4::timestamptz IS NULL OR open_time >= $4)
+      AND ($5::timestamptz IS NULL OR open_time < $5)
     ORDER BY open_time DESC
-    LIMIT $5
+    LIMIT $6
 ) AS recent
 ORDER BY open_time ASC`
 
-	maxSequenceStatement = `SELECT COALESCE(max(sequence), 0) FROM candles WHERE instrument = $1 AND timeframe = $2`
+	followingStatement = `
+SELECT ` + candleColumns + `
+FROM candles
+WHERE source = $1 AND instrument = $2 AND timeframe = $3 AND open_time >= $4
+ORDER BY open_time ASC
+LIMIT $5`
 
-	latestClosedStatement = `SELECT max(open_time) FROM candles WHERE instrument = $1 AND timeframe = $2 AND is_closed`
+	eraseStatement = `DELETE FROM candles WHERE source = $1 AND instrument = $2`
+
+	maxSequenceStatement = `SELECT COALESCE(max(sequence), 0) FROM stream_sequences WHERE instrument = $1 AND timeframe = $2`
+
+	latestClosedStatement = `SELECT max(open_time) FROM candles WHERE source = $1 AND instrument = $2 AND timeframe = $3 AND is_closed`
 )
 
-// PostgresCandleStore keeps the latest version of each candle in PostgreSQL.
+// PostgresCandleStore keeps the latest version of each candle in PostgreSQL. It reads and erases the candles of its
+// active source only: the generator and histdata periods overlap in time and are never mixed in one stream.
 type PostgresCandleStore struct {
-	pool *pgxpool.Pool
+	pool   *pgxpool.Pool
+	source domain.Source
 }
 
 // NewPostgresCandleStore opens a lazily connecting pool; the first query connects.
-func NewPostgresCandleStore(ctx context.Context, settings PostgresSettings) (*PostgresCandleStore, error) {
+func NewPostgresCandleStore(ctx context.Context, settings PostgresSettings, source domain.Source) (*PostgresCandleStore, error) {
 	config, err := pgxpool.ParseConfig("sslmode=disable")
 	if err != nil {
 		return nil, fmt.Errorf("postgres config: %w", err)
@@ -67,7 +91,7 @@ func NewPostgresCandleStore(ctx context.Context, settings PostgresSettings) (*Po
 	if err != nil {
 		return nil, fmt.Errorf("create postgres pool: %w", err)
 	}
-	return &PostgresCandleStore{pool: pool}, nil
+	return &PostgresCandleStore{pool: pool, source: source}, nil
 }
 
 // Close releases the connections.
@@ -83,9 +107,9 @@ func (s *PostgresCandleStore) Ping(ctx context.Context) error {
 	return nil
 }
 
-// Save stores a version; a stored version with an equal or higher sequence stays.
+// Save stores a version and records its sequence; a stored version with an equal or higher sequence stays.
 func (s *PostgresCandleStore) Save(ctx context.Context, candle domain.Candle) error {
-	if _, err := s.pool.Exec(ctx, upsertStatement, upsertArguments(candle)...); err != nil {
+	if _, err := s.pool.Exec(ctx, saveStatement, upsertArguments(candle)...); err != nil {
 		return fmt.Errorf("save candle: %w", err)
 	}
 	return nil
@@ -103,13 +127,21 @@ func (s *PostgresCandleStore) SaveAll(ctx context.Context, candles []domain.Cand
 			_ = transaction.Rollback(context.WithoutCancel(ctx))
 		}
 	}()
+	highest := make(map[domain.StreamKey]uint64)
 	for start := 0; start < len(candles); start += batchChunkSize {
 		batch := &pgx.Batch{}
 		for _, candle := range candles[start:min(start+batchChunkSize, len(candles))] {
 			batch.Queue(upsertStatement, upsertArguments(candle)...)
+			key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
+			highest[key] = max(highest[key], candle.Sequence())
 		}
 		if err = transaction.SendBatch(ctx, batch).Close(); err != nil {
 			return fmt.Errorf("save candle batch: %w", err)
+		}
+	}
+	for key, sequence := range highest {
+		if _, err = transaction.Exec(ctx, recordSequenceStatement, key.Instrument().String(), key.Timeframe().String(), int64(sequence)); err != nil {
+			return fmt.Errorf("record sequence: %w", err)
 		}
 	}
 	if err = transaction.Commit(ctx); err != nil {
@@ -122,12 +154,33 @@ func (s *PostgresCandleStore) SaveAll(ctx context.Context, candles []domain.Cand
 func (s *PostgresCandleStore) Query(ctx context.Context, query application.CandleQuery) ([]domain.Candle, error) {
 	from, to := optionalTime(query.From), optionalTime(query.To)
 	rows, err := s.pool.Query(ctx, selectStatement,
-		query.Key().Instrument().String(), query.Key().Timeframe().String(), from, to, query.Limit())
+		string(s.source), query.Key().Instrument().String(), query.Key().Timeframe().String(), from, to, query.Limit())
 	if err != nil {
 		return nil, fmt.Errorf("select candles: %w", err)
 	}
+	return collectCandles(rows, query.Limit())
+}
+
+// Following returns the oldest candles of the stream that open at or after from.
+func (s *PostgresCandleStore) Following(ctx context.Context, key domain.StreamKey, from time.Time, limit int) ([]domain.Candle, error) {
+	rows, err := s.pool.Query(ctx, followingStatement, string(s.source), key.Instrument().String(), key.Timeframe().String(), from, limit)
+	if err != nil {
+		return nil, fmt.Errorf("select following candles: %w", err)
+	}
+	return collectCandles(rows, limit)
+}
+
+// EraseInstrument deletes every candle of the instrument and the active source; stream_sequences stays.
+func (s *PostgresCandleStore) EraseInstrument(ctx context.Context, instrument domain.Instrument) error {
+	if _, err := s.pool.Exec(ctx, eraseStatement, string(s.source), instrument.String()); err != nil {
+		return fmt.Errorf("erase candles: %w", err)
+	}
+	return nil
+}
+
+func collectCandles(rows pgx.Rows, capacity int) ([]domain.Candle, error) {
 	defer rows.Close()
-	candles := make([]domain.Candle, 0, query.Limit())
+	candles := make([]domain.Candle, 0, min(capacity, batchChunkSize))
 	for rows.Next() {
 		candle, err := scanCandle(rows)
 		if err != nil {
@@ -141,7 +194,7 @@ func (s *PostgresCandleStore) Query(ctx context.Context, query application.Candl
 	return candles, nil
 }
 
-// MaxSequence returns the highest stored sequence of the stream.
+// MaxSequence returns the highest sequence ever assigned in the stream, by any source.
 func (s *PostgresCandleStore) MaxSequence(ctx context.Context, key domain.StreamKey) (uint64, error) {
 	var highest int64
 	if err := s.pool.QueryRow(ctx, maxSequenceStatement, key.Instrument().String(), key.Timeframe().String()).Scan(&highest); err != nil {
@@ -153,7 +206,7 @@ func (s *PostgresCandleStore) MaxSequence(ctx context.Context, key domain.Stream
 // LatestClosedOpenTime returns the open time of the newest closed candle of the stream.
 func (s *PostgresCandleStore) LatestClosedOpenTime(ctx context.Context, key domain.StreamKey) (time.Time, bool, error) {
 	var latest *time.Time
-	if err := s.pool.QueryRow(ctx, latestClosedStatement, key.Instrument().String(), key.Timeframe().String()).Scan(&latest); err != nil {
+	if err := s.pool.QueryRow(ctx, latestClosedStatement, string(s.source), key.Instrument().String(), key.Timeframe().String()).Scan(&latest); err != nil {
 		return time.Time{}, false, fmt.Errorf("read latest closed candle: %w", err)
 	}
 	if latest == nil {
@@ -163,10 +216,15 @@ func (s *PostgresCandleStore) LatestClosedOpenTime(ctx context.Context, key doma
 }
 
 func upsertArguments(candle domain.Candle) []any {
+	var volume *string
+	if candle.Volume().IsPresent() {
+		text := candle.Volume().String()
+		volume = &text
+	}
 	return []any{
 		candle.Instrument().String(), candle.Timeframe().String(), candle.OpenTime(),
 		candle.Open().String(), candle.High().String(), candle.Low().String(), candle.Close().String(),
-		candle.IsClosed(), string(candle.Source()), int64(candle.Sequence()),
+		candle.IsClosed(), string(candle.Source()), int64(candle.Sequence()), volume,
 	}
 }
 
@@ -185,18 +243,19 @@ func scanCandle(rows pgx.Rows) (domain.Candle, error) {
 		prices                        [4]string
 		closed                        bool
 		sequence                      int64
+		volume                        *string
 	)
-	if err := rows.Scan(&instrument, &timeframe, &openTime, &prices[0], &prices[1], &prices[2], &prices[3], &closed, &source, &sequence); err != nil {
+	if err := rows.Scan(&instrument, &timeframe, &openTime, &prices[0], &prices[1], &prices[2], &prices[3], &closed, &source, &sequence, &volume); err != nil {
 		return domain.Candle{}, fmt.Errorf("scan candle: %w", err)
 	}
-	candle, err := rebuildCandle(instrument, timeframe, source, openTime, prices, closed, sequence)
+	candle, err := rebuildCandle(instrument, timeframe, source, openTime, prices, closed, sequence, volume)
 	if err != nil {
 		return domain.Candle{}, fmt.Errorf("stored candle is invalid: %w", err)
 	}
 	return candle, nil
 }
 
-func rebuildCandle(instrumentCode, timeframeCode, source string, openTime time.Time, prices [4]string, closed bool, sequence int64) (domain.Candle, error) {
+func rebuildCandle(instrumentCode, timeframeCode, source string, openTime time.Time, prices [4]string, closed bool, sequence int64, volumeText *string) (domain.Candle, error) {
 	instrument, err := domain.NewInstrument(instrumentCode)
 	if err != nil {
 		return domain.Candle{}, err
@@ -211,10 +270,16 @@ func rebuildCandle(instrumentCode, timeframeCode, source string, openTime time.T
 			return domain.Candle{}, err
 		}
 	}
+	volume := domain.NoVolume()
+	if volumeText != nil {
+		if volume, err = domain.ParseVolume(*volumeText); err != nil {
+			return domain.Candle{}, err
+		}
+	}
 	candle, err := domain.NewCandle(domain.CandleParts{
 		Instrument: instrument, Timeframe: timeframe, OpenTime: openTime,
 		Open: parsed[0], High: parsed[1], Low: parsed[2], Close: parsed[3],
-		Closed: closed, Source: domain.Source(source),
+		Closed: closed, Source: domain.Source(source), Volume: volume,
 	})
 	if err != nil {
 		return domain.Candle{}, err

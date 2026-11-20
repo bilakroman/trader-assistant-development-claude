@@ -6,14 +6,14 @@ import (
 	"time"
 )
 
-func TestSyntheticProviderRejectsBadInterval(t *testing.T) {
-	if _, err := NewSyntheticProvider(newGenerator(t, 4), 3, 0, &fakeClock{}); err == nil {
+func TestGeneratorFeedRejectsBadInterval(t *testing.T) {
+	if _, err := NewGeneratorFeed(newGenerator(t, 4), 3, 0, &fakeClock{}); err == nil {
 		t.Error("zero interval must be rejected")
 	}
 }
 
-func TestSyntheticProviderHistoryIsClosedContiguousAndChained(t *testing.T) {
-	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, time.Second, &fakeClock{})
+func TestGeneratorFeedHistoryIsClosedContiguousAndChained(t *testing.T) {
+	provider, _ := NewGeneratorFeed(newGenerator(t, 4), 5, time.Second, &fakeClock{})
 	history, err := provider.History()
 	if err != nil || len(history) != 5 {
 		t.Fatal(err, len(history))
@@ -28,9 +28,9 @@ func TestSyntheticProviderHistoryIsClosedContiguousAndChained(t *testing.T) {
 	}
 }
 
-func TestSyntheticProviderLiveContinuesAfterHistoryAtTheConfiguredPace(t *testing.T) {
+func TestGeneratorFeedLiveContinuesAfterHistoryAtTheConfiguredPace(t *testing.T) {
 	clock := &fakeClock{now: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)}
-	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, 2*time.Second, clock)
+	provider, _ := NewGeneratorFeed(newGenerator(t, 4), 5, 2*time.Second, clock)
 	history, _ := provider.History()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -56,8 +56,8 @@ func TestSyntheticProviderLiveContinuesAfterHistoryAtTheConfiguredPace(t *testin
 	}
 }
 
-func TestSyntheticProviderLiveStopsWhenContextEnds(t *testing.T) {
-	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 1, time.Second, &fakeClock{})
+func TestGeneratorFeedLiveStopsWhenContextEnds(t *testing.T) {
+	provider, _ := NewGeneratorFeed(newGenerator(t, 4), 1, time.Second, &fakeClock{})
 	ctx, cancel := context.WithCancel(context.Background())
 	live := provider.Live(ctx, time.Date(2026, 1, 5, 0, 1, 0, 0, time.UTC))
 	<-live
@@ -66,9 +66,9 @@ func TestSyntheticProviderLiveStopsWhenContextEnds(t *testing.T) {
 	}
 }
 
-func TestSyntheticProviderLiveStartsAtTheRequestedCandle(t *testing.T) {
+func TestGeneratorFeedLiveStartsAtTheRequestedCandle(t *testing.T) {
 	clock := &fakeClock{now: time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)}
-	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, 2*time.Second, clock)
+	provider, _ := NewGeneratorFeed(newGenerator(t, 4), 5, 2*time.Second, clock)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	from := time.Date(2026, 1, 5, 0, 8, 0, 0, time.UTC)
@@ -83,11 +83,14 @@ func TestSyntheticProviderLiveStartsAtTheRequestedCandle(t *testing.T) {
 	}
 }
 
-func TestSyntheticProviderLiveRejectsATimeThatIsNoCandleOpen(t *testing.T) {
-	provider, _ := NewSyntheticProvider(newGenerator(t, 4), 5, time.Second, &fakeClock{})
+func TestGeneratorFeedLiveRejectsATimeThatIsNoCandleOpen(t *testing.T) {
+	provider, _ := NewGeneratorFeed(newGenerator(t, 4), 5, time.Second, &fakeClock{})
 	for _, from := range []time.Time{time.Date(2026, 1, 5, 0, 0, 30, 0, time.UTC), time.Date(2026, 1, 4, 23, 59, 0, 0, time.UTC)} {
 		if _, open := <-provider.Live(context.Background(), from); open {
 			t.Errorf("%s must yield no candles", from)
+		}
+		if provider.Err() == nil {
+			t.Errorf("%s must be reported as an error", from)
 		}
 	}
 }

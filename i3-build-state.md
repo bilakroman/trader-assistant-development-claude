@@ -15,14 +15,20 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 - 2026-11-20 lead error: branch was first cut from a stale local `main` (i1). Fixed by merging `origin/main` (5860ea0) into
   `integration/i3` (`7fcb798`, package files kept, `make contracts` ok). First worker attempts of T-I3-01/04 stopped BLOCKED, no code lost; relaunched.
 
+- 2026-11-20 T-I3-04: worker DONE (PR 28, 0f7c49b). Fresh verifier: local test/lint of gateway and strategy-management green
+  (240 / 282 tests). PR CI red ONLY because `make test-strategy-management`... no: `test-strategy-execution` unit tests fail against
+  contract set 1.2.0 (H1 timeframe, new candle examples) - this is T-I3-03 scope, not T-I3-04. Rule 12: no merge on red, so
+  merge order is driven by CI: T-I3-03 first (or with 01), then rebase the rest. `make test` stops at the first failing
+  service, so further red services (market-data, web) may show up after that.
+
 ## Task status
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I3-01 | pending | | |
+| T-I3-01 | worker running | task/T-I3-01 | retry after base fix |
 | T-I3-02 | pending | | |
 | T-I3-03 | pending | | |
-| T-I3-04 | pending | | |
+| T-I3-04 | worker done, local checks verified, CI red (03 scope) | PR 28 | not merged |
 | T-I3-05 | pending | | |
 | T-I3-06 | pending | | |
 | T-I3-07 | pending | | |

@@ -1,0 +1,12 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use StrategyOutcomes\Entrypoints\Kernel;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+$application = new Application(new Kernel(getenv('APP_ENV') ?: 'prod', '1' === getenv('APP_DEBUG')));
+exit($application->run());

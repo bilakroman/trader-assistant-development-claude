@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"trader-assistant/market-data/adapters"
 	"trader-assistant/market-data/application"
 	"trader-assistant/market-data/domain"
 )
@@ -22,23 +23,6 @@ type fixedIDs struct{}
 
 func (fixedIDs) NewID() string { return fixedID }
 
-type memoryStore struct{ candles []domain.Candle }
-
-func (s *memoryStore) Append(c domain.Candle) { s.candles = append(s.candles, c) }
-
-func (s *memoryStore) Query(q application.CandleQuery) []domain.Candle {
-	var out []domain.Candle
-	for _, c := range s.candles {
-		if c.Instrument() == q.Instrument() && c.Timeframe() == q.Timeframe() && q.Contains(c.OpenTime()) {
-			out = append(out, c)
-		}
-	}
-	if len(out) > q.Limit() {
-		out = out[len(out)-q.Limit():]
-	}
-	return out
-}
-
 type state bool
 
 func (s state) HistoryLoaded() bool { return bool(s) }
@@ -47,9 +31,25 @@ type ping struct{ err error }
 
 func (p ping) Ping(context.Context) error { return p.err }
 
+type observation struct {
+	method, route string
+	status        int
+}
+
+type recordingObserver struct{ seen []observation }
+
+func (o *recordingObserver) ObserveRequest(method, route string, status int, _ time.Duration) {
+	o.seen = append(o.seen, observation{method, route, status})
+}
+
 func newRouter(t *testing.T, loaded bool, pingErr error) (http.Handler, *strings.Builder) {
+	router, logs, _ := newObservedRouter(t, loaded, pingErr)
+	return router, logs
+}
+
+func newObservedRouter(t *testing.T, loaded bool, pingErr error) (http.Handler, *strings.Builder, *recordingObserver) {
 	t.Helper()
-	store := &memoryStore{}
+	store := adapters.NewMemoryCandleStore()
 	instrument, _ := domain.NewInstrument("EURUSD")
 	timeframe, _ := domain.NewTimeframe("M1")
 	timeline, _ := domain.NewTimeline(testStart(), timeframe)
@@ -57,16 +57,19 @@ func newRouter(t *testing.T, loaded bool, pingErr error) (http.Handler, *strings
 	for i := uint64(0); i < 400; i++ {
 		candle, _ := generator.Candle(i, 4)
 		versioned, _ := candle.WithSequence(i + 1)
-		store.Append(versioned)
+		_ = store.Save(context.Background(), versioned)
 	}
+	served, _ := domain.NewServedStreams(instrument, []domain.Timeframe{timeframe})
 	logs := &strings.Builder{}
 	logger := slog.New(slog.NewJSONHandler(logs, nil))
 	problems := NewProblemWriter()
+	observer := &recordingObserver{}
+	metricsBody := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("up 1\n")) })
 	router := NewRouter(
-		NewCandlesHandler(application.NewCandleHistory(store), problems),
-		NewHealthHandler(application.NewReadiness(state(loaded), ping{pingErr})),
-		problems, NewCorrelationMiddleware(fixedIDs{}, logger))
-	return router, logs
+		NewCandlesHandler(application.NewCandleHistory(store, served), problems),
+		NewHealthHandler(application.NewReadiness(state(loaded), ping{nil}, ping{pingErr})),
+		metricsBody, problems, NewCorrelationMiddleware(fixedIDs{}, logger), NewRequestMetricsMiddleware(observer))
+	return router, logs, observer
 }
 
 func get(router http.Handler, target string, headers map[string]string) *httptest.ResponseRecorder {
@@ -111,12 +114,43 @@ func TestCandlesRangeAndLimit(t *testing.T) {
 	}
 }
 
-func TestCandlesUnconfiguredStreamReturnsEmptyList(t *testing.T) {
+func TestCandlesUnservedStreamIsNotFoundProblem(t *testing.T) {
 	router, _ := newRouter(t, true, nil)
 	for _, target := range []string{"/api/v1/candles?instrument=GBPUSD&timeframe=M1", "/api/v1/candles?instrument=EURUSD&timeframe=M5"} {
 		response := get(router, target, nil)
-		if response.Code != 200 || strings.TrimSpace(response.Body.String()) != `{"items":[]}` {
+		var body map[string]any
+		_ = json.Unmarshal(response.Body.Bytes(), &body)
+		if response.Code != 404 || response.Header().Get("Content-Type") != "application/problem+json" ||
+			body["code"] != "NOT_FOUND" || body["retryable"] != false || body["correlation_id"] != fixedID {
 			t.Errorf("%s: %d %s", target, response.Code, response.Body)
+		}
+	}
+}
+
+func TestMetricsEndpointIsServedAndLoggedAtDebugOnly(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+
+	response := get(router, "/metrics", nil)
+
+	if response.Code != 200 || response.Body.String() != "up 1\n" || logs.Len() != 0 {
+		t.Errorf("%d %q logs=%s", response.Code, response.Body, logs)
+	}
+}
+
+func TestRequestsAreObservedWithTheirRoutePattern(t *testing.T) {
+	router, _, observer := newObservedRouter(t, true, nil)
+
+	get(router, candlesTarget, nil)
+	get(router, "/nope", nil)
+	get(router, "/api/v1/candles?timeframe=M1", nil)
+
+	want := []observation{{"GET", "/api/v1/candles", 200}, {"GET", "unmatched", 404}, {"GET", "/api/v1/candles", 400}}
+	if len(observer.seen) != len(want) {
+		t.Fatalf("seen %v", observer.seen)
+	}
+	for position := range want {
+		if observer.seen[position] != want[position] {
+			t.Errorf("request %d: %v, want %v", position, observer.seen[position], want[position])
 		}
 	}
 }
@@ -146,6 +180,30 @@ func TestCorrelationIDIsPropagatedOrGeneratedAndLogged(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), `"correlation_id":"`+given+`"`) {
 		t.Errorf("not logged: %s", logs)
+	}
+}
+
+func TestServedRequestIsLoggedAtInfoWithPathTemplateStatusAndDuration(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+	get(router, candlesTarget, nil)
+	var line map[string]any
+	if err := json.Unmarshal([]byte(logs.String()), &line); err != nil {
+		t.Fatalf("not one JSON line: %v: %s", err, logs)
+	}
+	if line["level"] != "INFO" || line["msg"] != "request served" || line["method"] != "GET" ||
+		line["path_template"] != "/api/v1/candles" || line["status"] != float64(200) || line["correlation_id"] != fixedID {
+		t.Errorf("unexpected line: %v", line)
+	}
+	if _, ok := line["duration_ms"]; !ok {
+		t.Errorf("no duration: %v", line)
+	}
+}
+
+func TestUnmatchedRequestIsLoggedWithoutItsRawPath(t *testing.T) {
+	router, logs := newRouter(t, true, nil)
+	get(router, "/scanner-probe", nil)
+	if strings.Contains(logs.String(), "scanner-probe") || !strings.Contains(logs.String(), `"path_template":"unmatched"`) {
+		t.Errorf("unexpected line: %s", logs)
 	}
 }
 

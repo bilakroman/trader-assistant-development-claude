@@ -22,6 +22,12 @@ class Settings:
     run_dir: Path
     contracts_dir: Path
     deploy_defaults_file: Path
+    grafana_url: str
+    prometheus_url: str
+    rabbitmq_management_url: str
+    rabbitmq_amqp_host: str
+    account_dir: Path
+    secrets_dir: Path
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -37,6 +43,12 @@ class Settings:
             run_dir=Path(env["ACCEPTANCE_RUN_DIR"]),
             contracts_dir=Path(env["CONTRACTS_DIR"]),
             deploy_defaults_file=Path(env["DEPLOY_DEFAULTS_FILE"]),
+            grafana_url=env.get("GRAFANA_URL", ""),
+            prometheus_url=env.get("PROMETHEUS_URL", ""),
+            rabbitmq_management_url=env.get("RABBITMQ_MANAGEMENT_URL", ""),
+            rabbitmq_amqp_host=env.get("RABBITMQ_AMQP_HOST", ""),
+            account_dir=Path(env["ACCOUNT_DIR"]),
+            secrets_dir=Path(env["SECRETS_DIR"]),
         )
 
     @property

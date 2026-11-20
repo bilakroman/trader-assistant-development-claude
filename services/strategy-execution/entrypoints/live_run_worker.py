@@ -13,6 +13,7 @@ from adapters.json_logging import JsonLogging
 from adapters.kafka_event_publisher import KafkaEventPublisher
 from adapters.kafka_live_candle_source import KafkaLiveCandleSource
 from adapters.system_clock import SystemClock
+from application.event_metrics import EventMetrics
 from application.run_loop import RunLoop
 from application.run_worker import RunWorker
 from application.signals import ReadinessSignal, StopSignal
@@ -30,22 +31,28 @@ class LiveRunWorker(RunWorker):
         """Receive the settings; everything else is created inside the child process."""
         self._settings = settings
 
-    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal) -> None:
+    def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: EventMetrics) -> None:
         """Wire the collaborators and run the loop; log and re-raise any failure."""
         JsonLogging(SERVICE_NAME, self._settings.log_level).configure()
         logger = logging.getLogger("run")
         try:
-            self._loop(run, stop, readiness, logger).execute()
+            run.start()
+            self._loop(run, stop, readiness, metrics, logger).execute()
         except Exception:
             logger.error("run failed", exc_info=True, extra={"run_id": str(run.run_id)})
             raise
 
     def _loop(
-        self, run: Run, stop: StopSignal, readiness: ReadinessSignal, logger: logging.Logger
+        self,
+        run: Run,
+        stop: StopSignal,
+        readiness: ReadinessSignal,
+        metrics: EventMetrics,
+        logger: logging.Logger,
     ) -> RunLoop:
         consumer = Consumer(
             {
-                "bootstrap.servers": self._settings.kafka_bootstrap,
+                **self._settings.kafka_client_config(),
                 "group.id": f"strategy-run-{run.run_id}",
                 "auto.offset.reset": "latest",
                 "enable.auto.commit": False,
@@ -53,9 +60,11 @@ class LiveRunWorker(RunWorker):
         )
         producer = Producer(
             {
-                "bootstrap.servers": self._settings.kafka_bootstrap,
+                **self._settings.kafka_client_config(),
                 "acks": "all",
                 "enable.idempotence": True,
+                # The broker cannot load Snappy's native library (read-only, no-exec /tmp): no compression.
+                "compression.type": "none",
             }
         )
         source = KafkaLiveCandleSource(
@@ -74,4 +83,4 @@ class LiveRunWorker(RunWorker):
             DELIVERY_TIMEOUT_S,
         )
         strategy = BuiltInStrategies().catalog().create(run.strategy_id, run.parameters)
-        return RunLoop(run, strategy, source, publisher, readiness, stop, logger)
+        return RunLoop(run, strategy, source, publisher, metrics, readiness, stop, logger)

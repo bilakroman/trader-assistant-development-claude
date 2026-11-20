@@ -19,3 +19,10 @@ smoke test (`integration/`, franz-go).
 
 `integration/kafka_smoke_test.go` creates a temporary topic, produces and consumes one message with
 franz-go (`kgo`, `kadm`), then deletes the topic.
+
+## Iteration 2 (T-I2-03)
+
+Candles live in PostgreSQL (`adapters/postgres_candle_store.go`, embedded migrations in `adapters/migrations/`,
+applied at start). M5 and M15 are aggregated from M1 (`domain/aggregator.go`). The integration test
+(`make integration-market-data`) needs `make up` and reads the secret files through `/run/secrets`; it works in
+a throwaway schema of the service database and under its own instrument code.

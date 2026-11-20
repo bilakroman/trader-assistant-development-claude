@@ -1,26 +1,28 @@
-import { CandleHistoryClient, CandleFeed, StrategyEventFeed } from './ports';
+import { CandleFeed, RunFeed, SessionStore, StrategyEventFeed } from './ports';
 
 export interface ReadinessReport {
   readonly ready: boolean;
   readonly checks: Readonly<Record<string, 'ok' | 'unavailable'>>;
 }
 
-/** Ready when both Kafka consumers are connected and market-data is reachable. */
+/** Ready when the Kafka consumers are connected and Redis is reachable; upstream services are not part of it. */
 export class Readiness {
   constructor(
     private readonly candleFeed: CandleFeed,
     private readonly eventFeed: StrategyEventFeed,
-    private readonly history: CandleHistoryClient,
+    private readonly runFeed: RunFeed,
+    private readonly sessions: SessionStore,
   ) {}
 
   async report(): Promise<ReadinessReport> {
-    const consumersConnected = this.candleFeed.isConnected() && this.eventFeed.isConnected();
-    const marketDataReachable = await this.history.isReachable();
+    const consumersConnected =
+      this.candleFeed.isConnected() && this.eventFeed.isConnected() && this.runFeed.isConnected();
+    const redisReachable = await this.sessions.isReachable();
     return {
-      ready: consumersConnected && marketDataReachable,
+      ready: consumersConnected && redisReachable,
       checks: {
         kafka_consumers: consumersConnected ? 'ok' : 'unavailable',
-        market_data: marketDataReachable ? 'ok' : 'unavailable',
+        redis: redisReachable ? 'ok' : 'unavailable',
       },
     };
   }

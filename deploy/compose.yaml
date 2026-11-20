@@ -1,4 +1,4 @@
-# Trader Assistant, iteration 1.
+# Trader Assistant, iteration 2.
 # Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
 name: trader-assistant
 
@@ -8,45 +8,183 @@ x-hardening: &hardening
   cap_drop:
     - ALL
 
+x-logging: &logging
+  driver: gelf
+  options:
+    gelf-address: udp://127.0.0.1:12201
+    tag: "{{.Name}}"
+    # The Compose service name becomes the `service` label in Loki (the container name carries project and index).
+    labels: com.docker.compose.service
+
 services:
+  postgres:
+    <<: *hardening
+    logging: *logging
+    image: postgres:17.11-alpine
+    user: "70:70"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql:uid=70,gid=70
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50"]
+    environment:
+      POSTGRES_USER: admin
+      # Password authentication also on the container's own loopback; only the unix socket stays trusted.
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+    secrets:
+      - postgres_admin_password
+      - db_market_data_password
+      - db_strategy_management_password
+      - db_strategy_outcomes_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # Ready: the server answers and the three service databases exist (the init scripts have run).
+      test: ["CMD-SHELL", "pg_isready -q -U admin -d postgres && [ \"$$(psql -U admin -d postgres -tAc \"select count(*) from pg_database where datname in ('market_data','strategy_management','strategy_outcomes')\")\" = 3 ]"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  redis:
+    <<: *hardening
+    logging: *logging
+    image: redis:7.4.12-alpine
+    user: "999:1000"
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/sh", "/start.sh"]
+    secrets:
+      - redis_admin_password
+      - redis_gateway_password
+    volumes:
+      - ./redis/start.sh:/start.sh:ro
+    ports:
+      - "127.0.0.1:6379:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/redis_admin_password)\" redis-cli --user admin ping | grep -q PONG"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 3s
+      retries: 12
+      start_period: 3s
+    stop_grace_period: 10s
+    networks: [backend]
+
+  rabbitmq:
+    <<: *hardening
+    logging: *logging
+    image: rabbitmq:4.0.9-management-alpine
+    user: "100:101"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    entrypoint: ["/bin/sh", "/start.sh"]
+    tmpfs:
+      - /tmp:uid=100,gid=101
+    secrets:
+      - rabbitmq_admin_password
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq/start.sh:/start.sh:ro
+    ports:
+      - "127.0.0.1:15672:15672"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # A TCP check of the AMQP listener; rabbitmq-diagnostics boots an Erlang VM on every interval and was the
+      # second-largest CPU cost of the idle stack. rabbitmq-init still verifies the broker before clients start.
+      test: ["CMD", "nc", "-z", "-w", "3", "localhost", "5672"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 15s
+      retries: 18
+      start_period: 20s
+    stop_grace_period: 10s
+    networks: [backend, observability]
+
+  rabbitmq-init:
+    <<: *hardening
+    logging: *logging
+    image: curlimages/curl:8.11.1
+    user: "100:101"
+    restart: "no"
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/sh", "/init.sh"]
+    secrets:
+      - rabbitmq_admin_password
+      - rabbitmq_strategy_management_password
+      - rabbitmq_strategy_execution_password
+    volumes:
+      - ./rabbitmq/init.sh:/init.sh:ro
+      - ./rabbitmq/definitions.json:/definitions.json:ro
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend]
+
   kafka:
     <<: *hardening
+    logging: *logging
     image: apache/kafka:4.0.0
     user: "1000:1000"
     restart: unless-stopped
     mem_limit: 640m
     cpus: 1.0
+    entrypoint: ["/bin/bash", "/entrypoint.sh"]
     environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qg
       KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
-      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    secrets:
+      - kafka_admin_password
+    tmpfs:
+      - /tmp
     volumes:
       - kafka-data:/var/lib/kafka/data
+      - ./kafka/server.properties:/config/server.properties:ro
+      - ./kafka/entrypoint.sh:/entrypoint.sh:ro
+      - ./kafka/healthcheck.sh:/healthcheck.sh:ro
+    ports:
+      - "127.0.0.1:9094:9094"
     healthcheck:
-      # A metadata request; the client JVM gets its own small heap so the check
-      # does not push the container over its memory limit.
-      test: ["CMD-SHELL", "KAFKA_HEAP_OPTS='-Xmx48m -Xms16m' /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
-      interval: 10s
-      timeout: 20s
+      test: ["CMD", "/bin/sh", "/healthcheck.sh"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 25s
       retries: 12
-      start_period: 20s
+      start_period: 30s
+    stop_grace_period: 20s
     networks: [backend]
 
   kafka-init:
     <<: *hardening
-    image: apache/kafka:4.0.0
+    logging: *logging
+    build:
+      context: ./kafka/init
+    image: trader-assistant/kafka-init:local
     user: "1000:1000"
     restart: "no"
     mem_limit: 256m
@@ -57,13 +195,66 @@ services:
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       KAFKA_HEAP_OPTS: -Xms32m -Xmx96m
-    volumes:
-      - ./kafka/create-topics.sh:/create-topics.sh:ro
-    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    secrets:
+      - kafka_admin_password
+      - kafka_market_data_password
+      - kafka_strategy_execution_password
+      - kafka_strategy_management_password
+      - kafka_strategy_outcomes_password
+      - kafka_gateway_password
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/bash", "/opt/provision/entrypoint.sh"]
+    networks: [backend]
+
+  # Optional administrator tool (make admin-tools-up); not part of the default stack.
+  kafka-ui:
+    <<: *hardening
+    logging: *logging
+    profiles: ["admin-tools"]
+    image: kafbat/kafka-ui:v1.4.2
+    user: "100:101"
+    restart: unless-stopped
+    mem_limit: 320m
+    cpus: 0.5
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        export KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG="org.apache.kafka.common.security.scram.ScramLoginModule required username=\"admin\" password=\"$$(cat /run/secrets/kafka_admin_password)\";"
+        export SPRING_SECURITY_USER_PASSWORD="$$(cat /run/secrets/kafka_ui_admin_password)"
+        exec java --add-opens java.rmi/javax.rmi.ssl=ALL-UNNAMED $$JAVA_OPTS -jar api.jar
+    environment:
+      JAVA_OPTS: -Xms96m -Xmx192m
+      LOGGING_LEVEL_ROOT: info
+      DYNAMIC_CONFIG_ENABLED: "false"
+      AUTH_TYPE: LOGIN_FORM
+      SPRING_SECURITY_USER_NAME: admin
+      KAFKA_CLUSTERS_0_NAME: trader-assistant
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512
+    secrets:
+      - kafka_admin_password
+      - kafka_ui_admin_password
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    stop_grace_period: 10s
     networks: [backend]
 
   market-data:
     <<: *hardening
+    logging: *logging
     build:
       context: ../services/market-data
     image: trader-assistant/market-data:local
@@ -73,36 +264,50 @@ services:
     mem_limit: 96m
     cpus: 0.5
     depends_on:
+      postgres:
+        condition: service_healthy
       kafka:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: market-data
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_market_data_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
       GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
       GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
       GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
-      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-300}
-      HISTORY_CAPACITY: ${HISTORY_CAPACITY:-5000}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-4500}
+      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: market_data
+      DATABASE_USER: market_data
+      DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
       GOMEMLIMIT: 72MiB
+    secrets:
+      - kafka_market_data_password
+      - db_market_data_password
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
-      interval: 5s
+      interval: 30s
+      start_interval: 2s
       timeout: 3s
       retries: 12
       start_period: 5s
     stop_grace_period: 10s
-    networks: [backend]
+    networks: [backend, observability]
 
   strategy-execution:
     <<: *hardening
+    logging: *logging
     build:
       context: ../services/strategy-execution
+    user: "10001:10001"
     restart: unless-stopped
-    mem_limit: 768m
+    mem_limit: 384m
     cpus: 1.0
     read_only: true
     tmpfs:
@@ -110,31 +315,147 @@ services:
     stop_grace_period: 10s
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-execution
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_execution_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      STRATEGY_ID: ${STRATEGY_ID:-every-fifth-candle}
-      STRATEGY_INSTRUMENT: ${STRATEGY_INSTRUMENT:-EURUSD}
-      STRATEGY_TIMEFRAME: ${STRATEGY_TIMEFRAME:-M1}
+      RABBITMQ_URL_HOST: rabbitmq
+      RABBITMQ_USERNAME: strategy-execution
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_execution_password
+      MAX_LIVE_RUNS: ${MAX_LIVE_RUNS:-1}
+    secrets:
+      - kafka_strategy_execution_password
+      - rabbitmq_strategy_execution_password
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
       market-data:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
-      interval: 5s
+      interval: 30s
+      start_interval: 2s
       timeout: 5s
       retries: 3
       start_period: 30s
-    networks: [backend]
+    networks: [backend, observability]
+
+  strategy-management:
+    <<: *hardening
+    logging: *logging
+    build:
+      context: ../services/strategy-management
+    image: trader-assistant/strategy-management:local
+    command: ["http"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 160m
+    cpus: 0.5
+    environment:
+      SERVICE_NAME: strategy-management
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_management
+      DATABASE_USER: strategy_management
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_management_password
+      RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
+      DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
+      DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
+      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      METRICS_STORAGE: apcu
+    secrets:
+      - db_strategy_management_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [backend, observability]
+
+  # Same image as strategy-management, worker command: outbox relay, status consumer, start timeout loop and its own
+  # health and metrics port.
+  strategy-management-worker:
+    <<: *hardening
+    logging: *logging
+    image: trader-assistant/strategy-management:local
+    pull_policy: never
+    command: ["worker"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 96m
+    cpus: 0.25
+    environment:
+      SERVICE_NAME: strategy-management-worker
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_management
+      DATABASE_USER: strategy_management
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_management_password
+      RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
+      DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
+      DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
+      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-management
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_management_password
+      RABBITMQ_URL_HOST: rabbitmq
+      RABBITMQ_USERNAME: strategy-management
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_management_password
+      METRICS_STORAGE: memory
+    secrets:
+      - db_strategy_management_password
+      - kafka_strategy_management_password
+      - rabbitmq_strategy_management_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend, observability]
 
   gateway:
     <<: *hardening
+    logging: *logging
     build:
       context: ../services/gateway
+    user: "10001:10001"
     restart: unless-stopped
-    mem_limit: 256m
+    mem_limit: 192m
     cpus: 0.5
     read_only: true
     tmpfs:
@@ -142,28 +463,50 @@ services:
     stop_grace_period: 10s
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: gateway
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_gateway_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
+      STRATEGY_MANAGEMENT_URL: ${STRATEGY_MANAGEMENT_URL:-http://strategy-management:8080}
+      STRATEGY_OUTCOMES_URL: ${STRATEGY_OUTCOMES_URL:-http://strategy-outcomes:8080}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_USERNAME: gateway
+      REDIS_PASSWORD_FILE: /run/secrets/redis_gateway_password
+      APP_ACCOUNT_FILE: /run/secrets/app_account
+      SESSION_SIGNING_KEY_FILE: /run/secrets/session_signing_key
+      SESSION_IDLE_TIMEOUT_SECONDS: ${SESSION_IDLE_TIMEOUT_SECONDS:-7200}
       WS_OUT_BUFFER: ${WS_OUT_BUFFER:-1000}
+    secrets:
+      - kafka_gateway_password
+      - redis_gateway_password
+      - app_account
+      - session_signing_key
     depends_on:
       kafka:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
       market-data:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-      interval: 5s
+      interval: 30s
+      start_interval: 2s
       timeout: 5s
       retries: 3
       start_period: 30s
-    networks: [backend]
+    networks: [backend, frontend, observability]
 
   web:
     <<: *hardening
+    logging: *logging
     build:
       context: ../services/web
+      args:
+        GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+        GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
     image: trader-assistant/web:local
     user: "101:101"
     restart: unless-stopped
@@ -179,18 +522,252 @@ services:
       - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
-      interval: 5s
+      interval: 30s
+      start_interval: 2s
       timeout: 3s
       retries: 12
       start_period: 5s
     stop_signal: SIGTERM
     stop_grace_period: 10s
-    networks: [backend]
+    networks: [frontend]
+
+  strategy-outcomes:
+    <<: *hardening
+    logging: *logging
+    build:
+      context: ../services/strategy-outcomes
+    image: trader-assistant/strategy-outcomes:local
+    command: ["http"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 160m
+    cpus: 0.5
+    environment:
+      SERVICE_NAME: strategy-outcomes
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_outcomes
+      DATABASE_USER: strategy_outcomes
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_outcomes_password
+      METRICS_STORAGE: apcu
+    secrets:
+      - db_strategy_outcomes_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [backend, observability]
+
+  # Same image as strategy-outcomes, worker command: Kafka consumer plus its own health and metrics port.
+  strategy-outcomes-worker:
+    <<: *hardening
+    logging: *logging
+    image: trader-assistant/strategy-outcomes:local
+    pull_policy: never
+    command: ["worker"]
+    user: "10001:10001"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 96m
+    cpus: 0.25
+    environment:
+      SERVICE_NAME: strategy-outcomes-worker
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: strategy_outcomes
+      DATABASE_USER: strategy_outcomes
+      DATABASE_PASSWORD_FILE: /run/secrets/db_strategy_outcomes_password
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      KAFKA_USERNAME: strategy-outcomes
+      KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_outcomes_password
+      METRICS_STORAGE: memory
+    secrets:
+      - db_strategy_outcomes_password
+      - kafka_strategy_outcomes_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [backend, observability]
+
+  prometheus:
+    <<: *hardening
+    logging: *logging
+    image: prom/prometheus:v3.0.1
+    user: "65534:65534"
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.config.file=/run/secrets/prometheus_web.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    environment:
+      GOMEMLIMIT: 150MiB
+    secrets:
+      - prometheus_admin_password
+      - prometheus_web.yml
+    volumes:
+      - prometheus-data:/prometheus
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      # The web configuration protects every endpoint, so the probe authenticates as admin.
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header \"Authorization: Basic $$(printf 'admin:%s' \"$$(cat /run/secrets/prometheus_admin_password)\" | base64 | tr -d ' \\n')\" http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [observability]
+
+  loki:
+    <<: *hardening
+    logging: *logging
+    image: grafana/loki:3.3.2
+    user: "10001:10001"
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    command: ["-config.file=/etc/loki/loki.yaml", "-target=all"]
+    environment:
+      GOMEMLIMIT: 150MiB
+    volumes:
+      - loki-data:/loki
+      - ./observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+    healthcheck:
+      test: ["CMD", "/busybox/wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3100/ready"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 10s
+    networks: [observability]
+
+  alloy:
+    <<: *hardening
+    logging: *logging
+    image: grafana/alloy:v1.5.1
+    user: "10001:10001"
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
+    read_only: true
+    tmpfs:
+      - /tmp
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/tmp/alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+    environment:
+      GOMEMLIMIT: 100MiB
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    ports:
+      - "127.0.0.1:12201:12201/udp"
+    depends_on:
+      loki:
+        condition: service_healthy
+    healthcheck:
+      # The image has neither curl nor wget, and its sh is dash without /dev/tcp: a plain HTTP request through bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+    networks: [observability]
+
+  grafana:
+    <<: *hardening
+    logging: *logging
+    image: grafana/grafana:11.4.0
+    user: "472:472"
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      GOMEMLIMIT: 150MiB
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_LOG_MODE: console
+      GF_LOG_CONSOLE_FORMAT: json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/trader-assistant.json
+    secrets:
+      - grafana_admin_password
+      - prometheus_admin_password
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      start_interval: 2s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 10s
+    networks: [observability]
 
   # Acceptance tests (make acceptance). Not started by `make up`: only with --profile acceptance.
   # No Docker socket: stack operations are done by tests/acceptance/run.sh on the host.
   acceptance:
     <<: *hardening
+    logging: *logging
     profiles: ["acceptance"]
     build:
       context: ../tests/acceptance
@@ -223,8 +800,59 @@ services:
       - ./.env.example:/deploy/.env.example:ro
     networks: [backend]
 
+secrets:
+  postgres_admin_password:
+    file: ./secrets/postgres_admin_password
+  db_market_data_password:
+    file: ./secrets/db_market_data_password
+  db_strategy_management_password:
+    file: ./secrets/db_strategy_management_password
+  db_strategy_outcomes_password:
+    file: ./secrets/db_strategy_outcomes_password
+  kafka_admin_password:
+    file: ./secrets/kafka_admin_password
+  kafka_market_data_password:
+    file: ./secrets/kafka_market_data_password
+  kafka_strategy_execution_password:
+    file: ./secrets/kafka_strategy_execution_password
+  kafka_strategy_management_password:
+    file: ./secrets/kafka_strategy_management_password
+  kafka_strategy_outcomes_password:
+    file: ./secrets/kafka_strategy_outcomes_password
+  kafka_gateway_password:
+    file: ./secrets/kafka_gateway_password
+  rabbitmq_admin_password:
+    file: ./secrets/rabbitmq_admin_password
+  rabbitmq_strategy_management_password:
+    file: ./secrets/rabbitmq_strategy_management_password
+  rabbitmq_strategy_execution_password:
+    file: ./secrets/rabbitmq_strategy_execution_password
+  redis_admin_password:
+    file: ./secrets/redis_admin_password
+  redis_gateway_password:
+    file: ./secrets/redis_gateway_password
+  kafka_ui_admin_password:
+    file: ./secrets/kafka_ui_admin_password
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password
+  prometheus_admin_password:
+    file: ./secrets/prometheus_admin_password
+  prometheus_web.yml:
+    file: ./secrets/prometheus_web.yml
+  app_account:
+    file: ./secrets/app_account
+  session_signing_key:
+    file: ./secrets/session_signing_key
+
 volumes:
   kafka-data: {}
+  postgres-data: {}
+  rabbitmq-data: {}
+  prometheus-data: {}
+  loki-data: {}
+  grafana-data: {}
 
 networks:
   backend: {}
+  frontend: {}
+  observability: {}

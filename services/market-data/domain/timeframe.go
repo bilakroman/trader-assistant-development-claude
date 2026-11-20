@@ -2,6 +2,9 @@ package domain
 
 import "time"
 
+// BaseTimeframeDuration is the length of M1, the timeframe every other one is aggregated from.
+const BaseTimeframeDuration = time.Minute
+
 // Timeframe is the duration of a candle.
 type Timeframe struct {
 	code     string
@@ -12,7 +15,7 @@ type Timeframe struct {
 func NewTimeframe(code string) (Timeframe, error) {
 	switch code {
 	case "M1":
-		return Timeframe{code: code, duration: time.Minute}, nil
+		return Timeframe{code: code, duration: BaseTimeframeDuration}, nil
 	case "M5":
 		return Timeframe{code: code, duration: 5 * time.Minute}, nil
 	case "M15":
@@ -30,4 +33,24 @@ func (t Timeframe) Duration() time.Duration {
 // String returns the timeframe code.
 func (t Timeframe) String() string {
 	return t.code
+}
+
+// IsBase tells whether this is M1.
+func (t Timeframe) IsBase() bool {
+	return t.duration == BaseTimeframeDuration
+}
+
+// Aligned tells whether instant is the start of a candle of this timeframe.
+func (t Timeframe) Aligned(instant time.Time) bool {
+	return instant.UTC().Equal(t.AlignDown(instant))
+}
+
+// AlignDown returns the start of the candle interval that contains instant.
+func (t Timeframe) AlignDown(instant time.Time) time.Time {
+	return instant.UTC().Truncate(t.duration)
+}
+
+// CandleCount returns how many M1 candles one candle of this timeframe consists of.
+func (t Timeframe) CandleCount() int {
+	return int(t.duration / BaseTimeframeDuration)
 }

@@ -4,7 +4,7 @@ import { LiveMessage } from '../domain/LiveMessage';
 import { ServerFrame } from '../domain/ServerFrame';
 import { SubscriptionRegistry } from '../domain/SubscriptionRegistry';
 import { BoundedOutbox } from './BoundedOutbox';
-import { FrameSink, IdGenerator, Logger } from './ports';
+import { FrameSink, GatewayMetrics, IdGenerator, Logger, SessionConnections } from './ports';
 
 export const CLOSE_GOING_AWAY = 1001;
 
@@ -12,6 +12,7 @@ export const CLOSE_GOING_AWAY = 1001;
 export class ConnectionHandle {
   constructor(
     readonly id: string,
+    readonly sessionId: string,
     private readonly service: RealtimeService,
   ) {}
 
@@ -24,22 +25,34 @@ export class ConnectionHandle {
   }
 }
 
-/** Subscriptions and fan-out of live messages to the connections that asked for them. */
-export class RealtimeService {
+interface OpenConnection {
+  readonly sessionId: string;
+  readonly outbox: BoundedOutbox;
+  readonly sink: FrameSink;
+}
+
+/** Subscriptions and fan-out of live messages to the connections that asked for them; each belongs to a session. */
+export class RealtimeService implements SessionConnections {
   private readonly registry = new SubscriptionRegistry();
-  private readonly connections = new Map<string, { outbox: BoundedOutbox; sink: FrameSink }>();
+  private readonly connections = new Map<string, OpenConnection>();
 
   constructor(
     private readonly ids: IdGenerator,
     private readonly logger: Logger,
+    private readonly metrics: GatewayMetrics,
     private readonly outboxCapacity: number,
   ) {}
 
-  open(sink: FrameSink): ConnectionHandle {
+  open(sink: FrameSink, sessionId: string): ConnectionHandle {
     const id = this.ids.next();
-    this.connections.set(id, { outbox: new BoundedOutbox(sink, this.outboxCapacity), sink });
+    this.connections.set(id, {
+      sessionId,
+      outbox: new BoundedOutbox(sink, this.outboxCapacity, this.metrics),
+      sink,
+    });
+    this.metrics.connectionOpened();
     this.logger.info('websocket connection opened', { connection_id: id });
-    return new ConnectionHandle(id, this);
+    return new ConnectionHandle(id, sessionId, this);
   }
 
   receive(connectionId: string, text: string): void {
@@ -48,18 +61,21 @@ export class RealtimeService {
       return;
     }
     try {
-      connection.outbox.enqueue(this.apply(connectionId, ClientCommand.parse(text)).serialize());
+      const answer = this.apply(connectionId, ClientCommand.parse(text));
+      connection.outbox.enqueue(answer.serialize(), answer.type);
     } catch (error) {
       if (!(error instanceof ValidationError)) {
         throw error;
       }
-      connection.outbox.enqueue(ServerFrame.error('VALIDATION_FAILED', error.message).serialize());
+      const answer = ServerFrame.error('VALIDATION_FAILED', error.message);
+      connection.outbox.enqueue(answer.serialize(), answer.type);
     }
   }
 
   release(connectionId: string): void {
     if (this.connections.delete(connectionId)) {
       this.registry.removeConnection(connectionId);
+      this.metrics.connectionClosed();
       this.logger.info('websocket connection closed', { connection_id: connectionId });
     }
   }
@@ -70,7 +86,24 @@ export class RealtimeService {
       return;
     }
     for (const connectionId of this.registry.subscribersOf(message.subscription)) {
-      this.connections.get(connectionId)?.outbox.enqueue(message.frame);
+      this.connections.get(connectionId)?.outbox.enqueue(message.frame, message.type);
+    }
+  }
+
+  sessionIdsWithConnections(): readonly string[] {
+    return [...new Set([...this.connections.values()].map((connection) => connection.sessionId))];
+  }
+
+  hasConnections(sessionId: string): boolean {
+    return [...this.connections.values()].some((connection) => connection.sessionId === sessionId);
+  }
+
+  /** Closes every connection of the session; each one is released when its socket reports the close. */
+  closeSession(sessionId: string, code: number, reason: string): void {
+    for (const connection of [...this.connections.values()]) {
+      if (connection.sessionId === sessionId) {
+        connection.sink.close(code, reason);
+      }
     }
   }
 

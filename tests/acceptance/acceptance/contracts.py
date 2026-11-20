@@ -33,6 +33,13 @@ class ContractKind(Enum):
     WS_CLIENT_MESSAGE = "ws-message.schema.json#/$defs/client_message"
     PROBLEM = "error.schema.json"
     CANDLE_LIST = "candle-list"
+    RUN = "run.schema.json"
+    RUN_MESSAGE = "run-message.schema.json"
+    RUN_COMMAND = "run-command.schema.json"
+    RUN_STATUS = "run-status.schema.json"
+    LATEST_RUN = "latest-run"
+    EVENT_PAGE = "event-page"
+    SESSION = "session"
 
 
 @dataclass(frozen=True)
@@ -129,6 +136,40 @@ class ContractValidator:
                         "type": "array",
                         "items": {"$ref": SCHEMA_BASE_ID + ContractKind.CANDLE.value},
                     }
+                },
+            }
+        if kind is ContractKind.LATEST_RUN:
+            # GET /api/v1/runs/latest: schema LatestRun of gateway.openapi.yaml.
+            return {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["run"],
+                "properties": {
+                    "run": {"oneOf": [{"$ref": SCHEMA_BASE_ID + ContractKind.RUN.value}, {"type": "null"}]}
+                },
+            }
+        if kind is ContractKind.EVENT_PAGE:
+            # GET /api/v1/runs/{run_id}/events: schema EventPage of gateway.openapi.yaml.
+            return {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["items", "next_after_sequence"],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {"$ref": SCHEMA_BASE_ID + ContractKind.STRATEGY_EVENT.value},
+                    },
+                    "next_after_sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+                },
+            }
+        if kind is ContractKind.SESSION:
+            return {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["username", "idle_timeout_seconds"],
+                "properties": {
+                    "username": {"type": "string"},
+                    "idle_timeout_seconds": {"type": "integer", "minimum": 1},
                 },
             }
         return {"$ref": SCHEMA_BASE_ID + kind.value}

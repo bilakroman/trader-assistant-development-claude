@@ -46,3 +46,86 @@ body,
   flex: 1;
   min-height: 0;
 }
+.status.connected,
+.status.fresh {
+  color: #26a69a;
+}
+.status.reconnecting,
+.status.delayed {
+  color: #f59e0b;
+}
+.status.disconnected {
+  color: #ef5350;
+}
+.switcher {
+  display: flex;
+  gap: 4px;
+}
+button {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #334155;
+  border-color: #f59e0b;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.runs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 8px;
+}
+.run-state {
+  min-width: 80px;
+  font-weight: 600;
+}
+.error {
+  color: #ef5350;
+  font-size: 13px;
+}
+.banner {
+  margin: 0 16px 8px;
+  padding: 6px 10px;
+  border: 1px solid #ef5350;
+  border-radius: 4px;
+  color: #ef5350;
+  font-size: 13px;
+}
+.foot {
+  padding: 4px 16px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.login {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 280px;
+}
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.login input {
+  padding: 6px 8px;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 4px;
+}

@@ -2,6 +2,7 @@ import { MalformedMessageError, ValidationError } from './errors';
 import { Instrument } from './Instrument';
 import { JsonObject, jsonObjects } from './JsonObject';
 import { LiveMessage } from './LiveMessage';
+import { RunVersions } from './RunVersions';
 import { Subscription } from './Subscription';
 import { Timeframe } from './Timeframe';
 import { Timestamp } from './Timestamp';
@@ -12,6 +13,29 @@ const SUPPORTED_SCHEMA_VERSION = 1;
 const CANDLE_SOURCES = ['synthetic', 'provider'];
 const CANDLE_DECIMALS = ['open', 'high', 'low', 'close'];
 const MAX_TEXT_LENGTH = 500;
+const STRATEGY_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const RUN_MODES = ['live', 'historical'];
+const RUN_STATES = [
+  'created',
+  'starting',
+  'running',
+  'waiting_for_data',
+  'stopping',
+  'stopped',
+  'completed',
+  'failed',
+  'unknown',
+];
+const RUN_STATE_REASONS = [
+  'user_request',
+  'shutdown',
+  'executor_restarted',
+  'process_exited',
+  'start_timeout',
+  'start_rejected',
+];
+const RUN_TIMESTAMPS = ['created_at', 'updated_at'];
+const OPTIONAL_RUN_TIMESTAMPS = ['started_at', 'stopped_at'];
 
 /** A parser of one Kafka topic's message values. */
 export interface MessageParser {
@@ -87,6 +111,7 @@ export class CandleMessageParser extends EnvelopeParser {
     return new LiveMessage(
       Subscription.of('candles', instrument, timeframe),
       JSON.stringify({ type: 'candle', payload }),
+      'candle',
     );
   }
 }
@@ -116,6 +141,7 @@ export class StrategyEventMessageParser extends EnvelopeParser {
     return new LiveMessage(
       this.routeOf(payload),
       JSON.stringify({ type: 'strategy_event', payload }),
+      'strategy_event',
     );
   }
 
@@ -142,6 +168,55 @@ export class StrategyEventMessageParser extends EnvelopeParser {
   private requireUuid(value: unknown, name: string): void {
     if (typeof value !== 'string' || !UUID_PATTERN.test(value)) {
       throw new ValidationError(`${name} must be a UUID`);
+    }
+  }
+}
+
+/** Messages of strategy.runs.v1 (run-message.schema.json); an older or repeated state_version is dropped. */
+export class RunMessageParser extends EnvelopeParser {
+  constructor(private readonly versions: RunVersions) {
+    super('strategy-management', ['run.state_changed']);
+  }
+
+  /** A stale version yields a message without a subscription, which fan-out ignores. */
+  protected toLiveMessage(_type: string, payload: JsonObject): LiveMessage {
+    const runId = payload['run_id'];
+    if (typeof runId !== 'string' || !UUID_PATTERN.test(runId)) {
+      throw new ValidationError('run_id must be a UUID');
+    }
+    this.requireText(payload['strategy_id'], 'strategy_id', STRATEGY_ID_PATTERN);
+    Instrument.of(payload['instrument']);
+    Timeframe.of(payload['timeframe']);
+    this.requireOneOf(payload['mode'], 'mode', RUN_MODES);
+    this.requireOneOf(payload['state'], 'state', RUN_STATES);
+    if (payload['state_reason'] !== undefined) {
+      this.requireOneOf(payload['state_reason'], 'state_reason', RUN_STATE_REASONS);
+    }
+    for (const member of RUN_TIMESTAMPS) {
+      Timestamp.of(payload[member], member);
+    }
+    for (const member of OPTIONAL_RUN_TIMESTAMPS) {
+      if (payload[member] !== undefined) {
+        Timestamp.of(payload[member], member);
+      }
+    }
+    const version = payload['state_version'];
+    if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+      throw new ValidationError('state_version must be an integer >= 1');
+    }
+    const subscription = this.versions.accept(runId, version) ? Subscription.runs() : undefined;
+    return new LiveMessage(subscription, JSON.stringify({ type: 'run', payload }), 'run');
+  }
+
+  private requireText(value: unknown, name: string, pattern: RegExp): void {
+    if (typeof value !== 'string' || !pattern.test(value)) {
+      throw new ValidationError(`${name} has an invalid format`);
+    }
+  }
+
+  private requireOneOf(value: unknown, name: string, allowed: readonly string[]): void {
+    if (typeof value !== 'string' || !allowed.includes(value)) {
+      throw new ValidationError(`${name} must be one of ${allowed.join(', ')}`);
     }
   }
 }

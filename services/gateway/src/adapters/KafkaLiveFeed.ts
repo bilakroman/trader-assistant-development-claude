@@ -1,5 +1,6 @@
 import { KafkaJS } from '@confluentinc/kafka-javascript';
 import { KafkaClientLogger } from './KafkaClientLogger';
+import { KafkaCredentials } from './KafkaCredentials';
 import { LiveFeed, Logger } from '../application/ports';
 import { MalformedMessageError } from '../domain/errors';
 import { LiveMessage } from '../domain/LiveMessage';
@@ -15,6 +16,7 @@ export class KafkaLiveFeed implements LiveFeed {
 
   constructor(
     bootstrap: string,
+    credentials: KafkaCredentials,
     private readonly topic: string,
     groupId: string,
     private readonly parser: MessageParser,
@@ -23,6 +25,7 @@ export class KafkaLiveFeed implements LiveFeed {
     this.consumer = new KafkaJS.Kafka({
       kafkaJS: {
         brokers: [bootstrap],
+        ...credentials.clientSettings(),
         logger: new KafkaClientLogger(logger),
         logLevel: KafkaJS.logLevel.INFO,
       },

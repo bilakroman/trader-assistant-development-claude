@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { Readiness } from '../application/Readiness';
-import { CandleFeed, CandleHistoryClient, StrategyEventFeed } from '../application/ports';
+import { CandleFeed, RunFeed, SessionStore, StrategyEventFeed } from '../application/ports';
 import { HealthController } from './HealthController';
 import { RealtimeModule } from './RealtimeModule';
-import { CANDLE_FEED, CANDLE_HISTORY_CLIENT, EVENT_FEED, READINESS } from './tokens';
+import { SessionModule } from './SessionModule';
+import { CANDLE_FEED, EVENT_FEED, READINESS, RUN_FEED, SESSION_STORE } from './tokens';
 
 @Module({
-  imports: [RealtimeModule],
+  imports: [RealtimeModule, SessionModule],
   controllers: [HealthController],
   providers: [
     {
@@ -14,9 +15,10 @@ import { CANDLE_FEED, CANDLE_HISTORY_CLIENT, EVENT_FEED, READINESS } from './tok
       useFactory: (
         candles: CandleFeed,
         events: StrategyEventFeed,
-        history: CandleHistoryClient,
-      ): Readiness => new Readiness(candles, events, history),
-      inject: [CANDLE_FEED, EVENT_FEED, CANDLE_HISTORY_CLIENT],
+        runs: RunFeed,
+        sessions: SessionStore,
+      ): Readiness => new Readiness(candles, events, runs, sessions),
+      inject: [CANDLE_FEED, EVENT_FEED, RUN_FEED, SESSION_STORE],
     },
   ],
 })

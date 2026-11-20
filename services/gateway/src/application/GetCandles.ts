@@ -1,32 +1,33 @@
 import { CandleQuery } from '../domain/CandleQuery';
-import { UpstreamUnavailableError } from './errors';
-import { CandleHistoryClient, Logger } from './ports';
+import { UpstreamService, UpstreamResult, Logger } from './ports';
+import { ForwardingLog } from './ForwardingLog';
 
-/** Use case: validate the query, forward it to market-data, return the upstream body unchanged. */
+export const CANDLES_PATH = '/api/v1/candles';
+
+/** Use case: validate the query, forward it to market-data, return the upstream answer unchanged. */
 export class GetCandles {
+  private readonly log: ForwardingLog;
+
   constructor(
-    private readonly history: CandleHistoryClient,
-    private readonly logger: Logger,
-  ) {}
+    private readonly marketData: UpstreamService,
+    logger: Logger,
+  ) {
+    this.log = new ForwardingLog(logger, 'market-data');
+  }
 
   /** Throws ValidationError for an invalid query and UpstreamUnavailableError when market-data fails. */
   async execute(
     rawQuery: Readonly<Record<string, unknown>>,
     correlationId: string,
-  ): Promise<string> {
+  ): Promise<UpstreamResult> {
     const query = CandleQuery.parse(rawQuery);
-    try {
-      const body = await this.history.fetchCandles(query, correlationId);
-      this.logger.info('candles forwarded', { correlation_id: correlationId });
-      return body;
-    } catch (error) {
-      if (error instanceof UpstreamUnavailableError) {
-        this.logger.error('market-data unavailable', {
-          correlation_id: correlationId,
-          reason: error.message,
-        });
-      }
-      throw error;
-    }
+    return this.log.around(correlationId, 'candles', () =>
+      this.marketData.forward({
+        method: 'GET',
+        path: CANDLES_PATH,
+        query: query.toQueryString(),
+        correlationId,
+      }),
+    );
   }
 }

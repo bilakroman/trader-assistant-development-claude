@@ -1,65 +1,86 @@
 import { describe, expect, it } from 'vitest';
-import { Candle } from '../../../src/domain/Candle';
-import { CandleSeries } from '../../../src/domain/CandleSeries';
 import { EventLog } from '../../../src/domain/EventLog';
 import { StrategyEvent } from '../../../src/domain/StrategyEvent';
 import { Fixtures } from '../../support/fixtures';
 
-const eventAt = (id: string, time: string, type = 'MARKER'): StrategyEvent =>
-  new StrategyEvent(Fixtures.event({ event_id: id, event_time: time, type }));
+const RUN_A = '11111111-1111-4111-8111-111111111111';
+const RUN_B = '22222222-2222-4222-8222-222222222222';
 
-const seriesWith = (...openTimes: string[]): CandleSeries => {
-  const series = new CandleSeries('EURUSD', 'M1');
-  openTimes.forEach((openTime, index) => {
-    series.apply(new Candle(Fixtures.candle({ open_time: openTime, sequence: index + 1 })));
-  });
-  return series;
-};
+const eventOf = (id: string, overrides: Parameters<typeof Fixtures.event>[0] = {}): StrategyEvent =>
+  new StrategyEvent(Fixtures.event({ event_id: id, run_id: RUN_A, ...overrides }));
 
 describe('EventLog', () => {
   it('deduplicates events by event_id', () => {
     const log = new EventLog();
 
-    expect(log.add(eventAt('a', '2026-01-05T00:00:00Z'))).toBe(true);
-    expect(log.add(eventAt('a', '2026-01-05T00:00:00Z'))).toBe(false);
+    expect(log.add(eventOf('a'))).toBe(true);
+    expect(log.add(eventOf('a'))).toBe(false);
     expect(log.size).toBe(1);
   });
 
   it('keeps events of types that are not drawn', () => {
     const log = new EventLog();
-    log.add(eventAt('a', '2026-01-05T00:00:00Z', 'MESSAGE'));
+    log.add(eventOf('a', { type: 'MESSAGE' }));
 
     expect(log.all()).toHaveLength(1);
   });
 
-  it('draws only MARKER events', () => {
+  it('forgets everything on reset, so the same events can be added again', () => {
     const log = new EventLog();
-    log.add(eventAt('a', '2026-01-05T00:00:00Z', 'MESSAGE'));
-    log.add(eventAt('b', '2026-01-05T00:00:00Z', 'BUY'));
+    log.add(eventOf('a'));
 
-    expect(log.markersOn(seriesWith('2026-01-05T00:00:00Z'))).toHaveLength(0);
+    log.reset();
+
+    expect(log.size).toBe(0);
+    expect(log.add(eventOf('a'))).toBe(true);
   });
 
-  it('draws a marker only on the candle whose open_time equals its event_time', () => {
+  it('retains only the events of the given run', () => {
     const log = new EventLog();
-    log.add(eventAt('a', '2026-01-05T00:00:00Z'));
-    log.add(eventAt('b', '2026-01-05T00:05:00Z'));
+    log.add(eventOf('a', { run_id: RUN_A }));
+    log.add(eventOf('b', { run_id: RUN_B }));
 
-    const markers = log.markersOn(seriesWith('2026-01-05T00:00:00Z', '2026-01-05T00:01:00Z'));
+    log.retainRun(RUN_B);
 
-    expect(markers.map((marker) => marker.eventId)).toEqual(['a']);
+    expect(log.all().map((event) => event.eventId)).toEqual(['b']);
   });
 
-  it('orders markers by event_time ascending', () => {
+  it('selects only MARKER events', () => {
     const log = new EventLog();
-    log.add(eventAt('late', '2026-01-05T00:05:00Z'));
-    log.add(eventAt('early', '2026-01-05T00:00:00Z'));
+    log.add(eventOf('a', { type: 'MESSAGE' }));
+    log.add(eventOf('b', { type: 'BUY' }));
+    log.add(eventOf('c'));
 
-    const markers = log.markersOn(seriesWith('2026-01-05T00:00:00Z', '2026-01-05T00:05:00Z'));
+    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['c']);
+  });
 
-    expect(markers.map((marker) => marker.eventTime)).toEqual([
-      '2026-01-05T00:00:00Z',
-      '2026-01-05T00:05:00Z',
+  it('selects only the markers of the given run', () => {
+    const log = new EventLog();
+    log.add(eventOf('a', { run_id: RUN_A }));
+    log.add(eventOf('b', { run_id: RUN_B }));
+
+    expect(log.markersOf(RUN_B, 'EURUSD').map((event) => event.eventId)).toEqual(['b']);
+  });
+
+  it('selects only the markers of the given instrument', () => {
+    const log = new EventLog();
+    log.add(eventOf('a', { details: { instrument: 'GBPUSD', timeframe: 'M5' } }));
+    log.add(eventOf('b', { details: undefined }));
+    log.add(eventOf('c'));
+
+    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['c']);
+  });
+
+  it('orders markers by event_time, then by sequence', () => {
+    const log = new EventLog();
+    log.add(eventOf('late', { event_time: '2026-01-05T00:05:00Z', sequence: 3 }));
+    log.add(eventOf('second', { event_time: '2026-01-05T00:00:00Z', sequence: 2 }));
+    log.add(eventOf('first', { event_time: '2026-01-05T00:00:00Z', sequence: 1 }));
+
+    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual([
+      'first',
+      'second',
+      'late',
     ]);
   });
 });

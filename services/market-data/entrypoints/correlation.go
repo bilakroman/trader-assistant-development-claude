@@ -12,8 +12,11 @@ import (
 // CorrelationHeader carries the correlation id.
 const CorrelationHeader = "X-Correlation-Id"
 
-// healthPathPrefix marks probe requests, which arrive every few seconds and are logged at debug only.
-const healthPathPrefix = "/health/"
+// Probe and scrape requests arrive every few seconds and are logged at debug only.
+const (
+	healthPathPrefix = "/health/"
+	metricsPath      = "/metrics"
+)
 
 type correlationKey struct{}
 
@@ -45,12 +48,16 @@ func (m *CorrelationMiddleware) Wrap(next http.Handler) http.Handler {
 		w.Header().Set(CorrelationHeader, correlationID)
 		recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		started := time.Now()
-		next.ServeHTTP(recorder, r.WithContext(context.WithValue(r.Context(), correlationKey{}, correlationID)))
+		request := r.WithContext(context.WithValue(r.Context(), correlationKey{}, correlationID))
+		next.ServeHTTP(recorder, request)
+		// The mux records the matched pattern on the request it received; logging the template, not the raw
+		// path, keeps scanner paths out of the log.
+		pathTemplate := routeLabel(request.Pattern)
 		level := slog.LevelInfo
-		if strings.HasPrefix(r.URL.Path, healthPathPrefix) {
+		if strings.HasPrefix(pathTemplate, healthPathPrefix) || pathTemplate == metricsPath {
 			level = slog.LevelDebug
 		}
-		m.logger.Log(r.Context(), level, "request", "correlation_id", correlationID, "method", r.Method, "path", r.URL.Path,
+		m.logger.Log(r.Context(), level, "request served", "correlation_id", correlationID, "method", r.Method, "path_template", pathTemplate,
 			"status", recorder.status, "duration_ms", time.Since(started).Milliseconds())
 	})
 }

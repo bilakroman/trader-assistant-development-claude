@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -32,7 +32,13 @@ from entrypoints.live_run_worker import LiveRunWorker
 from entrypoints.settings import Settings
 from tests.fakes import RecordingReporter
 from tests.integration.broker_access import EVENTS_TOPIC, KAFKA_BOOTSTRAP, SECRETS_DIR, TopicReader
-from tests.integration.stub_market_data import BASE_TIME, CandleFactory, CandleStream, StubMarketData, timestamp
+from tests.integration.stub_market_data import (
+    BASE_TIME,
+    CandleFactory,
+    CandleStream,
+    StubMarketData,
+    timestamp,
+)
 from tests.support import ContractSchemas
 
 pytestmark = pytest.mark.integration
@@ -44,7 +50,7 @@ M5_PER_HOUR = 12
 
 
 class RunUnderTest:
-    """One run process of one strategy on a private instrument, with a stub market-data and an event reader."""
+    """One run process of one strategy on a private instrument, with a stub market-data and a reader."""
 
     def __init__(self, strategy_id: str, tmp_path: Path) -> None:
         self.instrument = f"IT{uuid.uuid4().hex[:8].upper()}"
@@ -117,8 +123,11 @@ class RunUnderTest:
         self.reader.close()
 
 
+RunFactory = Callable[[str], RunUnderTest]
+
+
 @pytest.fixture
-def make_run(tmp_path: Path) -> Iterator[Any]:
+def make_run(tmp_path: Path) -> Iterator[RunFactory]:
     created: list[RunUnderTest] = []
 
     def build(strategy_id: str) -> RunUnderTest:
@@ -151,7 +160,7 @@ def m5_time(index: int) -> str:
     return timestamp(BASE_TIME + timedelta(minutes=5 * index))
 
 
-def test_every_fifth_candle_marks_the_fifth_and_tenth_candle(make_run: Any) -> None:
+def test_every_fifth_candle_marks_the_fifth_and_tenth_candle(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("every-fifth-candle")
     scenario.serve_history("M5")
     scenario.start()
@@ -166,7 +175,7 @@ def test_every_fifth_candle_marks_the_fifth_and_tenth_candle(make_run: Any) -> N
     ]
 
 
-def test_demo_buy_signals_every_twelfth_candle_with_stop_loss_and_take_profit(make_run: Any) -> None:
+def test_demo_buy_signals_every_twelfth_candle_with_stop_loss_and_take_profit(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("demo-buy")
     scenario.serve_history("M5")
     scenario.start()
@@ -181,7 +190,7 @@ def test_demo_buy_signals_every_twelfth_candle_with_stop_loss_and_take_profit(ma
     ]
 
 
-def test_demo_sell_signals_every_twelfth_candle_with_mirrored_levels(make_run: Any) -> None:
+def test_demo_sell_signals_every_twelfth_candle_with_mirrored_levels(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("demo-sell")
     scenario.serve_history("M5")
     scenario.start()
@@ -196,7 +205,7 @@ def test_demo_sell_signals_every_twelfth_candle_with_mirrored_levels(make_run: A
     ]
 
 
-def test_demo_message_reports_each_closed_hour_once_from_the_next_main_candle(make_run: Any) -> None:
+def test_demo_message_reports_each_closed_hour_once_from_the_next_main_candle(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("demo-message")
     scenario.serve_history("M5")
     scenario.serve_history("H1", scenario.factory.candle("H1", -1))
@@ -217,7 +226,7 @@ def test_demo_message_reports_each_closed_hour_once_from_the_next_main_candle(ma
 
 
 def test_demo_h1_direction_buys_after_an_up_hour_sells_after_a_down_hour_and_ignores_a_doji(
-    make_run: Any,
+    make_run: RunFactory,
 ) -> None:
     scenario: RunUnderTest = make_run("demo-h1-direction")
     scenario.serve_history("M5")
@@ -243,7 +252,7 @@ def test_demo_h1_direction_buys_after_an_up_hour_sells_after_a_down_hour_and_ign
     ]
 
 
-def test_warm_up_does_not_call_the_strategy_and_drops_the_buffered_candles_it_contains(make_run: Any) -> None:
+def test_warm_up_skips_the_strategy_and_drops_the_buffered_candles_it_contains(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("every-fifth-candle")
     warm_up = [scenario.factory.candle("M5", i) for i in range(5)]
     scenario.serve_history("M5", *warm_up)
@@ -251,7 +260,7 @@ def test_warm_up_does_not_call_the_strategy_and_drops_the_buffered_candles_it_co
     scenario.start()
     assert scenario.market_data.request_seen.wait(WAIT_S), "the run did not ask for its history"
 
-    # The run is subscribed and waits for the history: these candles are buffered, the first two are in it already.
+    # The run waits for the history, so these candles are buffered; the first two are in the history.
     buffered = [*warm_up[3:], *[scenario.factory.candle("M5", i) for i in range(5, 15)]]
     scenario.publish(*buffered)
     scenario.market_data.release.set()
@@ -265,7 +274,7 @@ def test_warm_up_does_not_call_the_strategy_and_drops_the_buffered_candles_it_co
     assert scenario.market_data.requests == ["M5:1"]
 
 
-def test_a_candle_before_the_previous_one_fails_the_run_with_data_rewound(make_run: Any) -> None:
+def test_a_candle_before_the_previous_one_fails_the_run_with_data_rewound(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("every-fifth-candle")
     scenario.serve_history("M5")
     scenario.start()
@@ -283,7 +292,7 @@ def test_a_candle_before_the_previous_one_fails_the_run_with_data_rewound(make_r
     assert (failed.state, failed.reason) == (ReportedState.FAILED, StatusReason.DATA_REWOUND)
 
 
-def test_a_timeframe_that_market_data_does_not_serve_rejects_the_start(make_run: Any) -> None:
+def test_a_timeframe_that_market_data_does_not_serve_rejects_the_start(make_run: RunFactory) -> None:
     scenario: RunUnderTest = make_run("demo-message")
     scenario.serve_history("M5")
     scenario.start()

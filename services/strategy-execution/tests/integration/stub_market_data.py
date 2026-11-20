@@ -46,7 +46,7 @@ class CandleFactory:
         low: str = "1.00000",
         closed: bool = True,
     ) -> dict[str, Any]:
-        """The `index`-th candle of the timeframe from 2025-01-02T09:00Z; by default the close rises by 1 pip per M5 step."""
+        """The `index`-th candle from 2025-01-02T09:00Z; by default the close rises 1 pip per M5 step."""
         self._sequences[timeframe] = self._sequences.get(timeframe, 0) + 1
         default_close = Decimal("1.08000") + PRICE_UNIT * index
         return {
@@ -64,7 +64,7 @@ class CandleFactory:
 
 
 class StubMarketData:
-    """Serves `GET /api/v1/candles` from scripted histories; can hold the answer back to let the test publish first."""
+    """Serves `GET /api/v1/candles` from scripted histories; can hold the answer back."""
 
     def __init__(self) -> None:
         self.histories: dict[tuple[str, str], list[dict[str, Any]]] = {}

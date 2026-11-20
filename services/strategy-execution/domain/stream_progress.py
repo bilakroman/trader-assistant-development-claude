@@ -9,7 +9,7 @@ from domain.errors import StreamRewoundError
 
 
 class StreamProgress:
-    """Remembers, per timeframe, the last applied closed candle (contracts/streams.md, candles rules 5 and 9)."""
+    """Remembers, per timeframe, the last applied closed candle (streams.md, candles rules 5 and 9)."""
 
     def __init__(self) -> None:
         """Start with nothing applied."""

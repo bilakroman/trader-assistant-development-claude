@@ -28,8 +28,8 @@ from application.strategy_catalog import StrategyCatalog
 from application.warm_up import WarmUp
 from domain.candle import Candle
 from domain.candle_windows import CandleWindows
-from domain.errors import StreamRewoundError
 from domain.demo_message import DemoMessage
+from domain.errors import StreamRewoundError
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, StrategyEvent
 from domain.run_status import StatusReason

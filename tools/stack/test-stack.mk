@@ -26,7 +26,7 @@ define TEST_RUN
 endef
 
 # Inner targets, called with the test variables set (never directly against the working project: the guard refuses).
-.PHONY: test-secrets test-stack-up clean-test
+.PHONY: test-secrets test-stack-up test-up clean-test
 
 test-secrets:
 	@tools/stack/guard.sh $(PROJECT) $(SECRETS_DIR)
@@ -42,3 +42,6 @@ test-stack-up: test-secrets up
 
 clean-test: ## Remove every ta-test* project (containers, networks, volumes) and its throwaway secrets
 	tools/stack/clean-test.sh $(TEST_SECRETS_ROOT)
+
+test-up: ## Start the ta-test stack on throwaway secrets and the test ports (host port = working port + 10000) and wait for it
+	$(call TEST_RUN,test-stack-up)

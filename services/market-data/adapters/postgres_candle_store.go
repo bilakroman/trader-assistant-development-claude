@@ -115,8 +115,12 @@ func (s *PostgresCandleStore) Save(ctx context.Context, candle domain.Candle) er
 	return nil
 }
 
-// SaveAll stores many versions in one transaction, sent in batches.
+// SaveAll stores many versions, all or none. A small batch is one round trip in the implicit transaction of the
+// batch; a long one (the generated history) is sent in an explicit transaction, in chunks.
 func (s *PostgresCandleStore) SaveAll(ctx context.Context, candles []domain.Candle) (err error) {
+	if len(candles) <= batchChunkSize {
+		return s.saveBatch(ctx, candles)
+	}
 	transaction, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
@@ -127,27 +131,58 @@ func (s *PostgresCandleStore) SaveAll(ctx context.Context, candles []domain.Cand
 			_ = transaction.Rollback(context.WithoutCancel(ctx))
 		}
 	}()
-	highest := make(map[domain.StreamKey]uint64)
 	for start := 0; start < len(candles); start += batchChunkSize {
-		batch := &pgx.Batch{}
-		for _, candle := range candles[start:min(start+batchChunkSize, len(candles))] {
-			batch.Queue(upsertStatement, upsertArguments(candle)...)
-			key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
-			highest[key] = max(highest[key], candle.Sequence())
-		}
-		if err = transaction.SendBatch(ctx, batch).Close(); err != nil {
+		chunk := candles[start:min(start+batchChunkSize, len(candles))]
+		if err = transaction.SendBatch(ctx, upsertBatch(chunk)).Close(); err != nil {
 			return fmt.Errorf("save candle batch: %w", err)
 		}
 	}
-	for key, sequence := range highest {
-		if _, err = transaction.Exec(ctx, recordSequenceStatement, key.Instrument().String(), key.Timeframe().String(), int64(sequence)); err != nil {
-			return fmt.Errorf("record sequence: %w", err)
-		}
+	if err = s.recordSequences(ctx, transaction, candles); err != nil {
+		return err
 	}
 	if err = transaction.Commit(ctx); err != nil {
 		return fmt.Errorf("commit candles: %w", err)
 	}
 	return nil
+}
+
+// saveBatch sends the upserts and the sequence records of a small batch in one round trip.
+func (s *PostgresCandleStore) saveBatch(ctx context.Context, candles []domain.Candle) error {
+	batch := upsertBatch(candles)
+	queueSequences(batch, candles)
+	if err := s.pool.SendBatch(ctx, batch).Close(); err != nil {
+		return fmt.Errorf("save candle batch: %w", err)
+	}
+	return nil
+}
+
+func (s *PostgresCandleStore) recordSequences(ctx context.Context, transaction pgx.Tx, candles []domain.Candle) error {
+	batch := &pgx.Batch{}
+	queueSequences(batch, candles)
+	if err := transaction.SendBatch(ctx, batch).Close(); err != nil {
+		return fmt.Errorf("record sequences: %w", err)
+	}
+	return nil
+}
+
+func upsertBatch(candles []domain.Candle) *pgx.Batch {
+	batch := &pgx.Batch{}
+	for _, candle := range candles {
+		batch.Queue(upsertStatement, upsertArguments(candle)...)
+	}
+	return batch
+}
+
+// queueSequences records the highest sequence of every stream among the candles.
+func queueSequences(batch *pgx.Batch, candles []domain.Candle) {
+	highest := make(map[domain.StreamKey]uint64)
+	for _, candle := range candles {
+		key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
+		highest[key] = max(highest[key], candle.Sequence())
+	}
+	for key, sequence := range highest {
+		batch.Queue(recordSequenceStatement, key.Instrument().String(), key.Timeframe().String(), int64(sequence))
+	}
 }
 
 // Query returns the most recent matching candles, oldest first.

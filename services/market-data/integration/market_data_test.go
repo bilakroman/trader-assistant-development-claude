@@ -53,8 +53,9 @@ type payload struct {
 }
 
 type message struct {
-	Type    string  `json:"type"`
-	Payload payload `json:"payload"`
+	Type       string  `json:"type"`
+	ProducedAt string  `json:"produced_at"`
+	Payload    payload `json:"payload"`
 }
 
 // runningService is one in-process instance of market-data wired to the compose PostgreSQL and Kafka.
@@ -290,8 +291,8 @@ func assertHistoryEndpoint(t *testing.T, baseURL, instrument, timeframe string, 
 	if err := json.NewDecoder(response.Body).Decode(&list); err != nil {
 		t.Fatal(err)
 	}
-	if response.StatusCode != http.StatusOK || len(list.Items) != defaultListLimit {
-		t.Fatalf("%s: status %d with %d items", timeframe, response.StatusCode, len(list.Items))
+	if want := expectedHistoryItems[timeframe]; response.StatusCode != http.StatusOK || len(list.Items) != want {
+		t.Fatalf("%s: status %d with %d items, want %d", timeframe, response.StatusCode, len(list.Items), want)
 	}
 	for _, item := range list.Items {
 		if err := candleSchema.Validate(item); err != nil {
@@ -350,6 +351,10 @@ func databaseState(t *testing.T, schema, instrument string) (time.Time, map[stri
 	}
 	return lastClosed.UTC(), highest
 }
+
+// expectedHistoryItems is what the default request returns after the first start: the 300 most recent candles, or all
+// of them when there are fewer (75 closed H1 candles of the history and the one in progress).
+var expectedHistoryItems = map[string]int{"M1": defaultListLimit, "M5": defaultListLimit, "M15": defaultListLimit, "H1": historyH1 + 1}
 
 var timeframeMinutes = map[string]int{"M1": 1, "M5": 5, "M15": 15, "H1": 60}
 

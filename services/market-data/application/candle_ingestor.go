@@ -97,8 +97,8 @@ func (i *CandleIngestor) finish(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("flush aggregation: %w", err)
 	}
-	for _, version := range closing {
-		i.storeThenPublish(work, version)
+	if len(closing) > 0 {
+		i.storeThenPublish(work, closing)
 	}
 	i.status.Finish()
 	i.metrics.DataFinished()
@@ -141,56 +141,62 @@ func baseTimeframe(served domain.ServedStreams) domain.Timeframe {
 	return served.Timeframes()[0]
 }
 
-// ingest handles one M1 version. A graceful stop finishes the version in hand, so the store never lags the stream.
+// ingest handles one M1 version together with the aggregated versions it causes: they are numbered, stored in one
+// transaction and published in one request, in the order of rule 6 of streams.md (M1, then M5, M15, H1). One store
+// and one publish per M1 candle instead of one per version is what lets a replay keep up with 100 candles a second
+// (measured: a store takes about 3 ms and a publish about 4.5 ms on the target laptop). A graceful stop finishes the
+// version in hand, so the store never lags the stream.
 func (i *CandleIngestor) ingest(ctx context.Context, candle domain.Candle) error {
-	work := context.WithoutCancel(ctx)
-	stored, ok := i.storeThenPublish(work, candle)
-	if !ok {
-		return nil
-	}
-	if stored.IsClosed() {
-		i.metrics.BaseCandleClosed(stored.OpenTime())
-		i.status.Advance(stored.OpenTime())
-	}
-	aggregated, err := i.aggregation.Add(stored)
+	aggregated, err := i.aggregation.Add(candle)
 	if err != nil {
 		return fmt.Errorf("aggregate: %w", err)
 	}
-	for _, version := range aggregated {
-		i.storeThenPublish(work, version)
+	if i.storeThenPublish(context.WithoutCancel(ctx), append([]domain.Candle{candle}, aggregated...)) && candle.IsClosed() {
+		i.metrics.BaseCandleClosed(candle.OpenTime())
+		i.status.Advance(candle.OpenTime())
 	}
 	return nil
 }
 
-func (i *CandleIngestor) storeThenPublish(ctx context.Context, candle domain.Candle) (domain.Candle, bool) {
-	key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
-	versioned, err := candle.WithSequence(i.counters.Next(key))
-	if err != nil {
-		i.logger.Error("sequence candle failed", "error", err.Error(), "stream", key.String())
-		return domain.Candle{}, false
+// storeThenPublish numbers the versions in order, stores them all or none, then publishes them in the same order.
+// It reports whether they were stored.
+func (i *CandleIngestor) storeThenPublish(ctx context.Context, versions []domain.Candle) bool {
+	sequenced := make([]domain.Candle, 0, len(versions))
+	for _, version := range versions {
+		key := domain.NewStreamKey(version.Instrument(), version.Timeframe())
+		versioned, err := version.WithSequence(i.counters.Next(key))
+		if err != nil {
+			i.logger.Error("sequence candle failed", "error", err.Error(), "stream", key.String())
+			return false
+		}
+		sequenced = append(sequenced, versioned)
 	}
 	storeCtx, cancelStore := context.WithTimeout(ctx, storeTimeout)
 	defer cancelStore()
-	if err := i.store.Save(storeCtx, versioned); err != nil {
+	if err := i.store.SaveAll(storeCtx, sequenced); err != nil {
 		i.metrics.StoreFailed()
-		i.logger.Error("store failed", "error", err.Error(), "stream", key.String(), "sequence", versioned.Sequence())
-		return domain.Candle{}, false
+		i.logger.Error("store failed", "error", err.Error(), "versions", len(sequenced),
+			"stream", domain.NewStreamKey(sequenced[0].Instrument(), sequenced[0].Timeframe()).String(), "sequence", sequenced[0].Sequence())
+		return false
 	}
-	i.publish(ctx, versioned)
-	return versioned, true
+	i.publish(ctx, sequenced)
+	return true
 }
 
-func (i *CandleIngestor) publish(ctx context.Context, candle domain.Candle) {
-	// A publish failure must not stop the feed; the version is already stored.
+func (i *CandleIngestor) publish(ctx context.Context, versions []domain.Candle) {
+	// A publish failure must not stop the feed; the versions are already stored.
 	publishCtx, cancel := context.WithTimeout(ctx, publishTimeout)
 	defer cancel()
-	if err := i.publisher.Publish(publishCtx, candle); err != nil {
-		i.logger.Error("publish failed", "error", err.Error(), "timeframe", candle.Timeframe().String(), "sequence", candle.Sequence())
+	if err := i.publisher.PublishAll(publishCtx, versions); err != nil {
+		i.logger.Error("publish failed", "error", err.Error(), "versions", len(versions),
+			"timeframe", versions[0].Timeframe().String(), "sequence", versions[0].Sequence())
 		return
 	}
-	i.metrics.CandlePublished(candle.Timeframe())
-	if candle.IsClosed() {
-		i.logger.Info("candle closed", "timeframe", candle.Timeframe().String(),
-			"open_time", candle.OpenTime().Format(OpenTimeLayout), "sequence", candle.Sequence())
+	for _, version := range versions {
+		i.metrics.CandlePublished(version.Timeframe())
+		if version.IsClosed() {
+			i.logger.Info("candle closed", "timeframe", version.Timeframe().String(),
+				"open_time", version.OpenTime().Format(OpenTimeLayout), "sequence", version.Sequence())
+		}
 	}
 }

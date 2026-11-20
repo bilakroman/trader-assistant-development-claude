@@ -59,7 +59,10 @@ type CandleStore interface {
 
 // CandlePublisher sends candle versions to the stream.
 type CandlePublisher interface {
+	// Publish sends one version and waits for the broker's acknowledgement.
 	Publish(ctx context.Context, candle domain.Candle) error
+	// PublishAll sends the versions in one request, in the given order, and waits for the acknowledgement.
+	PublishAll(ctx context.Context, candles []domain.Candle) error
 }
 
 // Clock is the source of time; it is injected so tests never use real time.

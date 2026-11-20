@@ -127,7 +127,14 @@ func (s *Service) Run(ctx context.Context, listener net.Listener) error {
 		if err != nil {
 			return fmt.Errorf("ingest: %w", err)
 		}
+		// The data ended (replay, rule 7): nothing more is published, the process stays alive and ready.
+		select {
+		case err := <-serverErr:
+			return fmt.Errorf("http server: %w", err)
+		case <-ctx.Done():
+		}
 	case <-ctx.Done():
+		s.awaitFeed(feedErr)
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
@@ -136,4 +143,17 @@ func (s *Service) Run(ctx context.Context, listener net.Listener) error {
 	}
 	s.logger.Info("service stopped")
 	return nil
+}
+
+// awaitFeed gives the ingestion loop the time to finish the version in hand, so that the store never lags the
+// stream and the connections are not closed under it.
+func (s *Service) awaitFeed(feedErr <-chan error) {
+	select {
+	case err := <-feedErr:
+		if err != nil {
+			s.logger.Error("ingest stopped with an error", "error", err.Error())
+		}
+	case <-time.After(shutdownTimeout):
+		s.logger.Error("ingest did not stop in time")
+	}
 }

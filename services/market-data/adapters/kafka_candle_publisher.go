@@ -47,6 +47,22 @@ func (p *KafkaCandlePublisher) Publish(ctx context.Context, candle domain.Candle
 	return nil
 }
 
+// PublishAll sends the versions in one produce request, in order, and waits for the broker acknowledgement.
+func (p *KafkaCandlePublisher) PublishAll(ctx context.Context, candles []domain.Candle) error {
+	records := make([]*kgo.Record, 0, len(candles))
+	for _, candle := range candles {
+		key, value, err := p.encoder.Encode(candle)
+		if err != nil {
+			return err
+		}
+		records = append(records, &kgo.Record{Key: key, Value: value})
+	}
+	if err := p.client.ProduceSync(ctx, records...).FirstErr(); err != nil {
+		return fmt.Errorf("produce candles: %w", err)
+	}
+	return nil
+}
+
 // Ping checks that the broker answers.
 func (p *KafkaCandlePublisher) Ping(ctx context.Context) error {
 	if err := p.client.Ping(ctx); err != nil {

@@ -57,7 +57,7 @@ func fixtureSegments() []fixtureSegment {
 			from: fixtureSunday, minutes: 60, // Sunday 22:00 .. 22:59
 		},
 		{
-			from: fixtureSunday.Add(2 * time.Hour), minutes: 120, // 00:00 .. 01:59 after a missing hour 23:00
+			from: fixtureSunday.Add(2 * time.Hour), minutes: 97, // 00:00 .. 01:36 after a missing hour 23:00; the data ends inside M5, M15 and H1
 			missing: []time.Time{
 				fixtureSunday.Add(2*time.Hour + 55*time.Minute), // 00:55 .. 00:59: the last M5 interval of the hour is missing
 				fixtureSunday.Add(2*time.Hour + 56*time.Minute),

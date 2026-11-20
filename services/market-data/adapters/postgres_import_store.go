@@ -118,7 +118,12 @@ func (s *PostgresImportStore) stageAndMerge(ctx context.Context, transaction pgx
 	if _, err := transaction.Exec(ctx, stagingStatement); err != nil {
 		return application.ImportCounts{}, fmt.Errorf("create staging table: %w", err)
 	}
-	copied, err := transaction.CopyFrom(ctx, pgx.Identifier{"import_staging"}, stagingColumns, &candleCopySource{reader: candles})
+	source := &candleCopySource{reader: candles}
+	copied, err := transaction.CopyFrom(ctx, pgx.Identifier{"import_staging"}, stagingColumns, source)
+	if source.failure != nil {
+		// The row that broke the file names file and line; the protocol error around it adds nothing.
+		return application.ImportCounts{}, source.failure
+	}
 	if err != nil {
 		return application.ImportCounts{}, fmt.Errorf("stage candles: %w", err)
 	}

@@ -217,7 +217,7 @@ func assertReplayStream(t *testing.T, messages []message, rows []fixtureRow) {
 	seenM1 := map[time.Time]bool{}
 	var latestM1 time.Time
 	rank := map[string]int{"M1": 0, "M5": 1, "M15": 2, "H1": 3}
-	groupRank := 0
+	groupRank, lastM1, flushing := 0, lastM1Index(messages), false
 	for index, current := range messages {
 		timeframe, openTime := current.Payload.Timeframe, parseOpenTime(t, current.Payload.OpenTime)
 		state := states[timeframe]
@@ -247,6 +247,10 @@ func assertReplayStream(t *testing.T, messages []message, rows []fixtureRow) {
 			seenM1[openTime], latestM1, groupRank = true, openTime, 0
 			continue
 		}
+		if rank[timeframe] < groupRank && index > lastM1 && !flushing {
+			// The closing of the pending aggregates at the end of the data follows no M1 candle: a group of its own.
+			flushing, groupRank = true, 0
+		}
 		if rank[timeframe] < groupRank {
 			t.Errorf("rule 6: message %d %s follows a finer-to-coarser order violation (group rank %d)", index, timeframe, groupRank)
 		}
@@ -254,6 +258,15 @@ func assertReplayStream(t *testing.T, messages []message, rows []fixtureRow) {
 		minutes := aggregateMinutes[timeframe]
 		assertAggregateVersion(t, index, current, rowsInInterval(rows, openTime, minutes), latestM1, seenM1)
 	}
+}
+
+func lastM1Index(messages []message) int {
+	for index := len(messages) - 1; index >= 0; index-- {
+		if messages[index].Payload.Timeframe == "M1" {
+			return index
+		}
+	}
+	return -1
 }
 
 func assertAggregateVersion(t *testing.T, index int, current message, interval []fixtureRow, latestM1 time.Time, seenM1 map[time.Time]bool) {
@@ -343,6 +356,7 @@ func TestReplayStreamRulesEndOfDataAndEndpoints(t *testing.T) {
 	}
 
 	assertReplayStream(t, observed.messages, fixture.rows)
+	assertReplayRate(t, observed.messages, 100)
 	if first := observed.messages[0].Payload; first.Timeframe != "M1" || first.OpenTime != firstRow(fixture.rows).openTime.Format(time.RFC3339) {
 		t.Errorf("the first message is %s %s, not the first row", first.Timeframe, first.OpenTime)
 	}
@@ -350,6 +364,32 @@ func TestReplayStreamRulesEndOfDataAndEndpoints(t *testing.T) {
 	requireEqualsOracle(t, "imported", func(tf string) []payload { return importedOf(t, service, fixture.instrument, tf, fixture.candle) }, fixture.rows)
 	assertImportedEndpointRules(t, service, fixture)
 	service.stop(t)
+}
+
+// assertReplayRate checks that the M1 candles were published at no less than 80 % of the configured rate (AC-I3-04
+// allows 20 %); the time of a candle is the produced_at of its message.
+func assertReplayRate(t *testing.T, messages []message, perSecond float64) {
+	t.Helper()
+	var first, last time.Time
+	count := 0
+	for _, current := range messages {
+		if current.Payload.Timeframe != "M1" {
+			continue
+		}
+		producedAt, err := time.Parse(time.RFC3339Nano, current.ProducedAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if count == 0 {
+			first = producedAt
+		}
+		last, count = producedAt, count+1
+	}
+	rate := float64(count-1) / last.Sub(first).Seconds()
+	t.Logf("replay rate: %.1f candles per second (configured %.0f), %d M1 candles in %s", rate, perSecond, count, last.Sub(first))
+	if rate < 0.8*perSecond || rate > 1.2*perSecond {
+		t.Errorf("the replay ran at %.1f candles per second, configured %.0f (allowed deviation 20 %%)", rate, perSecond)
+	}
 }
 
 func assertImportedEndpointRules(t *testing.T, service *runningService, fixture *replayFixture) {
@@ -399,7 +439,7 @@ func TestReplayRestartFromStartRewindsAndKeepsSequences(t *testing.T) {
 
 	second := fixture.start(t, replayEnv(unpacedRate, "from-start", nil))
 	second.waitFinished(t, fixture.source)
-	observed.collectUntil(t, observeTimeout, func(messages []message) bool { return len(messages) >= 2*beforeRestart-len(fixture.rows) })
+	observed.collectUntil(t, observeTimeout, func(messages []message) bool { return endedWithTheLastAggregate(messages, beforeRestart, highest) })
 	observed.drain(t)
 	after := observed.messages[beforeRestart:]
 
@@ -421,6 +461,16 @@ func TestReplayRestartFromStartRewindsAndKeepsSequences(t *testing.T) {
 func assertReplayStreamAfterRestart(t *testing.T, messages []message, rows []fixtureRow) {
 	t.Helper()
 	assertReplayStream(t, messages, rows)
+}
+
+// endedWithTheLastAggregate tells whether the messages after index `from` end with a closed H1 candle that is newer than
+// every message before: the last message of a replay that ran to the end of the data.
+func endedWithTheLastAggregate(messages []message, from int, before map[string]uint64) bool {
+	if len(messages) <= from {
+		return false
+	}
+	last := messages[len(messages)-1].Payload
+	return last.Timeframe == "H1" && last.IsClosed && last.Sequence > before["H1"]
 }
 
 func highestSequences(messages []message) map[string]uint64 {
@@ -448,10 +498,10 @@ func TestReplayRestartContinueResumesAfterTheCursorAndEndsLikeAnUninterruptedRun
 	target := fixtureFriday.Add(63 * time.Minute)
 
 	first := fixture.start(t, replayEnv(slowRate, "continue", nil))
-	reached := first.waitSource(t, fixture.source, finishDeadline, func(state sourceState) bool {
+	first.waitSource(t, fixture.source, finishDeadline, func(state sourceState) bool {
 		return state.CursorTime != "" && !parseOpenTime(t, state.CursorTime).Before(target)
 	})
-	assertHistoryStopsAtTheCursor(t, first, fixture, reached.CursorTime)
+	assertHistoryStopsAtTheCursor(t, first, fixture)
 	first.stop(t)
 	observed.drain(t)
 	beforeRestart, highest := len(observed.messages), highestSequences(observed.messages)
@@ -459,10 +509,7 @@ func TestReplayRestartContinueResumesAfterTheCursorAndEndsLikeAnUninterruptedRun
 
 	second := fixture.start(t, replayEnv(unpacedRate, "continue", nil))
 	second.waitFinished(t, fixture.source)
-	observed.collectUntil(t, observeTimeout, func(messages []message) bool {
-		last := messages[len(messages)-1].Payload
-		return len(messages) > beforeRestart && last.Timeframe == "H1" && last.IsClosed
-	})
+	observed.collectUntil(t, observeTimeout, func(messages []message) bool { return endedWithTheLastAggregate(messages, beforeRestart, highest) })
 	observed.drain(t)
 	after := observed.messages[beforeRestart:]
 
@@ -502,12 +549,16 @@ func firstOfTimeframe(messages []message, timeframe string) string {
 	return ""
 }
 
-// assertHistoryStopsAtTheCursor checks that the public history never holds a candle of the future of the cursor.
-func assertHistoryStopsAtTheCursor(t *testing.T, service *runningService, fixture *replayFixture, cursorText string) {
+// assertHistoryStopsAtTheCursor checks that the public history never holds a candle of the future of the cursor: the
+// history is read first and the cursor after it, so the cursor can only have moved on.
+func assertHistoryStopsAtTheCursor(t *testing.T, service *runningService, fixture *replayFixture) {
 	t.Helper()
-	cursor := parseOpenTime(t, cursorText)
+	histories := map[string][]payload{}
 	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
-		candles := historyOf(t, service, fixture.instrument, timeframe, fixture.candle)
+		histories[timeframe] = historyOf(t, service, fixture.instrument, timeframe, fixture.candle)
+	}
+	cursor := parseOpenTime(t, service.source(t, fixture.source).CursorTime)
+	for timeframe, candles := range histories {
 		if len(candles) == 0 {
 			t.Errorf("%s: no history while the replay runs", timeframe)
 		}

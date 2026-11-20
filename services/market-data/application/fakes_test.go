@@ -148,7 +148,11 @@ func (s *fakeStore) SaveAll(_ context.Context, candles []domain.Candle) error {
 	}
 	s.batches++
 	for _, candle := range candles {
+		s.saves = append(s.saves, candle)
 		s.put(candle)
+		if s.events != nil {
+			*s.events = append(*s.events, "store "+candle.Timeframe().String())
+		}
 	}
 	return nil
 }
@@ -238,6 +242,15 @@ type recordingPublisher struct {
 	published []domain.Candle
 	err       error
 	events    *[]string
+}
+
+func (p *recordingPublisher) PublishAll(ctx context.Context, candles []domain.Candle) error {
+	for _, candle := range candles {
+		if err := p.Publish(ctx, candle); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (p *recordingPublisher) Publish(_ context.Context, candle domain.Candle) error {

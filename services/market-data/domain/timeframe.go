@@ -11,7 +11,7 @@ type Timeframe struct {
 	duration time.Duration
 }
 
-// NewTimeframe resolves a timeframe code (M1, M5 or M15).
+// NewTimeframe resolves a timeframe code (M1, M5, M15 or H1).
 func NewTimeframe(code string) (Timeframe, error) {
 	switch code {
 	case "M1":
@@ -20,8 +20,10 @@ func NewTimeframe(code string) (Timeframe, error) {
 		return Timeframe{code: code, duration: 5 * time.Minute}, nil
 	case "M15":
 		return Timeframe{code: code, duration: 15 * time.Minute}, nil
+	case "H1":
+		return Timeframe{code: code, duration: time.Hour}, nil
 	default:
-		return Timeframe{}, NewValidationError("timeframe", "must be one of M1, M5, M15")
+		return Timeframe{}, NewValidationError("timeframe", "must be one of M1, M5, M15, H1")
 	}
 }
 

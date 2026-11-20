@@ -164,12 +164,12 @@ func TestRunCountsStoreErrorsAndDoesNotPublishTheVersion(t *testing.T) {
 	}
 }
 
-func TestRunReportsAGapInTheM1Feed(t *testing.T) {
+func TestRule4RunKeepsGoingAcrossAGapInTheM1Feed(t *testing.T) {
 	provider := &fakeProvider{history: closedMinutes(t, 0, 16), live: []domain.Candle{testCandle(t, 18, true)}}
 	ingestor, _ := newIngestor(t, provider, newFakeStore())
 	_ = ingestor.Prepare(context.Background())
 
-	if err := ingestor.Run(context.Background()); err == nil {
-		t.Error("a missing M1 candle must stop the feed so that a restart regenerates it")
+	if err := ingestor.Run(context.Background()); err != nil {
+		t.Errorf("a source with gaps is allowed: %v", err)
 	}
 }

@@ -5,8 +5,12 @@ import "time"
 // Source tells where market data comes from. Synthetic data is never presented as real.
 type Source string
 
-// SourceSynthetic marks data produced by the deterministic generator.
-const SourceSynthetic Source = "synthetic"
+const (
+	// SourceSynthetic marks data produced by the deterministic generator.
+	SourceSynthetic Source = "synthetic"
+	// SourceHistdata marks minute candles imported from the owner's CSV files.
+	SourceHistdata Source = "histdata"
+)
 
 // CandleParts are the raw ingredients of a Candle.
 type CandleParts struct {
@@ -20,6 +24,7 @@ type CandleParts struct {
 	Closed     bool
 	Source     Source
 	Sequence   uint64
+	Volume     Volume
 }
 
 // Candle is one version of an OHLC candle. It is immutable; identity is
@@ -81,6 +86,9 @@ func (c Candle) IsClosed() bool { return c.parts.Closed }
 
 // Source returns the origin of the data.
 func (c Candle) Source() Source { return c.parts.Source }
+
+// Volume returns the traded volume; absent when the source has none.
+func (c Candle) Volume() Volume { return c.parts.Volume }
 
 // Sequence returns the version number, 0 while none is assigned.
 func (c Candle) Sequence() uint64 { return c.parts.Sequence }

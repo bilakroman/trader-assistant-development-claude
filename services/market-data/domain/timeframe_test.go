@@ -6,7 +6,7 @@ import (
 )
 
 func TestNewTimeframe(t *testing.T) {
-	cases := map[string]time.Duration{"M1": time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute}
+	cases := map[string]time.Duration{"M1": time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute, "H1": time.Hour}
 	for code, want := range cases {
 		timeframe, err := NewTimeframe(code)
 		if err != nil {
@@ -16,8 +16,8 @@ func TestNewTimeframe(t *testing.T) {
 			t.Errorf("%s: got %v %s", code, timeframe.Duration(), timeframe)
 		}
 	}
-	if _, err := NewTimeframe("H1"); err == nil {
-		t.Error("H1 must be rejected")
+	if _, err := NewTimeframe("H4"); err == nil {
+		t.Error("H4 must be rejected")
 	}
 }
 
@@ -49,7 +49,7 @@ func TestTimeframeAlignment(t *testing.T) {
 }
 
 func TestTimeframeCandleCountAndBase(t *testing.T) {
-	cases := map[string]int{"M1": 1, "M5": 5, "M15": 15}
+	cases := map[string]int{"M1": 1, "M5": 5, "M15": 15, "H1": 60}
 	for code, want := range cases {
 		timeframe := mustTimeframe(t, code)
 		if timeframe.CandleCount() != want || timeframe.IsBase() != (code == "M1") {

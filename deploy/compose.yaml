@@ -549,13 +549,15 @@ services:
     logging: *logging
     build:
       context: ../services/web
-      args:
-        GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
-        GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
-        MARKET_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
-        UPDATE_INTERVAL_MS: ${UPDATE_INTERVAL_MS:-500}
-        FRESHNESS_FLOOR_MS: ${FRESHNESS_FLOOR_MS:-0}
     image: trader-assistant/web:local
+    # The container writes /config.json from these at start; UPDATE_INTERVAL_MS and FRESHNESS_FLOOR_MS
+    # are derived from the mode and the rates unless set (services/web/docker-entrypoint.d).
+    environment:
+      CHART_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
+      MARKET_DATA_MODE: ${MARKET_DATA_MODE:-generator}
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
+      REPLAY_CANDLES_PER_SECOND: ${REPLAY_CANDLES_PER_SECOND:-5}
     user: "101:101"
     restart: unless-stopped
     read_only: true

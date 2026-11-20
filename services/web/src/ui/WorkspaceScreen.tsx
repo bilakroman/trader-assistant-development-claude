@@ -36,6 +36,30 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
             Synthetic data
           </span>
         )}
+        {view.source !== null && (
+          <span
+            className="label"
+            data-testid="source-label"
+            data-source={view.source.source}
+            data-instrument={view.source.instrument}
+          >
+            {`${view.source.text} ${view.source.instrument}`}
+          </span>
+        )}
+        {view.source?.isReplay() === true && (
+          <span
+            className="status"
+            data-testid="replay-cursor"
+            data-time={view.source.cursorTime ?? ''}
+          >
+            {`Replay position: ${view.source.cursorText() || 'not started'}`}
+          </span>
+        )}
+        {view.source?.isFinished() === true && (
+          <span className="label" data-testid="replay-finished">
+            Replay finished
+          </span>
+        )}
         <TimeframeSwitcher selected={view.timeframe} onSelect={select} />
         <span className={`status ${view.connection.label}`} data-testid="connection-status">
           {view.connection.label}
@@ -71,6 +95,15 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
       </span>
       <span hidden data-testid="marker-candle-times">
         {snapshot.markerCandleTimes()}
+      </span>
+      <span hidden data-testid="marker-types">
+        {snapshot.markerTypes()}
+      </span>
+      <span hidden data-testid="marker-sides">
+        {snapshot.markerSides()}
+      </span>
+      <span hidden data-testid="marker-tooltips">
+        {snapshot.markerTooltips()}
       </span>
       <span hidden data-testid="marker-labels">
         {snapshot.markerLabels()}

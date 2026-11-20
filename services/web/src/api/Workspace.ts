@@ -14,6 +14,7 @@ import { RunsClient } from './RunsClient';
 import { Scheduler } from './Scheduler';
 import { ServerMessageParser } from './ServerMessage';
 import { SessionClient } from './SessionClient';
+import { SourceClient } from './SourceClient';
 import { SocketFactory } from './SocketPort';
 import { WebSocketClient } from './WebSocketClient';
 
@@ -32,6 +33,8 @@ export interface WorkspaceSettings {
   readonly socketUrl: string;
   /** Interval of the chart stream's updates; freshness is judged against it (D-048). */
   readonly updateIntervalMs: number;
+  /** Least silence that counts as delayed, whatever the update interval (design-i3.md). */
+  readonly freshnessFloorMs: number;
 }
 
 export interface WorkspaceTransports {
@@ -60,13 +63,14 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
         this.settings.instrument,
         timeframe,
         new MarkerLayout(),
-        new DataFreshness(this.settings.updateIntervalMs, clock),
+        new DataFreshness(this.settings.updateIntervalMs, this.settings.freshnessFloorMs, clock),
       ),
       {
         candles: new CandlesClient(http),
         runs,
         events: new EventsClient(http),
         session: this.session,
+        source: new SourceClient(http),
       },
       new WebSocketClient(
         sockets,

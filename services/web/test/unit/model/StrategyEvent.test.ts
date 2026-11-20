@@ -4,9 +4,8 @@ import { StrategyEvent } from '../../../src/domain/StrategyEvent';
 import { Fixtures } from '../../support/fixtures';
 
 describe('StrategyEvent', () => {
-  it('recognises a MARKER event', () => {
-    expect(new StrategyEvent(Fixtures.event({ type: 'MARKER' })).isMarker()).toBe(true);
-    expect(new StrategyEvent(Fixtures.event({ type: 'BUY' })).isMarker()).toBe(false);
+  it('keeps the type of any event, also an unknown one', () => {
+    expect(new StrategyEvent(Fixtures.event({ type: 'FUTURE_TYPE' })).type).toBe('FUTURE_TYPE');
   });
 
   it('preserves unknown details', () => {

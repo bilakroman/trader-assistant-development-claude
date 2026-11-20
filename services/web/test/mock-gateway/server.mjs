@@ -143,6 +143,14 @@ const server = createServer(async (request, response) => {
       return problem(response, 404, 'NOT_FOUND');
     return json(response, 200, { items: candlesFor(timeframe) });
   }
+  if (path === '/api/v1/source') {
+    return json(response, 200, {
+      mode: 'generator',
+      source: 'synthetic',
+      instrument: 'EURUSD',
+      state: 'running',
+    });
+  }
   if (path === '/api/v1/runs/latest') return json(response, 200, { run: runs.at(-1) ?? null });
   if (path === '/api/v1/runs' && request.method === 'POST') {
     const body = await readBody(request);

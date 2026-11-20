@@ -1,5 +1,6 @@
 import { Clock } from './Clock';
 import { InvalidModelError } from './errors';
+import { SourceState } from './SourceState';
 
 const DELAY_FACTOR = 3;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -17,18 +18,28 @@ export class FreshnessReading {
 }
 
 /**
- * Freshness of the chart stream (D-048): delayed when no candle message arrived for more than three
- * update intervals. Before the first message the age counts from the moment the stream was started.
+ * Freshness of the chart stream (D-048, design-i3.md): delayed when no candle message arrived for
+ * more than max(floor, three update intervals). Before the first message the age counts from the
+ * moment the stream was started. Once the replay has finished nothing more will come: the reading
+ * is fresh and its age stays where it was when the end became known. A replay that is silent is
+ * not reported delayed before the source has been read again, because it may just have finished.
  */
 export class DataFreshness {
   private lastUpdateMs: number;
+  private lastSourceCheckMs: number | null = null;
+  private replay = false;
+  private frozenAgeSeconds: number | null = null;
 
   constructor(
     private readonly updateIntervalMs: number,
+    private readonly floorMs: number,
     private readonly clock: Clock,
   ) {
     if (!(updateIntervalMs > 0)) {
       throw new InvalidModelError(`update interval must be positive: ${String(updateIntervalMs)}`);
+    }
+    if (!(floorMs >= 0)) {
+      throw new InvalidModelError(`freshness floor must not be negative: ${String(floorMs)}`);
     }
     this.lastUpdateMs = clock.nowMs();
   }
@@ -38,16 +49,48 @@ export class DataFreshness {
     this.lastUpdateMs = this.clock.nowMs();
   }
 
-  /** The stream starts anew (reload, timeframe change); the age counts from now. */
+  /** The stream starts anew (reload, timeframe change, rewind); the age counts from now. */
   restart(): void {
     this.lastUpdateMs = this.clock.nowMs();
   }
 
+  /** The source was read: remember whether the replay is over. */
+  observeSource(source: SourceState): void {
+    this.lastSourceCheckMs = this.clock.nowMs();
+    this.replay = source.isReplay();
+    if (!source.isFinished()) {
+      this.frozenAgeSeconds = null;
+    } else if (this.frozenAgeSeconds === null) {
+      this.frozenAgeSeconds = this.ageSeconds();
+    }
+  }
+
+  /** True when the stream is silent beyond the threshold in a replay whose state is not known since. */
+  needsSourceCheck(): boolean {
+    return this.frozenAgeSeconds === null && this.replay && this.silent() && this.unverified();
+  }
+
   reading(): FreshnessReading {
-    const ageMs = Math.max(0, this.clock.nowMs() - this.lastUpdateMs);
-    return new FreshnessReading(
-      ageMs > DELAY_FACTOR * this.updateIntervalMs,
-      Math.floor(ageMs / MILLISECONDS_PER_SECOND),
-    );
+    if (this.frozenAgeSeconds !== null) {
+      return new FreshnessReading(false, this.frozenAgeSeconds);
+    }
+    const delayed = this.silent() && !(this.replay && this.unverified());
+    return new FreshnessReading(delayed, this.ageSeconds());
+  }
+
+  private silent(): boolean {
+    return this.ageMs() > Math.max(this.floorMs, DELAY_FACTOR * this.updateIntervalMs);
+  }
+
+  private unverified(): boolean {
+    return this.lastSourceCheckMs === null || this.lastSourceCheckMs <= this.lastUpdateMs;
+  }
+
+  private ageMs(): number {
+    return Math.max(0, this.clock.nowMs() - this.lastUpdateMs);
+  }
+
+  private ageSeconds(): number {
+    return Math.floor(this.ageMs() / MILLISECONDS_PER_SECOND);
   }
 }

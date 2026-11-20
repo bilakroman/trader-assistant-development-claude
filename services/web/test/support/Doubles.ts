@@ -1,4 +1,5 @@
 import { Clock, RandomSource } from '../../src/domain/Clock';
+import { SOURCE_POLL_INTERVAL_MS } from '../../src/api/MarketFeed';
 import { ScheduledCall, Scheduler } from '../../src/api/Scheduler';
 
 /** A clock the test moves by hand. */
@@ -49,9 +50,28 @@ export class ManualScheduler implements Scheduler {
     return this.entries.filter((e) => !e.cancelled && !e.done).map((e) => e.delayMs);
   }
 
+  /** Delays of the waiting calls except the source poll, which runs for as long as the page is open. */
+  get pendingRetryDelays(): number[] {
+    return this.waiting().map((e) => e.delayMs);
+  }
+
+  /** Runs the oldest waiting call that is not the source poll; returns its delay. */
+  runNextRetry(): number {
+    return this.run(this.waiting()[0]);
+  }
+
   /** Runs the oldest waiting call; returns its delay. */
   runNext(): number {
-    const entry = this.entries.find((e) => !e.cancelled && !e.done);
+    return this.run(this.entries.find((e) => !e.cancelled && !e.done));
+  }
+
+  private waiting(): Entry[] {
+    return this.entries.filter(
+      (e) => !e.cancelled && !e.done && e.delayMs !== SOURCE_POLL_INTERVAL_MS,
+    );
+  }
+
+  private run(entry: Entry | undefined): number {
     if (entry === undefined) {
       throw new Error('nothing is scheduled');
     }

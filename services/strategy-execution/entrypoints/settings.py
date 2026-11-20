@@ -13,6 +13,7 @@ HEALTH_PORT = 8080
 DEFAULT_RABBITMQ_HOST = "rabbitmq"
 DEFAULT_RABBITMQ_PORT = 5672
 DEFAULT_MAX_LIVE_RUNS = 1
+DEFAULT_MARKET_DATA_URL = "http://market-data:8080"
 VALID_LOG_LEVELS = ("debug", "info", "warn", "error")
 
 
@@ -33,6 +34,7 @@ class Settings:
     rabbitmq_username: str
     rabbitmq_password_file: str
     max_live_runs: int
+    market_data_url: str
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str]) -> Settings:
@@ -48,11 +50,14 @@ class Settings:
             rabbitmq_username=environment.get("RABBITMQ_USERNAME", ""),
             rabbitmq_password_file=environment.get("RABBITMQ_PASSWORD_FILE", ""),
             max_live_runs=cls._positive_integer(environment, "MAX_LIVE_RUNS", DEFAULT_MAX_LIVE_RUNS),
+            market_data_url=environment.get("MARKET_DATA_URL", DEFAULT_MARKET_DATA_URL),
         )
         if settings.log_level not in VALID_LOG_LEVELS:
             raise ConfigurationError(f"LOG_LEVEL must be one of {VALID_LOG_LEVELS}")
         if bool(settings.kafka_username) != bool(settings.kafka_password_file):
             raise ConfigurationError("KAFKA_USERNAME and KAFKA_PASSWORD_FILE must be set together")
+        if not settings.market_data_url.startswith("http://"):
+            raise ConfigurationError("MARKET_DATA_URL must be an http:// URL")
         if not settings.rabbitmq_username or not settings.rabbitmq_password_file:
             raise ConfigurationError("RABBITMQ_USERNAME and RABBITMQ_PASSWORD_FILE are required")
         return settings

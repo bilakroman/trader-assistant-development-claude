@@ -1,5 +1,5 @@
 import { InvalidModelError } from '../domain/errors';
-import { RuntimeConfig, RuntimeConfigRecord } from '../domain/RuntimeConfig';
+import { RuntimeConfig } from '../domain/RuntimeConfig';
 import { Fetcher } from './Fetcher';
 import { PayloadReader } from './payload';
 
@@ -28,6 +28,6 @@ export class RuntimeConfigClient {
       }
       throw new InvalidModelError(`${CONFIG_PATH} could not be read`);
     }
-    return RuntimeConfig.parse(this.reader.record(body, CONFIG_PATH) as RuntimeConfigRecord);
+    return RuntimeConfig.parse(this.reader.record(body, CONFIG_PATH));
   }
 }

@@ -24,7 +24,7 @@ export class BufferedStream<T> {
     this.buffer = [];
     for (const message of held) {
       // An applied message may start a new load (rewind), which holds the stream again.
-      if (!this.flowing) {
+      if (!this.isFlowing()) {
         return;
       }
       this.apply(message);
@@ -35,5 +35,9 @@ export class BufferedStream<T> {
   hold(): void {
     this.flowing = false;
     this.buffer = [];
+  }
+
+  private isFlowing(): boolean {
+    return this.flowing;
   }
 }

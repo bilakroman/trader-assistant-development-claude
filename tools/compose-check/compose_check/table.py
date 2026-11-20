@@ -46,11 +46,12 @@ class ContainersTable:
     _SPECS: ClassVar[dict[str, ContainerSpec]] = {
         "kafka": _spec(640, 1.0, published=((9094, 9094),)),
         "kafka-init": _spec(256, 0.5, one_shot=True),
-        "postgres": _spec(320, 0.5, published=((5432, 5432),)),
+        "postgres": _spec(384, 0.5, published=((5432, 5432),)),
         "rabbitmq": _spec(320, 0.5, networks=(BACKEND, OBSERVABILITY), published=((15672, 15672),)),
         "rabbitmq-init": _spec(64, 0.25, one_shot=True),
         "redis": _spec(64, 0.25, published=((6379, 6379),)),
-        "market-data": _spec(96, 0.5, networks=(BACKEND, OBSERVABILITY)),
+        "market-data": _spec(128, 0.5, networks=(BACKEND, OBSERVABILITY)),
+        "market-data-import": _spec(128, 0.5, one_shot=True),
         "strategy-execution": _spec(384, 1.0, networks=(BACKEND, OBSERVABILITY)),
         "strategy-management": _spec(160, 0.5, networks=(BACKEND, OBSERVABILITY)),
         "strategy-management-worker": _spec(96, 0.25, networks=(BACKEND, OBSERVABILITY)),
@@ -64,6 +65,8 @@ class ContainersTable:
         "grafana": _spec(192, 0.5, networks=(OBSERVABILITY,), published=((3000, 3000),)),
         "kafka-ui": _spec(320, 0.5, published=((8081, 8080),)),
     }
+    # Sum of the memory limits of the permanent stack long-running containers (design-i3.md, Resources).
+    PERMANENT_STACK_MEMORY_MIB: ClassVar[int] = 3376
     # Services outside the table that are allowed: the acceptance suite runs only on demand.
     _EXEMPT_PROFILES: ClassVar[frozenset[str]] = frozenset({"acceptance"})
 

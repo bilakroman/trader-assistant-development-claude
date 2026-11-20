@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from application.candle_metrics import TimeframeRole
 from application.candle_source import CandleSource
@@ -68,7 +69,7 @@ class RunLoop:
         read = self._warm_up.fill(self._strategy, self._windows, self._progress)
         self._logger.info("warm-up done", extra={"run_id": str(self._run.run_id), "candles": read})
         for candle in buffered:
-            self._apply(candle)
+            self._apply(candle, self._progress.admit_buffered)
         self._source.acknowledge()
         self._readiness.mark_ready()
         return True
@@ -88,12 +89,12 @@ class RunLoop:
             candle = self._source.poll(POLL_TIMEOUT_S)
             if candle is None:
                 continue
-            self._apply(candle)
+            self._apply(candle, self._progress.admit)
             self._source.acknowledge()
 
-    def _apply(self, candle: Candle) -> None:
+    def _apply(self, candle: Candle, admit: Callable[[Candle], bool]) -> None:
         try:
-            if not self._progress.admit(candle):
+            if not admit(candle):
                 return
         except StreamRewoundError as error:
             self._logger.error("stream rewound: %s", error, extra={"run_id": str(self._run.run_id)})

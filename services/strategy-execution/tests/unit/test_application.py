@@ -28,6 +28,7 @@ from application.strategy_catalog import StrategyCatalog
 from application.warm_up import WarmUp
 from domain.candle import Candle
 from domain.candle_windows import CandleWindows
+from domain.errors import StreamRewoundError
 from domain.demo_message import DemoMessage
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, StrategyEvent
@@ -410,6 +411,23 @@ def test_stream_progress_admits_a_candle_once_and_in_order() -> None:
         False,
         True,
     ]
+
+
+def test_a_buffered_candle_not_later_than_the_warm_up_is_dropped_even_with_a_newer_sequence() -> None:
+    progress = StreamProgress()
+    progress.seed(m5(10, 20))
+
+    assert progress.admit_buffered(m5(8, 25)) is False
+    assert progress.admit_buffered(m5(10, 26)) is False
+    assert progress.admit_buffered(m5(11, 27)) is True
+
+
+def test_a_buffered_candle_of_a_stream_without_warm_up_is_judged_like_a_live_one() -> None:
+    progress = StreamProgress()
+    progress.admit_buffered(m5(10, 20))
+
+    with pytest.raises(StreamRewoundError):
+        progress.admit_buffered(m5(2, 21))
 
 
 def test_stream_progress_drops_a_candle_with_an_older_sequence() -> None:

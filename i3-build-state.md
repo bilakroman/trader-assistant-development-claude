@@ -12,6 +12,9 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 - Plan: T-I3-01 alone first (Compose), merge; then pairs 02+04, 03+05; integration 06; acceptance 07 (agent that wrote no
   services); 08 by lead. Verification by a fresh verifying agent per task.
 
+- 2026-11-20 lead error: branch was first cut from a stale local `main` (i1). Fixed by merging `origin/main` (5860ea0) into
+  `integration/i3` (`7fcb798`, package files kept, `make contracts` ok). First worker attempts of T-I3-01/04 stopped BLOCKED, no code lost; relaunched.
+
 ## Task status
 
 | Task | Status | Branch / PR | Notes |

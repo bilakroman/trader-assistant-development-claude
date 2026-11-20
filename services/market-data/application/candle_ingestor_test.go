@@ -74,7 +74,7 @@ func TestRunRequiresPrepare(t *testing.T) {
 	}
 }
 
-func TestRunStoresThePublishedVersionsOfOneM1CandleTogetherBeforePublishingThemInOrder(t *testing.T) {
+func TestRunStoresTheVersionsOfTheReadyCandlesTogetherBeforePublishingThemInOrder(t *testing.T) {
 	provider := &fakeProvider{
 		history: closedMinutes(t, 0, 15),
 		live:    []domain.Candle{testCandle(t, 15, false), testCandle(t, 15, true)},
@@ -87,8 +87,9 @@ func TestRunStoresThePublishedVersionsOfOneM1CandleTogetherBeforePublishingThemI
 		t.Fatal(err)
 	}
 
-	want := []string{"store M1", "store M5", "store M15", "publish M1", "publish M5", "publish M15"}
-	want = append(want, want...)
+	// The two versions are ready together: one batch, stored before it is published, in the order of the versions.
+	want := []string{"store M1", "store M5", "store M15", "store M1", "store M5", "store M15",
+		"publish M1", "publish M5", "publish M15", "publish M1", "publish M5", "publish M15"}
 	if len(fixture.events) != len(want) {
 		t.Fatalf("events %v", fixture.events)
 	}

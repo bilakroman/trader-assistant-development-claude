@@ -249,3 +249,29 @@ func TestReplayStoresOnlyWhatWasPublishedUpToTheCursor(t *testing.T) {
 func isFinished(status *SourceStatus) bool {
 	return status.Snapshot().State == "finished"
 }
+
+func TestReplayBacklogIsStoredAndPublishedInBatchesWithoutChangingTheStream(t *testing.T) {
+	minutes := make([]int, 0, 130)
+	for minute := 0; minute < 130; minute++ {
+		minutes = append(minutes, minute)
+	}
+	fixture := runReplay(t, minutes...)
+
+	// 130 ready candles: batches of at most maxBatchCandles, plus the closing at the end of the data.
+	if got, want := fixture.store.batches, 130/maxBatchCandles+1+1; got != want {
+		t.Errorf("store batches %d, want %d", got, want)
+	}
+	requireStreamRules(t, fixture.publisher.published)
+	if got := fixture.status.Snapshot().CursorTime; got != "2026-01-05T02:09:00Z" {
+		t.Errorf("cursor %q", got)
+	}
+	if fixture.metrics.closed != 130 || fixture.metrics.published["M1"] != 130 {
+		t.Errorf("closed %d published %v", fixture.metrics.closed, fixture.metrics.published)
+	}
+	published := describe(fixture.publisher.published)
+	for position, want := range []string{"M1@00:00 closed", "M5@00:00 open", "M15@00:00 open", "H1@00:00 open", "M1@00:01 closed"} {
+		if published[position] != want {
+			t.Fatalf("batching keeps the order of the versions: %v", published[:8])
+		}
+	}
+}

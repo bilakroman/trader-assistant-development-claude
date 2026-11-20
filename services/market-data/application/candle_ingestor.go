@@ -16,6 +16,11 @@ const (
 	storeTimeout   = 5 * time.Second
 	// primeLimit is the number of M1 candles of the longest served interval (H1).
 	primeLimit = 60
+	// maxBatchCandles bounds the candles stored and published together: with the versions they cause (about four
+	// each) a batch stays within one implicit transaction of the store.
+	maxBatchCandles = 50
+	// versionsPerCandle is the usual number of versions one M1 version causes: itself, M5, M15 and H1.
+	versionsPerCandle = 4
 )
 
 // ErrNotPrepared is returned when Run is called before Prepare.
@@ -77,9 +82,14 @@ func (i *CandleIngestor) Run(ctx context.Context) error {
 	if !i.prepared.Load() {
 		return ErrNotPrepared
 	}
-	for candle := range i.feed.Live(ctx, i.next) {
-		if err := i.ingest(ctx, candle); err != nil {
+	candles := i.feed.Live(ctx, i.next)
+	for first := range candles {
+		batch, open := i.collect(first, candles)
+		if err := i.ingest(ctx, batch); err != nil {
 			return err
+		}
+		if !open {
+			break
 		}
 	}
 	if err := i.feed.Err(); err != nil {
@@ -141,19 +151,48 @@ func baseTimeframe(served domain.ServedStreams) domain.Timeframe {
 	return served.Timeframes()[0]
 }
 
-// ingest handles one M1 version together with the aggregated versions it causes: they are numbered, stored in one
-// transaction and published in one request, in the order of rule 6 of streams.md (M1, then M5, M15, H1). One store
-// and one publish per M1 candle instead of one per version is what lets a replay keep up with 100 candles a second
-// (measured: a store takes about 3 ms and a publish about 4.5 ms on the target laptop). A graceful stop finishes the
-// version in hand, so the store never lags the stream.
-func (i *CandleIngestor) ingest(ctx context.Context, candle domain.Candle) error {
-	aggregated, err := i.aggregation.Add(candle)
-	if err != nil {
-		return fmt.Errorf("aggregate: %w", err)
+// collect gathers, besides the candle in hand, the candles the feed has ready right now, at most maxBatchCandles. When
+// the feed keeps pace nothing is ready and a batch is one candle; when the store and the broker are slower than the
+// configured rate (the clock of the target laptop makes every round trip dear) the backlog is handled in a few round
+// trips instead of one per candle. The order of the versions does not change. open is false once the feed has ended.
+func (i *CandleIngestor) collect(first domain.Candle, candles <-chan domain.Candle) (batch []domain.Candle, open bool) {
+	batch = append(make([]domain.Candle, 0, maxBatchCandles), first)
+	for len(batch) < maxBatchCandles {
+		select {
+		case next, stillOpen := <-candles:
+			if !stillOpen {
+				return batch, false
+			}
+			batch = append(batch, next)
+		default:
+			return batch, true
+		}
 	}
-	if i.storeThenPublish(context.WithoutCancel(ctx), append([]domain.Candle{candle}, aggregated...)) && candle.IsClosed() {
-		i.metrics.BaseCandleClosed(candle.OpenTime())
-		i.status.Advance(candle.OpenTime())
+	return batch, true
+}
+
+// ingest handles M1 versions together with the aggregated versions they cause: all of them are numbered in the order
+// of rule 6 of streams.md (each M1 version, then its M5, M15, H1 versions), stored in one transaction and published
+// in one request. One store and one publish per batch instead of one per version is what lets a replay keep up with
+// 100 candles a second (measured on the target laptop: a store takes about 3 ms and a publish about 4.5 ms when the
+// system clock is slow). A graceful stop finishes the batch in hand, so the store never lags the stream.
+func (i *CandleIngestor) ingest(ctx context.Context, batch []domain.Candle) error {
+	versions := make([]domain.Candle, 0, len(batch)*versionsPerCandle)
+	for _, candle := range batch {
+		aggregated, err := i.aggregation.Add(candle)
+		if err != nil {
+			return fmt.Errorf("aggregate: %w", err)
+		}
+		versions = append(append(versions, candle), aggregated...)
+	}
+	if !i.storeThenPublish(context.WithoutCancel(ctx), versions) {
+		return nil
+	}
+	for _, candle := range batch {
+		if candle.IsClosed() {
+			i.metrics.BaseCandleClosed(candle.OpenTime())
+			i.status.Advance(candle.OpenTime())
+		}
 	}
 	return nil
 }

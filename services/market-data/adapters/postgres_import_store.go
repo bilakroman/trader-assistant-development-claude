@@ -30,19 +30,34 @@ CREATE TEMPORARY TABLE import_staging (
 
 	stagingBoundsStatement = `SELECT min(open_time), max(open_time) FROM import_staging`
 
-	// xmax is 0 for a row that was inserted and not 0 for one that was updated; an equal row is neither.
-	mergeStatement = `
-WITH merged AS (
-    INSERT INTO imported_candles AS target (instrument, open_time, open, high, low, close)
-    SELECT $1, open_time,
-           open_pts::numeric / 100000, high_pts::numeric / 100000, low_pts::numeric / 100000, close_pts::numeric / 100000
-    FROM import_staging
-    ON CONFLICT (instrument, open_time) DO UPDATE
-    SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low, close = EXCLUDED.close
-    WHERE (target.open, target.high, target.low, target.close) IS DISTINCT FROM (EXCLUDED.open, EXCLUDED.high, EXCLUDED.low, EXCLUDED.close)
-    RETURNING (xmax = 0) AS inserted
+	analyzeStatement = `ANALYZE import_staging`
+
+	// Rows that exist and differ are updated, rows that do not exist are inserted, equal rows are left alone. Two
+	// set-based statements are several times faster than one INSERT .. ON CONFLICT on 700 000 rows (no speculative
+	// insertion per row) and, in one transaction of the only writer, have the same effect.
+	updateStatement = `
+WITH changed AS (
+    UPDATE imported_candles AS target
+    SET open = staged.open_pts::numeric / 100000, high = staged.high_pts::numeric / 100000,
+        low = staged.low_pts::numeric / 100000, close = staged.close_pts::numeric / 100000
+    FROM import_staging AS staged
+    WHERE target.instrument = $1 AND target.open_time = staged.open_time
+      AND (target.open, target.high, target.low, target.close) IS DISTINCT FROM
+          (staged.open_pts::numeric / 100000, staged.high_pts::numeric / 100000, staged.low_pts::numeric / 100000, staged.close_pts::numeric / 100000)
+    RETURNING 1
 )
-SELECT count(*) FILTER (WHERE inserted), count(*) FILTER (WHERE NOT inserted) FROM merged`
+SELECT count(*) FROM changed`
+
+	insertStatement = `
+WITH added AS (
+    INSERT INTO imported_candles (instrument, open_time, open, high, low, close)
+    SELECT $1, staged.open_time, staged.open_pts::numeric / 100000, staged.high_pts::numeric / 100000,
+           staged.low_pts::numeric / 100000, staged.close_pts::numeric / 100000
+    FROM import_staging AS staged
+    WHERE NOT EXISTS (SELECT 1 FROM imported_candles AS target WHERE target.instrument = $1 AND target.open_time = staged.open_time)
+    RETURNING 1
+)
+SELECT count(*) FROM added`
 
 	recordStatement = `
 INSERT INTO import_files (file_name, size_bytes, sha256, rows, first_time, last_time, imported_at)
@@ -136,8 +151,14 @@ func (s *PostgresImportStore) stageAndMerge(ctx context.Context, transaction pgx
 		return application.ImportCounts{}, fmt.Errorf("read staged bounds: %w", err)
 	}
 	counts.FirstTime, counts.LastTime = first.UTC(), last.UTC()
-	if err := transaction.QueryRow(ctx, mergeStatement, instrument).Scan(&counts.Inserted, &counts.Updated); err != nil {
-		return application.ImportCounts{}, fmt.Errorf("merge candles: %w", err)
+	if _, err := transaction.Exec(ctx, analyzeStatement); err != nil {
+		return application.ImportCounts{}, fmt.Errorf("analyze staged candles: %w", err)
+	}
+	if err := transaction.QueryRow(ctx, updateStatement, instrument).Scan(&counts.Updated); err != nil {
+		return application.ImportCounts{}, fmt.Errorf("update changed candles: %w", err)
+	}
+	if err := transaction.QueryRow(ctx, insertStatement, instrument).Scan(&counts.Inserted); err != nil {
+		return application.ImportCounts{}, fmt.Errorf("insert new candles: %w", err)
 	}
 	counts.Unchanged = counts.Rows - counts.Inserted - counts.Updated
 	return counts, nil

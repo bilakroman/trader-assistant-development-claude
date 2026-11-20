@@ -16,8 +16,11 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design.md` - structure of the repository and of each service.
-4. `/docs/acceptance.md` - how the iteration is accepted.
+3. `/docs/design-i3.md` - what iteration 3 changes; where it differs from
+   `/docs/design.md` (iterations 1 and 2, which still holds for everything it
+   does not change), it wins.
+4. `/docs/acceptance-i3.md` - how iteration 3 is accepted; `/docs/acceptance.md`
+   keeps the checks of iterations 1 and 2.
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -39,20 +42,31 @@ guess: file a change request (below).
    implemented in `adapters/`. Controllers, consumers and handlers are thin:
    they translate and delegate.
 5. **No cross-service imports.** Services share nothing but `/contracts`.
-6. **No secrets in the repository.** No passwords, tokens or keys in code,
-   configuration, tests, logs or commit messages. Configuration comes from
-   environment variables; a committed `.env.example` holds safe defaults only.
+6. **No secrets in the repository.** No passwords, tokens, keys or password
+   hashes in code, configuration, tests, logs or commit messages.
+   Configuration comes from environment variables; a committed `.env.example`
+   holds safe defaults only. Secrets come from files: a variable
+   `<NAME>_FILE` names the file (a Compose secret under `/run/secrets/`), the
+   service reads it at start. Real secret files live in `deploy/secrets/`,
+   which is git-ignored; only `*.example` templates are committed. Tests
+   generate their own throwaway secrets.
 7. **No new components.** Do not add services, containers, databases, brokers
    or external SaaS dependencies that the task does not name.
 8. **Pin everything.** Dependencies are locked with the ecosystem's lock file.
    Base images are pinned to an exact version tag.
 9. **Containers:** run as a non-root user; log to stdout as JSON lines;
-   configure through environment variables; expose `/health/live` and
-   `/health/ready`; stop gracefully on SIGTERM within 10 seconds; keep no state
+   configure through environment variables and secret files; expose
+   `/health/live`, `/health/ready` and `/metrics`; stop gracefully on SIGTERM within 10 seconds; keep no state
    in the container file system; never mount or call the Docker socket.
 10. **No destructive commands** outside your working copy: no force push, no
     history rewrite, no deletion of volumes or images you did not create, no
     changes to the host system.
+11. **Databases belong to their service.** A service connects only to its own
+    database with its own account. Schema changes are versioned migrations
+    in the service, applied at start; a migration that has been merged is
+    never edited, a new one is added.
+12. **Never merge on red or unfinished CI.** A pull request is merged only
+    after its CI run has finished green.
 
 ## Working method
 
@@ -123,7 +137,7 @@ Each standard is enforced by a formatter, linter or static analyser wired into
 
 | Language | Standards | Enforced with |
 | --- | --- | --- |
-| PHP (from iteration 2) | PSR-1, PSR-4 autoloading, PSR-12 / PER Coding Style; PSR-3 for logging, PSR-7, PSR-15, PSR-18 for HTTP, PSR-11 for the container, PSR-6 / PSR-16 for caching where these concerns occur; strict types in every file | PHP-CS-Fixer, PHPStan at the highest level the code passes, PHPUnit |
+| PHP | PSR-1, PSR-4 autoloading, PSR-12 / PER Coding Style; PSR-3 for logging, PSR-7, PSR-15, PSR-18 for HTTP, PSR-11 for the container, PSR-6 / PSR-16 for caching where these concerns occur; strict types in every file; Symfony best practices for configuration and services (autowiring, no service locator in application code) | PHP-CS-Fixer, PHPStan level 8 or higher with the Symfony and Doctrine extensions, PHPUnit, `composer audit` |
 | Go | Effective Go, Go Code Review Comments; errors returned and wrapped with context, never ignored; `context.Context` as the first parameter of I/O calls | `gofmt`, `go vet`, `golangci-lint`, `go test -race` |
 | Python | PEP 8, PEP 257 docstrings for public API, PEP 484 type hints on every function and attribute | `ruff` (format and lint), `mypy --strict`, `pytest` |
 | TypeScript | `strict` compiler mode, no `any`, no non-null assertions without a comment explaining why | ESLint with the TypeScript rules, Prettier, the service's test runner |
@@ -156,8 +170,28 @@ Each standard is enforced by a formatter, linter or static analyser wired into
 ### Logging
 
 Log one line per significant event with fields `timestamp`, `level`, `service`,
-`message`, `correlation_id` (when available). Never log secrets or full message
-payloads at info level.
+`message`, `correlation_id` (when available). Never log secrets, passwords,
+session identifiers or full message payloads at info level. Health and metrics
+requests are not logged above debug.
+
+At info level every service logs at least: each REST request it serves, except
+health and metrics (method, path template, status, duration, correlation id);
+each run state change it makes or applies; each strategy event it publishes
+or stores; each command or status message it consumes. No periodic
+"heartbeat" lines (decision D-050 of the documentation repository).
+
+Audit lines additionally carry `audit: true`, `action` (`login`,
+`login_failed`, `logout`, `session_expired`) and `username`, and are written
+at info level. A failed login never logs the password or which part was wrong.
+
+### Metrics
+
+Every service exposes Prometheus metrics at `/metrics`: the runtime's default
+metrics, `http_requests_total` and `http_request_duration_seconds` with labels
+`method`, `route`, `status` where the service serves HTTP, and the
+service-specific counters named in `/docs/design.md`. Metric names are
+snake_case with a unit suffix; labels never carry identifiers such as run or
+event ids.
 
 ## Change requests
 
@@ -197,6 +231,17 @@ or skipped, with the output.
 
 ## Limits on effort
 
+- Heavy jobs (image builds, the full stack, test suites) run one at a time
+  under the shared host lock; a stack under the lock runs no longer than about
+  10 minutes except for an acceptance run. The host load target is an average
+  of at most 4 over a minute, short peaks up to 5 are acceptable (owner
+  decision D-057). Stop the stack before running `make lint` on all services.
+- Test runs use their own Compose project (`ta-test`), temporary secrets and
+  offset ports and never touch the working stack or its volumes; a script that
+  starts a stack for tests must set the project name itself.
+- Never delete anything from the disk outside your working copy and the test
+  projects you created without asking the owner.
+
 - If the same verification command fails three times after three different
   fixes, stop and report `BLOCKED` with what you tried.
 - Do not start long-running loops, watchers or polling without an exit
@@ -217,3 +262,41 @@ go to a small model, `standard` to a mid-tier model, `design` stays with the
 lead. If a worker's result fails verification twice, the lead reassigns the
 task to a more capable model instead of iterating further, and records this in
 the iteration report.
+
+Integration. After every merge that touches `deploy/compose.yaml`, the lead
+runs `make compose-check` (the resolved configuration keeps every service's
+networks, limits, secrets, ports and health dependencies) before anything
+else.
+
+Usage limits. The lead checks the account's 5-hour usage limit while work is
+running. At 90 % or more it commits and pushes the current state, stops
+workers and the stack, notifies the owner, and resumes after the limit resets
+(owner decision D-042 of the documentation repository).
+
+Economy of model resources (owner decision D-053 of the documentation
+repository; the lead applies it, workers follow the parts that concern them):
+
+1. The lead keeps the development state in `i3-build-state.md`. At milestones
+   (after the independent tasks are accepted, after integration, before the
+   final report) it starts a fresh session from that file or compacts its
+   context; the aim is a context of at most 150-200 thousand tokens.
+2. No polling by a model. Long commands (acceptance runs, builds, full tests)
+   run in the background with a completion notice and write one summary file.
+3. The usage limit is checked by a script or a watcher on the cheapest model,
+   not by the lead: at most every 30 minutes up to 60 % of the limit, more
+   often after that.
+4. The lead sends messages to the documentation session only at milestones:
+   task accepted or blocked, pause and resume, a new change request, a
+   question for the owner, the iteration result.
+5. Re-running a task's mechanical checks is done by a separate verifying agent
+   with a small context, which returns exit codes and a summary. The lead
+   reviews the substance (contracts, state tables, decisions, doubtful places).
+6. A task that runs longer than a few hours (such as the acceptance tests) is
+   split into steps; each "run and fix" cycle gets a new worker that receives
+   a summary of failures, not the whole history.
+7. Tests, builds and runs print the result and the failures only; full logs go
+   to files and are read selectively.
+8. Use the fast acceptance set for intermediate checks; the full set runs once
+   at the end of the iteration.
+9. Before the first heavy job: free disk with a margin, free cores, no planned
+   reboots; a planned stop only at a milestone.

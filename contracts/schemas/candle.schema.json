@@ -30,6 +30,10 @@
       "type": "boolean"
     },
     "source": { "$ref": "common.schema.json#/$defs/source" },
+    "volume": {
+      "description": "Optional (contract set 1.2.0). Absent when the source has no volume, as with histdata. An aggregate carries a volume only if all its M1 candles do.",
+      "$ref": "common.schema.json#/$defs/decimal"
+    },
     "sequence": {
       "description": "Strictly increasing per (instrument, timeframe) stream across all candle versions. A consumer keeps the version with the highest sequence.",
       "type": "integer",

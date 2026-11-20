@@ -22,17 +22,51 @@
       "description": "Instrument code, uppercase, no separator.",
       "type": "string",
       "pattern": "^[A-Z0-9]{3,12}$",
-      "examples": ["EURUSD"]
+      "examples": [
+        "EURUSD"
+      ]
     },
     "timeframe": {
-      "description": "Candle duration. Iteration 1 produces only M1.",
+      "description": "Candle duration. M1 comes from the data source (generated or imported); M5, M15 (from iteration 2) and H1 (from iteration 3) are aggregated from M1 by market-data.",
       "type": "string",
-      "enum": ["M1", "M5", "M15"]
+      "enum": [
+        "M1",
+        "M5",
+        "M15",
+        "H1"
+      ]
     },
     "source": {
-      "description": "Origin of market data. Synthetic data must never be presented as real.",
+      "description": "Origin of market data. Synthetic data must never be presented as real; sources are never mixed in one stream. histdata (from iteration 3): minute candles imported from the owner's CSV files; aggregates inherit the source of their M1 candles.",
       "type": "string",
-      "enum": ["synthetic", "provider"]
+      "enum": [
+        "synthetic",
+        "provider",
+        "histdata"
+      ]
+    },
+    "strategy_id": {
+      "description": "Strategy identifier, lowercase words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "examples": [
+        "every-fifth-candle"
+      ]
+    },
+    "run_state": {
+      "description": "State of a strategy run. Active states: starting, running, stopping. Terminal states: stopped, completed, failed. Iteration 2 produces starting, running, stopping, stopped, failed; created, waiting_for_data, completed and unknown are reserved for MVP.",
+      "type": "string",
+      "enum": [
+        "created",
+        "starting",
+        "running",
+        "waiting_for_data",
+        "stopping",
+        "stopped",
+        "completed",
+        "failed",
+        "unknown"
+      ]
     }
   }
 }

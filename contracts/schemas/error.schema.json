@@ -4,18 +4,48 @@
   "title": "Error response",
   "description": "RFC 9457 Problem Details with project extensions. Media type: application/problem+json.",
   "type": "object",
-  "required": ["type", "title", "status", "code", "retryable", "correlation_id"],
+  "required": [
+    "type",
+    "title",
+    "status",
+    "code",
+    "retryable",
+    "correlation_id"
+  ],
   "properties": {
-    "type": { "type": "string", "format": "uri-reference" },
-    "title": { "type": "string" },
-    "status": { "type": "integer", "minimum": 400, "maximum": 599 },
-    "detail": { "type": "string" },
-    "code": {
-      "description": "Stable machine-readable code.",
+    "type": {
       "type": "string",
-      "enum": ["VALIDATION_FAILED", "NOT_FOUND", "UPSTREAM_UNAVAILABLE", "INTERNAL_ERROR"]
+      "format": "uri-reference"
     },
-    "retryable": { "type": "boolean" },
-    "correlation_id": { "$ref": "common.schema.json#/$defs/uuid" }
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 400,
+      "maximum": 599
+    },
+    "detail": {
+      "type": "string"
+    },
+    "code": {
+      "description": "Stable machine-readable code. UNAUTHORIZED (401): no valid session. FORBIDDEN (403): the session may not perform the request. CONFLICT (409): the request conflicts with the current state, e.g. a run is already active. Added in contract set 1.1.0.",
+      "type": "string",
+      "enum": [
+        "VALIDATION_FAILED",
+        "UNAUTHORIZED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "CONFLICT",
+        "UPSTREAM_UNAVAILABLE",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "correlation_id": {
+      "$ref": "common.schema.json#/$defs/uuid"
+    }
   }
 }

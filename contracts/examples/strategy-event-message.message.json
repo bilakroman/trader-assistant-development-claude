@@ -1,0 +1,22 @@
+{
+  "message_id": "0d976536-7a74-5796-8040-34673d610de1",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-20T10:00:34.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "0d976536-7a74-5796-8040-34673d610de1",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "demo-message",
+    "sequence": 3,
+    "event_time": "2025-01-02T10:00:00Z",
+    "type": "MESSAGE",
+    "content": {
+      "text": "H1 closed: O 1.03402 H 1.03511 L 1.03388 C 1.03495"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "M5"
+    }
+  }
+}

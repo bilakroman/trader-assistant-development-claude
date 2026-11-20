@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trader-assistant.local/contracts/v1/market-source.schema.json",
+  "title": "Market data source state",
+  "description": "Answer of GET /api/v1/source (contract set 1.2.0). Tells the interface which source feeds the chart and how far a replay has come.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "source", "instrument", "state"],
+  "properties": {
+    "mode": {
+      "description": "generator: synthetic candles, never finishes. replay: candles of the imported CSV files replayed from the database.",
+      "type": "string",
+      "enum": ["generator", "replay"]
+    },
+    "source": { "$ref": "common.schema.json#/$defs/source" },
+    "instrument": { "$ref": "common.schema.json#/$defs/instrument" },
+    "state": {
+      "description": "running: candles are being published. finished: replay published the last imported candle and closed the pending aggregates; nothing more will come until the replay is restarted.",
+      "type": "string",
+      "enum": ["running", "finished"]
+    },
+    "cursor_time": {
+      "description": "Replay only. open_time of the last published M1 candle; absent before the first candle.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "data_first_time": {
+      "description": "Replay only. open_time of the first imported M1 candle of the instrument.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "data_last_time": {
+      "description": "Replay only. open_time of the last imported M1 candle of the instrument.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  }
+}

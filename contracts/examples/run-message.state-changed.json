@@ -1,0 +1,19 @@
+{
+  "message_id": "a6415b58-4c57-5314-ad66-ff88719ebcea",
+  "type": "run.state_changed",
+  "schema_version": 1,
+  "produced_at": "2026-11-20T10:00:01.510Z",
+  "producer": "strategy-management",
+  "payload": {
+    "run_id": "6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11",
+    "strategy_id": "every-fifth-candle",
+    "instrument": "EURUSD",
+    "timeframe": "M5",
+    "mode": "live",
+    "state": "running",
+    "state_version": 2,
+    "created_at": "2026-11-20T10:00:00.120Z",
+    "started_at": "2026-11-20T10:00:01.480Z",
+    "updated_at": "2026-11-20T10:00:01.480Z"
+  }
+}

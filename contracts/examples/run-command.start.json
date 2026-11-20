@@ -1,0 +1,12 @@
+{
+  "command_id": "a3e4c1d2-7b8f-4e9a-9c0d-1e2f3a4b5c6d",
+  "type": "run.start",
+  "schema_version": 1,
+  "issued_at": "2026-11-20T10:00:00.130Z",
+  "producer": "strategy-management",
+  "run_id": "6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11",
+  "strategy_id": "every-fifth-candle",
+  "instrument": "EURUSD",
+  "timeframe": "M5",
+  "mode": "live"
+}

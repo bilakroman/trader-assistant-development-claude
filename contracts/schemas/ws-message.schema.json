@@ -2,25 +2,67 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://trader-assistant.local/contracts/v1/ws-message.schema.json",
   "title": "WebSocket messages between web and gateway",
-  "description": "Text frames, one JSON object per frame. Endpoint: /ws.",
+  "description": "Text frames, one JSON object per frame. Endpoint: /ws. Contract set 1.1.0 adds the runs channel and the run message.",
   "$defs": {
     "subscription": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["channel", "instrument", "timeframe"],
-      "properties": {
-        "channel": { "type": "string", "enum": ["candles", "strategy_events"] },
-        "instrument": { "$ref": "common.schema.json#/$defs/instrument" },
-        "timeframe": { "$ref": "common.schema.json#/$defs/timeframe" }
-      }
+      "description": "candles and strategy_events need instrument and timeframe; runs has neither (added in contract set 1.1.0).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channel",
+            "instrument",
+            "timeframe"
+          ],
+          "properties": {
+            "channel": {
+              "type": "string",
+              "enum": [
+                "candles",
+                "strategy_events"
+              ]
+            },
+            "instrument": {
+              "$ref": "common.schema.json#/$defs/instrument"
+            },
+            "timeframe": {
+              "$ref": "common.schema.json#/$defs/timeframe"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "channel"
+          ],
+          "properties": {
+            "channel": {
+              "const": "runs"
+            }
+          }
+        }
+      ]
     },
     "client_message": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["action", "subscription"],
+      "required": [
+        "action",
+        "subscription"
+      ],
       "properties": {
-        "action": { "type": "string", "enum": ["subscribe", "unsubscribe"] },
-        "subscription": { "$ref": "#/$defs/subscription" }
+        "action": {
+          "type": "string",
+          "enum": [
+            "subscribe",
+            "unsubscribe"
+          ]
+        },
+        "subscription": {
+          "$ref": "#/$defs/subscription"
+        }
       }
     },
     "server_message": {
@@ -28,38 +70,94 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "subscription"],
+          "required": [
+            "type",
+            "subscription"
+          ],
           "properties": {
-            "type": { "type": "string", "enum": ["subscribed", "unsubscribed"] },
-            "subscription": { "$ref": "#/$defs/subscription" }
+            "type": {
+              "type": "string",
+              "enum": [
+                "subscribed",
+                "unsubscribed"
+              ]
+            },
+            "subscription": {
+              "$ref": "#/$defs/subscription"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "payload"],
+          "required": [
+            "type",
+            "payload"
+          ],
           "properties": {
-            "type": { "const": "candle" },
-            "payload": { "$ref": "candle.schema.json" }
+            "type": {
+              "const": "candle"
+            },
+            "payload": {
+              "$ref": "candle.schema.json"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "payload"],
+          "required": [
+            "type",
+            "payload"
+          ],
           "properties": {
-            "type": { "const": "strategy_event" },
-            "payload": { "$ref": "strategy-event.schema.json" }
+            "type": {
+              "const": "strategy_event"
+            },
+            "payload": {
+              "$ref": "strategy-event.schema.json"
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "code", "message"],
+          "required": [
+            "type",
+            "payload"
+          ],
           "properties": {
-            "type": { "const": "error" },
-            "code": { "type": "string", "enum": ["VALIDATION_FAILED", "UNKNOWN_SUBSCRIPTION", "INTERNAL_ERROR"] },
-            "message": { "type": "string" }
+            "type": {
+              "const": "run"
+            },
+            "payload": {
+              "$ref": "run.schema.json"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "error"
+            },
+            "code": {
+              "type": "string",
+              "enum": [
+                "VALIDATION_FAILED",
+                "UNKNOWN_SUBSCRIPTION",
+                "INTERNAL_ERROR"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
           }
         }
       ]

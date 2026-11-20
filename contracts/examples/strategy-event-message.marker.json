@@ -1,11 +1,11 @@
 {
-  "message_id": "7c9e6679-7425-50de-944b-e07fc1f90ae7",
+  "message_id": "5170a743-bc44-5224-ba20-a3b4dbec03c1",
   "type": "strategy.event",
   "schema_version": 1,
   "produced_at": "2026-11-13T10:00:10.020Z",
   "producer": "strategy-execution",
   "payload": {
-    "event_id": "7c9e6679-7425-50de-944b-e07fc1f90ae7",
+    "event_id": "5170a743-bc44-5224-ba20-a3b4dbec03c1",
     "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "strategy_id": "every-fifth-candle",
     "sequence": 1,

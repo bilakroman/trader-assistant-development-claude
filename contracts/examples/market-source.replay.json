@@ -1,0 +1,9 @@
+{
+  "mode": "replay",
+  "source": "histdata",
+  "instrument": "EURUSD",
+  "state": "running",
+  "cursor_time": "2025-01-02T08:01:00Z",
+  "data_first_time": "2025-01-01T22:00:00Z",
+  "data_last_time": "2026-11-13T21:58:00Z"
+}

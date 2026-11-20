@@ -1,54 +1,55 @@
 openapi: 3.1.0
 info:
   title: Market Data internal API
-  version: 1.0.0
-  description: >
-    Internal API of the market-data service. Not reachable from outside the
-    container network. Iteration 1 scope: candle history and health probes.
+  version: 1.2.0
+  description: 'Internal API of the market-data service. Not reachable from outside the container network. Iteration
+    2 scope: candle history of M1, M5 and M15 from PostgreSQL, health probes, metrics. Iteration 3 adds H1, the source
+    state and read access to the imported full period.'
 servers:
-  - url: http://market-data:8080
+- url: http://market-data:8080
 paths:
   /api/v1/candles:
     get:
       operationId: listCandles
       summary: Candle history
-      description: >
-        Returns candles of one instrument and timeframe ordered by open_time
-        ascending. The range is half-open: from <= open_time < to. The candle
-        in progress (is_closed = false) is included when it falls into the range.
+      description: 'Returns candles of one instrument and timeframe ordered by open_time ascending. The range is
+        half-open: from <= open_time < to. The candle in progress (is_closed = false) is included when it falls
+        into the range. An instrument or timeframe of valid format that this instance does not serve is answered
+        404 NOT_FOUND (from contract set 1.1.0; iteration 1 implementations answered 200 with empty items, decision
+        D-035, change request CR-T-I1-02-1).'
       parameters:
-        - name: instrument
-          in: query
-          required: true
-          schema:
-            $ref: '#/components/schemas/Instrument'
-        - name: timeframe
-          in: query
-          required: true
-          schema:
-            $ref: '#/components/schemas/Timeframe'
-        - name: from
-          in: query
-          required: false
-          description: Inclusive lower bound of open_time. Default - no lower bound.
-          schema:
-            $ref: '#/components/schemas/Timestamp'
-        - name: to
-          in: query
-          required: false
-          description: Exclusive upper bound of open_time. Default - no upper bound.
-          schema:
-            $ref: '#/components/schemas/Timestamp'
-        - name: limit
-          in: query
-          required: false
-          description: Maximum number of candles. The most recent candles of the range are returned.
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 1000
-            default: 300
-        - $ref: '#/components/parameters/CorrelationId'
+      - name: instrument
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Instrument'
+      - name: timeframe
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Timeframe'
+      - name: from
+        in: query
+        required: false
+        description: Inclusive lower bound of open_time. Default - no lower bound.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: to
+        in: query
+        required: false
+        description: Exclusive upper bound of open_time. Default - no upper bound.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of candles. The most recent candles of the range are returned.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 300
+      - $ref: '#/components/parameters/CorrelationId'
       responses:
         '200':
           description: Candles of the requested range.
@@ -60,6 +61,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/CandleList'
         '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /api/v1/source:
+    get:
+      operationId: getSource
+      summary: State of the market data source
+      description: 'Which source feeds the stream and how far it has come. `mode` is `generator` (iteration 1 and 2
+        behaviour, never finishes) or `replay` (candles of the owner CSV files replayed from the database, from contract
+        set 1.2.0). In replay mode `cursor_time` is the `open_time` of the last published M1 candle and `state` becomes
+        `finished` after the last candle of the instrument was published and the pending aggregates were closed.
+        Schema: schemas/market-source.schema.json (authoritative).'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /internal/v1/imported-candles:
+    get:
+      operationId: listImportedCandles
+      summary: Imported candles of the full period (internal)
+      description: 'Read access to the candles imported from CSV files, regardless of the replay cursor; for the future
+        historical run. Reachable only on the backend network; the gateway never proxies it and the chart never uses it.
+        M1 is stored as imported; M5, M15 and H1 are aggregated from the imported M1 candles on request (same rules as
+        streams.md, rule 6). Only closed candles are returned, ordered by open_time ascending. Range is half-open.
+        Unknown instrument (not imported): 404 NOT_FOUND. Not available in generator mode: 404 NOT_FOUND.'
+      parameters:
+      - name: instrument
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Instrument'
+      - name: timeframe
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Timeframe'
+      - name: from
+        in: query
+        required: true
+        description: Inclusive lower bound of open_time.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: to
+        in: query
+        required: true
+        description: Exclusive upper bound of open_time.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of candles; the oldest candles of the range are returned, page by moving `from`.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          default: 1000
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Candles of the range.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandleList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
         '500':
           $ref: '#/components/responses/Problem'
@@ -78,7 +162,8 @@ paths:
     get:
       operationId: ready
       summary: Service can serve requests
-      description: Ready when the initial history is generated and the Kafka producer is connected.
+      description: Ready when the database is reachable, migrations are applied, the initial history exists and
+        the Kafka producer is connected.
       responses:
         '200':
           description: Ready.
@@ -92,6 +177,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Reachable only on the internal network; never proxied by web.
+      responses:
+        '200':
+          description: Metrics.
+          content:
+            text/plain:
+              schema:
+                type: string
 components:
   parameters:
     CorrelationId:
@@ -117,22 +214,36 @@ components:
   schemas:
     Instrument:
       type: string
-      pattern: '^[A-Z0-9]{3,12}$'
+      pattern: ^[A-Z0-9]{3,12}$
     Timeframe:
       type: string
-      enum: [M1, M5, M15]
+      enum:
+      - M1
+      - M5
+      - M15
+      - H1
     Timestamp:
       type: string
       format: date-time
-      pattern: 'Z$'
+      pattern: Z$
     Decimal:
       type: string
-      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      pattern: ^-?[0-9]+(\.[0-9]+)?$
     Candle:
       description: Same structure as schemas/candle.schema.json, which is authoritative.
       type: object
       additionalProperties: false
-      required: [instrument, timeframe, open_time, open, high, low, close, is_closed, source, sequence]
+      required:
+      - instrument
+      - timeframe
+      - open_time
+      - open
+      - high
+      - low
+      - close
+      - is_closed
+      - source
+      - sequence
       properties:
         instrument:
           $ref: '#/components/schemas/Instrument'
@@ -152,14 +263,55 @@ components:
           type: boolean
         source:
           type: string
-          enum: [synthetic, provider]
+          enum:
+          - synthetic
+          - provider
+          - histdata
         sequence:
           type: integer
           minimum: 1
+        volume:
+          description: Optional; absent for histdata.
+          $ref: '#/components/schemas/Decimal'
+    MarketSource:
+      description: Same structure as schemas/market-source.schema.json, which is authoritative.
+      type: object
+      additionalProperties: false
+      required:
+      - mode
+      - source
+      - instrument
+      - state
+      properties:
+        mode:
+          type: string
+          enum:
+          - generator
+          - replay
+        source:
+          type: string
+          enum:
+          - synthetic
+          - provider
+          - histdata
+        instrument:
+          $ref: '#/components/schemas/Instrument'
+        state:
+          type: string
+          enum:
+          - running
+          - finished
+        cursor_time:
+          $ref: '#/components/schemas/Timestamp'
+        data_first_time:
+          $ref: '#/components/schemas/Timestamp'
+        data_last_time:
+          $ref: '#/components/schemas/Timestamp'
     CandleList:
       type: object
       additionalProperties: false
-      required: [items]
+      required:
+      - items
       properties:
         items:
           type: array
@@ -167,20 +319,31 @@ components:
             $ref: '#/components/schemas/Candle'
     Health:
       type: object
-      required: [status]
+      required:
+      - status
       properties:
         status:
           type: string
-          enum: [ok, unavailable]
+          enum:
+          - ok
+          - unavailable
         checks:
           type: object
           additionalProperties:
             type: string
-            enum: [ok, unavailable]
+            enum:
+            - ok
+            - unavailable
     Problem:
       description: Same structure as schemas/error.schema.json, which is authoritative.
       type: object
-      required: [type, title, status, code, retryable, correlation_id]
+      required:
+      - type
+      - title
+      - status
+      - code
+      - retryable
+      - correlation_id
       properties:
         type:
           type: string
@@ -192,7 +355,14 @@ components:
           type: string
         code:
           type: string
-          enum: [VALIDATION_FAILED, NOT_FOUND, UPSTREAM_UNAVAILABLE, INTERNAL_ERROR]
+          enum:
+          - VALIDATION_FAILED
+          - UNAUTHORIZED
+          - FORBIDDEN
+          - NOT_FOUND
+          - CONFLICT
+          - UPSTREAM_UNAVAILABLE
+          - INTERNAL_ERROR
         retryable:
           type: boolean
         correlation_id:

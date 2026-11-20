@@ -1,49 +1,147 @@
-# Kafka streams, iteration 1
+# Kafka streams, iteration 3
 
-Broker: one node, KRaft mode. Topics are created explicitly at startup by the
-deployment (an init step), never by client auto-creation.
+Broker: one node, KRaft mode. Topics, accounts and ACLs are created explicitly
+at startup by the deployment (the `kafka-init` step), never by client
+auto-creation.
 
 ## Topics
 
 | Topic | Producer | Consumers | Key | Value | Partitions | Retention |
 | --- | --- | --- | --- | --- | --- | --- |
-| `market.candles.v1` | `market-data` | `strategy-execution`, `gateway` | `<instrument>:<timeframe>`, e.g. `EURUSD:M1` | `candle-message.schema.json` | 1 | 1 hour |
-| `strategy.events.v1` | `strategy-execution` | `gateway` | `run_id` | `strategy-event-message.schema.json` | 1 | 1 hour |
+| `market.candles.v1` | `market-data` | `strategy-execution`, `gateway` | `<instrument>:<timeframe>`, e.g. `EURUSD:M5` | `candle-message.schema.json` | 1 | 1 hour |
+| `strategy.events.v1` | `strategy-execution` | `gateway`, `strategy-outcomes` | `run_id` | `strategy-event-message.schema.json` | 1 | 7 days |
+| `strategy.runs.v1` | `strategy-management` | `gateway` | `run_id` | `run-message.schema.json` | 1 | 1 day |
 
 Values are UTF-8 JSON. No schema registry.
 
 Kafka is a transport, not a store. Nothing may rely on reading old messages
-from a topic: history comes from REST.
+from a topic for history: candles come from `market-data`, events from
+`strategy-outcomes`, runs from `strategy-management`, all over REST. The longer
+retention of `strategy.events.v1` exists only so that `strategy-outcomes` can
+catch up after being unavailable.
+
+## Accounts and access
+
+The broker requires SASL/SCRAM-SHA-512 authentication on the internal listener
+and enforces ACLs. Each service has its own account; passwords are secrets
+(files), never in the repository.
+
+| Account | Read | Write | Consumer group prefix |
+| --- | --- | --- | --- |
+| `market-data` | - | `market.candles.v1` | - |
+| `strategy-execution` | `market.candles.v1` | `strategy.events.v1` | `strategy-run-` |
+| `strategy-management` | - | `strategy.runs.v1` | - |
+| `strategy-outcomes` | `strategy.events.v1` | - | `strategy-outcomes` |
+| `gateway` | `market.candles.v1`, `strategy.events.v1`, `strategy.runs.v1` | - | `gateway-` |
+| `admin` | super user: all topics and groups | all | any |
+
+`admin` is used only by `kafka-init` and by the administrator through the
+external listener `127.0.0.1:9094` (decision D-045 of the documentation
+repository); no application service uses it.
+
+Idempotent producers additionally need `IdempotentWrite` on the cluster. No
+account may create or delete topics.
 
 ## Consumer groups
 
-| Consumer | Group id | Start position |
+| Consumer | Group id | Start position for a new group |
 | --- | --- | --- |
 | `strategy-execution`, one per run | `strategy-run-<run_id>` | latest |
+| `strategy-outcomes` worker | `strategy-outcomes` | earliest |
 | `gateway`, candles | `gateway-candles-<instance_id>` | latest |
 | `gateway`, strategy events | `gateway-events-<instance_id>` | latest |
+| `gateway`, runs | `gateway-runs-<instance_id>` | latest |
 
 `instance_id` is generated at process start: every gateway instance receives
 every message and fans it out to its own WebSocket clients.
+
+A run of `strategy-execution` reads the topic once, in its own group, and keeps
+the messages whose key is the run's instrument with the run's main timeframe or
+one of the strategy's extra timeframes (from iteration 3; the strategy declares
+them). Because all keys share one partition, rule 6 of `market.candles.v1`
+gives the run a consistent view: when a closed main candle arrives, every
+closed candle of the extra timeframes up to that moment has already arrived.
 
 ## Rules for `market.candles.v1`
 
 1. For each candle the producer sends zero or more `candle.updated` messages
    and then exactly one `candle.closed` message.
-2. `payload.sequence` strictly increases within a key across all messages.
+2. `payload.sequence` strictly increases within a key across all messages,
+   also across restarts of `market-data`: after a restart it continues from the
+   highest stored sequence of the key.
 3. A `candle.updated` for candle N+1 is never sent before `candle.closed` for
    candle N.
 4. Candles of one key are contiguous: `open_time` of the next candle equals
-   `open_time` of the previous one plus the timeframe.
+   `open_time` of the previous one plus the timeframe, **except for gaps of the
+   data source** (from contract set 1.2.0): a source with `source = histdata`
+   has no candles for minutes without trades and at weekends, and gaps are not
+   filled (D-055). Then the next candle of a key has a later `open_time` than
+   the previous one plus the timeframe, never an earlier one. Sources with
+   `source = synthetic` have no gaps.
 5. Consumers are idempotent: a message whose `sequence` is not greater than the
    last applied one for the key is dropped.
+6. `M5`, `M15` and `H1` candles are aggregated from `M1` by `market-data`. An
+   aggregated candle's `open_time` is aligned to its timeframe (minute divisible
+   by 5, by 15, or zero for `H1`, in UTC). Its `open` is the `open` of its first
+   M1 candle, `close` the `close` of the latest M1 version, `high` and `low` the
+   extremes over its M1 candles; M1 candles missing from a gap are simply
+   absent from the aggregate. A new version is published whenever one of its
+   M1 candles gets a new version. It is closed when its last M1 slot closes, or
+   - when that slot has no candle - as soon as an M1 candle of a later interval
+   (or the end of the data, see rule 9) is known; an interval without any M1
+   candle yields no aggregated candle. After an M1 version `market-data`
+   publishes its aggregates in the order `M5`, `M15`, `H1` (rule 3 therefore
+   also holds across timeframes: a consumer that has seen a closed candle of any
+   key has seen every candle of finer keys up to the same moment).
+7. After a restart `market-data` may publish versions of the candle that was in
+   progress before the restart; rule 2 keeps them ordered, rule 5 keeps
+   consumers correct.
+
+8. Replay (from contract set 1.2.0): with `source = histdata` the M1 candles come
+   from imported data, not from a generator. Each M1 candle is published as one
+   `candle.closed` message (no `candle.updated`: the data has no intra-minute
+   path); aggregated candles still go through their `candle.updated` versions.
+   `payload.sequence` is assigned by `market-data` at publication exactly as for
+   generated candles. Candles are published strictly in `open_time` order; the
+   replay never publishes a candle from the future of its cursor.
+9. End of data and restart of the replay: after the last M1 candle of the
+   instrument has been published, `market-data` closes every aggregated candle
+   still open (publishing its `candle.closed`) and then publishes nothing more.
+   The state is visible in `GET /api/v1/source` as `finished`. When the replay
+   starts again from the configured start (D-059, `REPLAY_ON_RESTART=from-start`),
+   `payload.sequence` of every key keeps increasing (rule 2) while `open_time`
+   goes back to the start: the stream is **rewound**. A consumer that receives a
+   candle of a key whose `open_time` is earlier than the previous candle of that
+   key treats it as a rewind, not as an error (see `ws-protocol.md` for the page
+   and `commands.md` for a run).
 
 ## Rules for `strategy.events.v1`
 
 1. `payload.sequence` starts at 1 for each run and increases by 1.
 2. `payload.event_id` is UUIDv5 with namespace `run_id` and name equal to the
    decimal string of `sequence`. `message_id` equals `event_id`.
-3. Consumers deduplicate by `event_id`.
+3. Consumers deduplicate by `event_id`. `strategy-outcomes` stores each event
+   once and commits the offset only after the database write.
+
+4. Event types from iteration 3 (the schema listed all four since 1.0.0):
+   `MARKER` information mark; `BUY` and `SELL` signals, which carry
+   `details.price` and may carry `details.stop_loss` and `details.take_profit`;
+   `MESSAGE` a text message. `event_time` is the `open_time` of the closed
+   candle of the run's main timeframe on which the strategy decided, and
+   `details.timeframe` is that main timeframe, also when the decision used
+   candles of extra timeframes. A strategy never uses a candle that was not
+   closed at that moment (no look-ahead).
+
+## Rules for `strategy.runs.v1`
+
+1. One message per state change of a run, published by `strategy-management`
+   after the change is committed to its database (from its outbox, see
+   `commands.md`).
+2. `payload.state_version` increases by 1 per change of one run.
+   `message_id` is UUIDv5 with namespace `run_id` and name equal to the decimal
+   string of `state_version`.
+3. Consumers keep, per `run_id`, the representation with the highest
+   `state_version` and drop older or equal ones.
 
 ## Delivery
 

@@ -1,0 +1,9 @@
+{
+  "message_id": "c5a6e3f4-9dab-4b0c-9e2f-3a4b5c6d7e8f",
+  "type": "run.status",
+  "schema_version": 1,
+  "occurred_at": "2026-11-20T10:00:01.470Z",
+  "producer": "strategy-execution",
+  "executor_instance_id": "d6b7f4a5-0ebc-4c1d-8f3a-4b5c6d7e8f90",
+  "run_id": "6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11"
+}

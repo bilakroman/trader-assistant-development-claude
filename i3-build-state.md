@@ -21,13 +21,19 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
   merge order is driven by CI: T-I3-03 first (or with 01), then rebase the rest. `make test` stops at the first failing
   service, so further red services (market-data, web) may show up after that.
 
+- 2026-11-20 T-I3-01: worker DONE (PR 29, d96b91b); fresh verifier: compose-check 0, lint 0, test stack ready, working volumes unchanged,
+  guard refuses the working project. CI red only for the same strategy-execution tests (T-I3-03 scope). CR-T-I3-01-1 (acceptance
+  host ports) is handled in T-I3-07 (its allowed paths). Verifier's `make clean-test` also removed the T-I3-03 worker's `ta-test-03`
+  stack (by design, clean-test removes all ta-test*): rule - no verifier runs clean-test while a worker owns a ta-test* project.
+  Load peaked 10 on teardown; new workers wait for load < 4.
+
 ## Task status
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I3-01 | worker running | task/T-I3-01 | retry after base fix |
+| T-I3-01 | verified locally, CI red (03 scope) | PR 29 | not merged |
 | T-I3-02 | pending | | |
-| T-I3-03 | pending | | |
+| T-I3-03 | worker running | task/T-I3-03 | |
 | T-I3-04 | worker done, local checks verified, CI red (03 scope) | PR 28 | not merged |
 | T-I3-05 | pending | | |
 | T-I3-06 | pending | | |

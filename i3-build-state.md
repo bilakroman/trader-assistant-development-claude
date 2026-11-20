@@ -47,7 +47,7 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 | T-I3-02 | worker running | task/T-I3-02 | |
 | T-I3-03 | ACCEPTED, merged (memory check moved to T-I3-06) | PR 30 | |
 | T-I3-04 | ACCEPTED if CI passed (see git log) | PR 28 | conflict in compose resolved by lead |
-| T-I3-05 | worker running | task/T-I3-05 | |
+| T-I3-05 | ACCEPTED, merged | PR 31 | derive-env.sh redundant with web entrypoint: tidy in T-I3-06 |
 | T-I3-06 | pending | | |
 | T-I3-07 | pending | | |
 | T-I3-08 | pending | | |

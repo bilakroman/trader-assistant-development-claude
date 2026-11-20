@@ -412,7 +412,8 @@ services:
       RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
       DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
       DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
-      MARKET_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
+      KNOWN_STRATEGY_IDS: ${KNOWN_STRATEGY_IDS:-every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction}
+      SERVED_INSTRUMENTS: ${MARKET_INSTRUMENT:-EURUSD}
       METRICS_STORAGE: apcu
     secrets:
       - db_strategy_management_password
@@ -458,7 +459,8 @@ services:
       RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
       DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
       DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
-      MARKET_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
+      KNOWN_STRATEGY_IDS: ${KNOWN_STRATEGY_IDS:-every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction}
+      SERVED_INSTRUMENTS: ${MARKET_INSTRUMENT:-EURUSD}
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       KAFKA_USERNAME: strategy-management
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_management_password

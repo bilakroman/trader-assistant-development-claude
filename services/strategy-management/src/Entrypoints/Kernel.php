@@ -35,6 +35,7 @@ use StrategyManagement\Adapters\Time\SystemClock;
 use StrategyManagement\Application\ApplyExecutorStatus;
 use StrategyManagement\Application\Clock;
 use StrategyManagement\Application\CommandPublisher;
+use StrategyManagement\Application\ConfiguredStrategyReadiness;
 use StrategyManagement\Application\ConsumeExecutorStatuses;
 use StrategyManagement\Application\ExecutorMessageParser;
 use StrategyManagement\Application\ExpireStartingRuns;
@@ -42,6 +43,7 @@ use StrategyManagement\Application\GetLatestRun;
 use StrategyManagement\Application\GetRun;
 use StrategyManagement\Application\HandleExecutorStarted;
 use StrategyManagement\Application\IdGenerator;
+use StrategyManagement\Application\KnownStrategies;
 use StrategyManagement\Application\Outbox;
 use StrategyManagement\Application\OutboxStore;
 use StrategyManagement\Application\RelayOutbox;
@@ -161,6 +163,8 @@ final class Kernel extends HttpKernel
     private function configureApplication(ServicesConfigurator $services): void
     {
         $services->set(RunDefaults::class)->factory([RunSettings::class, 'defaults'])->args([service(Environment::class)]);
+        $services->set(KnownStrategies::class)->factory([RunSettings::class, 'knownStrategies'])->args([service(Environment::class)]);
+        $services->set(ConfiguredStrategyReadiness::class);
         $services->set(RunMessages::class);
         $services->set(RunOutbox::class);
         $services->set(StartRun::class);
@@ -180,9 +184,9 @@ final class Kernel extends HttpKernel
     private function configureEntrypoints(ServicesConfigurator $services): void
     {
         $services->set('endpoints.http', OperationalEndpoints::class)
-            ->args([[service(DatabaseReadiness::class)], service(PrometheusMetrics::class)]);
+            ->args([[service(DatabaseReadiness::class), service(ConfiguredStrategyReadiness::class)], service(PrometheusMetrics::class)]);
         $services->set('endpoints.worker', OperationalEndpoints::class)
-            ->args([[service(DatabaseReadiness::class), service(AmqpReadiness::class), service(RdKafkaRunStatePublisher::class)], service(PrometheusMetrics::class)]);
+            ->args([[service(DatabaseReadiness::class), service(ConfiguredStrategyReadiness::class), service(AmqpReadiness::class), service(RdKafkaRunStatePublisher::class)], service(PrometheusMetrics::class)]);
 
         $services->set(CorrelationIds::class);
         $services->set(RunsController::class);

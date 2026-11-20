@@ -132,7 +132,7 @@ describe('RunMessageParser', () => {
     ['a state_version of zero', runMessage({ state_version: 0 })],
     ['a bad created_at', runMessage({ created_at: 'yesterday' })],
     ['a bad stopped_at', runMessage({ stopped_at: 'yesterday' })],
-    ['a bad timeframe', runMessage({ timeframe: 'H1' })],
+    ['a bad timeframe', runMessage({ timeframe: 'H4' })],
   ])('rejects %s', (_name, value) => {
     expect(() => new RunMessageParser(new RunVersions()).parse(value)).toThrow(
       MalformedMessageError,

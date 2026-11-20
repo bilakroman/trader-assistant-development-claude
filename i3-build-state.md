@@ -27,6 +27,12 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
   stack (by design, clean-test removes all ta-test*): rule - no verifier runs clean-test while a worker owns a ta-test* project.
   Load peaked 10 on teardown; new workers wait for load < 4.
 
+- 2026-11-20 INCIDENT (lead error): first commit 048415c (`git add -A` on a branch cut from stale main without the .gitignore rule)
+  added the REAL working-stack secret files `deploy/secrets/*` (21 files, not *.example) and they were pushed to the PRIVATE
+  GitHub repo (branches integration/i3, task/T-I3-01, -03, -04). AGENTS.md rule 6 violated. Contained: files untracked in the
+  next commit (kept on disk). History still holds them. Owner decision needed: history rewrite (force push) and/or rotating
+  the secrets (`make secrets`). Nothing deleted or rewritten without the owner's word.
+
 ## Task status
 
 | Task | Status | Branch / PR | Notes |

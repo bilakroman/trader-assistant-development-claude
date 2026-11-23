@@ -23,8 +23,18 @@ not_ready() {
   done < <(${COMPOSE} ps -a --format '{{.Service}}|{{.State}}|{{.Health}}|{{.ExitCode}}')
 }
 
+# market-data exits with code 2 in replay mode when nothing is imported for the instrument (NC-I3-01): waiting longer is useless.
+no_imported_data_exit_code=2
+market_data_without_data() {
+  ${COMPOSE} ps -a --format '{{.Service}}|{{.State}}|{{.ExitCode}}' | grep -qx "market-data|exited|${no_imported_data_exit_code}"
+}
+
 deadline=$((SECONDS + timeout_s))
 while true; do
+  if market_data_without_data; then
+    echo "market-data exited with code ${no_imported_data_exit_code}: no imported candles for the instrument; run 'make import-histdata HISTDATA_DIR=<directory with the CSV files>' and start again" >&2
+    exit 1
+  fi
   pending="$(not_ready)"
   if [[ -z "${pending}" ]]; then
     echo "all containers are ready"

@@ -11,6 +11,7 @@ enum StateReason: string
     case Shutdown = 'shutdown';
     case ExecutorRestarted = 'executor_restarted';
     case ProcessExited = 'process_exited';
+    case DataRewound = 'data_rewound';
     case StartTimeout = 'start_timeout';
     case StartRejected = 'start_rejected';
 }

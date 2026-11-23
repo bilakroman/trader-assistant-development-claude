@@ -4,6 +4,8 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 
 ## Started 2026-11-20
 
+- 2026-11-23 T-I3-06 merged (ac8687b). Next: T-I3-07 acceptance tests by an agent that wrote no services. Disk 15G free, load ~2.4.
+
 - Branch `integration/i3` cut from `main`; first commit `048415c` (package copied, `make contracts`: 0 failures).
 - Owner conditions: free disk ~17 GB at start (package threshold 20 GB; owner allows). Check `df -h /` after every Docker
   configuration change, image build or pull. At 5 GB free or less: stop heavy jobs at once and tell the owner.
@@ -48,7 +50,7 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 | T-I3-03 | ACCEPTED, merged (memory check moved to T-I3-06) | PR 30 | |
 | T-I3-04 | ACCEPTED if CI passed (see git log) | PR 28 | conflict in compose resolved by lead |
 | T-I3-05 | ACCEPTED, merged | PR 31 | derive-env.sh redundant with web entrypoint: tidy in T-I3-06 |
-| T-I3-06 | pending | | |
+| T-I3-06 | ACCEPTED, merged (verifier: test, lint, compose-check, integration, integration-replay all 0; CI green). Defects fixed: data_rewound missing in strategy-management and gateway (T-I3-04) | PR 33 | replay on fixtures ran at 20 candles/s, not 100; load peaked 9 on replay bring-up |
 | T-I3-07 | pending | | |
 | T-I3-08 | pending | | |
 

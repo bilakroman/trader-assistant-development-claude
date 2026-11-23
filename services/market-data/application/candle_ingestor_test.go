@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ type ingestorFixture struct {
 	store     *fakeStore
 	publisher *recordingPublisher
 	metrics   *recordingMetrics
+	status    *SourceStatus
 	events    []string
 }
 
@@ -22,15 +24,25 @@ func newIngestor(t *testing.T, provider *fakeProvider, store *fakeStore) (*Candl
 	fixture := &ingestorFixture{provider: provider, store: store, publisher: &recordingPublisher{}, metrics: newRecordingMetrics()}
 	store.events, fixture.publisher.events = &fixture.events, &fixture.events
 	served, counters := testServed(t, "M5", "M15"), NewSequenceCounters()
-	loader, err := NewHistoryLoader(provider, store, served, counters, testLogger())
+	loader, err := NewHistoryLoader(provider, store, served, counters, NewAggregateBackfill(store, served, counters, testLogger()), testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}
-	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, testLogger())
+	fixture.status = newStatus(t, "generator")
+	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}
 	return ingestor, fixture
+}
+
+func indexOfEvent(events []string, prefix string) int {
+	for position, event := range events {
+		if strings.HasPrefix(event, prefix) {
+			return position
+		}
+	}
+	return -1
 }
 
 func TestPrepareLoadsHistoryWithoutPublishing(t *testing.T) {
@@ -43,7 +55,7 @@ func TestPrepareLoadsHistoryWithoutPublishing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !ingestor.HistoryLoaded() || len(fixture.publisher.published) != 0 || len(fixture.events) != 0 {
+	if !ingestor.HistoryLoaded() || len(fixture.publisher.published) != 0 || indexOfEvent(fixture.events, "publish") >= 0 {
 		t.Errorf("loaded=%v published=%d events=%v", ingestor.HistoryLoaded(), len(fixture.publisher.published), fixture.events)
 	}
 }
@@ -62,20 +74,22 @@ func TestRunRequiresPrepare(t *testing.T) {
 	}
 }
 
-func TestRunStoresThenPublishesEveryVersionAndStartsAfterTheHistory(t *testing.T) {
+func TestRunStoresTheVersionsOfTheReadyCandlesTogetherBeforePublishingThemInOrder(t *testing.T) {
 	provider := &fakeProvider{
 		history: closedMinutes(t, 0, 15),
 		live:    []domain.Candle{testCandle(t, 15, false), testCandle(t, 15, true)},
 	}
 	ingestor, fixture := newIngestor(t, provider, newFakeStore())
 	_ = ingestor.Prepare(context.Background())
+	fixture.events = fixture.events[:0]
 
 	if err := ingestor.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 
-	want := []string{"store M1", "publish M1", "store M5", "publish M5", "store M15", "publish M15"}
-	want = append(want, want...)
+	// The two versions are ready together: one batch, stored before it is published, in the order of the versions.
+	want := []string{"store M1", "store M5", "store M15", "store M1", "store M5", "store M15",
+		"publish M1", "publish M5", "publish M15", "publish M1", "publish M5", "publish M15"}
 	if len(fixture.events) != len(want) {
 		t.Fatalf("events %v", fixture.events)
 	}
@@ -139,12 +153,13 @@ func TestRunContinuesAfterPublishFailure(t *testing.T) {
 	ingestor, fixture := newIngestor(t, provider, newFakeStore())
 	fixture.publisher.err = errBroker
 	_ = ingestor.Prepare(context.Background())
+	storedByTheHistory := len(fixture.store.saves)
 
 	if err := ingestor.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(fixture.store.saves) != 6 || fixture.metrics.published["M1"] != 0 {
+	if len(fixture.store.saves)-storedByTheHistory != 6 || fixture.metrics.published["M1"] != 0 {
 		t.Errorf("saves %d published %v", len(fixture.store.saves), fixture.metrics.published)
 	}
 }
@@ -164,12 +179,12 @@ func TestRunCountsStoreErrorsAndDoesNotPublishTheVersion(t *testing.T) {
 	}
 }
 
-func TestRunReportsAGapInTheM1Feed(t *testing.T) {
+func TestRule4RunKeepsGoingAcrossAGapInTheM1Feed(t *testing.T) {
 	provider := &fakeProvider{history: closedMinutes(t, 0, 16), live: []domain.Candle{testCandle(t, 18, true)}}
 	ingestor, _ := newIngestor(t, provider, newFakeStore())
 	_ = ingestor.Prepare(context.Background())
 
-	if err := ingestor.Run(context.Background()); err == nil {
-		t.Error("a missing M1 candle must stop the feed so that a restart regenerates it")
+	if err := ingestor.Run(context.Background()); err != nil {
+		t.Errorf("a source with gaps is allowed: %v", err)
 	}
 }

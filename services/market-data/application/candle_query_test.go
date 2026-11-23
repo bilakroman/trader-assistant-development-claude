@@ -41,7 +41,7 @@ func TestNewCandleQueryViolations(t *testing.T) {
 		"missing instrument": func(r *RawCandleQuery) { r.Instrument = "" },
 		"lowercase":          func(r *RawCandleQuery) { r.Instrument = "eurusd" },
 		"missing timeframe":  func(r *RawCandleQuery) { r.Timeframe = "" },
-		"unknown timeframe":  func(r *RawCandleQuery) { r.Timeframe = "H1" },
+		"unknown timeframe":  func(r *RawCandleQuery) { r.Timeframe = "H4" },
 		"bad from":           func(r *RawCandleQuery) { r.From = "yesterday" },
 		"offset to":          func(r *RawCandleQuery) { r.To = "2026-01-05T00:00:00+01:00" },
 		"limit zero":         func(r *RawCandleQuery) { r.Limit = "0" },

@@ -152,11 +152,11 @@ func TestAggregateRejectsInvalidInput(t *testing.T) {
 	cases := map[string][]Candle{
 		"empty":                  nil,
 		"too many":               append(append([]Candle{}, good...), minuteCandle(t, 5, 108000, 108000, 108000, 108000, true)),
-		"not aligned":            {minuteCandle(t, 1, 108000, 108000, 108000, 108000, true)},
-		"gap":                    {good[0], good[2]},
 		"open before the last":   {minuteCandle(t, 0, 108000, 108000, 108000, 108000, false), good[1]},
 		"another instrument":     {good[0], otherInstrument},
 		"another base timeframe": {good[0], wrongTimeframe},
+		"another interval":       {good[4], minuteCandle(t, 5, 108000, 108000, 108000, 108000, true)},
+		"descending":             {good[2], good[1]},
 	}
 	for name, candles := range cases {
 		if _, err := aggregator.Aggregate(candles); err == nil {

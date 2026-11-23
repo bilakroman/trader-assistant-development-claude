@@ -24,6 +24,7 @@ type CandleSnapshot struct {
 	IsClosed   bool   `json:"is_closed"`
 	Source     string `json:"source"`
 	Sequence   uint64 `json:"sequence"`
+	Volume     string `json:"volume,omitempty"`
 }
 
 // NewCandleSnapshot translates a candle into its wire shape.
@@ -39,5 +40,6 @@ func NewCandleSnapshot(candle domain.Candle) CandleSnapshot {
 		IsClosed:   candle.IsClosed(),
 		Source:     string(candle.Source()),
 		Sequence:   candle.Sequence(),
+		Volume:     candle.Volume().String(),
 	}
 }

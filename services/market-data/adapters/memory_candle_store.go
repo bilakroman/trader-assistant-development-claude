@@ -13,13 +13,14 @@ import (
 // MemoryCandleStore keeps the latest version of every candle in memory. It follows the same rules as the
 // PostgreSQL store and serves the unit tests of the layers above it.
 type MemoryCandleStore struct {
-	mutex   sync.RWMutex
-	streams map[domain.StreamKey]map[time.Time]domain.Candle
+	mutex     sync.RWMutex
+	streams   map[domain.StreamKey]map[time.Time]domain.Candle
+	sequences map[domain.StreamKey]uint64
 }
 
 // NewMemoryCandleStore creates an empty store.
 func NewMemoryCandleStore() *MemoryCandleStore {
-	return &MemoryCandleStore{streams: make(map[domain.StreamKey]map[time.Time]domain.Candle)}
+	return &MemoryCandleStore{streams: make(map[domain.StreamKey]map[time.Time]domain.Candle), sequences: make(map[domain.StreamKey]uint64)}
 }
 
 // Save stores a version unless a higher sequence is already stored for the same candle.
@@ -42,6 +43,7 @@ func (s *MemoryCandleStore) SaveAll(_ context.Context, candles []domain.Candle) 
 
 func (s *MemoryCandleStore) put(candle domain.Candle) {
 	key := domain.NewStreamKey(candle.Instrument(), candle.Timeframe())
+	s.sequences[key] = max(s.sequences[key], candle.Sequence())
 	candles, found := s.streams[key]
 	if !found {
 		candles = make(map[time.Time]domain.Candle)
@@ -70,15 +72,37 @@ func (s *MemoryCandleStore) Query(_ context.Context, query application.CandleQue
 	return matches, nil
 }
 
-// MaxSequence returns the highest stored sequence of the stream.
+// Following returns the oldest candles of the stream that open at or after from.
+func (s *MemoryCandleStore) Following(_ context.Context, key domain.StreamKey, from time.Time, limit int) ([]domain.Candle, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	matches := make([]domain.Candle, 0)
+	for _, candle := range s.streams[key] {
+		if !candle.OpenTime().Before(from) {
+			matches = append(matches, candle)
+		}
+	}
+	sort.Slice(matches, func(a, b int) bool { return matches[a].OpenTime().Before(matches[b].OpenTime()) })
+	return matches[:min(len(matches), limit)], nil
+}
+
+// EraseInstrument deletes the candles of the instrument; the sequences stay.
+func (s *MemoryCandleStore) EraseInstrument(_ context.Context, instrument domain.Instrument) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	for key := range s.streams {
+		if key.Instrument() == instrument {
+			delete(s.streams, key)
+		}
+	}
+	return nil
+}
+
+// MaxSequence returns the highest sequence ever stored in the stream.
 func (s *MemoryCandleStore) MaxSequence(_ context.Context, key domain.StreamKey) (uint64, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	var highest uint64
-	for _, candle := range s.streams[key] {
-		highest = max(highest, candle.Sequence())
-	}
-	return highest, nil
+	return s.sequences[key], nil
 }
 
 // LatestClosedOpenTime returns the open time of the newest closed candle of the stream.

@@ -9,32 +9,38 @@ import (
 	"trader-assistant/market-data/domain"
 )
 
-// HistoryLoader implements the start-up behaviour: an empty store receives the generated history and its
-// aggregates, a non-empty store is resumed. It publishes nothing.
+// HistoryLoader is the start-up of the generator: an empty store receives the generated history and its aggregates,
+// a non-empty store is resumed and gets the aggregated timeframes it lacks. It publishes nothing. The sequence
+// counters continue from every sequence ever assigned, also by another source.
 type HistoryLoader struct {
-	provider   MarketDataProvider
+	history    GeneratedHistory
 	store      CandleStore
 	served     domain.ServedStreams
 	counters   *SequenceCounters
 	logger     *slog.Logger
 	baseKey    domain.StreamKey
 	aggregated []domain.Timeframe
+	backfill   *AggregateBackfill
 }
 
 // NewHistoryLoader wires the loader.
-func NewHistoryLoader(provider MarketDataProvider, store CandleStore, served domain.ServedStreams, counters *SequenceCounters, logger *slog.Logger) (*HistoryLoader, error) {
+func NewHistoryLoader(history GeneratedHistory, store CandleStore, served domain.ServedStreams, counters *SequenceCounters,
+	backfill *AggregateBackfill, logger *slog.Logger) (*HistoryLoader, error) {
 	base, err := domain.NewTimeframe("M1")
 	if err != nil {
 		return nil, err
 	}
 	return &HistoryLoader{
-		provider: provider, store: store, served: served, counters: counters, logger: logger,
+		history: history, backfill: backfill, store: store, served: served, counters: counters, logger: logger,
 		baseKey: domain.NewStreamKey(served.Instrument(), base), aggregated: served.Aggregated(),
 	}, nil
 }
 
 // Load prepares the store and the sequence counters and returns the open time of the first live M1 candle.
 func (l *HistoryLoader) Load(ctx context.Context) (time.Time, error) {
+	if err := l.restoreCounters(ctx); err != nil {
+		return time.Time{}, err
+	}
 	latest, found, err := l.store.LatestClosedOpenTime(ctx, l.baseKey)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("find last closed candle: %w", err)
@@ -42,7 +48,7 @@ func (l *HistoryLoader) Load(ctx context.Context) (time.Time, error) {
 	if !found {
 		return l.generate(ctx)
 	}
-	if err := l.restoreCounters(ctx); err != nil {
+	if err := l.backfill.Run(ctx); err != nil {
 		return time.Time{}, err
 	}
 	next := latest.Add(domain.BaseTimeframeDuration)
@@ -51,12 +57,12 @@ func (l *HistoryLoader) Load(ctx context.Context) (time.Time, error) {
 }
 
 func (l *HistoryLoader) generate(ctx context.Context) (time.Time, error) {
-	history, err := l.provider.History()
+	history, err := l.history.History()
 	if err != nil {
 		return time.Time{}, fmt.Errorf("generate history: %w", err)
 	}
 	if len(history) == 0 {
-		return time.Time{}, domain.NewValidationError("history", "the provider returned no candles")
+		return time.Time{}, domain.NewValidationError("history", "the generator returned no candles")
 	}
 	rows := make([]domain.Candle, 0, len(history)*(1+len(l.aggregated)))
 	aggregation, err := NewCandleAggregation(l.aggregated)

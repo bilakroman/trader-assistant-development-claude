@@ -6,7 +6,7 @@ import (
 )
 
 func TestNewTimeframe(t *testing.T) {
-	cases := map[string]time.Duration{"M1": time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute}
+	cases := map[string]time.Duration{"M1": time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute, "H1": time.Hour}
 	for code, want := range cases {
 		timeframe, err := NewTimeframe(code)
 		if err != nil {
@@ -16,8 +16,8 @@ func TestNewTimeframe(t *testing.T) {
 			t.Errorf("%s: got %v %s", code, timeframe.Duration(), timeframe)
 		}
 	}
-	if _, err := NewTimeframe("H1"); err == nil {
-		t.Error("H1 must be rejected")
+	if _, err := NewTimeframe("H4"); err == nil {
+		t.Error("H4 must be rejected")
 	}
 }
 
@@ -49,11 +49,23 @@ func TestTimeframeAlignment(t *testing.T) {
 }
 
 func TestTimeframeCandleCountAndBase(t *testing.T) {
-	cases := map[string]int{"M1": 1, "M5": 5, "M15": 15}
+	cases := map[string]int{"M1": 1, "M5": 5, "M15": 15, "H1": 60}
 	for code, want := range cases {
 		timeframe := mustTimeframe(t, code)
 		if timeframe.CandleCount() != want || timeframe.IsBase() != (code == "M1") {
 			t.Errorf("%s: count %d base %v", code, timeframe.CandleCount(), timeframe.IsBase())
 		}
+	}
+}
+
+func TestTimeframeAlignUp(t *testing.T) {
+	h1 := mustTimeframe(t, "H1")
+	aligned := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
+
+	if got := h1.AlignUp(aligned); !got.Equal(aligned) {
+		t.Errorf("an aligned instant stays: %s", got)
+	}
+	if got := h1.AlignUp(aligned.Add(time.Second)); !got.Equal(aligned.Add(time.Hour)) {
+		t.Errorf("one second past the hour goes to the next: %s", got)
 	}
 }

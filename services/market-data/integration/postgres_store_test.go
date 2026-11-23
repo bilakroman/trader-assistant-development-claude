@@ -13,13 +13,17 @@ import (
 )
 
 func openStore(t *testing.T, schema string) *adapters.PostgresCandleStore {
+	return openStoreOf(t, schema, domain.SourceSynthetic)
+}
+
+func openStoreOf(t *testing.T, schema string, source domain.Source) *adapters.PostgresCandleStore {
 	t.Helper()
 	settings, err := adapters.NewPostgresSettings(envOrDefault("DATABASE_HOST", defaultDatabase), databaseName, databaseName,
 		secretPath("db_market_data_password"), schema)
 	if err != nil {
 		t.Fatal(err)
 	}
-	store, err := adapters.NewPostgresCandleStore(context.Background(), settings)
+	store, err := adapters.NewPostgresCandleStore(context.Background(), settings, source)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,7 +19,7 @@ from pathlib import Path
 POLL_INTERVAL_S = 0.5
 SESSION_COOKIE = "ta_session"
 TIMEFRAMES = ("M1", "M5", "M15", "H1")
-CANDLE_LIMIT = 5000
+CANDLE_LIMIT = 1000
 EVENT_PAGE_LIMIT = 500
 ACTIVE_RUN_STATES = ("starting", "running", "stopping")
 EXPECTED_EVENT_TYPES = {
@@ -113,7 +113,18 @@ class ReplayProbe:
                 return collected
             after = int(str(page["next_after_sequence"]))
 
+    def ensure_no_active_run(self) -> None:
+        run = self._gateway.call("GET", "/api/v1/runs/latest")["run"]
+        if isinstance(run, dict) and run["state"] in ACTIVE_RUN_STATES:
+            self._gateway.call("POST", f"/api/v1/runs/{run['run_id']}/stop")
+            self.wait_for("the old run to end", lambda: not self._latest_in_state_of(ACTIVE_RUN_STATES))
+
+    def _latest_in_state_of(self, states: tuple[str, ...]) -> bool:
+        run = self._gateway.call("GET", "/api/v1/runs/latest")["run"]
+        return isinstance(run, dict) and run["state"] in states
+
     def start_run_at_first_candle(self) -> str:
+        self.ensure_no_active_run()
         self.wait_for("the first published candle", lambda: self.source().get("cursor_time"))
         started = self._gateway.call("POST", "/api/v1/runs", {"instrument": self._instrument})
         run = self.wait_for("the run to be running", lambda: self._latest_in_state("running"))

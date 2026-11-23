@@ -132,6 +132,7 @@ integration-replay: ## Start a replay-mode ta-test stack on the integration fixt
 
 replay-flow-run: test-secrets
 	@export MARKET_DATA_MODE=replay REPLAY_CANDLES_PER_SECOND=$(REPLAY_FLOW_RATE) && \
+	$(COMPOSE) stop market-data && \
 	$(MAKE) --no-print-directory import-histdata HISTDATA_DIR=tests/integration/fixtures && \
 	$(MAKE) --no-print-directory up && \
 	NETWORK=$(NETWORK) tests/integration/replay-flow.sh

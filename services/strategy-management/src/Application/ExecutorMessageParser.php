@@ -19,7 +19,7 @@ final class ExecutorMessageParser
     private const STARTED = 'executor.started';
     private const BASE_FIELDS = ['message_id', 'type', 'schema_version', 'occurred_at', 'producer', 'executor_instance_id'];
     private const STATUS_FIELDS = ['run_id', 'state', 'reason', 'command_id', 'detail'];
-    private const STATUS_REASONS = ['user_request', 'shutdown', 'process_exited', 'start_rejected'];
+    private const STATUS_REASONS = ['user_request', 'shutdown', 'process_exited', 'data_rewound', 'start_rejected'];
     private const MAX_DETAIL_LENGTH = 500;
 
     /** @throws InvalidExecutorMessage */
@@ -121,7 +121,7 @@ final class ExecutorMessageParser
         }
         $reason = $message['reason'];
         if (!is_string($reason) || !in_array($reason, self::STATUS_REASONS, true)) {
-            throw InvalidExecutorMessage::because('reason is not one of user_request, shutdown, process_exited, start_rejected');
+            throw InvalidExecutorMessage::because('reason is not one of user_request, shutdown, process_exited, data_rewound, start_rejected');
         }
 
         return StateReason::from($reason);

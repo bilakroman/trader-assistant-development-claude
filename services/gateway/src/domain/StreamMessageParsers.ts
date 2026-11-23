@@ -31,6 +31,7 @@ const RUN_STATE_REASONS = [
   'shutdown',
   'executor_restarted',
   'process_exited',
+  'data_rewound',
   'start_timeout',
   'start_rejected',
 ];

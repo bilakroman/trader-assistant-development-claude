@@ -4,6 +4,12 @@ import { ValidationError } from '../../../src/domain/errors';
 const VALID = { instrument: 'EURUSD', timeframe: 'M1' };
 
 describe('CandleQuery', () => {
+  it('accepts H1 and an instrument other than EURUSD', () => {
+    const query = CandleQuery.parse({ instrument: 'XAUUSD', timeframe: 'H1' });
+
+    expect(query.toQueryString()).toBe('instrument=XAUUSD&timeframe=H1');
+  });
+
   it('forwards only the parameters the client sent', () => {
     const query = CandleQuery.parse({ ...VALID, from: '2026-01-05T00:00:00Z', limit: '50' });
 
@@ -16,7 +22,7 @@ describe('CandleQuery', () => {
     ['missing instrument', { timeframe: 'M1' }],
     ['lowercase instrument', { instrument: 'eurusd', timeframe: 'M1' }],
     ['missing timeframe', { instrument: 'EURUSD' }],
-    ['unknown timeframe', { instrument: 'EURUSD', timeframe: 'H1' }],
+    ['unknown timeframe', { instrument: 'EURUSD', timeframe: 'H4' }],
     ['repeated instrument', { instrument: ['EURUSD', 'GBPUSD'], timeframe: 'M1' }],
     ['from without Z', { ...VALID, from: '2026-01-05T00:00:00+01:00' }],
     ['impossible date', { ...VALID, to: '2026-02-30T00:00:00Z' }],

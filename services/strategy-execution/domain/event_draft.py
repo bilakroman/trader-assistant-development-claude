@@ -21,6 +21,9 @@ class EventType(Enum):
     MESSAGE = "MESSAGE"
 
 
+SIGNAL_TYPES = frozenset({EventType.BUY, EventType.SELL})
+
+
 @dataclass(frozen=True)
 class EventContent:
     """Human-readable part of an event."""
@@ -39,7 +42,9 @@ class EventDetails:
 
     instrument: str
     timeframe: str
-    price: Decimal
+    price: Decimal | None = None
+    stop_loss: Decimal | None = None
+    take_profit: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,8 @@ class EventDraft:
     details: EventDetails
 
     def __post_init__(self) -> None:
-        """Reject a naive timestamp: market time is always UTC."""
+        """Reject a naive timestamp (market time is always UTC) and a signal without a price."""
         if self.event_time.tzinfo is None:
             raise InvalidEventError("event_time must be timezone-aware (UTC)")
+        if self.type in SIGNAL_TYPES and self.details.price is None:
+            raise InvalidEventError(f"a {self.type.value} event must carry details.price")

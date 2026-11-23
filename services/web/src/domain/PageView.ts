@@ -2,6 +2,7 @@ import { ConnectionState } from './ConnectionState';
 import { FreshnessReading } from './DataFreshness';
 import { MarketSnapshot } from './MarketSnapshot';
 import { RunState } from './RunState';
+import { SourceState } from './SourceState';
 import { Timeframe } from './Timeframe';
 
 export type SectionStatus = 'loading' | 'ok' | 'error';
@@ -22,6 +23,7 @@ export class PageView {
     readonly run: RunState | null,
     readonly sections: SectionStatuses,
     readonly freshness: FreshnessReading,
+    readonly source: SourceState | null,
   ) {}
 
   /** The chart section's error state is the data-unavailable state of ws-protocol.md. */

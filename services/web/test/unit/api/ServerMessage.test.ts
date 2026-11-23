@@ -31,7 +31,7 @@ describe('ServerMessageParser', () => {
       JSON.stringify({ type: 'strategy_event', payload: Fixtures.event() }),
     );
 
-    expect(message.kind === 'strategy_event' && message.event.isMarker()).toBe(true);
+    expect(message.kind === 'strategy_event' && message.event.type === 'MARKER').toBe(true);
   });
 
   it('parses a subscribed answer of the runs channel, which has no instrument', () => {

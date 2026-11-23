@@ -12,12 +12,13 @@ import uuid
 from datetime import datetime
 
 from application.commands import StartRunCommand, StopRunCommand
+from domain.timeframe import Timeframe
 
 COMMON_FIELDS = frozenset({"command_id", "type", "schema_version", "issued_at", "producer", "run_id"})
 START_FIELDS = COMMON_FIELDS | {"strategy_id", "instrument", "timeframe", "mode"}
 START_TYPE = "run.start"
 STOP_TYPE = "run.stop"
-TIMEFRAMES = frozenset({"M1", "M5", "M15"})
+TIMEFRAMES = frozenset(timeframe.value for timeframe in Timeframe)
 MODES = frozenset({"live", "historical"})
 PRODUCER = "strategy-management"
 SCHEMA_VERSION = 1

@@ -1,7 +1,7 @@
 # web
 
 TypeScript, React, Vite; nginx at runtime (`docs/design.md`). Login screen, then one page with a candlestick chart
-(TradingView Lightweight Charts), timeframe switcher (M1, M5, M15), run panel (Start, Stop), live candles
+(TradingView Lightweight Charts), timeframe switcher (M1, M5, M15, H1), run panel (Start, Stop), live candles
 and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`).
 
 ## Layers
@@ -9,12 +9,14 @@ and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`)
 - `src/domain/`: no imports from outside the directory. `Candle`, `CandleSeries` (reset), `StrategyEvent`,
   `EventLog` (dedupe by `event_id`, reset), `RunState` (merge by `state_version`), `RunTracker` (latest run),
   `Timeframe`, `ConnectionState` (connected, reconnecting, disconnected), `ReconnectBackoff` (1, 2, 4 ... 15 s,
-  up to 20 % jitter, never above 15 s), `DataFreshness` (injected clock), `MarkerLayout` (placement on the
-  candle containing `event_time`), `ChartState` (the page's data and the rules that combine it), `PageView`.
+  up to 20 % jitter, never above 15 s), `DataFreshness` (injected clock, floor, end of replay), `SourceState` (answer of `GET /api/v1/source`),
+  `RuntimeConfig`, `MarkerAppearance` and `MarkerLayout` (placement on the candle containing `event_time`;
+  side, shape and colour by event type; tooltip text), `ChartState` (the page's data and the rules that combine it), `PageView`.
   Prices stay decimal strings; they become numbers only in `ui/chart/LightweightChartAdapter`.
 - `src/api/`: `GatewayHttp` with `SessionClient`, `CandlesClient`, `RunsClient`, `EventsClient` (paging),
   `WebSocketClient` (reconnection, close codes, 4401 ends the session), `MarketFeed` (page loading order, three
-  independent sections chart/run/markers with their own retry), `RunControl`, `TimeframeMemory`. Browser access
+  independent sections chart/run/markers with their own retry), `RunControl`, `TimeframeMemory`, `SourceClient` (read with every full load and every 10 s), `RuntimeConfigClient`
+  (`/config.json`; rewind of the replay starts a full load). Browser access
   sits behind the ports `Fetcher`, `SocketFactory`, `Scheduler`, `KeyValueStore`.
 - `src/ui/`: React components and hooks; the chart sits behind the `ChartAdapter` port.
 
@@ -22,8 +24,16 @@ and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`)
 
 All `data-testid` selectors of the iteration 2 acceptance document are implemented (login, timeframe, run,
 markers, section status, freshness, time zone). The page talks only to its own origin (`/api/`, `/ws`).
-`VITE_GENERATOR_CANDLE_INTERVAL_MS` and `VITE_GENERATOR_UPDATES_PER_CANDLE` (Docker build arguments
-`GENERATOR_CANDLE_INTERVAL_MS`, `GENERATOR_UPDATES_PER_CANDLE`) give the update interval for the freshness rule.
+The iteration 3 selectors `timeframe-H1`, `source-label`, `replay-cursor`, `replay-finished`, `marker-types` and
+`marker-sides` are implemented too (`marker-tooltips` is an extra hidden element).
+
+## Runtime configuration
+
+`docker-entrypoint.d/40-runtime-config.sh` writes `/tmp/config.json` at container start; nginx serves it as
+`/config.json` and the page reads it before anything else (it draws nothing and says what is missing if the file
+is absent or incomplete). Inputs: `CHART_INSTRUMENT`, and `UPDATE_INTERVAL_MS`, `FRESHNESS_FLOOR_MS`; when the
+last two are not set they are derived from `MARKET_DATA_MODE`, `GENERATOR_CANDLE_INTERVAL_MS`,
+`GENERATOR_UPDATES_PER_CANDLE` and `REPLAY_CANDLES_PER_SECOND` as in `docs/design-i3.md`.
 
 ## Runtime
 

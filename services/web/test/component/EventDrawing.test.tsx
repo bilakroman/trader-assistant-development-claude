@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Timeframe } from '../../src/domain/Timeframe';
+import { ConfigurationError } from '../../src/ui/ConfigurationError';
+import { ScreenFixture } from '../support/ScreenFixture';
+
+afterEach(cleanup);
+
+const RUN = '3f2a9c1e-7b4d-4e8a-9a55-1c2d3e4f5a6b';
+const DETAILS = { instrument: 'EURUSD', timeframe: 'M5' };
+
+/** One event of every type, two events on one candle of the drawing table, an unknown type and two events on one candle. */
+const addEventsOfEveryType = (screenFixture: ScreenFixture): void => {
+  const { gateway } = screenFixture.harness;
+  gateway.addRun({ run_id: RUN, state: 'running' });
+  const events: [number, string, string, string, Record<string, unknown>][] = [
+    [
+      1,
+      'BUY',
+      '2026-01-05T00:05:00Z',
+      'buy now',
+      { price: '1.08500', stop_loss: '1.08400', take_profit: '1.08700' },
+    ],
+    [2, 'SELL', '2026-01-05T00:10:00Z', 'sell now', { price: '1.08600' }],
+    [3, 'MARKER', '2026-01-05T00:15:00Z', 'candle 15', {}],
+    [4, 'MESSAGE', '2026-01-05T00:20:00Z', 'the direction of H1 is long', {}],
+    [5, 'SELL', '2026-01-05T00:20:00Z', 'sell again', {}],
+  ];
+  for (const [sequence, type, eventTime, text, details] of events) {
+    gateway.addEvent({
+      run_id: RUN,
+      sequence,
+      type,
+      event_time: eventTime,
+      content: { text },
+      details: { ...DETAILS, ...details },
+    });
+  }
+};
+
+/** The schema of the gateway lists four types; a newer strategy may send another, which arrives live and must be kept. */
+const openWithEveryType = async (page: ScreenFixture): Promise<void> => {
+  addEventsOfEveryType(page);
+  await page.open();
+  await page.harness.settle();
+  await page.serverSends({
+    type: 'strategy_event',
+    payload: {
+      event_id: '0b1f3f0e-5c27-5d0e-8f55-6d1d2d6d7a06',
+      run_id: RUN,
+      strategy_id: 'every-fifth-candle',
+      sequence: 6,
+      event_time: '2026-01-05T00:25:00Z',
+      type: 'FUTURE_TYPE',
+      content: { text: 'something new' },
+      details: DETAILS,
+    },
+  });
+};
+
+const EXPECTED_TYPES = 'BUY,SELL,MARKER,MESSAGE,SELL,FUTURE_TYPE';
+const EXPECTED_SIDES = 'below,above,above,above,above,above';
+const EXPECTED_TIMES =
+  '2026-01-05T00:05:00Z,2026-01-05T00:10:00Z,2026-01-05T00:15:00Z,2026-01-05T00:20:00Z,2026-01-05T00:20:00Z,2026-01-05T00:25:00Z';
+
+describe('Event drawing by type on every timeframe', () => {
+  const candleTimes: Record<string, string> = {
+    M1: EXPECTED_TIMES,
+    M5: EXPECTED_TIMES,
+    M15: '2026-01-05T00:00:00Z,2026-01-05T00:00:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z',
+    H1: Array.from({ length: 6 }, () => '2026-01-05T00:00:00Z').join(','),
+  };
+
+  it.each(Timeframe.all().map((timeframe) => [timeframe.name, timeframe] as const))(
+    '%s: every event is drawn on its candle, with type and side, none merged or dropped',
+    async (_name, timeframe) => {
+      const page = new ScreenFixture();
+      await openWithEveryType(page);
+      if (timeframe !== Timeframe.M1) {
+        await page.select(timeframe);
+      }
+      await page.harness.settle();
+
+      expect(page.attribute('chart', 'data-timeframe')).toBe(timeframe.name);
+      expect(page.text('marker-times')).toBe(EXPECTED_TIMES);
+      expect(page.text('marker-types')).toBe(EXPECTED_TYPES);
+      expect(page.text('marker-sides')).toBe(EXPECTED_SIDES);
+      expect(page.text('marker-candle-times')).toBe(candleTimes[timeframe.name]);
+      expect(page.text('marker-labels')).toBe(
+        'buy now,sell now,candle 15,the direction of H1 is long,sell again,something new',
+      );
+      expect(page.attribute('chart', 'data-marker-count')).toBe('6');
+    },
+  );
+
+  it('hands the chart the shape, side and colour of each type', async () => {
+    const page = new ScreenFixture();
+    await openWithEveryType(page);
+
+    expect(
+      page.chart.snapshot.markers.map(({ type, appearance }) => [
+        type,
+        appearance.side,
+        appearance.shape,
+        appearance.colour,
+      ]),
+    ).toEqual([
+      ['BUY', 'below', 'arrowUp', 'green'],
+      ['SELL', 'above', 'arrowDown', 'red'],
+      ['MARKER', 'above', 'circle', 'neutral'],
+      ['MESSAGE', 'above', 'bubble', 'neutral'],
+      ['SELL', 'above', 'arrowDown', 'red'],
+      ['FUTURE_TYPE', 'above', 'circle', 'neutral'],
+    ]);
+  });
+
+  it('gives BUY and SELL their prices and MESSAGE its full text in the tooltip', async () => {
+    const page = new ScreenFixture();
+    await openWithEveryType(page);
+
+    expect(page.text('marker-tooltips')).toBe(
+      [
+        'buy now, price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
+        'sell now, price: 1.08600',
+        'candle 15',
+        'the direction of H1 is long',
+        'sell again',
+        'something new',
+      ].join(' | '),
+    );
+  });
+
+  it('draws an event of any type that arrives live', async () => {
+    const page = new ScreenFixture();
+    page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
+    await page.open();
+    await page.harness.settle();
+
+    await page.serverSends({
+      type: 'strategy_event',
+      payload: {
+        event_id: '0b1f3f0e-5c27-5d0e-8f55-6d1d2d6d7a09',
+        run_id: RUN,
+        strategy_id: 'demo-buy',
+        sequence: 1,
+        event_time: '2026-01-05T00:30:00Z',
+        type: 'BUY',
+        content: { text: 'go long' },
+        details: { ...DETAILS, price: '1.1' },
+      },
+    });
+
+    expect(page.text('marker-types')).toBe('BUY');
+    expect(page.text('marker-sides')).toBe('below');
+  });
+});
+
+describe('ConfigurationError', () => {
+  it('says that the page cannot start and why', () => {
+    render(<ConfigurationError reason="configuration is missing or invalid: instrument" />);
+
+    expect(screen.getByTestId('config-error').textContent).toContain('cannot start');
+    expect(screen.getByTestId('config-error').textContent).toContain('instrument');
+    expect(screen.queryByTestId('chart')).toBeNull();
+  });
+});

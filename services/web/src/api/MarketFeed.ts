@@ -14,6 +14,7 @@ import { RunsClient } from './RunsClient';
 import { ScheduledCall, Scheduler } from './Scheduler';
 import { ServerMessage, Subscription, SubscriptionKeys } from './ServerMessage';
 import { SessionClient } from './SessionClient';
+import { SourceClient } from './SourceClient';
 import { SocketListener, WebSocketClient } from './WebSocketClient';
 
 export interface FeedObserver {
@@ -26,10 +27,14 @@ export interface FeedClients {
   readonly runs: RunsClient;
   readonly events: EventsClient;
   readonly session: SessionClient;
+  readonly source: SourceClient;
 }
 
 /** The strategy of iteration 2 runs on M5 whatever the chart shows (D-047). */
 export const STRATEGY_TIMEFRAME = Timeframe.M5;
+
+/** GET /api/v1/source is read with every full load and then at this interval (ws-protocol.md). */
+export const SOURCE_POLL_INTERVAL_MS = 10_000;
 
 type Section = 'chart' | 'run' | 'markers';
 type LiveMessage = Extract<ServerMessage, { kind: 'run' | 'strategy_event' }>;
@@ -41,7 +46,10 @@ type LiveMessage = Extract<ServerMessage, { kind: 'run' | 'strategy_event' }>;
  */
 export class MarketFeed implements SocketListener, RunSink {
   private readonly candleStream = new BufferedStream<Candle>((candle) => {
-    this.state.applyLiveCandle(candle);
+    if (this.state.applyLiveCandle(candle) === 'rewound') {
+      this.restartAfterRewind();
+      return;
+    }
     this.publish();
   });
   private readonly liveStream = new BufferedStream<LiveMessage>((message) => {
@@ -53,6 +61,9 @@ export class MarketFeed implements SocketListener, RunSink {
   private readonly retries = new Map<Section, ScheduledCall>();
   private readonly failures = new Map<Section, number>();
   private readonly generations = new Map<Section, number>();
+  private sourceGeneration = 0;
+  private sourceCheckRunning = false;
+  private sourcePoll: ScheduledCall | null = null;
   private strategyTimeframe = STRATEGY_TIMEFRAME;
   private fullLoading = false;
   private connected = false;
@@ -75,6 +86,10 @@ export class MarketFeed implements SocketListener, RunSink {
     this.observer = null;
     this.cancelRetries();
     this.invalidateLoads();
+    this.sourcePoll?.cancel();
+    this.sourcePoll = null;
+    this.sourceGeneration += 1;
+    this.sourceCheckRunning = false;
     this.socket.close();
   }
 
@@ -85,6 +100,9 @@ export class MarketFeed implements SocketListener, RunSink {
 
   /** Publishes the view again; the freshness indicator changes with time alone. */
   refresh(): void {
+    if (this.state.needsSourceCheck() && !this.sourceCheckRunning) {
+      this.loadSource();
+    }
     this.publish();
   }
 
@@ -194,12 +212,60 @@ export class MarketFeed implements SocketListener, RunSink {
         this.fullLoading = false;
         this.loadChart();
         this.loadRun();
+        this.loadSource();
+        this.keepPollingSource();
       }
       return;
     }
     if (key === this.keys.of(this.candlesSubscription(this.state.chartTimeframe))) {
       this.loadChart();
     }
+  }
+
+  /** The replay started again: everything is dropped and loaded anew, as after a reconnection. */
+  private restartAfterRewind(): void {
+    const chart = this.candlesSubscription(this.state.chartTimeframe);
+    const events = this.strategyEventsSubscription(this.strategyTimeframe);
+    for (const subscription of [chart, events, { channel: 'runs' } as const]) {
+      this.socket.unsubscribe(subscription);
+    }
+    this.beginFullLoad();
+  }
+
+  /** A failure leaves the last known source in place; the next poll tries again. */
+  private loadSource(): void {
+    const generation = ++this.sourceGeneration;
+    this.sourceCheckRunning = true;
+    this.clients.source
+      .current()
+      .then((source) => {
+        if (this.observer === null || generation !== this.sourceGeneration) {
+          return;
+        }
+        this.sourceCheckRunning = false;
+        this.state.applySource(source);
+        this.publish();
+      })
+      .catch((error: unknown) => {
+        if (this.observer === null || generation !== this.sourceGeneration) {
+          return;
+        }
+        this.sourceCheckRunning = false;
+        if (error instanceof UnauthorizedError) {
+          this.endSession();
+        }
+      });
+  }
+
+  private keepPollingSource(): void {
+    if (this.sourcePoll !== null) {
+      return;
+    }
+    const poll = (): void => {
+      this.loadSource();
+      this.sourcePoll = this.scheduler.schedule(poll, SOURCE_POLL_INTERVAL_MS);
+    };
+    this.sourcePoll = this.scheduler.schedule(poll, SOURCE_POLL_INTERVAL_MS);
   }
 
   private loadChart(): void {

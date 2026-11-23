@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { GetCandles } from '../application/GetCandles';
+import { GetMarketSource } from '../application/GetMarketSource';
 import { OutcomesProxy } from '../application/OutcomesProxy';
 import { RunsProxy } from '../application/RunsProxy';
 import { Logger, UpstreamService } from '../application/ports';
@@ -7,8 +8,10 @@ import { AccessModule } from './AccessModule';
 import { CandlesController } from './CandlesController';
 import { OutcomesController } from './OutcomesController';
 import { RunsController } from './RunsController';
+import { SourceController } from './SourceController';
 import {
   GET_CANDLES,
+  GET_MARKET_SOURCE,
   LOGGER,
   MARKET_DATA_SERVICE,
   OUTCOMES_PROXY,
@@ -20,8 +23,14 @@ import {
 /** The REST proxies of market-data, strategy-management and strategy-outcomes. */
 @Module({
   imports: [AccessModule],
-  controllers: [CandlesController, RunsController, OutcomesController],
+  controllers: [CandlesController, RunsController, OutcomesController, SourceController],
   providers: [
+    {
+      provide: GET_MARKET_SOURCE,
+      useFactory: (marketData: UpstreamService, logger: Logger): GetMarketSource =>
+        new GetMarketSource(marketData, logger),
+      inject: [MARKET_DATA_SERVICE, LOGGER],
+    },
     {
       provide: GET_CANDLES,
       useFactory: (marketData: UpstreamService, logger: Logger): GetCandles =>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from application.run_exit_code import RunExitCode
 from application.run_launcher import RunLauncher, RunStatus
 from application.run_registry import RunRegistry
 from application.status_reporter import StatusReporter
@@ -38,6 +39,10 @@ class RunMonitor:
         self._logger.error(
             "run process exited unexpectedly", extra={"run_id": str(record.run_id), "exit_code": exit_code}
         )
+        known = RunExitCode.from_code(exit_code)
+        if known is not None:
+            self._reporter.report(record.fail(known.reason, known.detail))
+            return
         self._reporter.report(
             record.fail(StatusReason.PROCESS_EXITED, f"process exited with code {exit_code}")
         )

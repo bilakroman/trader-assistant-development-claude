@@ -11,8 +11,11 @@ ENV_FILES := --env-file deploy/.env.example $(if $(wildcard $(LOCAL_ENV_FILE)),-
 export COMPOSE = docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
 # Directory of the secret files, as an absolute path for Compose and for the containers that mount it.
 export SECRETS_PATH = $(abspath $(SECRETS_DIR))
-# UPDATE_INTERVAL_MS and FRESHNESS_FLOOR_MS of the web build follow from the market data mode (tools/stack/derive-env.sh).
-$(foreach assignment,$(shell tools/stack/derive-env.sh deploy/.env.example $(wildcard $(LOCAL_ENV_FILE))),$(eval export $(assignment)))
+# The host directory with the histdata CSV files: the environment or the command line wins over deploy/.env (empty when unset).
+HISTDATA_DIR ?= $(shell sed -n 's/^HISTDATA_DIR=//p' $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
+export HISTDATA_DIR
+# The instrument of the stack, for the targets that act on its stored candles.
+MARKET_INSTRUMENT ?= $(shell sed -n 's/^MARKET_INSTRUMENT=//p' deploy/.env.example $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
 NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
 # Images are built one at a time: the target laptop has two or three cores.
@@ -42,7 +45,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: integration-run outage-run acceptance-run acceptance-regression secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -57,6 +60,20 @@ down: ## Stop and remove containers and the network of this project
 
 clean: ## Like down, and also remove the volumes of this project (and of no other project)
 	$(COMPOSE) down --remove-orphans --volumes
+
+# Loads the CSV files of HISTDATA_DIR (read-only mount) into the imported candles of the project. Flags: HISTDATA_INSTRUMENTS
+# (comma-separated) and IMPORT_ARGS (for example --replace). A refused import (replay of the instrument running) fails the target.
+import-histdata: check-secrets ## Import the histdata CSV files of HISTDATA_DIR into PostgreSQL (HISTDATA_INSTRUMENTS, IMPORT_ARGS)
+	@if [ -z "$(HISTDATA_DIR)" ]; then echo "HISTDATA_DIR is not set: name the host directory with the <INSTRUMENT>_M1_utc.csv files, for example 'make import-histdata HISTDATA_DIR=/path/to/histdata'" >&2; exit 1; fi
+	@if [ ! -d "$(HISTDATA_DIR)" ]; then echo "HISTDATA_DIR '$(HISTDATA_DIR)' is not a directory" >&2; exit 1; fi
+	@export HISTDATA_DIR="$(abspath $(HISTDATA_DIR))"; $(COMPOSE) build market-data && $(COMPOSE) --profile tools run --rm market-data-import $(IMPORT_ARGS)
+
+# The unix socket of PostgreSQL trusts local connections, so the delete runs under the market-data account itself.
+replay-reset: ## Delete the replayed candles (source histdata, MARKET_INSTRUMENT); refuses while market-data runs
+	@if $(COMPOSE) ps --status running --services | grep -qx market-data; then echo "market-data is running: stop it first (make down, or stop the market-data container)" >&2; exit 1; fi
+	@$(COMPOSE) up -d --wait postgres
+	@echo "DELETE FROM candles WHERE source = 'histdata' AND instrument = :'instrument';" | \
+	  $(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U market_data -d market_data -v instrument=$(MARKET_INSTRUMENT) -f -
 
 contracts: ## Validate the contract set (contracts/validate.py)
 	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -v $(CURDIR)/tools/contracts:/req:ro \

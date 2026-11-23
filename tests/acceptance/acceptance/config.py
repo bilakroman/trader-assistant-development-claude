@@ -28,6 +28,7 @@ class Settings:
     rabbitmq_amqp_host: str
     account_dir: Path
     secrets_dir: Path
+    fixture_dir: Path
 
     @classmethod
     def from_environment(cls) -> Settings:
@@ -49,7 +50,13 @@ class Settings:
             rabbitmq_amqp_host=env.get("RABBITMQ_AMQP_HOST", ""),
             account_dir=Path(env["ACCOUNT_DIR"]),
             secrets_dir=Path(env["SECRETS_DIR"]),
+            fixture_dir=Path(env.get("FIXTURE_DIR", "/fixtures")),
         )
+
+    @property
+    def stack_env_file(self) -> Path:
+        """The configuration of the stack as the orchestrator last applied it (KEY=VALUE lines)."""
+        return self.run_dir / "stack.env"
 
     @property
     def candle_interval_s(self) -> float:

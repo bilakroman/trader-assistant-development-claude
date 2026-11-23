@@ -1,0 +1,26 @@
+{
+ "AUDUSD": {
+  "case": "bad-header",
+  "line": 1
+ },
+ "EURGBP": {
+  "case": "negative-price",
+  "line": 5
+ },
+ "NZDUSD": {
+  "case": "bad-time",
+  "line": 5
+ },
+ "USDCAD": {
+  "case": "high-below-low",
+  "line": 5
+ },
+ "USDCHF": {
+  "case": "duplicate-time",
+  "line": 5
+ },
+ "USDJPY": {
+  "case": "descending-time",
+  "line": 5
+ }
+}

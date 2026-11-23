@@ -98,7 +98,7 @@ STATE_SCRIPT = """
     return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
   };
   const list = (id) => (text(id) || "").split(",").map((p) => p.trim()).filter((p) => p !== "");
-  const pressed = ["M1", "M5", "M15"].filter((n) => attr("timeframe-" + n, "aria-pressed") === "true");
+  const pressed = ["M1", "M5", "M15", "H1"].filter((n) => attr("timeframe-" + n, "aria-pressed") === "true");
   const disabled = (id) => { const e = byId(id); return e ? e.disabled : null; };
   return {
     loginFormVisible: visible("login-form"),
@@ -127,6 +127,14 @@ STATE_SCRIPT = """
     pressedTimeframes: pressed,
     syntheticLabelVisible: visible("synthetic-label"),
     logoutVisible: visible("logout"),
+    markerTypes: list("marker-types"),
+    markerSides: list("marker-sides"),
+    sourceLabel: text("source-label"),
+    dataSource: attr("source-label", "data-source"),
+    dataInstrument: attr("source-label", "data-instrument"),
+    replayCursor: text("replay-cursor"),
+    replayCursorTime: attr("replay-cursor", "data-time"),
+    replayFinished: visible("replay-finished"),
   };
 }
 """
@@ -162,6 +170,14 @@ class PageState:
     pressed_timeframes: tuple[str, ...]
     synthetic_label_visible: bool
     logout_visible: bool
+    marker_types: tuple[str, ...] = ()
+    marker_sides: tuple[str, ...] = ()
+    source_label: str = ""
+    data_source: str = ""
+    data_instrument: str = ""
+    replay_cursor: str = ""
+    replay_cursor_time: str = ""
+    replay_finished: bool = False
 
     @classmethod
     def from_page(cls, raw: JsonObject) -> PageState:
@@ -193,6 +209,14 @@ class PageState:
             pressed_timeframes=tuple(raw["pressedTimeframes"]),
             synthetic_label_visible=bool(raw["syntheticLabelVisible"]),
             logout_visible=bool(raw["logoutVisible"]),
+            marker_types=tuple(raw.get("markerTypes", [])),
+            marker_sides=tuple(raw.get("markerSides", [])),
+            source_label=raw.get("sourceLabel") or "",
+            data_source=raw.get("dataSource") or "",
+            data_instrument=raw.get("dataInstrument") or "",
+            replay_cursor=raw.get("replayCursor") or "",
+            replay_cursor_time=raw.get("replayCursorTime") or "",
+            replay_finished=bool(raw.get("replayFinished", False)),
         )
 
     @classmethod

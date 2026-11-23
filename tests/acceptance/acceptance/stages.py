@@ -14,7 +14,7 @@ from acceptance.account import SecretFiles, ThrowawayAccount
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError, ValidationLedger
 from acceptance.history import HistoryQuery
-from acceptance.kafka import TopicTap, ValidatedView
+from acceptance.kafka import TopicTap, TopicWatermark, ValidatedView
 from acceptance.observations import ObservationStore
 from acceptance.rabbit import MALFORMED_COMMAND, ObservationQueue, RabbitManagement, decode_message
 from acceptance.rest import CandleApi, GatewayApi
@@ -58,6 +58,11 @@ class Stages:
         api = CandleApi(self._settings.web_url, self._validator, "rest:snapshot")
         response = api.candles(self._history.first_candles(SNAPSHOT_SIZE))
         self._store.write(SNAPSHOT_FILE, {"status": response.status_code, "items": response.items})
+
+    def topic_mark(self) -> None:
+        """Remember where market.candles.v1 ends now (NC-I3-01 proves that nothing was published afterwards)."""
+        end = TopicWatermark(self._settings.kafka_bootstrap, "market.candles.v1").end()
+        self._store.write("topic-mark-candles.json", {"end": end})
 
     def rabbit_create(self) -> None:
         """Create the test-only queue and its account (AC-I2-13); remembered for the later stages."""
@@ -145,6 +150,7 @@ class StageCli:
         """Dispatch to stages."""
         self._commands = {
             "snapshot-history": stages.snapshot_history,
+            "topic-mark": stages.topic_mark,
             "rabbit-create": stages.rabbit_create,
             "rabbit-drain": stages.rabbit_drain,
             "rabbit-remove": stages.rabbit_remove,

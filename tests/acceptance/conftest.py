@@ -6,6 +6,7 @@ import pytest
 
 from acceptance.account import SecretFiles, ThrowawayAccount
 from acceptance.bridge import HostBridge
+from acceptance.candlereader import CandleReader, ImportedReader, SourceReader
 from acceptance.catalog import CheckCatalog
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractValidator, ValidationLedger
@@ -13,10 +14,12 @@ from acceptance.history import HistoryQuery
 from acceptance.hostfacts import HostFacts
 from acceptance.observability import GrafanaClient
 from acceptance.observations import ObservationStore
+from acceptance.oracle import CsvFixture, StreamOracle
 from acceptance.reporting import RESULTS_FILE
 from acceptance.rest import GatewayApi
 from acceptance.results import FAIL, PASS, CheckResult, ResultStore
 from acceptance.runs import RunApi
+from acceptance.stackconfig import StackConfig
 
 SKIPPED = "SKIP"
 MAX_DETAIL_CHARS = 2000
@@ -141,3 +144,45 @@ def runs(api: GatewayApi) -> RunApi:
 def grafana(settings: Settings, secret_files: SecretFiles) -> GrafanaClient:
     """Grafana (and Loki behind it) with the administrator account of the test stack."""
     return GrafanaClient(settings.grafana_url, secret_files.read("grafana_admin_password"))
+
+
+@pytest.fixture
+def stack_config(settings: Settings) -> StackConfig:
+    """The configuration the orchestrator applied to the stack for the checks that follow."""
+    return StackConfig.read(settings.stack_env_file)
+
+
+@pytest.fixture(scope="session")
+def eurusd(settings: Settings) -> CsvFixture:
+    """The EURUSD fixture file."""
+    return CsvFixture(settings.fixture_dir / "EURUSD_M1_utc.csv")
+
+
+@pytest.fixture(scope="session")
+def gbpusd(settings: Settings) -> CsvFixture:
+    """The GBPUSD fixture file."""
+    return CsvFixture(settings.fixture_dir / "GBPUSD_M1_utc.csv")
+
+
+@pytest.fixture(scope="session")
+def oracle(eurusd: CsvFixture) -> StreamOracle:
+    """The expected stream of the EURUSD fixture."""
+    return StreamOracle(eurusd.rows)
+
+
+@pytest.fixture
+def sources(api: GatewayApi) -> SourceReader:
+    """GET /api/v1/source with a fresh session."""
+    return SourceReader(api)
+
+
+@pytest.fixture
+def reader(api: GatewayApi, stack_config: StackConfig) -> CandleReader:
+    """Candle reads of the stack's instrument with a fresh session."""
+    return CandleReader(api, stack_config.instrument)
+
+
+@pytest.fixture
+def internal_api(settings: Settings, validator: ContractValidator) -> GatewayApi:
+    """A client of the internal endpoints of market-data (backend network, no session)."""
+    return GatewayApi(settings.market_data_url, validator, "rest:market-data-internal")

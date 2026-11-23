@@ -7,6 +7,7 @@ file; run.sh performs the operation of that name, records it as a host operation
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from acceptance.polling import Poller
@@ -23,10 +24,13 @@ class HostBridge:
         """Use directory for the request and done files."""
         self._directory = directory
 
-    def request(self, operation: str, timeout_s: float) -> None:
-        """Ask the host to perform the operation and wait until it is done."""
+    def request(self, operation: str, timeout_s: float, arguments: Mapping[str, str] | None = None) -> None:
+        """Ask the host to perform the operation (with KEY=VALUE arguments) and wait until it is done."""
         self._directory.mkdir(parents=True, exist_ok=True)
         done = self._directory / f"{operation}{DONE_SUFFIX}"
         done.unlink(missing_ok=True)
-        (self._directory / f"{operation}{REQUEST_SUFFIX}").touch()
+        lines = "".join(f"{key}={value}\n" for key, value in (arguments or {}).items())
+        pending = self._directory / f"{operation}.pending"
+        pending.write_text(lines, encoding="utf-8")
+        pending.replace(self._directory / f"{operation}{REQUEST_SUFFIX}")
         Poller(POLL_INTERVAL_S).until_true(done.exists, timeout_s, f"the host to perform '{operation}'")

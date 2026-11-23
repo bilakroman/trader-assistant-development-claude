@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from acceptance.bridge import HostBridge
-from acceptance.candlereader import SourceReader
+from acceptance.candlereader import CandleReader, SourceReader
 from acceptance.jsontypes import JsonObject
 from acceptance.oracle import (
     ExpectedEvent,
@@ -26,8 +26,8 @@ BRIDGE_TIMEOUT_S = 180.0
 FIRST_CANDLE_TIMEOUT_S = 120.0
 RUNNING_TIMEOUT_S = 90.0
 FINISH_TIMEOUT_S = 300.0
-SETTLE_POLLS = 3
-SETTLE_INTERVAL_S = 1.0
+SETTLE_INTERVAL_S = 2.0
+EVENTS_TIMEOUT_S = 150.0
 POLL_S = 0.1
 RUNNING_CURSOR_SLACK = timedelta(minutes=10)
 ACTIVE_STATES = ("starting", "running", "stopping")
@@ -101,15 +101,24 @@ class RunDriver:
             "the replay to finish",
         )
 
-    def settled_events(self, run_id: str) -> list[JsonObject]:
-        """The stored events once their number stopped changing."""
-        previous, stable = -1, 0
-        while stable < SETTLE_POLLS:
+    def events_matching(
+        self, run_id: str, matcher: EventMatcher, start: RunStart, upto: datetime | None = None
+    ) -> tuple[list[JsonObject], EventMatch]:
+        """The stored events once they equal the oracle's (the run may lag the replay) and stop changing.
+
+        Without a match the events of the last look and the closest difference are returned after the timeout.
+        """
+        deadline = time.monotonic() + EVENTS_TIMEOUT_S
+        while True:
             events = self._runs.events(run_id)
-            stable = stable + 1 if len(events) == previous else 0
-            previous = len(events)
+            match = matcher.find(events, start, upto)
+            if match.start_index is not None:
+                time.sleep(SETTLE_INTERVAL_S)
+                if self._runs.events(run_id) == events:
+                    return events, match
+            elif time.monotonic() > deadline:
+                return events, match
             time.sleep(SETTLE_INTERVAL_S)
-        return self._runs.events(run_id)
 
 
 @dataclass(frozen=True)
@@ -132,9 +141,15 @@ class EventMatcher:
         self._oracle = StrategyOracle(strategy_id, decimal_places)
         self._instrument = instrument
 
-    def find(self, stored: list[JsonObject], start: RunStart) -> EventMatch:
-        """Look through every closed M5 candle that closed after the request and began before `running`."""
-        wanted = [self.stored_tuple(event) for event in stored]
+    def find(self, stored: list[JsonObject], start: RunStart, upto: datetime | None = None) -> EventMatch:
+        """Look through every closed M5 candle that closed after the request and began before `running`.
+
+        With `upto` only the events up to that event time are compared (a run that was stopped early).
+        """
+        limit = None if upto is None else format_utc(upto)
+        wanted = [
+            t for t in (self.stored_tuple(event) for event in stored) if limit is None or str(t[3]) <= limit
+        ]
         closest = "no candidate start inside the window"
         best_common = -1
         for index in closed_m5_indexes(self._messages):
@@ -144,7 +159,11 @@ class EventMatcher:
                 or candle.open_time > start.cursor_when_running + RUNNING_CURSOR_SLACK
             ):
                 continue
-            expected = [event.as_tuple() for event in self._oracle.events(self._messages, index)]
+            expected = [
+                t
+                for t in (event.as_tuple() for event in self._oracle.events(self._messages, index))
+                if limit is None or str(t[3]) <= limit
+            ]
             if expected == wanted:
                 return EventMatch(index, candle.open_time, "")
             common = self._common_prefix(expected, wanted)
@@ -214,3 +233,13 @@ class StoredEventChecks:
     def times(events: list[JsonObject]) -> list[datetime]:
         """event_time of every event."""
         return [parse_utc(str(e["event_time"])) for e in events]
+
+
+class CandlePrecision:
+    """The number of decimal places the stack gives to prices (the oracle rounds strategy prices to it)."""
+
+    @staticmethod
+    def of(reader: CandleReader) -> int:
+        """Decimal places of the close of the latest M5 candle."""
+        close = str(reader.latest("M5", 1)[0]["close"])
+        return len(close.split(".")[1]) if "." in close else 0

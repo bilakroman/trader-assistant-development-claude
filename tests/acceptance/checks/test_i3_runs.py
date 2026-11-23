@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from acceptance.bridge import HostBridge
 from acceptance.browser import BrowserSession, ChartPage
 from acceptance.candlereader import CandleComparison, CandleReader, SourceReader
 from acceptance.config import Settings
 from acceptance.contracts import ContractValidator
-from acceptance.i3runs import EventMatcher, RunDriver, StoredEventChecks
+from acceptance.i3runs import CandlePrecision, EventMatcher, RunDriver, StoredEventChecks
 from acceptance.jsontypes import JsonObject
 from acceptance.kafka import KafkaRecord, TopicTap
 from acceptance.markers import MarkerAssertions
@@ -34,16 +34,12 @@ WARMUP_CURSOR = datetime(2025, 3, 9, 22, 30, tzinfo=UTC)
 WARMUP_END = datetime(2025, 3, 10, 4, 5, tzinfo=UTC)
 FIRST_ROW_TIME_KEY = "open_time"
 BRIDGE_TIMEOUT_S = 240.0
+WARMUP_LAG = timedelta(minutes=30)
 
 
 def _driver(settings: Settings, api: GatewayApi, runs: RunApi, stack_config: StackConfig) -> RunDriver:
     bridge = HostBridge(settings.run_dir / "bridge")
     return RunDriver(bridge, SourceReader(api), runs, stack_config.instrument)
-
-
-def _places(reader: CandleReader) -> int:
-    close = str(reader.latest("M5", 1)[0]["close"])
-    return len(close.split(".")[1]) if "." in close else 0
 
 
 def _record_types(observations: ObservationStore, settings: Settings, types: set[str]) -> None:
@@ -68,11 +64,10 @@ def test_AC_I3_11(
     driver = _driver(settings, api, runs, stack_config)
     start = driver.start_after_restart()
     driver.wait_finished()
-    events = driver.settled_events(start.run_id)
+    matcher = EventMatcher(oracle.messages, strategy, CandlePrecision.of(reader), stack_config.instrument)
+    events, match = driver.events_matching(start.run_id, matcher, start)
     assert events, f"{strategy}: the run stored no event"
     StoredEventChecks.common_fields(events, strategy, stack_config.instrument)
-    matcher = EventMatcher(oracle.messages, strategy, _places(reader), stack_config.instrument)
-    match = matcher.find(events, start)
     assert match.start_index is not None, (
         f"{strategy}: the stored events do not equal the oracle: {match.closest_difference}"
     )
@@ -118,11 +113,10 @@ def test_AC_I3_12(
     Poller(0.5).until(
         lambda: True if runs.get(start.run_id)["state"] == "stopped" else None, STATE_TIMEOUT_S, "the stop"
     )
-    events = driver.settled_events(start.run_id)
+    matcher = EventMatcher(oracle.messages, strategy, CandlePrecision.of(reader), stack_config.instrument)
+    events, match = driver.events_matching(start.run_id, matcher, start, WARMUP_END - WARMUP_LAG)
     assert events, f"{strategy}: no event between {WARMUP_CURSOR} and {WARMUP_END}"
     StoredEventChecks.common_fields(events, strategy, stack_config.instrument)
-    matcher = EventMatcher(oracle.messages, strategy, _places(reader), stack_config.instrument)
-    match = matcher.find(events, start)
     assert match.start_index is not None and match.start_time is not None, (
         f"{strategy}: the events differ from the oracle with warm-up history: {match.closest_difference}"
     )

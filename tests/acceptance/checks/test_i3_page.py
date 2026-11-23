@@ -10,7 +10,7 @@ from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.candlereader import CandleComparison, CandleReader, SourceReader
 from acceptance.config import Settings
 from acceptance.contracts import ContractValidator
-from acceptance.i3runs import EventMatcher, RunDriver
+from acceptance.i3runs import CandlePrecision, EventMatcher, RunDriver
 from acceptance.kafka import TopicTap
 from acceptance.markers import MarkerAssertions
 from acceptance.oracle import CsvFixture, StreamOracle
@@ -114,8 +114,13 @@ def test_AC_I3_13(
     )
     start = driver.start_after_restart()
     driver.wait_finished()
-    events = driver.settled_events(start.run_id)
-    assert events, "the run stored no event"
+    matcher = EventMatcher(
+        oracle.messages, stack_config.strategy, CandlePrecision.of(reader), stack_config.instrument
+    )
+    events, match = driver.events_matching(start.run_id, matcher, start)
+    assert match.start_index is not None, (
+        f"the stored events differ from the oracle: {match.closest_difference}"
+    )
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)
         state = page.wait_for(lambda s: bool(s.data_source), PAGE_LOAD_BUDGET_S, "source-label")
@@ -205,13 +210,13 @@ def test_AC_I3_14(
     for timeframe in ("M5", "M15", "H1"):
         difference = CandleComparison.difference(reader.history(timeframe), expected.closed(timeframe))
         assert difference is None, f"GBPUSD {timeframe}: {difference}"
-    events = driver.settled_events(start.run_id)
-    assert events and all(e["details"]["instrument"] == "GBPUSD" for e in events), f"events: {events[:2]}"
     matcher = EventMatcher(
         expected.messages, stack_config.strategy, len(str(served[-1]["close"]).split(".")[1]), "GBPUSD"
     )
-    assert matcher.find(events, start).start_index is not None, (
-        "the events of the GBPUSD run differ from the oracle"
+    events, match = driver.events_matching(start.run_id, matcher, start)
+    assert events and all(e["details"]["instrument"] == "GBPUSD" for e in events), f"events: {events[:2]}"
+    assert match.start_index is not None, (
+        f"the events of the GBPUSD run differ from the oracle: {match.closest_difference}"
     )
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)

@@ -45,7 +45,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -124,6 +124,17 @@ $(addprefix integration-,$(SERVICES)): integration-%:
 	@tools/stack/guard.sh $(PROJECT) $(SECRETS_DIR)
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
 	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 $(INTEGRATION_FLAGS_$*))
+
+# T-I3-06: the stack in replay mode on the fixture files of tests/integration/fixtures, one run of each demo strategy to the end of the data.
+REPLAY_FLOW_RATE ?= 20
+integration-replay: ## Start a replay-mode ta-test stack on the integration fixtures and drive a run of every demo strategy
+	$(call TEST_RUN,replay-flow-run)
+
+replay-flow-run: test-secrets
+	@export MARKET_DATA_MODE=replay REPLAY_CANDLES_PER_SECOND=$(REPLAY_FLOW_RATE) && \
+	$(MAKE) --no-print-directory import-histdata HISTDATA_DIR=tests/integration/fixtures && \
+	$(MAKE) --no-print-directory up && \
+	NETWORK=$(NETWORK) tests/integration/replay-flow.sh
 
 # NC-I2-07 at service level: the host stops RabbitMQ between the two phases of the strategy-execution outage test (a test
 # container has no Docker access). Needs `make up`. The state directory is a small temporary directory under /tmp.

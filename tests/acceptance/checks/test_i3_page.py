@@ -15,6 +15,7 @@ from acceptance.i3runs import CandlePrecision, EventMatcher, RunDriver
 from acceptance.kafka import TopicTap
 from acceptance.markers import MarkerAssertions
 from acceptance.oracle import CsvFixture, StreamOracle
+from acceptance.pagesync import ChartSync
 from acceptance.polling import Poller
 from acceptance.rest import GatewayApi
 from acceptance.runs import RunApi
@@ -43,16 +44,10 @@ def _open(browser: BrowserSession, timeframe: str | None = None) -> ChartPage:
     return page
 
 
-def _page_equals_rest(page: ChartPage, reader: CandleReader, timeframe: str) -> PageState:
-    def probe() -> PageState | None:
-        state = page.state()
-        latest = reader.latest(timeframe, 1)
-        if not latest or state.chart_timeframe != timeframe:
-            return None
-        same = (state.last_open_time, state.last_close) == (latest[0]["open_time"], latest[0]["close"])
-        return state if same else None
-
-    return Poller(0.5).until(probe, STATE_TIMEOUT_S, f"the {timeframe} chart to equal REST")
+def _page_equals_rest(
+    page: ChartPage, reader: CandleReader, timeframe: str, *, exact: bool = True
+) -> PageState:
+    return ChartSync(page, reader, timeframe).equals_rest(exact=exact)
 
 
 def test_AC_I3_08(
@@ -283,7 +278,7 @@ def test_NC_I3_08(
         assert "reconnecting" in seen and page.state().connection_status == "connected", (
             f"statuses seen: {sorted(seen)}"
         )
-        _page_equals_rest(page, reader, "M1")
+        _page_equals_rest(page, reader, "M1", exact=False)
         after = page.wait_for(
             lambda s: bool(s.replay_cursor_time) and s.replay_cursor_time > before.replay_cursor_time,
             STATE_TIMEOUT_S,

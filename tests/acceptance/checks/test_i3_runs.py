@@ -7,7 +7,7 @@ import time
 from datetime import UTC, datetime, timedelta
 
 from acceptance.bridge import HostBridge
-from acceptance.browser import BrowserSession, ChartPage
+from acceptance.browser import BrowserSession
 from acceptance.candlereader import CandleComparison, CandleReader, SourceReader
 from acceptance.config import Settings
 from acceptance.contracts import ContractValidator
@@ -17,6 +17,7 @@ from acceptance.kafka import KafkaRecord, TopicTap
 from acceptance.markers import MarkerAssertions
 from acceptance.observations import ObservationStore
 from acceptance.oracle import CsvFixture, StreamOracle, format_utc, parse_utc
+from acceptance.pagesync import ChartSync
 from acceptance.polling import Poller
 from acceptance.polling_http import HealthProbe
 from acceptance.rest import GatewayApi
@@ -219,7 +220,7 @@ def test_AC_I3_09(
             assert page.traffic.main_frame_navigations == navigations, (
                 "the page was reloaded instead of loading by itself"
             )
-            _page_equals_rest(page, reader)
+            ChartSync(page, reader, "M1").equals_rest(exact=False)
             assert runs.events(start.run_id) == stored_before or len(runs.events(start.run_id)) >= len(
                 stored_before
             ), "the stored events of the failed run changed"
@@ -231,6 +232,8 @@ def test_AC_I3_09(
                 STATE_TIMEOUT_S,
                 "the new run to run",
             )
+            _wait_finished(sources)
+            ChartSync(page, reader, "M1").equals_rest(exact=True)
             page.traffic.verify()
     finally:
         tap.stop()
@@ -271,21 +274,6 @@ def _assert_rewind_in_stream(tap: TopicTap, boundary: int, eurusd: CsvFixture) -
             f"sequence of {key} does not continue above {seen.get(key)}: {sequence}"
         )
         seen[key] = sequence
-
-
-def _page_equals_rest(page: ChartPage, reader: CandleReader) -> None:
-    def probe() -> bool | None:
-        state = page.state()
-        latest = reader.latest("M1", 1)
-        if not latest or state.chart_timeframe != "M1":
-            return None
-        return (
-            True
-            if (state.last_open_time, state.last_close) == (latest[0]["open_time"], latest[0]["close"])
-            else None
-        )
-
-    Poller(0.5).until(probe, STATE_TIMEOUT_S, "the chart to equal REST")
 
 
 def test_AC_I3_10(

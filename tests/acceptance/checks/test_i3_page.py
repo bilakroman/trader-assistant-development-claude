@@ -22,7 +22,7 @@ from acceptance.stackconfig import StackConfig
 PAGE_LOAD_BUDGET_S = 15.0
 FRESH_WATCH_S = 10.0
 FRESH_POLL_S = 0.5
-TIMEFRAME_ROUTE = ("M1", "M5", "M15", "H1", "M1")
+TIMEFRAME_ROUTE = ("M1", "M5", "M15", "H1", "M1")  # the page opens on M1; four switches follow
 BRIDGE_TIMEOUT_S = 240.0
 STATE_TIMEOUT_S = 60.0
 RECONNECT_TIMEOUT_S = 90.0
@@ -120,18 +120,24 @@ def test_AC_I3_13(
         page = _open(browser)
         state = page.wait_for(lambda s: bool(s.data_source), PAGE_LOAD_BUDGET_S, "source-label")
         _assert_source_label(state, stack_config.instrument)
-        for timeframe in TIMEFRAME_ROUTE:
-            mark = page.traffic.request_mark()
-            MarkerAssertions.select(page, timeframe)
-            time.sleep(1.0)
+        for index, timeframe in enumerate(TIMEFRAME_ROUTE):
+            mark = 0 if index == 0 else page.traffic.request_mark()
+            if index:
+                MarkerAssertions.select(page, timeframe)
+                time.sleep(1.0)
             requests = page.traffic.requests_since(mark)
-            candle_requests = [r for r in requests if r[0] == "GET" and "/api/v1/candles" in r[1]]
+            candle_requests = [
+                r
+                for r in requests
+                if r[0] == "GET" and "/api/v1/candles" in r[1] and f"timeframe={timeframe}" in r[1]
+            ]
             assert len(candle_requests) == 1, (
                 f"{timeframe}: {len(candle_requests)} candle requests: {requests}"
             )
-            assert not [r for r in requests if "/events" in r[1]], (
-                f"{timeframe}: events were requested: {requests}"
-            )
+            if index:
+                assert not [r for r in requests if "/events" in r[1]], (
+                    f"{timeframe}: events were requested: {requests}"
+                )
             history = reader.history(timeframe)
             shown = _page_equals_rest(page, reader, timeframe)
             limit = int(

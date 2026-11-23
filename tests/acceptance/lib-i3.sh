@@ -9,6 +9,13 @@ LABEL_PROJECT="com.docker.compose.project"
 LABEL_SERVICE="com.docker.compose.service"
 MARKET_DATA_PSQL=(psql -h 127.0.0.1 -U market_data -d market_data -At -F'|')
 
+# make compose-check renders the configuration twice itself (working ports and test ports): it must not inherit the test ports.
+compose_check_defaults() {
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL -u COMPOSE -u PROJECT -u WEB_PORT -u GRAFANA_PORT -u PROMETHEUS_PORT -u RABBITMQ_UI_PORT \
+    -u POSTGRES_PORT -u REDIS_PORT -u KAFKA_ADMIN_PORT -u KAFKA_UI_PORT -u GELF_PORT \
+    make -C "${ROOT}" --no-print-directory LOCAL_ENV_FILE= compose-check
+}
+
 # configure KEY=VALUE...: change the stack configuration and bring the stack to it (only changed services are recreated).
 configure() {
   stack_set "$@"

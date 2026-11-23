@@ -43,7 +43,8 @@ ACCEPTANCE_USER="$(id -u):$(id -g)"
 export ACCEPTANCE_USER FIXTURES
 export ACCEPTANCE_PUBLISHED_PORTS="web=${WEB_PORT:-8080},grafana=${GRAFANA_PORT:-3000},alloy=${GELF_PORT:-12201},rabbitmq=${RABBITMQ_UI_PORT:-15672},prometheus=${PROMETHEUS_PORT:-9090},postgres=${POSTGRES_PORT:-5432},redis=${REDIS_PORT:-6379},kafka=${KAFKA_ADMIN_PORT:-9094}"
 export ACCEPTANCE_SECRETS_DIR="${SECRETS}"
-COMPOSE="${COMPOSE} -f ${ROOT}/tests/acceptance/compose.acceptance.yaml"
+# ACCEPTANCE_COMPOSE_OVERRIDE (optional): one more Compose file, for checking the suite against a candidate fix of a service.
+COMPOSE="${COMPOSE} -f ${ROOT}/tests/acceptance/compose.acceptance.yaml${ACCEPTANCE_COMPOSE_OVERRIDE:+ -f ${ACCEPTANCE_COMPOSE_OVERRIDE}}"
 export COMPOSE
 
 STACK_CONFIG_KEYS=(MARKET_DATA_MODE MARKET_INSTRUMENT REPLAY_CANDLES_PER_SECOND REPLAY_ON_RESTART REPLAY_START_TIME DEFAULT_STRATEGY_ID MARKET_TIMEFRAMES)
@@ -196,7 +197,7 @@ db_isolation() {
   fi
 }
 
-host_client() { docker run --rm -i --network host --user "$(id -u):$(id -g)" "$@"; }
+host_client() { docker run --rm -i --network host --user "$(id -u):$(id -g)" -e POSTGRES_PORT -e REDIS_PORT "$@"; }
 
 # AC-I2-19: PostgreSQL and Redis through the published loopback ports, with and without the right password.
 # One short container per client image (two in total), each running all of its probes.
@@ -205,16 +206,16 @@ admin_clients() {
   pg_password="$(cat "${SECRETS}/postgres_admin_password")"
   redis_password="$(cat "${SECRETS}/redis_admin_password")"
   host_client -e PGPASSWORD="${pg_password}" "${POSTGRES_IMAGE}" sh -c '
-    psql -h 127.0.0.1 -U admin -d postgres -tAc "select datname from pg_database" 2>&1
-    PGPASSWORD= psql -w -h 127.0.0.1 -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-without-password
-    PGPASSWORD=wrong-password psql -w -h 127.0.0.1 -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-with-wrong-password
+    psql -h 127.0.0.1 -p "${POSTGRES_PORT:-5432}" -U admin -d postgres -tAc "select datname from pg_database" 2>&1
+    PGPASSWORD= psql -w -h 127.0.0.1 -p "${POSTGRES_PORT:-5432}" -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-without-password
+    PGPASSWORD=wrong-password psql -w -h 127.0.0.1 -p "${POSTGRES_PORT:-5432}" -U admin -d postgres -tAc "select 1" >/dev/null 2>&1 || echo refused-with-wrong-password
   ' >"${FACTS}/admin-postgres.txt" 2>&1
   host_client -e REDISCLI_AUTH="${redis_password}" "${REDIS_IMAGE}" sh -c '
-    redis-cli -h 127.0.0.1 --user admin --no-auth-warning ping 2>&1
-    redis-cli -h 127.0.0.1 --user admin --no-auth-warning --scan >/dev/null 2>&1 && echo scan-ok
+    redis-cli -h 127.0.0.1 -p "${REDIS_PORT:-6379}" --user admin --no-auth-warning ping 2>&1
+    redis-cli -h 127.0.0.1 -p "${REDIS_PORT:-6379}" --user admin --no-auth-warning --scan >/dev/null 2>&1 && echo scan-ok
     unset REDISCLI_AUTH
-    [ "$(redis-cli -h 127.0.0.1 --user admin ping 2>&1)" != PONG ] && echo refused-without-password
-    [ "$(redis-cli -h 127.0.0.1 --user admin --pass wrong-password --no-auth-warning ping 2>&1)" != PONG ] && echo refused-with-wrong-password
+    [ "$(redis-cli -h 127.0.0.1 -p "${REDIS_PORT:-6379}" --user admin ping 2>&1)" != PONG ] && echo refused-without-password
+    [ "$(redis-cli -h 127.0.0.1 -p "${REDIS_PORT:-6379}" --user admin --pass wrong-password --no-auth-warning ping 2>&1)" != PONG ] && echo refused-with-wrong-password
   ' >"${FACTS}/admin-redis.txt" 2>&1
 }
 

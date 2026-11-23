@@ -15,7 +15,9 @@ class PortPlan:
     @classmethod
     def from_environment(cls) -> PortPlan:
         """Parse PUBLISHED_PORTS=service=port,service=port."""
-        entries = [item.split("=", 1) for item in os.environ["PUBLISHED_PORTS"].split(",") if "=" in item]
+        entries = [
+            item.split("=", 1) for item in os.environ.get("PUBLISHED_PORTS", "").split(",") if "=" in item
+        ]
         return cls(dict(entries))
 
     def ports_of(self, service: str) -> set[str]:

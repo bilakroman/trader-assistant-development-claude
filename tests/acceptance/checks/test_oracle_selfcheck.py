@@ -1,8 +1,8 @@
-"""The oracle against the hand-checked properties of the fixture; needs no stack (run: pytest -k selfcheck)."""
+"""The oracle against the hand-checked properties of the fixture; needs no stack (pytest -k selfcheck)."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -18,10 +18,9 @@ from acceptance.oracle import (
 )
 
 PLACES = 5
-SUNDAY_OPEN = datetime(2025, 3, 9, 22, 0, tzinfo=timezone.utc)
-MISSING_HOUR = datetime(2025, 3, 10, 1, 0, tzinfo=timezone.utc)
-LAST_M5_MISSING_HOUR = datetime(2025, 3, 10, 3, 0, tzinfo=timezone.utc)
-FRIDAY_LAST_HOUR = datetime(2025, 3, 7, 21, 0, tzinfo=timezone.utc)
+MISSING_HOUR = datetime(2025, 3, 10, 1, 0, tzinfo=UTC)
+LAST_M5_MISSING_HOUR = datetime(2025, 3, 10, 3, 0, tzinfo=UTC)
+FRIDAY_LAST_HOUR = datetime(2025, 3, 7, 21, 0, tzinfo=UTC)
 
 
 @pytest.fixture(scope="module")

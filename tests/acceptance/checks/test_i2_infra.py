@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 
@@ -18,6 +19,7 @@ from acceptance.kafka import KafkaCredentials, KafkaPublisher
 from acceptance.observability import GrafanaClient, PrometheusClient
 from acceptance.observations import ObservationStore
 from acceptance.polling import Poller
+from acceptance.portplan import PortPlan
 from acceptance.rabbit import STATUS_QUEUE, AmqpClient, RabbitManagement
 from acceptance.rest import GatewayApi
 from acceptance.runs import RunApi, parse_time
@@ -71,24 +73,18 @@ START_AFTER = {
 LOOPBACK = "127.0.0.1"
 # docs/design.md, table "Containers": published ports of the default stack.
 PUBLISHED = {
-    "web": {"8080"},
-    "grafana": {"3000"},
-    "alloy": {"12201"},
-    "rabbitmq": {"15672"},
-    "prometheus": {"9090"},
-    "postgres": {"5432"},
-    "redis": {"6379"},
-    "kafka": {"9094"},
+    service: PortPlan.from_environment().ports_of(service)
+    for service in PortPlan.from_environment().by_service
 }
 # docs/design.md, table "Containers": (memory limit in MiB, CPU limit).
 LIMITS = {
     "kafka": (640, 1.0),
     "kafka-init": (256, 0.5),
-    "postgres": (320, 0.5),
+    "postgres": (384, 0.5),
     "rabbitmq": (320, 0.5),
     "rabbitmq-init": (64, 0.25),
     "redis": (64, 0.25),
-    "market-data": (96, 0.5),
+    "market-data": (128, 0.5),
     "strategy-execution": (384, 1.0),
     "strategy-management": (160, 0.5),
     "strategy-management-worker": (96, 0.25),
@@ -395,8 +391,8 @@ def test_AC_I2_19(host_facts: HostFacts, settings: Settings, secret_files: Secre
 
 
 def _check_kafka_ui(settings: Settings, secret_files: SecretFiles, wrong: str) -> None:
-    base = "http://127.0.0.1:8081"
-    assert host_facts_available(base), "Kafka UI does not answer on 127.0.0.1:8081"
+    base = f"http://127.0.0.1:{os.environ.get('KAFKA_UI_PORT', '8081')}"
+    assert host_facts_available(base), f"Kafka UI does not answer on {base}"
     anonymous = httpx.get(f"{base}/api/clusters", follow_redirects=False, timeout=10)
     assert anonymous.status_code in (301, 302, 303, 307, 401) and "login" in (
         anonymous.headers.get("location", "login")

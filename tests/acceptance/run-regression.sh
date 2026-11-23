@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Iteration 1 and 2 checks in generator mode (`make acceptance-regression`; docs/acceptance-i3.md, AC-I3-15).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib-i3.sh"
+
+export ACCEPTANCE_SET=regression
 
 rm -rf "${RUN_DIR}"
 mkdir -p "${FACTS}" "${LOGS}" "${RUN_DIR}/data" "${RUN_DIR}/bridge" "${ACCOUNT}"
 chmod 700 "${ACCOUNT}"
+: >"${STACK_ENV}"
 
 say "building and linting the acceptance image"
 ${COMPOSE} --profile acceptance build acceptance >"${LOGS}/build.log" 2>&1 || { tail -n 20 "${LOGS}/build.log"; exit 2; }
@@ -101,14 +105,24 @@ run_checks contracts AC_I2_13
 (export "${RESTART_ENV[@]}"; run_checks ac1-11 AC_I1_11)
 op restore-default clean_up
 
-# 10. AC-I1-07 judges everything validated so far; the table is the result
+# 10. AC-I1-07 judges everything validated so far
 run_checks final AC_I1_07
+
+# 11. AC-I3-11 (R): the three demo strategies that are not in the fast set, in replay mode on the fixture files
+${COMPOSE} stop market-data >/dev/null 2>&1
+op imp-regression import_histdata "${FIXTURES}"
+configure MARKET_DATA_MODE=replay REPLAY_CANDLES_PER_SECOND=100
+for strategy in demo-buy demo-sell every-fifth-candle; do
+  configure "DEFAULT_STRATEGY_ID=${strategy}"
+  run_expression "strategy-${strategy}" "AC_I3_11 and not event_types"
+done
+CHECK_ENV=(-e "EXPECTED_EVENT_TYPES=BUY,SELL,MARKER")
+run_expression event-types "event_types"
+CHECK_ENV=()
+
 say "result table"
 in_container python -m acceptance.reporting
 status=$?
-mkdir -p "${ROOT}/reports"
-cp "${RUN_DIR}/results.md" "${ROOT}/reports/acceptance-last-run.md"
-cp "${RUN_DIR}/i2-resources.md" "${ROOT}/reports/i2-resources.md" 2>/dev/null || true
 if ! stack_wait_ready >"${LOGS}/final-ready.log" 2>&1; then
   say "the default stack is not healthy after the run"
   status=1

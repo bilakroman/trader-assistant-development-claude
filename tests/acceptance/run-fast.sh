@@ -15,8 +15,8 @@ SLOW_RATE=20
 FAST_RATE=100
 
 # ACCEPTANCE_STEPS (space separated step names) runs only those steps against an existing stack and keeps the run directory;
-# it is a tool for developing the suite, a run for acceptance never sets it. Steps: generator import replay strategies
-# slow other startup final lint separation.
+# it is a tool for developing the suite, a run for acceptance never sets it. Steps: up repo generator import replay strategies
+# slow other startup final lint separation. (up, repo and generator are the first three.)
 want() { [[ -z "${ACCEPTANCE_STEPS:-}" || " ${ACCEPTANCE_STEPS} " == *" $1 "* ]]; }
 if [[ -z "${ACCEPTANCE_STEPS:-}" ]]; then
   rm -rf "${RUN_DIR}"
@@ -55,18 +55,20 @@ load_pid=$!
 trap 'touch "${RUN_DIR}/bridge.stop"; kill "${bridge_pid}" "${load_pid}" 2>/dev/null' EXIT
 
 # AC-I3-01: the working project of the test is simulated, so that the owner's real volumes are never touched.
-if want generator; then
+if want up; then
   (unset COMPOSE; work_create)
   work_dump work-volumes-before.txt
-
-  # 1. Generator mode, the default configuration: start, repository checks, the internal endpoint is absent.
+  # 1. Generator mode, the default configuration.
   op clean make_target clean
   op secrets-generate make_target secrets
   op up make_target up
-  op compose-check make_target compose-check
+fi
+if want repo; then
+  op compose-check compose_check_defaults
   op audit make_target audit
   op contracts make_target contracts
-  run_stage rabbit-create
+fi
+if want generator; then
   run_expression generator "NC_I3_05_generator"
 fi
 

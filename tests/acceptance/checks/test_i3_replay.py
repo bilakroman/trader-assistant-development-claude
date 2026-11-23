@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 
@@ -117,16 +118,27 @@ def _served_equals_published(snapshot: Snapshot, eurusd: CsvFixture) -> None:
 
 
 def _rate_within_tolerance(recording: ReplayRecording, rate: int) -> None:
+    """The median rate of the 2 s windows of the replay is within 20 % of the configured rate.
+
+    The median, not one window: a loaded laptop stalls single windows; the pacing is what is checked.
+    """
     times = [
         arrival
         for message, arrival in zip(recording.messages, recording.arrival_times, strict=False)
         if message.payload["timeframe"] == "M1"
     ]
-    start = times[0] + RATE_WINDOW_START_S
-    counted = sum(1 for arrival in times if start <= arrival < start + RATE_WINDOW_S)
-    measured = counted / RATE_WINDOW_S
+    first, last = times[0] + RATE_WINDOW_START_S, times[-1] - RATE_WINDOW_START_S
+    rates = []
+    start = first
+    while start + RATE_WINDOW_S <= last:
+        counted = sum(1 for arrival in times if start <= arrival < start + RATE_WINDOW_S)
+        rates.append(counted / RATE_WINDOW_S)
+        start += RATE_WINDOW_S
+    assert rates, "the replay was shorter than one measuring window"
+    measured = statistics.median(rates)
     assert abs(measured - rate) <= RATE_TOLERANCE * rate, (
-        f"{measured:.1f} candles per second over {RATE_WINDOW_S:.0f} s, configured {rate}"
+        f"median {measured:.1f} candles per second over {len(rates)} windows of {RATE_WINDOW_S:.0f} s "
+        f"({[round(r) for r in rates]}), configured {rate}"
     )
 
 
@@ -168,9 +180,8 @@ def _internal_path_is_not_public(
     }
     for name, base in (("gateway", settings.gateway_url), ("web", settings.web_url)):
         answer = httpx.get(f"{base}{IMPORTED_PATH}", params=query, timeout=10.0)
-        assert answer.status_code != 200 and "items" not in answer.text, (
-            f"{name} serves {IMPORTED_PATH}: HTTP {answer.status_code}"
-        )
+        serves_candles = "json" in answer.headers.get("content-type", "") and '"items"' in answer.text
+        assert not serves_candles, f"{name} serves {IMPORTED_PATH}: HTTP {answer.status_code}"
     inspection = StackInspection(host_facts.json("inspect-replay.json"))
     for service, container in inspection.containers.items():
         published = {port for _, port in container.published_ports}

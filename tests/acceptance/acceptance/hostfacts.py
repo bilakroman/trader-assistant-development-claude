@@ -34,8 +34,8 @@ class HostFacts:
         self._dir = facts_dir
 
     def operation(self, name: str) -> HostOperation:
-        """Return the recorded operation with this name."""
-        for entry in self.json_lines(OPERATIONS_FILE):
+        """Return the latest recorded operation with this name."""
+        for entry in reversed(self.json_lines(OPERATIONS_FILE)):
             if entry["name"] == name:
                 return HostOperation(
                     name, int(entry["exit_code"]), int(entry["started_epoch_ms"]), float(entry["seconds"])

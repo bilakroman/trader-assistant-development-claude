@@ -85,12 +85,16 @@ nc01_scenario() {
   run_stage topic-mark
   make_target down >"${LOGS}/nc01-down.log" 2>&1
   stack_set MARKET_INSTRUMENT=USDJPY
-  local since codes cid services="" service status
-  since="$(date +%s)"
+  local codes cid services="" service status events_pid
+  # The die events are recorded live while `make up` runs: the daemon keeps only a short history of them.
+  docker events --filter "container=${PROJECT}-market-data-1" --filter event=die --format '{{.Actor.Attributes.exitCode}}' \
+    >"${FACTS}/nc01-die-events.txt" &
+  events_pid=$!
   op nc01-up make_target up
+  sleep 3
+  kill "${events_pid}" 2>/dev/null
   cid="$(container_id market-data)"
-  codes="$(docker events --since "${since}" --until "$(date +%s)" --filter "container=${PROJECT}-market-data-1" --filter event=die \
-    --format '{{.Actor.Attributes.exitCode}}' | paste -sd, -)"
+  codes="$(paste -sd, - <"${FACTS}/nc01-die-events.txt")"
   for service in gateway web strategy-execution; do
     status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$(container_id "${service}")" 2>/dev/null || echo absent)"
     services+="${services:+,}\"${service}\":\"${status:-absent}\""
@@ -165,7 +169,12 @@ work_make() {
 work_up() {
   mkdir -p "${WORK_SECRETS}"
   chmod 700 "${WORK_SECRETS}"
-  (unset COMPOSE; work_make secrets && work_make up)
+  local password
+  password="$(head -c 18 /dev/urandom | base64 | tr -d '/+=\n')"
+  (
+    unset COMPOSE "${STACK_CONFIG_KEYS[@]}"
+    work_make secrets && printf '%s\n%s\n%s\n' work "${password}" "${password}" | work_make set-password && work_make up
+  )
 }
 
 work_down() { (unset COMPOSE; work_make down); }

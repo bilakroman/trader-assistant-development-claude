@@ -12,10 +12,10 @@ export COMPOSE = docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES
 # Directory of the secret files, as an absolute path for Compose and for the containers that mount it.
 export SECRETS_PATH = $(abspath $(SECRETS_DIR))
 # The host directory with the histdata CSV files: the environment or the command line wins over deploy/.env (empty when unset).
-HISTDATA_DIR ?= $(shell sed -n 's/^HISTDATA_DIR=//p' $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
+HISTDATA_DIR ?= $(shell sed -n 's/^HISTDATA_DIR=//p' /dev/null $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
 export HISTDATA_DIR
 # The instrument of the stack, for the targets that act on its stored candles.
-MARKET_INSTRUMENT ?= $(shell sed -n 's/^MARKET_INSTRUMENT=//p' deploy/.env.example $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
+MARKET_INSTRUMENT ?= $(shell sed -n 's/^MARKET_INSTRUMENT=//p' /dev/null deploy/.env.example $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
 NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
 # Images are built one at a time: the target laptop has two or three cores.

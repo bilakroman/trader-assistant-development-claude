@@ -29,7 +29,11 @@ describe('CandleMessageParser', () => {
   });
 
   it('accepts a failed run that lost its data to a replay restart', () => {
-    const payload = { state: 'failed', state_reason: 'data_rewound', stopped_at: '2026-11-20T10:05:00Z' };
+    const payload = {
+      state: 'failed',
+      state_reason: 'data_rewound',
+      stopped_at: '2026-11-20T10:05:00Z',
+    };
 
     expect(() => new RunMessageParser(new RunVersions()).parse(runMessage(payload))).not.toThrow();
   });

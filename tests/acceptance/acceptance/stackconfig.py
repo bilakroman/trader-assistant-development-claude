@@ -1,4 +1,4 @@
-"""The configuration of the test stack that the orchestrator applied last (tests/acceptance/.run/stack.env)."""
+"""The configuration of the test stack that the orchestrator applied last (.run/stack.env)."""
 
 from __future__ import annotations
 

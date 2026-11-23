@@ -1,6 +1,6 @@
-"""The independent oracle of iteration 3: expected aggregated candles, expected stream and expected strategy events.
+"""The independent oracle of iteration 3: expected candles, expected stream and expected strategy events.
 
-Written from rule 6 of contracts/streams.md and the demo strategy table of docs/design-i3.md, from the CSV fixture only.
+Written from rule 6 of contracts/streams.md and the demo strategy table of docs/design-i3.md.
 It shares no code with the services.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -41,7 +41,7 @@ def parse_utc(text: str) -> datetime:
 
 def format_utc(moment: datetime) -> str:
     """The timestamp form of the contracts."""
-    return moment.astimezone(timezone.utc).strftime(TIMESTAMP_FORMAT)
+    return moment.astimezone(UTC).strftime(TIMESTAMP_FORMAT)
 
 
 @dataclass(frozen=True)
@@ -117,7 +117,7 @@ class CsvFixture:
             self._rows = [
                 OracleCandle(
                     M1,
-                    datetime.strptime(row["time_utc"], CSV_TIME_FORMAT).replace(tzinfo=timezone.utc),
+                    datetime.strptime(row["time_utc"], CSV_TIME_FORMAT).replace(tzinfo=UTC),
                     Decimal(row["open"]),
                     Decimal(row["high"]),
                     Decimal(row["low"]),
@@ -172,13 +172,17 @@ class StreamOracle:
         """The final closed candles of a timeframe, in time order (gaps stay gaps)."""
         return [m.candle for m in self._messages if m.closed and m.candle.timeframe == timeframe]
 
-    def aggregate_of(self, timeframe: str, start: datetime, rows: Sequence[OracleCandle]) -> OracleCandle | None:
+    def aggregate_of(
+        self, timeframe: str, start: datetime, rows: Sequence[OracleCandle]
+    ) -> OracleCandle | None:
         """The aggregate of the rows inside one interval, or None when the interval has no row."""
         end = start + timedelta(minutes=MINUTES[timeframe])
         inside = [row for row in rows if start <= row.open_time < end]
         if not inside:
             return None
-        result = OracleCandle(timeframe, start, inside[0].open, inside[0].high, inside[0].low, inside[0].close)
+        result = OracleCandle(
+            timeframe, start, inside[0].open, inside[0].high, inside[0].low, inside[0].close
+        )
         for row in inside[1:]:
             result = result.extended_with(row)
         return result
@@ -248,7 +252,7 @@ class StrategyOracle:
     def events(self, messages: Sequence[OracleMessage], first_live_index: int) -> list[ExpectedEvent]:
         """Events of a run whose first live M5 candle is the closed M5 message at first_live_index.
 
-        Closed M5 and H1 messages before that index only fill the windows (warm-up): nothing is emitted for them.
+        Closed M5 and H1 messages before that index only fill the windows (warm-up).
         """
         events: list[ExpectedEvent] = []
         latest_h1: OracleCandle | None = None
@@ -304,7 +308,13 @@ class StrategyOracle:
             up = h1.close > h1.open
             return [
                 self._event(
-                    sequence, "BUY" if up else "SELL", "BUY: H1 up" if up else "SELL: H1 down", candle, candle.close, None, None
+                    sequence,
+                    "BUY" if up else "SELL",
+                    "BUY: H1 up" if up else "SELL: H1 down",
+                    candle,
+                    candle.close,
+                    None,
+                    None,
                 )
             ]
         return []

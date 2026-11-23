@@ -1,4 +1,4 @@
-"""Runs of the demo strategies on a replay: starting them at a known place of the stream and judging their events."""
+"""Runs of the demo strategies on a replay: starting them at a known place and judging their events."""
 
 from __future__ import annotations
 
@@ -122,22 +122,27 @@ class EventMatch:
 
 
 class EventMatcher:
-    """Finds a first live candle, inside the window the run could have started in, whose events equal the stored ones."""
+    """Finds a first live candle, inside the possible start window, whose events equal the stored ones."""
 
-    def __init__(self, messages: list[OracleMessage], strategy_id: str, decimal_places: int, instrument: str) -> None:
+    def __init__(
+        self, messages: list[OracleMessage], strategy_id: str, decimal_places: int, instrument: str
+    ) -> None:
         """Use the oracle stream; prices are rounded to decimal_places."""
         self._messages = messages
         self._oracle = StrategyOracle(strategy_id, decimal_places)
         self._instrument = instrument
 
     def find(self, stored: list[JsonObject], start: RunStart) -> EventMatch:
-        """Look through every closed M5 candle that closed after the request and began before `running` + slack."""
+        """Look through every closed M5 candle that closed after the request and began before `running`."""
         wanted = [self.stored_tuple(event) for event in stored]
         closest = "no candidate start inside the window"
         best_common = -1
         for index in closed_m5_indexes(self._messages):
             candle = self._messages[index].candle
-            if candle.last_minute <= start.cursor_before or candle.open_time > start.cursor_when_running + RUNNING_CURSOR_SLACK:
+            if (
+                candle.last_minute <= start.cursor_before
+                or candle.open_time > start.cursor_when_running + RUNNING_CURSOR_SLACK
+            ):
                 continue
             expected = [event.as_tuple() for event in self._oracle.events(self._messages, index)]
             if expected == wanted:
@@ -187,7 +192,8 @@ class EventMatcher:
         left = expected[common] if common < len(expected) else None
         right = wanted[common] if common < len(wanted) else None
         return (
-            f"closest start {format_utc(start)}: {common} events agree, then expected {left} but stored {right} "
+            f"closest start {format_utc(start)}: {common} events agree, then expected {left} "
+            f"but stored {right} "
             f"({len(expected)} expected, {len(wanted)} stored)"
         )
 

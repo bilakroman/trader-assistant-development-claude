@@ -1,4 +1,4 @@
-"""Observation of one complete replay from its first message: Kafka messages and REST snapshots taken while it runs."""
+"""One complete replay observed from its first message: Kafka messages and REST snapshots."""
 
 from __future__ import annotations
 

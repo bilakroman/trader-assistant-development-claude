@@ -1,4 +1,4 @@
-"""The host ports the stack under test publishes (docs/design.md table plus the port variables of design-i3.md)."""
+"""The host ports the stack under test publishes (docs/design.md plus the port variables of design-i3.md)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ class PortPlan:
     def from_environment(cls) -> PortPlan:
         """Parse PUBLISHED_PORTS=service=port,service=port."""
         entries = [item.split("=", 1) for item in os.environ["PUBLISHED_PORTS"].split(",") if "=" in item]
-        return cls({name: port for name, port in entries})
+        return cls(dict(entries))
 
     def ports_of(self, service: str) -> set[str]:
         """The ports a service may publish."""

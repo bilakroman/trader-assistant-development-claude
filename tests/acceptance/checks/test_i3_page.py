@@ -34,7 +34,9 @@ QUIET_S = 5.0
 def _open(browser: BrowserSession, timeframe: str | None = None) -> ChartPage:
     page = browser.new_chart_page()
     page.open()
-    page.wait_for(lambda s: s.candle_count > 0 and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+    page.wait_for(
+        lambda s: s.candle_count > 0 and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart"
+    )
     if timeframe is not None and timeframe != "M1":
         MarkerAssertions.select(page, timeframe)
     return page
@@ -53,30 +55,43 @@ def _page_equals_rest(page: ChartPage, reader: CandleReader, timeframe: str) -> 
 
 
 def test_AC_I3_08(
-    settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, reader: CandleReader, stack_config: StackConfig
+    settings: Settings,
+    validator: ContractValidator,
+    api: GatewayApi,
+    runs: RunApi,
+    reader: CandleReader,
+    stack_config: StackConfig,
 ) -> None:
-    """Pages on M5 and H1 stay open to the end of the data: the cursor moves, `finished` shows, freshness stays."""
+    """Pages on M5 and H1 stay open to the end: the cursor moves, `finished` shows, freshness stays."""
     runs.ensure_stopped()
     sources = SourceReader(api)
     HostBridge(settings.run_dir / "bridge").request("market-data-restart", BRIDGE_TIMEOUT_S)
     with BrowserSession(settings.web_url, validator) as browser:
         pages = {"M5": _open(browser, "M5"), "H1": _open(browser, "H1")}
         for timeframe, page in pages.items():
-            first = page.wait_for(lambda s: bool(s.replay_cursor_time), PAGE_LOAD_BUDGET_S, f"{timeframe}: replay-cursor")
+            first = page.wait_for(
+                lambda s: bool(s.replay_cursor_time), PAGE_LOAD_BUDGET_S, f"{timeframe}: replay-cursor"
+            )
             moved = page.wait_for(
-                lambda s, before=first.replay_cursor_time: bool(s.replay_cursor_time) and s.replay_cursor_time > before,  # type: ignore[misc]
+                lambda s, before=first.replay_cursor_time: (
+                    bool(s.replay_cursor_time) and s.replay_cursor_time > before
+                ),  # type: ignore[misc]
                 PAGE_LOAD_BUDGET_S,
                 f"{timeframe}: replay-cursor to advance",
             )
             assert moved.replay_cursor_time > first.replay_cursor_time
-        Poller(0.5).until(lambda: True if sources.read()["state"] == "finished" else None, 300.0, "the replay to finish")
+        Poller(0.5).until(
+            lambda: True if sources.read()["state"] == "finished" else None, 300.0, "the replay to finish"
+        )
         finished_at = time.monotonic()
         for timeframe, page in pages.items():
             page.wait_for(lambda s: s.replay_finished, STATE_TIMEOUT_S, f"{timeframe}: replay-finished")
         while time.monotonic() - finished_at < FRESH_WATCH_S:
             for timeframe, page in pages.items():
                 state = page.state()
-                assert state.freshness == "fresh", f"{timeframe}: data-freshness is {state.freshness} after the end of the data"
+                assert state.freshness == "fresh", (
+                    f"{timeframe}: data-freshness is {state.freshness} after the end of the data"
+                )
                 assert state.replay_finished and state.connection_status == "connected", state
             time.sleep(FRESH_POLL_S)
         for timeframe, page in pages.items():
@@ -93,8 +108,10 @@ def test_AC_I3_13(
     oracle: StreamOracle,
     stack_config: StackConfig,
 ) -> None:
-    """All four timeframes in replay mode: REST candles, source label, no synthetic label, no gaps filled, markers."""
-    driver = RunDriver(HostBridge(settings.run_dir / "bridge"), SourceReader(api), runs, stack_config.instrument)
+    """All four timeframes in replay mode: REST candles, source label, no gaps filled, markers."""
+    driver = RunDriver(
+        HostBridge(settings.run_dir / "bridge"), SourceReader(api), runs, stack_config.instrument
+    )
     start = driver.start_after_restart()
     driver.wait_finished()
     events = driver.settled_events(start.run_id)
@@ -109,22 +126,33 @@ def test_AC_I3_13(
             time.sleep(1.0)
             requests = page.traffic.requests_since(mark)
             candle_requests = [r for r in requests if r[0] == "GET" and "/api/v1/candles" in r[1]]
-            assert len(candle_requests) == 1, f"{timeframe}: {len(candle_requests)} candle requests: {requests}"
-            assert not [r for r in requests if "/events" in r[1]], f"{timeframe}: events were requested: {requests}"
+            assert len(candle_requests) == 1, (
+                f"{timeframe}: {len(candle_requests)} candle requests: {requests}"
+            )
+            assert not [r for r in requests if "/events" in r[1]], (
+                f"{timeframe}: events were requested: {requests}"
+            )
             history = reader.history(timeframe)
             shown = _page_equals_rest(page, reader, timeframe)
-            limit = int(parse_qs(urlparse(candle_requests[0][1]).query).get("limit", [str(DEFAULT_PAGE_LIMIT)])[0])
-            assert shown.candle_count == min(len(history), limit), (
-                f"{timeframe}: {shown.candle_count} candles on the chart, REST holds {len(history)} (page limit {limit}): a gap was filled"
+            limit = int(
+                parse_qs(urlparse(candle_requests[0][1]).query).get("limit", [str(DEFAULT_PAGE_LIMIT)])[0]
             )
-            difference = CandleComparison.difference(history, oracle.closed(timeframe)) if timeframe != "M1" else None
+            assert shown.candle_count == min(len(history), limit), (
+                f"{timeframe}: {shown.candle_count} candles on the chart, REST holds {len(history)} "
+                f"(page limit {limit}): a gap was filled"
+            )
+            difference = (
+                CandleComparison.difference(history, oracle.closed(timeframe)) if timeframe != "M1" else None
+            )
             assert difference is None, f"{timeframe}: REST differs from the oracle: {difference}"
             MarkerAssertions.equal(page, timeframe, events, [str(c["open_time"]) for c in history])
             _assert_source_label(shown, stack_config.instrument)
             assert not shown.synthetic_label_visible, "synthetic-label is visible on replayed data"
         MarkerAssertions.select(page, "H1")
         page.reload()
-        remembered = page.wait_for(lambda s: s.candle_count > 0 and s.chart_timeframe != "", PAGE_LOAD_BUDGET_S, "the reloaded chart")
+        remembered = page.wait_for(
+            lambda s: s.candle_count > 0 and s.chart_timeframe != "", PAGE_LOAD_BUDGET_S, "the reloaded chart"
+        )
         assert remembered.chart_timeframe == "H1" and remembered.pressed_timeframes == ("H1",), (
             f"H1 is not remembered after a reload: {remembered.chart_timeframe}"
         )
@@ -134,7 +162,9 @@ def test_AC_I3_13(
 def _assert_source_label(state: PageState, instrument: str) -> None:
     assert state.data_source == "histdata", f"data-source is {state.data_source!r}"
     assert state.data_instrument == instrument, f"data-instrument is {state.data_instrument!r}"
-    assert "Historical data (histdata)" in state.source_label and instrument in state.source_label, state.source_label
+    assert "Historical data (histdata)" in state.source_label and instrument in state.source_label, (
+        state.source_label
+    )
 
 
 def test_AC_I3_14(
@@ -153,9 +183,13 @@ def test_AC_I3_14(
     source = sources.read()
     assert (source["mode"], source["instrument"]) == ("replay", "GBPUSD"), source
     other = CandleReader(api, "EURUSD").reply("M1", limit="5")
-    assert (other.status_code, other.body.get("code")) == (404, "NOT_FOUND"), f"EURUSD candles: {other.status_code} {other.body}"
+    assert (other.status_code, other.body.get("code")) == (404, "NOT_FOUND"), (
+        f"EURUSD candles: {other.status_code} {other.body}"
+    )
     refused = runs.start("EURUSD")
-    assert (refused.status_code, refused.body.get("code")) == (404, "NOT_FOUND"), f"run on EURUSD: {refused.status_code} {refused.body}"
+    assert (refused.status_code, refused.body.get("code")) == (404, "NOT_FOUND"), (
+        f"run on EURUSD: {refused.status_code} {refused.body}"
+    )
     start = driver.start_after_restart()
     driver.wait_finished()
     served = reader.history("M1")
@@ -167,8 +201,12 @@ def test_AC_I3_14(
         assert difference is None, f"GBPUSD {timeframe}: {difference}"
     events = driver.settled_events(start.run_id)
     assert events and all(e["details"]["instrument"] == "GBPUSD" for e in events), f"events: {events[:2]}"
-    matcher = EventMatcher(expected.messages, stack_config.strategy, len(str(served[-1]["close"]).split(".")[1]), "GBPUSD")
-    assert matcher.find(events, start).start_index is not None, "the events of the GBPUSD run differ from the oracle"
+    matcher = EventMatcher(
+        expected.messages, stack_config.strategy, len(str(served[-1]["close"]).split(".")[1]), "GBPUSD"
+    )
+    assert matcher.find(events, start).start_index is not None, (
+        "the events of the GBPUSD run differ from the oracle"
+    )
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)
         state = page.wait_for(lambda s: bool(s.data_instrument), PAGE_LOAD_BUDGET_S, "source-label")
@@ -177,7 +215,9 @@ def test_AC_I3_14(
         page.traffic.verify()
 
 
-def test_NC_I3_02(settings: Settings, validator: ContractValidator, api: GatewayApi, stack_config: StackConfig) -> None:
+def test_NC_I3_02(
+    settings: Settings, validator: ContractValidator, api: GatewayApi, stack_config: StackConfig
+) -> None:
     """REPLAY_START_TIME after the last candle: finished at once, no cursor, nothing published."""
     tap = TopicTap(settings.kafka_bootstrap, CANDLES_TOPIC, from_beginning=False)
     tap.start()
@@ -196,7 +236,12 @@ def test_NC_I3_02(settings: Settings, validator: ContractValidator, api: Gateway
 
 
 def test_NC_I3_08(
-    settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, reader: CandleReader, stack_config: StackConfig
+    settings: Settings,
+    validator: ContractValidator,
+    api: GatewayApi,
+    runs: RunApi,
+    reader: CandleReader,
+    stack_config: StackConfig,
 ) -> None:
     """The gateway is stopped during the replay and started again: the page reconnects and catches up."""
     bridge = HostBridge(settings.run_dir / "bridge")
@@ -215,7 +260,9 @@ def test_NC_I3_08(
             if status == "connected" and "reconnecting" in seen:
                 break
             time.sleep(0.25)
-        assert "reconnecting" in seen and page.state().connection_status == "connected", f"statuses seen: {sorted(seen)}"
+        assert "reconnecting" in seen and page.state().connection_status == "connected", (
+            f"statuses seen: {sorted(seen)}"
+        )
         _page_equals_rest(page, reader, "M1")
         after = page.wait_for(
             lambda s: bool(s.replay_cursor_time) and s.replay_cursor_time > before.replay_cursor_time,

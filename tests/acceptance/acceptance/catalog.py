@@ -1,4 +1,4 @@
-"""The automated checks of docs/acceptance.md (iteration 2, iteration 1 checks it keeps) and docs/acceptance-i3.md."""
+"""The automated checks of docs/acceptance.md (iterations 1 and 2) and of docs/acceptance-i3.md."""
 
 from __future__ import annotations
 
@@ -79,7 +79,12 @@ class CheckCatalog:
         CheckDefinition("AC-I1-11", "(I1) restart with other generator settings", ("ac1-11-restart",)),
         CheckDefinition("AC-I3-15", "regression and generator mode: every check above passes", ()),
         CheckDefinition("AC-I3-01", "test stack separation", ("work-up", "clean-test"), FAST),
-        CheckDefinition("AC-I3-02", "import, idempotence, --replace", ("imp-run1", "imp-run2", "imp-run3", "imp-replace"), FAST),
+        CheckDefinition(
+            "AC-I3-02",
+            "import, idempotence, --replace",
+            ("imp-run1", "imp-run2", "imp-run3", "imp-replace"),
+            FAST,
+        ),
         CheckDefinition("AC-I3-03", "import failures and refusal", ("imp-refused",), FAST),
         CheckDefinition("AC-I3-04", "replay start, source state, rate", ("market-data-restart",), FAST),
         CheckDefinition("AC-I3-05", "history limited to the cursor, internal endpoint", (), FAST),
@@ -102,7 +107,9 @@ class CheckCatalog:
         CheckDefinition("NC-I3-05", "internal endpoint errors", (), FAST),
         CheckDefinition("NC-I3-06", "run on an unserved timeframe", (), FAST),
         CheckDefinition("NC-I3-07", "run process killed during the replay", ("nc04-kill",), FAST),
-        CheckDefinition("NC-I3-08", "gateway stopped during the replay", ("gateway-stop", "gateway-start"), FAST),
+        CheckDefinition(
+            "NC-I3-08", "gateway stopped during the replay", ("gateway-stop", "gateway-start"), FAST
+        ),
     )
 
     @classmethod
@@ -122,6 +129,6 @@ class CheckCatalog:
 
     @staticmethod
     def identifier_in(name: str) -> str | None:
-        """Extract AC-I3-nn, NC-I3-nn, AC-I2-nn, NC-I2-nn or AC-I1-nn from a test name such as test_AC_I2_04."""
+        """Extract a check identifier such as AC-I3-04 from a test name such as test_AC_I3_04."""
         match = CHECK_NAME_PATTERN.search(name)
         return None if match is None else f"{match.group(1)}-I{match.group(2)}-{match.group(3)}"

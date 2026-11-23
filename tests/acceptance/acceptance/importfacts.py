@@ -1,4 +1,4 @@
-"""Facts about the import command and about the stored imported candles, as the orchestrator collected them."""
+"""Facts about the import command and the stored imported candles, as the orchestrator collected them."""
 
 from __future__ import annotations
 
@@ -23,7 +23,9 @@ class ImportLine:
     @classmethod
     def find(cls, output: str, file_name: str, instrument: str) -> ImportLine:
         """The line that names the file (or, failing that, the instrument) and carries counts."""
-        lines = [line for line in output.splitlines() if file_name in line or re.search(rf"\b{instrument}\b", line)]
+        lines = [
+            line for line in output.splitlines() if file_name in line or re.search(rf"\b{instrument}\b", line)
+        ]
         assert lines, f"the output has no line for {instrument}:\n{output}"
         text = lines[-1] if len(lines) == 1 else max(lines, key=lambda line: len(cls._counts(line)))
         return cls(text, cls._counts(text))
@@ -86,7 +88,12 @@ class DatabaseDump:
                 checksums[parts[1]] = parts[2]
             elif parts[0] == "file":
                 files[parts[1]] = FileRecord(
-                    parts[1], int(parts[2]), parts[3], int(parts[4]), parts[5][:SECOND_PREFIX_LENGTH], parts[6][:SECOND_PREFIX_LENGTH]
+                    parts[1],
+                    int(parts[2]),
+                    parts[3],
+                    int(parts[4]),
+                    parts[5][:SECOND_PREFIX_LENGTH],
+                    parts[6][:SECOND_PREFIX_LENGTH],
                 )
         return cls(rows, checksums, files)
 

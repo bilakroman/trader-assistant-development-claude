@@ -184,7 +184,12 @@ class TopicTap:
         key = raw_key.decode("utf-8") if isinstance(raw_key, bytes) else None
         value = raw_value if isinstance(raw_value, bytes) else b""
         return KafkaRecord(
-            message.topic() or "", message.partition() or 0, message.offset() or 0, key, value, time.monotonic()
+            message.topic() or "",
+            message.partition() or 0,
+            message.offset() or 0,
+            key,
+            value,
+            time.monotonic(),
         )
 
 
@@ -271,9 +276,13 @@ class TopicWatermark:
             }
         )
         try:
-            partitions = consumer.list_topics(self._topic, timeout=METADATA_TIMEOUT_S).topics[self._topic].partitions
+            partitions = (
+                consumer.list_topics(self._topic, timeout=METADATA_TIMEOUT_S).topics[self._topic].partitions
+            )
             return sum(
-                consumer.get_watermark_offsets(TopicPartition(self._topic, partition), timeout=METADATA_TIMEOUT_S)[1]
+                consumer.get_watermark_offsets(
+                    TopicPartition(self._topic, partition), timeout=METADATA_TIMEOUT_S
+                )[1]
                 for partition in partitions
             )
         finally:

@@ -59,7 +59,9 @@ class ResultStore:
         if self._path.exists():
             for line in self._path.read_text(encoding="utf-8").splitlines():
                 entry: JsonObject = json.loads(line)
-                result = CheckResult(entry["check_id"], entry["outcome"], float(entry["seconds"]), entry["detail"])
+                result = CheckResult(
+                    entry["check_id"], entry["outcome"], float(entry["seconds"]), entry["detail"]
+                )
                 known = latest.get(result.check_id)
                 latest[result.check_id] = result if known is None else self._merge(known, result)
         return latest
@@ -75,7 +77,7 @@ class ResultTable:
     """Renders the table of all checks: ID, result, duration."""
 
     def __init__(self, results: dict[str, CheckResult], run_set: str = REGRESSION) -> None:
-        """Render the given results for the fast set or the regression set; checks without a result are NOT RUN."""
+        """Render the results of the fast or the regression set; checks without a result are NOT RUN."""
         self._results = dict(results)
         self._set = run_set
         if run_set == REGRESSION:
@@ -96,7 +98,12 @@ class ResultTable:
         earlier = [i for i in CheckCatalog.identifiers_of(REGRESSION) if i != GENERATOR_REGRESSION_CHECK]
         failing = [i for i in earlier if self._results.get(i) is None or self._results[i].outcome != PASS]
         seconds = sum(r.seconds for i, r in self._results.items() if i in earlier)
-        return CheckResult(GENERATOR_REGRESSION_CHECK, FAIL if failing else PASS, seconds, "not passed: " + ", ".join(failing))
+        return CheckResult(
+            GENERATOR_REGRESSION_CHECK,
+            FAIL if failing else PASS,
+            seconds,
+            "not passed: " + ", ".join(failing),
+        )
 
     def derived(self) -> CheckResult:
         """AC-I2-17 passes when the five iteration 1 checks it names pass."""
@@ -122,7 +129,8 @@ class ResultTable:
             outcome = self._outcome(definition.check_id)
             lines.append(f"| {definition.check_id} | {outcome} | {seconds:.1f} s | {definition.title} |")
         lines.append(
-            f"| total | {PASS if self.all_passed() else FAIL} | {total:.1f} s | set {self._set}; manual checks are not run |"
+            f"| total | {PASS if self.all_passed() else FAIL} | {total:.1f} s | "
+            f"set {self._set}; manual checks are not run |"
         )
         for definition in self._shown():
             result = self._results.get(definition.check_id)
@@ -137,7 +145,9 @@ class ResultTable:
         if self._set == FAST:
             return tuple(d for d in CheckCatalog.DEFINITIONS if d.tier == FAST)
         return tuple(
-            d for d in CheckCatalog.DEFINITIONS if d.tier == REGRESSION or d.check_id == STRATEGY_REGRESSION_CHECK
+            d
+            for d in CheckCatalog.DEFINITIONS
+            if d.tier == REGRESSION or d.check_id == STRATEGY_REGRESSION_CHECK
         )
 
     def _outcome(self, check_id: str) -> str:

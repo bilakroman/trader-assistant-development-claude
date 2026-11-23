@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from acceptance.bridge import HostBridge
-from acceptance.browser import BrowserSession
+from acceptance.browser import BrowserSession, ChartPage
 from acceptance.candlereader import CandleComparison, CandleReader, SourceReader
 from acceptance.config import Settings
 from acceptance.contracts import ContractValidator
@@ -16,7 +16,7 @@ from acceptance.jsontypes import JsonObject
 from acceptance.kafka import KafkaRecord, TopicTap
 from acceptance.markers import MarkerAssertions
 from acceptance.observations import ObservationStore
-from acceptance.oracle import AGGREGATED, CsvFixture, StreamOracle, format_utc, parse_utc
+from acceptance.oracle import CsvFixture, StreamOracle, format_utc, parse_utc
 from acceptance.polling import Poller
 from acceptance.polling_http import HealthProbe
 from acceptance.rest import GatewayApi
@@ -30,8 +30,8 @@ HALF_WAY = 0.5
 STATE_TIMEOUT_S = 60.0
 KILL_TIMEOUT_S = 10.0
 SEEN_TYPES_FILE = "i3-event-types-seen.json"
-WARMUP_CURSOR = datetime(2025, 3, 9, 22, 30, tzinfo=timezone.utc)
-WARMUP_END = datetime(2025, 3, 10, 4, 5, tzinfo=timezone.utc)
+WARMUP_CURSOR = datetime(2025, 3, 9, 22, 30, tzinfo=UTC)
+WARMUP_END = datetime(2025, 3, 10, 4, 5, tzinfo=UTC)
 FIRST_ROW_TIME_KEY = "open_time"
 BRIDGE_TIMEOUT_S = 240.0
 
@@ -63,7 +63,7 @@ def test_AC_I3_11(
     stack_config: StackConfig,
     observations: ObservationStore,
 ) -> None:
-    """One demo strategy from the first candle to the end of the data: stored events and chart markers equal the oracle."""
+    """One demo strategy to the end of the data: stored events and chart markers equal the oracle."""
     strategy = stack_config.strategy
     driver = _driver(settings, api, runs, stack_config)
     start = driver.start_after_restart()
@@ -73,12 +73,18 @@ def test_AC_I3_11(
     StoredEventChecks.common_fields(events, strategy, stack_config.instrument)
     matcher = EventMatcher(oracle.messages, strategy, _places(reader), stack_config.instrument)
     match = matcher.find(events, start)
-    assert match.start_index is not None, f"{strategy}: the stored events do not equal the oracle: {match.closest_difference}"
+    assert match.start_index is not None, (
+        f"{strategy}: the stored events do not equal the oracle: {match.closest_difference}"
+    )
     _record_types(observations, settings, {str(e["type"]) for e in events})
     with BrowserSession(settings.web_url, validator) as browser:
         page = browser.new_chart_page()
         page.open()
-        page.wait_for(lambda s: s.candle_count > 0 and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+        page.wait_for(
+            lambda s: s.candle_count > 0 and s.connection_status == "connected",
+            PAGE_LOAD_BUDGET_S,
+            "the chart",
+        )
         for timeframe in TIMEFRAMES:
             MarkerAssertions.select(page, timeframe)
             times = [str(c["open_time"]) for c in reader.history(timeframe)]
@@ -109,7 +115,9 @@ def test_AC_I3_12(
     start = driver.start_at(WARMUP_CURSOR)
     driver.wait_for_cursor(WARMUP_END)
     runs.stop(start.run_id)
-    Poller(0.5).until(lambda: True if runs.get(start.run_id)["state"] == "stopped" else None, STATE_TIMEOUT_S, "the stop")
+    Poller(0.5).until(
+        lambda: True if runs.get(start.run_id)["state"] == "stopped" else None, STATE_TIMEOUT_S, "the stop"
+    )
     events = driver.settled_events(start.run_id)
     assert events, f"{strategy}: no event between {WARMUP_CURSOR} and {WARMUP_END}"
     StoredEventChecks.common_fields(events, strategy, stack_config.instrument)
@@ -119,10 +127,16 @@ def test_AC_I3_12(
         f"{strategy}: the events differ from the oracle with warm-up history: {match.closest_difference}"
     )
     first = parse_utc(str(events[0]["event_time"]))
-    assert min(StoredEventChecks.times(events)) >= match.start_time, "an event is earlier than the first candle of the run"
+    assert min(StoredEventChecks.times(events)) >= match.start_time, (
+        "an event is earlier than the first candle of the run"
+    )
     triggering = _h1_before(oracle, first)
-    assert triggering is not None and parse_utc(format_utc(triggering)).timestamp() + 3600 > start.cursor_before.timestamp(), (
-        f"the first event belongs to the H1 candle {triggering}, which was already closed when the run started "
+    assert (
+        triggering is not None
+        and parse_utc(format_utc(triggering)).timestamp() + 3600 > start.cursor_before.timestamp()
+    ), (
+        f"the first event belongs to the H1 candle {triggering}, "
+        "which was already closed when the run started "
         f"(cursor {start.cursor_before})"
     )
 
@@ -168,7 +182,7 @@ def test_AC_I3_09(
     eurusd: CsvFixture,
     stack_config: StackConfig,
 ) -> None:
-    """Restart of market-data half way, from-start: rewind, sequences continue, run fails with data_rewound."""
+    """Restart half way, from-start: rewind, sequences continue, the run fails with data_rewound."""
     driver = _driver(settings, api, runs, stack_config)
     sources = SourceReader(api)
     tap = TopicTap(settings.kafka_bootstrap, CANDLES_TOPIC, from_beginning=False)
@@ -178,9 +192,15 @@ def test_AC_I3_09(
         with BrowserSession(settings.web_url, validator) as browser:
             page = browser.new_chart_page()
             page.open()
-            page.wait_for(lambda s: s.candle_count > 0 and s.connection_status == "connected", PAGE_LOAD_BUDGET_S, "the chart")
+            page.wait_for(
+                lambda s: s.candle_count > 0 and s.connection_status == "connected",
+                PAGE_LOAD_BUDGET_S,
+                "the chart",
+            )
             _wait_progress(sources, eurusd, HALF_WAY)
-            Poller(0.5).until(lambda: True if runs.events(start.run_id) else None, STATE_TIMEOUT_S, "a stored event")
+            Poller(0.5).until(
+                lambda: True if runs.events(start.run_id) else None, STATE_TIMEOUT_S, "a stored event"
+            )
             stored_before = runs.events(start.run_id)
             navigations = page.traffic.main_frame_navigations
             last_before = page.state().last_open_time
@@ -188,18 +208,30 @@ def test_AC_I3_09(
             driver.restart_replay()
             _assert_rewind_in_stream(tap, boundary, eurusd)
             run = Poller(0.5).until(
-                lambda: r if (r := runs.get(start.run_id))["state"] == "failed" else None, STATE_TIMEOUT_S, "the run to fail"
+                lambda: r if (r := runs.get(start.run_id))["state"] == "failed" else None,
+                STATE_TIMEOUT_S,
+                "the run to fail",
             )
-            assert run.get("state_reason") == "data_rewound", f"the run failed with {run.get('state_reason')}: {run}"
-            page.wait_for(lambda s: s.run_state == "failed" and "data_rewound" in s.run_reason, STATE_TIMEOUT_S, "run-state failed")
+            assert run.get("state_reason") == "data_rewound", (
+                f"the run failed with {run.get('state_reason')}: {run}"
+            )
             page.wait_for(
-                lambda s: bool(s.last_open_time) and s.last_open_time < last_before, STATE_TIMEOUT_S, "the page to load the rewound candles"
+                lambda s: s.run_state == "failed" and "data_rewound" in s.run_reason,
+                STATE_TIMEOUT_S,
+                "run-state failed",
             )
-            assert page.traffic.main_frame_navigations == navigations, "the page was reloaded instead of loading by itself"
+            page.wait_for(
+                lambda s: bool(s.last_open_time) and s.last_open_time < last_before,
+                STATE_TIMEOUT_S,
+                "the page to load the rewound candles",
+            )
+            assert page.traffic.main_frame_navigations == navigations, (
+                "the page was reloaded instead of loading by itself"
+            )
             _page_equals_rest(page, reader)
-            assert runs.events(start.run_id) == stored_before or len(runs.events(start.run_id)) >= len(stored_before), (
-                "the stored events of the failed run changed"
-            )
+            assert runs.events(start.run_id) == stored_before or len(runs.events(start.run_id)) >= len(
+                stored_before
+            ), "the stored events of the failed run changed"
             runs.ensure_stopped()
             again = runs.start(stack_config.instrument)
             assert again.status_code == 202, f"a new run cannot be started: {again.status_code} {again.body}"
@@ -238,21 +270,29 @@ def _assert_rewind_in_stream(tap: TopicTap, boundary: int, eurusd: CsvFixture) -
         key = str(record.key)
         earlier_max[key] = max(earlier_max.get(key, 0), int(payload["sequence"]))
     first = _payload(records[index])
-    assert first["open_time"] == format_utc(eurusd.first_time), f"the first candle after the restart is {first['open_time']}"
+    assert first["open_time"] == format_utc(eurusd.first_time), (
+        f"the first candle after the restart is {first['open_time']}"
+    )
     seen: dict[str, int] = dict(earlier_max)
     for record in records[index:]:
         key, sequence = str(record.key), int(_payload(record)["sequence"])
-        assert sequence > seen.get(key, 0), f"sequence of {key} does not continue above {seen.get(key)}: {sequence}"
+        assert sequence > seen.get(key, 0), (
+            f"sequence of {key} does not continue above {seen.get(key)}: {sequence}"
+        )
         seen[key] = sequence
 
 
-def _page_equals_rest(page, reader: CandleReader) -> None:  # type: ignore[no-untyped-def]
+def _page_equals_rest(page: ChartPage, reader: CandleReader) -> None:
     def probe() -> bool | None:
         state = page.state()
         latest = reader.latest("M1", 1)
         if not latest or state.chart_timeframe != "M1":
             return None
-        return True if (state.last_open_time, state.last_close) == (latest[0]["open_time"], latest[0]["close"]) else None
+        return (
+            True
+            if (state.last_open_time, state.last_close) == (latest[0]["open_time"], latest[0]["close"])
+            else None
+        )
 
     Poller(0.5).until(probe, STATE_TIMEOUT_S, "the chart to equal REST")
 
@@ -268,7 +308,9 @@ def test_AC_I3_10(
     stack_config: StackConfig,
 ) -> None:
     """REPLAY_ON_RESTART=continue: nothing is published twice and the final candles equal the oracle."""
-    assert stack_config.values.get("REPLAY_ON_RESTART") == "continue", "the stack is not configured for continue"
+    assert stack_config.values.get("REPLAY_ON_RESTART") == "continue", (
+        "the stack is not configured for continue"
+    )
     bridge = HostBridge(settings.run_dir / "bridge")
     sources = SourceReader(api)
     tap = TopicTap(settings.kafka_bootstrap, CANDLES_TOPIC, from_beginning=False)
@@ -277,7 +319,9 @@ def test_AC_I3_10(
         bridge.request("replay-reset", BRIDGE_TIMEOUT_S)
         Poller(0.2).until(lambda: sources.cursor(), STATE_TIMEOUT_S, "the first candle after the reset")
         first_m1 = next(r for r in tap.records() if str(r.key).endswith(":M1"))
-        assert _payload(first_m1)["open_time"] == format_utc(eurusd.first_time), "the replay after `make replay-reset` does not begin at the first row"
+        assert _payload(first_m1)["open_time"] == format_utc(eurusd.first_time), (
+            "the replay after `make replay-reset` does not begin at the first row"
+        )
         _wait_progress(sources, eurusd, HALF_WAY)
         cursor_at_restart = sources.cursor()
         assert cursor_at_restart is not None
@@ -312,17 +356,23 @@ def _no_candle_published_twice(records: list[KafkaRecord], boundary: int, cursor
     for position, record in enumerate(records):
         payload = _payload(record)
         key = str(record.key)
-        assert int(payload["sequence"]) > sequences.get(key, 0), f"sequence of {key} does not continue: {payload}"
+        assert int(payload["sequence"]) > sequences.get(key, 0), (
+            f"sequence of {key} does not continue: {payload}"
+        )
         sequences[key] = int(payload["sequence"])
         if key.endswith(":M1"):
-            assert payload["open_time"] > last_m1, f"M1 {payload['open_time']} was published again after {last_m1}"
+            assert payload["open_time"] > last_m1, (
+                f"M1 {payload['open_time']} was published again after {last_m1}"
+            )
             last_m1 = str(payload["open_time"])
             if position >= boundary:
-                assert parse_utc(str(payload["open_time"])) > cursor, f"M1 {payload['open_time']} is not later than the cursor {cursor}"
+                assert parse_utc(str(payload["open_time"])) > cursor, (
+                    f"M1 {payload['open_time']} is not later than the cursor {cursor}"
+                )
 
 
 def test_NC_I3_06(settings: Settings, api: GatewayApi, runs: RunApi, stack_config: StackConfig) -> None:
-    """A run on a timeframe the stack does not serve fails with start_rejected; strategy-execution stays healthy."""
+    """A run on an unserved timeframe fails with start_rejected; strategy-execution stays healthy."""
     runs.ensure_stopped()
     reply = runs.start(stack_config.instrument)
     assert reply.status_code in (202, 400, 404, 409, 422), reply.body
@@ -334,17 +384,21 @@ def test_NC_I3_06(settings: Settings, api: GatewayApi, runs: RunApi, stack_confi
         "the run to end",
     )
     assert failed["state"] == "failed" and failed.get("state_reason") == "start_rejected", f"run: {failed}"
-    assert HealthProbe(f"{settings.strategy_execution_url}/health/ready").is_ok(), "strategy-execution is not ready"
+    assert HealthProbe(f"{settings.strategy_execution_url}/health/ready").is_ok(), (
+        "strategy-execution is not ready"
+    )
 
 
 def test_NC_I3_07(settings: Settings, api: GatewayApi, runs: RunApi, stack_config: StackConfig) -> None:
-    """The run process is killed during the replay: failed with process_exited within 10 s; a new start works."""
+    """The run process is killed: failed with process_exited within 10 s; a new start works."""
     driver = _driver(settings, api, runs, stack_config)
     sources = SourceReader(api)
     start = driver.start_after_restart()
     HostBridge(settings.run_dir / "bridge").request("nc04-kill", BRIDGE_TIMEOUT_S)
     failed = Poller(0.25).until(
-        lambda: r if (r := runs.get(start.run_id))["state"] == "failed" else None, KILL_TIMEOUT_S, "the run to fail"
+        lambda: r if (r := runs.get(start.run_id))["state"] == "failed" else None,
+        KILL_TIMEOUT_S,
+        "the run to fail",
     )
     assert failed.get("state_reason") == "process_exited", f"reason: {failed.get('state_reason')}"
     first = sources.read()
@@ -362,7 +416,3 @@ def test_NC_I3_07(settings: Settings, api: GatewayApi, runs: RunApi, stack_confi
         "the new run to run",
     )
     runs.ensure_stopped()
-
-
-def _unused() -> tuple[object, ...]:
-    return AGGREGATED, GatewayApi

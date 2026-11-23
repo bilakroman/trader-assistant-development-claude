@@ -5,23 +5,36 @@ from __future__ import annotations
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 
+import httpx
 import pytest
 
+from acceptance.account import ThrowawayAccount
 from acceptance.bridge import HostBridge
-from acceptance.candlereader import IMPORTED_PATH, CandleComparison, CandleReader, ImportedReader, SourceReader
+from acceptance.candlereader import (
+    IMPORTED_PATH,
+    CandleComparison,
+    CandleReader,
+    ImportedReader,
+    SourceReader,
+)
 from acceptance.config import Settings
 from acceptance.contracts import ContractValidator
-from acceptance.jsontypes import JsonObject
-from acceptance.oracle import AGGREGATED, MINUTES, CsvFixture, OracleCandle, StreamOracle, format_utc, parse_utc
-from acceptance.rest import GatewayApi
-import httpx
-
-from acceptance.account import ThrowawayAccount
 from acceptance.hostfacts import HostFacts
+from acceptance.jsontypes import JsonObject
+from acceptance.oracle import (
+    AGGREGATED,
+    MINUTES,
+    CsvFixture,
+    OracleCandle,
+    StreamOracle,
+    format_utc,
+    parse_utc,
+)
 from acceptance.portplan import PortPlan
-from acceptance.stackfacts import StackInspection
 from acceptance.replaywatch import ReplayRecording, ReplayWatcher, Snapshot
+from acceptance.rest import GatewayApi
 from acceptance.stackconfig import StackConfig
+from acceptance.stackfacts import StackInspection
 
 RATE_TOLERANCE = 0.2
 RATE_WINDOW_S = 2.0
@@ -61,7 +74,11 @@ def _m1_messages(recording: ReplayRecording) -> list[JsonObject]:
 def test_AC_I3_04(recording: ReplayRecording, eurusd: CsvFixture, stack_config: StackConfig) -> None:
     """Source state, first candle, histdata candles without volume, served = published, rate."""
     first = recording.first_source
-    assert (first["mode"], first["source"], first["instrument"]) == ("replay", "histdata", stack_config.instrument)
+    assert (first["mode"], first["source"], first["instrument"]) == (
+        "replay",
+        "histdata",
+        stack_config.instrument,
+    )
     assert first["data_first_time"] == format_utc(eurusd.first_time), first
     assert first["data_last_time"] == format_utc(eurusd.last_time), first
     m1 = _m1_messages(recording)
@@ -69,7 +86,9 @@ def test_AC_I3_04(recording: ReplayRecording, eurusd: CsvFixture, stack_config: 
     assert _row_tuple(OracleCandle.from_json(m1[0])) == _row_tuple(eurusd.rows[0]), (
         f"the first candle published is {m1[0]['open_time']}, the first fixture row is {eurusd.first_time}"
     )
-    assert all(m.body["type"] == "candle.closed" for m in recording.messages if m.payload["timeframe"] == "M1")
+    assert all(
+        m.body["type"] == "candle.closed" for m in recording.messages if m.payload["timeframe"] == "M1"
+    )
     for message in recording.messages:
         payload = message.payload
         assert payload["source"] == "histdata" and "volume" not in payload, payload
@@ -84,10 +103,13 @@ def _served_equals_published(snapshot: Snapshot, eurusd: CsvFixture) -> None:
     assert served, "no M1 candle served"
     last = parse_utc(str(served[-1]["open_time"]))
     assert snapshot.cursor_before <= last <= snapshot.cursor_after, (
-        f"last served M1 {last} is outside the cursor interval {snapshot.cursor_before} .. {snapshot.cursor_after}"
+        f"last served M1 {last} is outside the cursor interval "
+        f"{snapshot.cursor_before} .. {snapshot.cursor_after}"
     )
     difference = CandleComparison.difference(served, eurusd.up_to(last))
-    assert difference is None, f"the M1 candles served differ from the fixture rows up to the cursor: {difference}"
+    assert difference is None, (
+        f"the M1 candles served differ from the fixture rows up to the cursor: {difference}"
+    )
     for timeframe, items in snapshot.with_to.items():
         for item in items:
             assert item["source"] == "histdata" and "volume" not in item, (timeframe, item)
@@ -164,13 +186,16 @@ def _history_limited_to_cursor(snapshot: Snapshot, eurusd: CsvFixture, oracle: S
         for timeframe, items in grouped.items():
             for item in items:
                 opened = parse_utc(str(item["open_time"]))
-                assert opened <= cursor, f"{variant} {timeframe}: candle {item['open_time']} is later than the cursor {cursor}"
+                assert opened <= cursor, (
+                    f"{variant} {timeframe}: candle {item['open_time']} is later than the cursor {cursor}"
+                )
                 if timeframe == "M1":
                     continue
                 if item["is_closed"]:
                     last_slot = opened + timedelta(minutes=MINUTES[timeframe] - 1)
                     assert last_slot <= cursor or _gap_closed(opened, timeframe, cursor), (
-                        f"{variant} {timeframe}: closed candle {item['open_time']} holds minutes after {cursor}"
+                        f"{variant} {timeframe}: closed candle {item['open_time']} "
+                        f"holds minutes after {cursor}"
                     )
                 else:
                     _open_aggregate_matches(item, timeframe, snapshot, eurusd, oracle)
@@ -193,7 +218,8 @@ def _open_aggregate_matches(
     ]
     served = OracleCandle.from_json(item).as_tuple()
     assert any(c is not None and c.as_tuple() == served for c in candidates), (
-        f"{timeframe} candle {item['open_time']} in progress does not equal an aggregate of the rows up to the cursor"
+        f"{timeframe} candle {item['open_time']} in progress does not equal an aggregate "
+        "of the rows up to the cursor"
     )
 
 
@@ -224,7 +250,9 @@ def test_AC_I3_07(recording: ReplayRecording, oracle: StreamOracle, eurusd: CsvF
     """Stream rules on market.candles.v1 over the whole replay."""
     messages = recording.messages
     assert messages, "the topic recorded nothing"
-    assert recording.messages_after_settle == 0, f"{recording.messages_after_settle} messages after the last candle"
+    assert recording.messages_after_settle == 0, (
+        f"{recording.messages_after_settle} messages after the last candle"
+    )
     _sequences_and_times_increase(messages)
     _m1_before_aggregates_in_order(messages)
     _closed_candles_equal_oracle(messages, oracle)
@@ -242,12 +270,16 @@ def _sequences_and_times_increase(messages: list) -> None:  # type: ignore[type-
     for message in messages:
         key, payload = _key(message), message.payload
         assert key == f"{payload['instrument']}:{payload['timeframe']}", f"key {key} does not match {payload}"
-        assert payload["sequence"] > last_sequence.get(key, 0), f"sequence of {key} does not increase at {payload}"
+        assert payload["sequence"] > last_sequence.get(key, 0), (
+            f"sequence of {key} does not increase at {payload}"
+        )
         last_sequence[key] = payload["sequence"]
         assert payload["open_time"] >= last_time.get(key, ""), f"open_time of {key} goes back at {payload}"
         last_time[key] = payload["open_time"]
         candle = (key, payload["open_time"])
-        assert not closed_at.get(candle), f"{key} {payload['open_time']}: a version follows its closed version"
+        assert not closed_at.get(candle), (
+            f"{key} {payload['open_time']}: a version follows its closed version"
+        )
         closed_at[candle] = payload["is_closed"]
         if payload["timeframe"] == "M1":
             assert message.body["type"] == "candle.closed", f"M1 message {payload} is not candle.closed"
@@ -270,10 +302,15 @@ def _m1_before_aggregates_in_order(messages: list) -> None:  # type: ignore[type
 
 def _closed_candles_equal_oracle(messages: list, oracle: StreamOracle) -> None:  # type: ignore[type-arg]
     for timeframe in AGGREGATED:
-        got = [OracleCandle.from_json(m.payload) for m in messages if m.payload["timeframe"] == timeframe and m.payload["is_closed"]]
+        got = [
+            OracleCandle.from_json(m.payload)
+            for m in messages
+            if m.payload["timeframe"] == timeframe and m.payload["is_closed"]
+        ]
         expected = oracle.closed(timeframe)
         assert [c.as_tuple() for c in got] == [c.as_tuple() for c in expected], (
-            f"{timeframe}: the closed candles published differ from the oracle ({len(got)} against {len(expected)})"
+            f"{timeframe}: the closed candles published differ from the oracle "
+            f"({len(got)} against {len(expected)})"
         )
 
 
@@ -294,4 +331,6 @@ def _aggregate_closes_after_its_minutes(messages: list) -> None:  # type: ignore
             if format_utc(start + timedelta(minutes=minute)) in m1_times
         ]
         missing = [time for time in window if time not in published]
-        assert not missing, f"{payload['timeframe']} {payload['open_time']} closed before its M1 candles {missing[:3]}"
+        assert not missing, (
+            f"{payload['timeframe']} {payload['open_time']} closed before its M1 candles {missing[:3]}"
+        )

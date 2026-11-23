@@ -1,9 +1,9 @@
-"""What the chart must draw for stored events: the candle that contains each event (D-046), the type and the side."""
+"""What the chart must draw for stored events: the candle (D-046), the type and the side."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, timedelta
 
 from acceptance.browser import ChartPage, PageState
 from acceptance.jsontypes import JsonObject
@@ -40,7 +40,7 @@ class ExpectedMarkers:
         minutes = MINUTES[timeframe]
         epoch_minutes = int(moment.timestamp()) // 60
         start = moment - timedelta(minutes=epoch_minutes % minutes)
-        return format_utc(start.astimezone(timezone.utc))
+        return format_utc(start.astimezone(UTC))
 
     def markers(self) -> list[DrawnMarker]:
         """The events that have a candle on the chart, in event order."""
@@ -51,7 +51,9 @@ class ExpectedMarkers:
                 continue
             kind = str(event["type"])
             result.append(
-                DrawnMarker(str(event["event_time"]), candle, kind, SIDE_BELOW if kind == "BUY" else SIDE_ABOVE)
+                DrawnMarker(
+                    str(event["event_time"]), candle, kind, SIDE_BELOW if kind == "BUY" else SIDE_ABOVE
+                )
             )
         return result
 
@@ -64,14 +66,18 @@ class MarkerAssertions:
         """Press the timeframe button and wait until the chart shows it."""
         page.click(f"timeframe-{timeframe}")
         return page.wait_for(
-            lambda s: s.chart_timeframe == timeframe and s.candle_count > 0 and s.pressed_timeframes == (timeframe,),
+            lambda s: (
+                s.chart_timeframe == timeframe and s.candle_count > 0 and s.pressed_timeframes == (timeframe,)
+            ),
             SWITCH_TIMEOUT_S,
             f"the chart on {timeframe}",
         )
 
     @staticmethod
-    def equal(page: ChartPage, timeframe: str, events: list[JsonObject], rest_candle_times: list[str]) -> PageState:
-        """marker-times, marker-candle-times, marker-types and marker-sides equal what the stored events require."""
+    def equal(
+        page: ChartPage, timeframe: str, events: list[JsonObject], rest_candle_times: list[str]
+    ) -> PageState:
+        """The four marker elements of the page equal what the stored events require."""
         holder: dict[str, list[DrawnMarker]] = {}
 
         def probe(state: PageState) -> bool:
@@ -91,14 +97,10 @@ class MarkerAssertions:
             expected = holder.get("expected", [])
             state = page.state()
             raise AssertionError(
-                f"{timeframe}: page markers times={list(state.marker_times)[:6]} candles={list(state.marker_candle_times)[:6]} "
+                f"{timeframe}: page markers times={list(state.marker_times)[:6]} "
+                f"candles={list(state.marker_candle_times)[:6]} "
                 f"types={list(state.marker_types)[:6]} sides={list(state.marker_sides)[:6]} "
-                f"({len(state.marker_times)} drawn); expected {[(m.event_time, m.event_type, m.side) for m in expected][:6]} "
+                f"({len(state.marker_times)} drawn); "
+                f"expected {[(m.event_time, m.event_type, m.side) for m in expected][:6]} "
                 f"({len(expected)})"
             ) from failure
-
-
-def floor_to(moment: datetime, timeframe: str) -> datetime:
-    """The start of the timeframe interval that contains the moment."""
-    minutes = MINUTES[timeframe]
-    return moment - timedelta(minutes=int(moment.timestamp()) // 60 % minutes)

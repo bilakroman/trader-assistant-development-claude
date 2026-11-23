@@ -24,24 +24,41 @@ EXPECTED_VALIDATED_SOURCES = (
     "rest:market-data-internal",
 )
 TEST_PORT_OFFSET = 10000
+WORKING_PORTS = {
+    "web": 8080,
+    "grafana": 3000,
+    "alloy": 12201,
+    "rabbitmq": 15672,
+    "prometheus": 9090,
+    "postgres": 5432,
+    "redis": 6379,
+    "kafka": 9094,
+}
 
 
 def test_AC_I3_01(host_facts: HostFacts) -> None:
-    """A test project never touches the volumes of the working project; test ports are working port + 10000."""
+    """A test project never touches the working project; test ports are working ports + 10000."""
     init = json.loads(host_facts.text("test-init-exit.json"))
     assert init == {"kafka-init": 0, "rabbitmq-init": 0}, f"init containers of the test project: {init}"
     before, after = host_facts.text("work-volumes-before.txt"), host_facts.text("work-volumes-after-test.txt")
-    assert before.strip() and before == after, f"the volumes of the working project changed:\n{before}\n--- after ---\n{after}"
+    assert before.strip() and before == after, (
+        f"the volumes of the working project changed:\n{before}\n--- after ---\n{after}"
+    )
     working = json.loads(host_facts.text("work-up-init-exit.json"))
     assert working == {"kafka-init": 0}, f"a later make up of the working project: {working}"
-    assert host_facts.operation("work-up").exit_code == 0, "make up of the working project did not reach ready"
+    assert host_facts.operation("work-up").exit_code == 0, (
+        "make up of the working project did not reach ready"
+    )
     plan = PortPlan.from_environment()
-    default_plan = json.loads(host_facts.text("working-ports.json"))
     for service, port in plan.by_service.items():
-        assert int(port) == int(default_plan[service]) + TEST_PORT_OFFSET, f"{service}: {port} against {default_plan[service]}"
+        assert int(port) == WORKING_PORTS[service] + TEST_PORT_OFFSET, (
+            f"{service}: {port} against {WORKING_PORTS[service]}"
+        )
     inspection = StackInspection(host_facts.json("inspect-replay.json"))
     for service, container in inspection.containers.items():
-        assert all(host_ip == LOOPBACK for host_ip, _ in container.published_ports), f"{service}: {container.published_ports}"
+        assert all(host_ip == LOOPBACK for host_ip, _ in container.published_ports), (
+            f"{service}: {container.published_ports}"
+        )
     if os.environ.get("ACCEPTANCE_SKIP_CLEAN_TEST") == "1":
         pytest.skip("make clean-test was not run: other agents' ta-test projects would be removed")
     assert host_facts.operation("clean-test").exit_code == 0, "make clean-test failed"
@@ -64,29 +81,45 @@ def test_AC_I3_16(host_facts: HostFacts, ledger: ValidationLedger) -> None:
 
 
 def test_AC_I3_18(host_facts: HostFacts) -> None:
-    """compose-check, audit, ports, users; the import container is read-only, non-root and reaches only PostgreSQL."""
+    """compose-check, audit, ports, users; the import container is read-only, non-root, PostgreSQL only."""
     for name in ("compose-check", "audit"):
-        assert host_facts.operation(name).exit_code == 0, f"{name} exited {host_facts.operation(name).exit_code}"
+        assert host_facts.operation(name).exit_code == 0, (
+            f"{name} exited {host_facts.operation(name).exit_code}"
+        )
     plan = PortPlan.from_environment()
     inspection = StackInspection(host_facts.json("inspect-replay.json"))
     for service, container in inspection.containers.items():
         published = {port for _, port in container.published_ports}
-        assert published == plan.ports_of(service), f"{service} publishes {published}, expected {plan.ports_of(service)}"
-        assert all(host_ip == LOOPBACK for host_ip, _ in container.published_ports), f"{service}: {container.published_ports}"
+        assert published == plan.ports_of(service), (
+            f"{service} publishes {published}, expected {plan.ports_of(service)}"
+        )
+        assert all(host_ip == LOOPBACK for host_ip, _ in container.published_ports), (
+            f"{service}: {container.published_ports}"
+        )
         assert not container.mounts_docker_socket, f"{service} mounts the Docker socket"
-    assert "docker.sock" not in host_facts.text("compose-config.json"), "the compose file refers to the Docker socket"
+    assert "docker.sock" not in host_facts.text("compose-config.json"), (
+        "the compose file refers to the Docker socket"
+    )
     config: JsonObject = host_facts.json("compose-config.json")
     importer: JsonObject = config["services"][IMPORT_SERVICE]
     mounts = [v for v in importer.get("volumes", []) if v.get("target") == "/data/histdata"]
-    assert mounts and all(v.get("read_only") is True for v in mounts), f"the data directory is not mounted read-only: {mounts}"
-    assert re.match(r"^[1-9][0-9]*(:|$)", str(importer.get("user", ""))), f"the import container user is {importer.get('user')!r}"
-    assert set(importer.get("networks", {})) == {"backend"}, f"networks of the import container: {importer.get('networks')}"
-    assert set(importer.get("depends_on", {})) <= {"postgres"}, f"the import container depends on {importer.get('depends_on')}"
+    assert mounts and all(v.get("read_only") is True for v in mounts), (
+        f"the data directory is not mounted read-only: {mounts}"
+    )
+    assert re.match(r"^[1-9][0-9]*(:|$)", str(importer.get("user", ""))), (
+        f"the import container user is {importer.get('user')!r}"
+    )
+    assert set(importer.get("networks", {})) == {"backend"}, (
+        f"networks of the import container: {importer.get('networks')}"
+    )
+    assert set(importer.get("depends_on", {})) <= {"postgres"}, (
+        f"the import container depends on {importer.get('depends_on')}"
+    )
     assert not importer.get("ports"), f"the import container publishes {importer.get('ports')}"
     isolation = host_facts.text("db-isolation.log")
-    assert "own-database-ok" in isolation and re.search(r"strategy_outcomes-denied: .*(denied|FATAL)", isolation, re.IGNORECASE), (
-        f"market-data database isolation:\n{isolation}"
-    )
+    assert "own-database-ok" in isolation and re.search(
+        r"strategy_outcomes-denied: .*(denied|FATAL)", isolation, re.IGNORECASE
+    ), f"market-data database isolation:\n{isolation}"
 
 
 def test_AC_I3_20(host_facts: HostFacts) -> None:

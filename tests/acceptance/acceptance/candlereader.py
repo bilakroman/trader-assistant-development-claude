@@ -98,7 +98,9 @@ class ImportedReader:
                 timeframe,
                 **{"from": format_utc(lower), "to": format_utc(end), "limit": str(IMPORTED_LIMIT)},
             )
-            assert reply.status_code == 200, f"imported {timeframe} answered {reply.status_code}: {reply.body}"
+            assert reply.status_code == 200, (
+                f"imported {timeframe} answered {reply.status_code}: {reply.body}"
+            )
             collected.extend(reply.items)
             if len(reply.items) < IMPORTED_LIMIT:
                 return collected
@@ -110,7 +112,9 @@ class CandleComparison:
     """Equality of served candles and the oracle's candles, with a readable first difference."""
 
     @staticmethod
-    def difference(served: list[JsonObject], expected: list[OracleCandle], *, closed_only: bool = True) -> str | None:
+    def difference(
+        served: list[JsonObject], expected: list[OracleCandle], *, closed_only: bool = True
+    ) -> str | None:
         """None when the two lists are equal, else a sentence naming the first difference."""
         got = [OracleCandle.from_json(item) for item in served]
         if closed_only:

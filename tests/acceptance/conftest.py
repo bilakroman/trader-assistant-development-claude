@@ -6,7 +6,7 @@ import pytest
 
 from acceptance.account import SecretFiles, ThrowawayAccount
 from acceptance.bridge import HostBridge
-from acceptance.candlereader import CandleReader, ImportedReader, SourceReader
+from acceptance.candlereader import CandleReader, SourceReader
 from acceptance.catalog import CheckCatalog
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractValidator, ValidationLedger

@@ -16,6 +16,11 @@ compose_check_defaults() {
     make -C "${ROOT}" --no-print-directory LOCAL_ENV_FILE= compose-check
 }
 
+# The facts of the replay stack: inspection of every container, and the configuration with the `tools` profile (the import container).
+inspect_replay_stack() {
+  collect_inspection "-replay" && ${COMPOSE} --profile tools config --format json >"${FACTS}/compose-config-tools.json"
+}
+
 # configure KEY=VALUE...: change the stack configuration and bring the stack to it (only changed services are recreated).
 configure() {
   stack_set "$@"
@@ -118,7 +123,9 @@ nc04_scenario() {
 }
 
 # --- AC-I3-01: a simulated working project ------------------------------------------------------------------------------
-work_volume_names() { ${COMPOSE} config --volumes | sed "s/^/${WORK_PROJECT}_/"; }
+work_volume_names() {
+  docker compose -p "${WORK_PROJECT}" -f "${ROOT}/deploy/compose.yaml" --env-file "${ROOT}/deploy/.env.example" config --volumes | sed "s/^/${WORK_PROJECT}_/"
+}
 
 work_create() {
   local name

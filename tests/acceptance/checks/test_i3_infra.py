@@ -12,7 +12,7 @@ from acceptance.contracts import ValidationLedger
 from acceptance.hostfacts import HostFacts
 from acceptance.jsontypes import JsonObject
 from acceptance.portplan import PortPlan
-from acceptance.stackfacts import StackInspection
+from acceptance.stackfacts import ProcessList, StackInspection
 
 LOOPBACK = "127.0.0.1"
 IMPORT_SERVICE = "market-data-import"
@@ -97,10 +97,18 @@ def test_AC_I3_18(host_facts: HostFacts) -> None:
             f"{service}: {container.published_ports}"
         )
         assert not container.mounts_docker_socket, f"{service} mounts the Docker socket"
+        if container.running:
+            processes = ProcessList(host_facts.text(f"top-{service}.txt")).rows
+            assert processes, f"no process list of {service}"
+            assert all(row.uid != 0 for row in processes), f"{service} runs a root process: {processes}"
+        else:
+            assert re.match(r"^[1-9][0-9]*(:|$)", container.configured_user), (
+                f"{service}: user {container.configured_user!r}"
+            )
     assert "docker.sock" not in host_facts.text("compose-config.json"), (
         "the compose file refers to the Docker socket"
     )
-    config: JsonObject = host_facts.json("compose-config.json")
+    config: JsonObject = host_facts.json("compose-config-tools.json")
     importer: JsonObject = config["services"][IMPORT_SERVICE]
     mounts = [v for v in importer.get("volumes", []) if v.get("target") == "/data/histdata"]
     assert mounts and all(v.get("read_only") is True for v in mounts), (

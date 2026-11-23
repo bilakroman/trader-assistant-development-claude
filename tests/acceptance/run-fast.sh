@@ -80,7 +80,7 @@ if want import; then
   op imp-refused import_histdata "${FIXTURES}"
   configure "REPLAY_CANDLES_PER_SECOND=${FAST_RATE}"
   init_exit_codes test-init-exit.json "${PROJECT}" kafka-init rabbitmq-init
-  op inspect-replay collect_inspection "-replay"
+  op inspect-replay inspect_replay_stack
   op db-isolation db_isolation
   run_checks import AC_I3_02 AC_I3_03
 fi

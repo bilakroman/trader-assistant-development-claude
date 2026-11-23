@@ -78,16 +78,19 @@ import_scenario() {
 # Failures at start (NC-I3-01, 03, 04); each leaves the stack as it was.
 nc01_scenario() {
   run_stage topic-mark
+  make_target down >"${LOGS}/nc01-down.log" 2>&1
   stack_set MARKET_INSTRUMENT=USDJPY
+  local since codes cid services="" service status
+  since="$(date +%s)"
   op nc01-up make_target up
-  local cid state services="" service status
   cid="$(container_id market-data)"
-  state="$(docker inspect -f '{{.State.ExitCode}}' "${cid}")"
+  codes="$(docker events --since "${since}" --until "$(date +%s)" --filter "container=${PROJECT}-market-data-1" --filter event=die \
+    --format '{{.Actor.Attributes.exitCode}}' | paste -sd, -)"
   for service in gateway web strategy-execution; do
     status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$(container_id "${service}")" 2>/dev/null || echo absent)"
     services+="${services:+,}\"${service}\":\"${status:-absent}\""
   done
-  printf '{"exit_code": %s, "services": {%s}}\n' "${state}" "${services}" >"${FACTS}/nc01-state.json"
+  printf '{"exit_codes": [%s], "services": {%s}}\n' "${codes}" "${services}" >"${FACTS}/nc01-state.json"
   docker logs "${cid}" >"${FACTS}/nc01-market-data.log" 2>&1
   configure MARKET_INSTRUMENT=
 }

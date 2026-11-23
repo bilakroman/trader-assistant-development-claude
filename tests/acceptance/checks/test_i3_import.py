@@ -125,7 +125,8 @@ def test_AC_I3_03(settings: Settings, host_facts: HostFacts) -> None:
 def test_NC_I3_01(host_facts: HostFacts, settings: Settings, observations: ObservationStore) -> None:
     """Replay with nothing imported: the hint, exit code 2, nothing published, nothing ready."""
     state: JsonObject = json.loads(host_facts.text("nc01-state.json"))
-    assert state["exit_code"] == UNREADY_EXIT, f"market-data exit code {state['exit_code']}"
+    codes = state["exit_codes"]
+    assert codes and set(codes) == {UNREADY_EXIT}, f"market-data exit codes {codes}"
     logs = host_facts.text("nc01-market-data.log")
     assert "make import-histdata" in logs, f"market-data log has no hint:\n{logs[-800:]}"
     assert "make import-histdata" in host_facts.text("nc01-up.log"), "make up did not print the hint"

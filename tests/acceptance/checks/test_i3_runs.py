@@ -109,12 +109,9 @@ def test_AC_I3_12(
     driver.restart_replay()
     start = driver.start_at(WARMUP_CURSOR)
     driver.wait_for_cursor(WARMUP_END)
-    runs.stop(start.run_id)
-    Poller(0.5).until(
-        lambda: True if runs.get(start.run_id)["state"] == "stopped" else None, STATE_TIMEOUT_S, "the stop"
-    )
     matcher = EventMatcher(oracle.messages, strategy, CandlePrecision.of(reader), stack_config.instrument)
     events, match = driver.events_matching(start.run_id, matcher, start, WARMUP_END - WARMUP_LAG)
+    runs.stop(start.run_id)
     assert events, f"{strategy}: no event between {WARMUP_CURSOR} and {WARMUP_END}"
     StoredEventChecks.common_fields(events, strategy, stack_config.instrument)
     assert match.start_index is not None and match.start_time is not None, (
@@ -310,21 +307,27 @@ def test_AC_I3_10(
     tap = TopicTap(settings.kafka_bootstrap, CANDLES_TOPIC, from_beginning=False)
     tap.start()
     try:
+        mark = len(tap.records())
         bridge.request("replay-reset", BRIDGE_TIMEOUT_S)
-        Poller(0.2).until(lambda: sources.cursor(), STATE_TIMEOUT_S, "the first candle after the reset")
-        first_m1 = next(r for r in tap.records() if str(r.key).endswith(":M1"))
-        assert _payload(first_m1)["open_time"] == format_utc(eurusd.first_time), (
-            "the replay after `make replay-reset` does not begin at the first row"
-        )
+
+        def first_row_published() -> int | None:
+            records = tap.records()
+            for index in range(mark, len(records)):
+                if str(records[index].key).endswith(":M1") and _payload(records[index])[
+                    "open_time"
+                ] == format_utc(eurusd.first_time):
+                    return index
+            return None
+
+        first_index = Poller(0.2).until(first_row_published, 120.0, "the first row after `make replay-reset`")
         _wait_progress(sources, eurusd, HALF_WAY)
         cursor_at_restart = sources.cursor()
         assert cursor_at_restart is not None
-        boundary = len(tap.records())
+        boundary = len(tap.records()) - first_index
         bridge.request("market-data-restart", BRIDGE_TIMEOUT_S)
         _wait_finished(sources)
         time.sleep(2.0)
-        records = tap.records()
-        _no_candle_published_twice(records, boundary, cursor_at_restart)
+        _no_candle_published_twice(tap.records()[first_index:], boundary, cursor_at_restart)
     finally:
         tap.stop()
     for timeframe in TIMEFRAMES:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
@@ -214,7 +215,9 @@ def test_AC_I3_14(
         expected.messages, stack_config.strategy, len(str(served[-1]["close"]).split(".")[1]), "GBPUSD"
     )
     events, match = driver.events_matching(start.run_id, matcher, start)
-    assert events and all(e["details"]["instrument"] == "GBPUSD" for e in events), f"events: {events[:2]}"
+    run = runs.get(start.run_id)
+    assert run["instrument"] == "GBPUSD", f"the run is on {run['instrument']}"
+    assert all(e["details"]["instrument"] == "GBPUSD" for e in events), f"events: {events[:2]}"
     assert match.start_index is not None, (
         f"the events of the GBPUSD run differ from the oracle: {match.closest_difference}"
     )
@@ -246,6 +249,11 @@ def test_NC_I3_02(
         tap.stop()
 
 
+def _stop_and_start_gateway(bridge: HostBridge) -> None:
+    bridge.request("gateway-stop", BRIDGE_TIMEOUT_S)
+    bridge.request("gateway-start", BRIDGE_TIMEOUT_S)
+
+
 def test_NC_I3_08(
     settings: Settings,
     validator: ContractValidator,
@@ -261,16 +269,17 @@ def test_NC_I3_08(
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)
         before = page.wait_for(lambda s: bool(s.replay_cursor_time), PAGE_LOAD_BUDGET_S, "replay-cursor")
-        bridge.request("gateway-stop", BRIDGE_TIMEOUT_S)
+        trigger = threading.Thread(target=_stop_and_start_gateway, args=(bridge,))
+        trigger.start()
         seen: set[str] = set()
-        bridge.request("gateway-start", BRIDGE_TIMEOUT_S)
         deadline = time.monotonic() + RECONNECT_TIMEOUT_S
         while time.monotonic() < deadline:
             status = page.state().connection_status
             seen.add(status)
-            if status == "connected" and "reconnecting" in seen:
+            if status == "connected" and "reconnecting" in seen and not trigger.is_alive():
                 break
             time.sleep(0.25)
+        trigger.join()
         assert "reconnecting" in seen and page.state().connection_status == "connected", (
             f"statuses seen: {sorted(seen)}"
         )

@@ -18,6 +18,8 @@ export HISTDATA_DIR
 MARKET_INSTRUMENT ?= $(shell sed -n 's/^MARKET_INSTRUMENT=//p' /dev/null deploy/.env.example $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
 NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
+# After a failed `docker compose up -d` the wait script only looks for the cause, so it does not wait long.
+FAILED_UP_WAIT_S ?= 5
 # Images are built one at a time: the target laptop has two or three cores.
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
@@ -45,15 +47,22 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 up: check-secrets ## Build images, start all containers, wait up to 300 s for readiness
 	$(COMPOSE) build
-	$(COMPOSE) up -d
-	WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh
+	@# When `up -d` fails (market-data exits 2 in replay mode with nothing imported, NC-I3-01) the wait script still
+	@# runs, with a short timeout, so that it can name the cause; make then exits non-zero either way.
+	@if $(COMPOSE) up -d; then \
+	  WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh; \
+	else \
+	  WAIT_TIMEOUT_S=$(FAILED_UP_WAIT_S) deploy/wait-ready.sh; \
+	  echo "make up: docker compose up -d failed; see the message above" >&2; \
+	  exit 1; \
+	fi
 
 down: ## Stop and remove containers and the network of this project
 	$(COMPOSE) down --remove-orphans
@@ -149,15 +158,17 @@ outage-run:
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
 # The acceptance suites bring up and rebuild their own stack in the ta-test project on their own throwaway secrets.
-# T-I3-07 points `acceptance` at the iteration 3 suite; until then both run the iteration 2 suite.
 acceptance: ## Run the acceptance suite in the ta-test project on throwaway secrets (takes about 50 minutes)
 	$(call TEST_RUN,acceptance-run)
 
-acceptance-regression: ## Run the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project
-	$(call TEST_RUN,acceptance-run)
+acceptance-regression: ## Run the (R) checks and the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project
+	$(call TEST_RUN,acceptance-regression-run)
 
 acceptance-run:
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
+
+acceptance-regression-run:
+	PROJECT=$(PROJECT) tests/acceptance/run.sh regression
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure

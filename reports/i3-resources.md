@@ -47,7 +47,7 @@ No container was killed for memory. Earlier (T-I3-06, fixture replay): strategy-
 | --- | --- |
 | Idle | 0.0 to 1.3 |
 | 5-minute replay of the real file | at most 3.2 |
-| Fast acceptance set (`make acceptance`, 32 min) | 3.9 at the end, no value above 5 recorded by the lock in the final run |
+| Fast acceptance set (`make acceptance`, 32 min) | 3.9 at the end of the final run, 4.95 at the end of the earlier run; the load during the run was not sampled |
 | Regression (`make acceptance-regression`, 97 min) | 1.1 to 1.4 at the end |
 | Earlier incidents | peaks of 5.6 to 10 during image builds and teardown in T-I3-01 and T-I3-06 verification, before the host lock was used for every heavy job |
 

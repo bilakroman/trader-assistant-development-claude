@@ -32,7 +32,7 @@ Run on one file only (EURUSD, owner instruction): 695 513 rows imported equal to
 - AC-I3-17: the owner's manual acceptance (real files with default speed, five strategies on the chart, axis time zone in winter and summer).
 - Rotation of the secrets that were committed by mistake (decision of the owner: rotate, no history rewrite). To be done with the acceptance: `make clean`, `make secrets`, `make set-password`, `make up` on the working stack; it removes the working volumes, so it needs the owner.
 - `AGENTS.md` got a rule (plan file `plans/<task-id>.md`, context recovery) on the owner's direct instruction; the same change must be made in the documentation repository.
-- `design-i3.md`: the text `BUY n/12` is ambiguous (read as the quotient, as the oracle and the service do).
+- `design-i3.md`: the text `BUY n/12` (and `SELL n/12`) is worded ambiguously. The owner confirmed on 2026-11-24 that the intended texts are `BUY 1`, `BUY 2`, ... (the quotient), which is what the service and the oracle do: no code change. The documentation repository should state it as `BUY k`, where `k = n / 12`.
 - Fast set takes 32 minutes against the 15-minute target; the acceptance suite leaves its `ta-test` project stopped but present, and a running one blocks the next test stack on the port offset.
 - Only `make clean-test`, `docker prune` and volume removal of own projects were used; nothing else was deleted from the disk.
 

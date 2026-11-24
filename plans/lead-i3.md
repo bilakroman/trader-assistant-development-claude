@@ -19,4 +19,4 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 
 ## Deviations
 - Fast set takes ~65 min against the 15 min target (make lint alone ~10 min): review cuts in T-I3-08.
-- design-i3.md `BUY n/12` ambiguity: oracle and service agree (quotient); needs a note to the documentation repository.
+- design-i3.md `BUY n/12` ambiguity: owner confirmed 2026-11-24 the quotient reading (`BUY 1`, `BUY 2`); no code change; the wording is to be clarified in the documentation repository.

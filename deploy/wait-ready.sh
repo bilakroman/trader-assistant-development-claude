@@ -24,9 +24,14 @@ not_ready() {
 }
 
 # market-data exits with code 2 in replay mode when nothing is imported for the instrument (NC-I3-01): waiting longer is useless.
+# The container restarts by policy, and `compose ps` reports exit code 0 while it restarts, so the state is read from the container.
 no_imported_data_exit_code=2
 market_data_without_data() {
-  ${COMPOSE} ps -a --format '{{.Service}}|{{.State}}|{{.ExitCode}}' | grep -qx "market-data|exited|${no_imported_data_exit_code}"
+  local container_id state
+  container_id="$(${COMPOSE} ps -a -q market-data)"
+  [[ -n "${container_id}" ]] || return 1
+  state="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "${container_id}" 2>/dev/null)" || return 1
+  [[ "${state}" == "exited ${no_imported_data_exit_code}" || "${state}" == "restarting ${no_imported_data_exit_code}" ]]
 }
 
 deadline=$((SECONDS + timeout_s))

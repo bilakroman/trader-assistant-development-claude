@@ -28,6 +28,19 @@ describe('CandleMessageParser', () => {
     expect(() => parser.parse(candleMessage({}, 'candle.closed'))).not.toThrow();
   });
 
+  it.each(['synthetic', 'provider', 'histdata'])(
+    'accepts the source %s of the contract',
+    (source) => {
+      expect(() => parser.parse(candleMessage({ payload: { source } }))).not.toThrow();
+    },
+  );
+
+  it('rejects a source the contract does not know', () => {
+    expect(() => parser.parse(candleMessage({ payload: { source: 'csv' } }))).toThrow(
+      MalformedMessageError,
+    );
+  });
+
   it('accepts a failed run that lost its data to a replay restart', () => {
     const payload = {
       state: 'failed',

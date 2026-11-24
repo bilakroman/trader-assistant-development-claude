@@ -88,7 +88,12 @@ fi
 # 3. One watched replay (AC-I3-04 .. 07), the internal endpoint, the page at the end of the data and in all timeframes.
 if want replay; then
   run_checks replay AC_I3_04 AC_I3_05 AC_I3_06 AC_I3_07 NC_I3_05_replay
-  run_checks pages AC_I3_08 AC_I3_13
+  # AC-I3-08 needs the page open before the replay ends. At the fast rate the end comes within 25 s, less than a loaded host
+  # needs to start the browser and log in, so that check watches the replay at the slow rate.
+  configure "REPLAY_CANDLES_PER_SECOND=${SLOW_RATE}"
+  run_checks pages-end AC_I3_08
+  configure "REPLAY_CANDLES_PER_SECOND=${FAST_RATE}"
+  run_checks pages AC_I3_13
 fi
 
 # 4. The demo strategies of the fast set, from the first candle to the end of the data.

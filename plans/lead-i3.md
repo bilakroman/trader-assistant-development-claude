@@ -9,9 +9,12 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - [x] 1. T-I3-01..05 workers, verification, merge - done 2026-11-20..22; notes in i3-build-state.md
 - [x] 2. T-I3-06 integration worker, verification, merge (PR 33) - done 2026-11-23
 - [x] 3. Add the plan rule to AGENTS.md - done 2026-11-24; note: AGENTS.md is protected, changed on the owner's direct instruction; the documentation repository must receive the same change
-- [ ] 4. Resume T-I3-07 worker (acceptance tests), fresh verifier, review, merge
+- [x] 4a. Resume T-I3-07 worker - done 2026-11-24; PR 34 (PARTIAL: fast set passes only with a locally patched gateway; AC-I3-01 clean-test assertion skipped by design)
+- [ ] 4b. Fix worker T-I3-08-fix (gateway histdata source, web rewind, make up hint, Makefile regression target) - launched 2026-11-24
+- [ ] 4c. CI for PR 34, review, merge; fresh verifier for the fix PR, merge
 - [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
 - [ ] 6. Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
 
 ## Deviations
-none yet
+- Fast set takes ~65 min against the 15 min target (make lint alone ~10 min): review cuts in T-I3-08.
+- design-i3.md `BUY n/12` ambiguity: oracle and service agree (quotient); needs a note to the documentation repository.

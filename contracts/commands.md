@@ -33,7 +33,7 @@ Passwords are secrets (files). The default `guest` account is removed.
 
 | Command | Sent when | Executor behaviour | Answer |
 | --- | --- | --- | --- |
-| `run.start` | A run was created (state `starting`) | Starts one OS process for the run, which subscribes to `market.candles.v1` for the run's key | `run.status` `running` once the process consumes; `failed` with reason `start_rejected` if it cannot start (unknown strategy, capacity reached) |
+| `run.start` | A run was created (state `starting`) | Starts one OS process for the run, which subscribes to `market.candles.v1` for the run's key | `run.status` `running` once the process consumes; `failed` with reason `start_rejected` if it cannot start (unknown strategy, capacity reached, a timeframe of the strategy that `market-data` does not serve, or an instrument or timeframe that differs from what the strategy declares) |
 | `run.stop` | A stop was requested (state `stopping`) | Stops the run process gracefully | `run.status` `stopped`, reason `user_request` |
 
 Idempotency, by `command_id` and by run:
@@ -42,6 +42,10 @@ Idempotency, by `command_id` and by run:
   the run and has no other effect.
 - `run.start` for a run whose process already runs is answered `running`.
 - `run.stop` for a run the executor does not hold is answered `stopped`.
+- A `run.status` `stopped` or `failed` without a reason is applied to the run; no reason is stored
+  (CR-T-I2-04-1).
+- A `run.status` for a run unknown to `strategy-management` is logged and acknowledged; it changes
+  nothing (CR-T-I2-04-1).
 
 Capacity in iteration 2 is one live run. `strategy-management` never sends a
 second `run.start` while a run is active; the executor's capacity check is a
@@ -55,6 +59,7 @@ safety net.
 | `run.status` `stopped`, reason `user_request` | A stop command completed |
 | `run.status` `stopped`, reason `shutdown` | The executor received SIGTERM and stopped its runs gracefully |
 | `run.status` `failed`, reason `process_exited` | A run process ended without a stop command |
+| `run.status` `failed`, reason `data_rewound` | The run received a candle of one of its keys that is earlier than the previous one: the replay started again while the run was active (from contract set 1.2.0) |
 | `run.status` `failed`, reason `start_rejected` | A start command could not be carried out |
 | `executor.started` | A new executor process started; it holds no runs |
 

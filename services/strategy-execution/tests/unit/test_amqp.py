@@ -55,7 +55,7 @@ START_MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
     "extra-field": lambda m: m.update(extra=1),
     "missing-timeframe": lambda m: m.pop("timeframe"),
     "missing-strategy": lambda m: m.pop("strategy_id"),
-    "bad-timeframe": lambda m: m.update(timeframe="H1"),
+    "bad-timeframe": lambda m: m.update(timeframe="H4"),
     "bad-mode": lambda m: m.update(mode="paper"),
     "bad-instrument": lambda m: m.update(instrument="eurusd"),
     "bad-strategy-id": lambda m: m.update(strategy_id="Every_Fifth"),

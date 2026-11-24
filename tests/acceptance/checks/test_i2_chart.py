@@ -19,6 +19,7 @@ from acceptance.runs import INSTRUMENT, RunApi, aggregate, format_time, parse_ti
 
 PAGE_LOAD_BUDGET_S = 10.0
 HISTORY_CANDLES = 300
+H1_HISTORY_CANDLES = 60
 BRIDGE_TIMEOUT_S = 240.0
 SWITCH_TIMEOUT_S = 10.0
 FRESH_AFTER_RESTART_S = 20.0
@@ -50,16 +51,16 @@ def _candles(api: GatewayApi, timeframe: str, limit: int) -> list[JsonObject]:
     return reply.items
 
 
-def _select(page: ChartPage, timeframe: str) -> PageState:
+def _select(page: ChartPage, timeframe: str, minimum: int = HISTORY_CANDLES) -> PageState:
     page.click(f"timeframe-{timeframe}")
     return page.wait_for(
         lambda s: (
             s.chart_timeframe == timeframe
             and s.pressed_timeframes == (timeframe,)
-            and s.candle_count >= HISTORY_CANDLES
+            and s.candle_count >= minimum
         ),
         SWITCH_TIMEOUT_S,
-        f"the {timeframe} chart with 300 candles",
+        f"the {timeframe} chart with {minimum} candles",
     )
 
 
@@ -88,8 +89,9 @@ def test_AC_I2_05(settings: Settings, validator: ContractValidator, api: Gateway
             PAGE_LOAD_BUDGET_S,
             "M1 chart",
         )
-        for timeframe in ("M5", "M15", "M1"):
-            first = _select(page, timeframe)
+        for timeframe in ("M5", "M15", "H1", "M1"):
+            minimum = H1_HISTORY_CANDLES if timeframe == "H1" else HISTORY_CANDLES
+            first = _select(page, timeframe, minimum)
             watch_s = 4 * interval_s if timeframe == "M1" else M1_PER_M5 * interval_s
             closes = {first.last_close}
             deadline = time.monotonic() + watch_s
@@ -98,7 +100,7 @@ def test_AC_I2_05(settings: Settings, validator: ContractValidator, api: Gateway
                 last = page.state()
                 closes.add(last.last_close)
                 time.sleep(0.25)
-            assert last.candle_count >= HISTORY_CANDLES, f"{timeframe}: {last.candle_count} candles"
+            assert last.candle_count >= minimum, f"{timeframe}: {last.candle_count} candles"
             if timeframe == "M5":
                 assert len(closes) >= 2, "the last M5 candle did not update while M1 candles closed"
         page.traffic.verify()

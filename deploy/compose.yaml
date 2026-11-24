@@ -1,5 +1,7 @@
-# Trader Assistant, iteration 2.
-# Project name: trader-assistant, overridable with COMPOSE_PROJECT_NAME (or `docker compose -p`).
+# Trader Assistant, iteration 3.
+# Project name: trader-assistant (the working stack); the Makefile passes `-p` for every other project. Volumes, networks
+# and container names are never named here: they derive from the project name. Host ports and the secrets directory
+# are variables with the working defaults (docs/design-i3.md, "Test stacks are separate from the working stack").
 name: trader-assistant
 
 x-hardening: &hardening
@@ -11,7 +13,7 @@ x-hardening: &hardening
 x-logging: &logging
   driver: gelf
   options:
-    gelf-address: udp://127.0.0.1:12201
+    gelf-address: udp://127.0.0.1:${GELF_PORT:-12201}
     tag: "{{.Name}}"
     # The Compose service name becomes the `service` label in Loki (the container name carries project and index).
     labels: com.docker.compose.service
@@ -23,13 +25,13 @@ services:
     image: postgres:17.11-alpine
     user: "70:70"
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 384m
     cpus: 0.5
     read_only: true
     tmpfs:
       - /tmp
       - /run/postgresql:uid=70,gid=70
-    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=50"]
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=50"]
     environment:
       POSTGRES_USER: admin
       # Password authentication also on the container's own loopback; only the unix socket stays trusted.
@@ -44,7 +46,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
       # Ready: the server answers and the three service databases exist (the init scripts have run).
       test: ["CMD-SHELL", "pg_isready -q -U admin -d postgres && [ \"$$(psql -U admin -d postgres -tAc \"select count(*) from pg_database where datname in ('market_data','strategy_management','strategy_outcomes')\")\" = 3 ]"]
@@ -74,7 +76,7 @@ services:
     volumes:
       - ./redis/start.sh:/start.sh:ro
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,7 +108,7 @@ services:
       - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./rabbitmq/start.sh:/start.sh:ro
     ports:
-      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
     depends_on:
       postgres:
         condition: service_healthy
@@ -168,7 +170,7 @@ services:
       - ./kafka/entrypoint.sh:/entrypoint.sh:ro
       - ./kafka/healthcheck.sh:/healthcheck.sh:ro
     ports:
-      - "127.0.0.1:9094:9094"
+      - "127.0.0.1:${KAFKA_ADMIN_PORT:-9094}:9094"
     healthcheck:
       test: ["CMD", "/bin/sh", "/healthcheck.sh"]
       interval: 30s
@@ -238,7 +240,7 @@ services:
       - kafka_admin_password
       - kafka_ui_admin_password
     ports:
-      - "127.0.0.1:8081:8080"
+      - "127.0.0.1:${KAFKA_UI_PORT:-8081}:8080"
     depends_on:
       kafka:
         condition: service_healthy
@@ -261,7 +263,7 @@ services:
     user: "10001:10001"
     restart: unless-stopped
     read_only: true
-    mem_limit: 96m
+    mem_limit: 128m
     cpus: 0.5
     depends_on:
       postgres:
@@ -275,18 +277,22 @@ services:
       KAFKA_USERNAME: market-data
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_market_data_password
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      GENERATOR_INSTRUMENT: ${GENERATOR_INSTRUMENT:-EURUSD}
+      MARKET_DATA_MODE: ${MARKET_DATA_MODE:-generator}
+      MARKET_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
       GENERATOR_START_TIME: ${GENERATOR_START_TIME:-2026-01-05T00:00:00Z}
       GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
       GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
-      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-4500}
-      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15}
+      GENERATOR_HISTORY_CANDLES: ${GENERATOR_HISTORY_CANDLES:-18000}
+      MARKET_TIMEFRAMES: ${MARKET_TIMEFRAMES:-M1,M5,M15,H1}
+      REPLAY_START_TIME: ${REPLAY_START_TIME:-}
+      REPLAY_CANDLES_PER_SECOND: ${REPLAY_CANDLES_PER_SECOND:-5}
+      REPLAY_ON_RESTART: ${REPLAY_ON_RESTART:-from-start}
       DATABASE_HOST: postgres
       DATABASE_NAME: market_data
       DATABASE_USER: market_data
       DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
-      GOMEMLIMIT: 72MiB
+      GOMEMLIMIT: 96MiB
     secrets:
       - kafka_market_data_password
       - db_market_data_password
@@ -299,6 +305,42 @@ services:
       start_period: 5s
     stop_grace_period: 10s
     networks: [backend, observability]
+
+  # One-shot import of histdata CSV files (make import-histdata). The image comes from the market-data build (T-I3-02);
+  # the host directory HISTDATA_DIR is mounted read-only. Not part of the permanent stack: only with --profile tools.
+  market-data-import:
+    <<: *hardening
+    logging: *logging
+    profiles: ["tools"]
+    image: trader-assistant/market-data:local
+    pull_policy: never
+    entrypoint: ["/usr/local/bin/market-data-import"]
+    user: "10001:10001"
+    restart: "no"
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_HOST: postgres
+      DATABASE_NAME: market_data
+      DATABASE_USER: market_data
+      DATABASE_PASSWORD_FILE: /run/secrets/db_market_data_password
+      HISTDATA_INSTRUMENTS: ${HISTDATA_INSTRUMENTS:-}
+      GOMEMLIMIT: 96MiB
+    secrets:
+      - db_market_data_password
+    volumes:
+      - type: bind
+        source: ${HISTDATA_DIR:-/var/empty}
+        target: /data/histdata
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [backend]
 
   strategy-execution:
     <<: *hardening
@@ -322,6 +364,7 @@ services:
       RABBITMQ_USERNAME: strategy-execution
       RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_strategy_execution_password
       MAX_LIVE_RUNS: ${MAX_LIVE_RUNS:-1}
+      MARKET_DATA_URL: ${MARKET_DATA_URL:-http://market-data:8080}
     secrets:
       - kafka_strategy_execution_password
       - rabbitmq_strategy_execution_password
@@ -369,7 +412,8 @@ services:
       RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
       DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
       DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
-      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      KNOWN_STRATEGY_IDS: ${KNOWN_STRATEGY_IDS:-every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction}
+      SERVED_INSTRUMENTS: ${MARKET_INSTRUMENT:-EURUSD}
       METRICS_STORAGE: apcu
     secrets:
       - db_strategy_management_password
@@ -415,7 +459,8 @@ services:
       RUN_START_TIMEOUT_SECONDS: ${RUN_START_TIMEOUT_SECONDS:-60}
       DEFAULT_STRATEGY_ID: ${DEFAULT_STRATEGY_ID:-every-fifth-candle}
       DEFAULT_STRATEGY_TIMEFRAME: ${DEFAULT_STRATEGY_TIMEFRAME:-M5}
-      SERVED_INSTRUMENTS: ${SERVED_INSTRUMENTS:-EURUSD}
+      KNOWN_STRATEGY_IDS: ${KNOWN_STRATEGY_IDS:-every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction}
+      SERVED_INSTRUMENTS: ${MARKET_INSTRUMENT:-EURUSD}
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       KAFKA_USERNAME: strategy-management
       KAFKA_PASSWORD_FILE: /run/secrets/kafka_strategy_management_password
@@ -504,10 +549,15 @@ services:
     logging: *logging
     build:
       context: ../services/web
-      args:
-        GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
-        GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
     image: trader-assistant/web:local
+    # The container writes /config.json from these at start; UPDATE_INTERVAL_MS and FRESHNESS_FLOOR_MS
+    # are derived from the mode and the rates unless set (services/web/docker-entrypoint.d).
+    environment:
+      CHART_INSTRUMENT: ${MARKET_INSTRUMENT:-EURUSD}
+      MARKET_DATA_MODE: ${MARKET_DATA_MODE:-generator}
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      GENERATOR_UPDATES_PER_CANDLE: ${GENERATOR_UPDATES_PER_CANDLE:-4}
+      REPLAY_CANDLES_PER_SECOND: ${REPLAY_CANDLES_PER_SECOND:-5}
     user: "101:101"
     restart: unless-stopped
     read_only: true
@@ -519,7 +569,7 @@ services:
       gateway:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/ready"]
       interval: 30s
@@ -640,7 +690,7 @@ services:
       - prometheus-data:/prometheus
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "127.0.0.1:9090:9090"
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     healthcheck:
       # The web configuration protects every endpoint, so the probe authenticates as admin.
       test: ["CMD-SHELL", "wget -q -O /dev/null --header \"Authorization: Basic $$(printf 'admin:%s' \"$$(cat /run/secrets/prometheus_admin_password)\" | base64 | tr -d ' \\n')\" http://127.0.0.1:9090/-/ready"]
@@ -700,7 +750,7 @@ services:
     volumes:
       - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
     ports:
-      - "127.0.0.1:12201:12201/udp"
+      - "127.0.0.1:${GELF_PORT:-12201}:12201/udp"
     depends_on:
       loki:
         condition: service_healthy
@@ -747,7 +797,7 @@ services:
       - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     depends_on:
       prometheus:
         condition: service_healthy
@@ -802,47 +852,47 @@ services:
 
 secrets:
   postgres_admin_password:
-    file: ./secrets/postgres_admin_password
+    file: ${SECRETS_PATH:-./secrets}/postgres_admin_password
   db_market_data_password:
-    file: ./secrets/db_market_data_password
+    file: ${SECRETS_PATH:-./secrets}/db_market_data_password
   db_strategy_management_password:
-    file: ./secrets/db_strategy_management_password
+    file: ${SECRETS_PATH:-./secrets}/db_strategy_management_password
   db_strategy_outcomes_password:
-    file: ./secrets/db_strategy_outcomes_password
+    file: ${SECRETS_PATH:-./secrets}/db_strategy_outcomes_password
   kafka_admin_password:
-    file: ./secrets/kafka_admin_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_admin_password
   kafka_market_data_password:
-    file: ./secrets/kafka_market_data_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_market_data_password
   kafka_strategy_execution_password:
-    file: ./secrets/kafka_strategy_execution_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_execution_password
   kafka_strategy_management_password:
-    file: ./secrets/kafka_strategy_management_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_management_password
   kafka_strategy_outcomes_password:
-    file: ./secrets/kafka_strategy_outcomes_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_outcomes_password
   kafka_gateway_password:
-    file: ./secrets/kafka_gateway_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_gateway_password
   rabbitmq_admin_password:
-    file: ./secrets/rabbitmq_admin_password
+    file: ${SECRETS_PATH:-./secrets}/rabbitmq_admin_password
   rabbitmq_strategy_management_password:
-    file: ./secrets/rabbitmq_strategy_management_password
+    file: ${SECRETS_PATH:-./secrets}/rabbitmq_strategy_management_password
   rabbitmq_strategy_execution_password:
-    file: ./secrets/rabbitmq_strategy_execution_password
+    file: ${SECRETS_PATH:-./secrets}/rabbitmq_strategy_execution_password
   redis_admin_password:
-    file: ./secrets/redis_admin_password
+    file: ${SECRETS_PATH:-./secrets}/redis_admin_password
   redis_gateway_password:
-    file: ./secrets/redis_gateway_password
+    file: ${SECRETS_PATH:-./secrets}/redis_gateway_password
   kafka_ui_admin_password:
-    file: ./secrets/kafka_ui_admin_password
+    file: ${SECRETS_PATH:-./secrets}/kafka_ui_admin_password
   grafana_admin_password:
-    file: ./secrets/grafana_admin_password
+    file: ${SECRETS_PATH:-./secrets}/grafana_admin_password
   prometheus_admin_password:
-    file: ./secrets/prometheus_admin_password
+    file: ${SECRETS_PATH:-./secrets}/prometheus_admin_password
   prometheus_web.yml:
-    file: ./secrets/prometheus_web.yml
+    file: ${SECRETS_PATH:-./secrets}/prometheus_web.yml
   app_account:
-    file: ./secrets/app_account
+    file: ${SECRETS_PATH:-./secrets}/app_account
   session_signing_key:
-    file: ./secrets/session_signing_key
+    file: ${SECRETS_PATH:-./secrets}/session_signing_key
 
 volumes:
   kafka-data: {}

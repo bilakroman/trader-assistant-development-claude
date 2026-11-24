@@ -9,6 +9,7 @@ import { FakeSocketFactory } from './FakeSocketFactory';
 import { MockGateway } from './MockGateway';
 
 export const UPDATE_INTERVAL_MS = 500;
+export const FRESHNESS_FLOOR_MS = 0;
 
 /** A gateway (REST mock plus fake socket) with a workspace wired to it. */
 export class PageHarness implements FeedObserver {
@@ -20,7 +21,12 @@ export class PageHarness implements FeedObserver {
   readonly views: PageView[] = [];
   sessionEnded = 0;
   private readonly factory = new DefaultWorkspaceFactory(
-    { instrument: 'EURUSD', socketUrl: 'ws://page/ws', updateIntervalMs: UPDATE_INTERVAL_MS },
+    {
+      instrument: 'EURUSD',
+      socketUrl: 'ws://page/ws',
+      updateIntervalMs: UPDATE_INTERVAL_MS,
+      freshnessFloorMs: FRESHNESS_FLOOR_MS,
+    },
     {
       fetcher: this.gateway,
       sockets: this.sockets,

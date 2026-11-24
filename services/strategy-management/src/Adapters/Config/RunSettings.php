@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace StrategyManagement\Adapters\Config;
 
+use StrategyManagement\Application\KnownStrategies;
 use StrategyManagement\Application\RunDefaults;
 use StrategyManagement\Application\StartTimeout;
 use StrategyManagement\Domain\Instrument;
@@ -15,6 +16,7 @@ use StrategyManagement\Domain\Timeframe;
 final class RunSettings
 {
     private const DEFAULT_STRATEGY = 'every-fifth-candle';
+    private const DEFAULT_KNOWN_STRATEGIES = 'every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction';
     private const DEFAULT_TIMEFRAME = 'M5';
     private const DEFAULT_INSTRUMENTS = 'EURUSD';
     private const DEFAULT_TIMEOUT_SECONDS = '60';
@@ -33,6 +35,18 @@ final class RunSettings
                     ?? throw ConfigurationError::because('DEFAULT_STRATEGY_TIMEFRAME must be M1, M5 or M15'),
                 $instruments,
             );
+        } catch (InvalidRunValue $error) {
+            throw ConfigurationError::because($error->getMessage());
+        }
+    }
+
+    public static function knownStrategies(Environment $environment): KnownStrategies
+    {
+        try {
+            return new KnownStrategies(array_map(
+                static fn (string $id): StrategyId => StrategyId::fromString(trim($id)),
+                explode(',', $environment->optional('KNOWN_STRATEGY_IDS', self::DEFAULT_KNOWN_STRATEGIES)),
+            ));
         } catch (InvalidRunValue $error) {
             throw ConfigurationError::because($error->getMessage());
         }

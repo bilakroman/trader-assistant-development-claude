@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
+from acceptance.catalog import FAST, REGRESSION
 from acceptance.config import Settings
 from acceptance.results import ResultStore, ResultTable
 
@@ -21,7 +23,8 @@ class ReportCommand:
 
     def run(self) -> int:
         """Print the table, save it next to the results, return 0 only if all checks passed."""
-        table = ResultTable(ResultStore(self._run_dir / RESULTS_FILE).latest())
+        run_set = FAST if os.environ.get("ACCEPTANCE_SET", FAST) == "fast" else REGRESSION
+        table = ResultTable(ResultStore(self._run_dir / RESULTS_FILE).latest(), run_set)
         text = table.render()
         (self._run_dir / TABLE_FILE).write_text(text + "\n", encoding="utf-8")
         sys.stdout.write(text + "\n")

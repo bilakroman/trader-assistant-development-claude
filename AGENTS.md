@@ -16,8 +16,11 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design.md` - structure of the repository and of each service.
-4. `/docs/acceptance.md` - how the iteration is accepted.
+3. `/docs/design-i3.md` - what iteration 3 changes; where it differs from
+   `/docs/design.md` (iterations 1 and 2, which still holds for everything it
+   does not change), it wins.
+4. `/docs/acceptance-i3.md` - how iteration 3 is accepted; `/docs/acceptance.md`
+   keeps the checks of iterations 1 and 2.
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -67,15 +70,53 @@ guess: file a change request (below).
 
 ## Working method
 
-1. Read the task file completely, then the contracts and design sections it
+1. **Recover context.** Before anything else, collect what is available for
+   the task: the task file, the referenced contracts and design sections,
+   the lead's state file, the task's existing branch, pull request, report
+   and plan (`plans/<task-id>.md`), uncommitted changes in the working copy
+   and running test projects. After a crash or an interruption this is also
+   how work is resumed: read the plan, find the first unfinished step, check
+   what the working copy and the test stack really contain, continue.
+2. **Write the plan, then start.** Before changing code or running heavy
+   jobs, write `plans/<task-id>.md` (template below), commit it and push it.
+   A task that is resumed updates the same file instead of starting a new
+   one.
+3. **Keep the plan current.** Tick each step as soon as it is done and add a
+   short note for every deviation (what changed, why). Commit and push the
+   plan together with the work, at least every 30 minutes. The plan is a
+   delivered artifact: the owner uses it to audit what the agent did.
+4. Read the task file completely, then the contracts and design sections it
    references.
-2. Write or extend tests first where the task gives explicit expected
+5. Write or extend tests first where the task gives explicit expected
    behaviour; otherwise alongside the code.
-3. Keep changes small. One task is one branch named `task/<task-id>` and one
+6. Keep changes small. One task is one branch named `task/<task-id>` and one
    pull request.
-4. Before reporting completion, run every command of the task's "Verification"
+7. Before reporting completion, run every command of the task's "Verification"
    section and make them pass.
-5. Write the completion report (below). A task without a report is not done.
+8. Write the completion report (below). A task without a report is not done.
+
+The lead follows the same rule for its own work (`plans/lead-<iteration>.md`),
+and a verifying agent writes a short plan before it starts too.
+
+### Plan file
+
+`plans/<task-id>.md` is allowed for every task in addition to its allowed
+paths.
+
+```
+# Plan <task-id>
+Agent: <role, model>   Started: <date>   Branch: <branch>
+
+## Context collected
+<what was read or found, incl. state found after an interruption>
+
+## Steps
+- [ ] 1. <step> - <expected result>
+- [x] 2. <step> - done <date>; note: <deviation and why, or "as planned">
+
+## Deviations
+<step number, what differed, why; "none">
+```
 
 ## Code standards
 
@@ -228,9 +269,16 @@ or skipped, with the output.
 
 ## Limits on effort
 
-- The target laptop has two or three cores. Run at most two heavy jobs at once
-  (image builds, test suites, the full stack); stop the stack before running
-  `make lint` on all services.
+- Heavy jobs (image builds, the full stack, test suites) run one at a time
+  under the shared host lock; a stack under the lock runs no longer than about
+  10 minutes except for an acceptance run. The host load target is an average
+  of at most 4 over a minute, short peaks up to 5 are acceptable (owner
+  decision D-057). Stop the stack before running `make lint` on all services.
+- Test runs use their own Compose project (`ta-test`), temporary secrets and
+  offset ports and never touch the working stack or its volumes; a script that
+  starts a stack for tests must set the project name itself.
+- Never delete anything from the disk outside your working copy and the test
+  projects you created without asking the owner.
 
 - If the same verification command fails three times after three different
   fixes, stop and report `BLOCKED` with what you tried.
@@ -262,3 +310,31 @@ Usage limits. The lead checks the account's 5-hour usage limit while work is
 running. At 90 % or more it commits and pushes the current state, stops
 workers and the stack, notifies the owner, and resumes after the limit resets
 (owner decision D-042 of the documentation repository).
+
+Economy of model resources (owner decision D-053 of the documentation
+repository; the lead applies it, workers follow the parts that concern them):
+
+1. The lead keeps the development state in `i3-build-state.md`. At milestones
+   (after the independent tasks are accepted, after integration, before the
+   final report) it starts a fresh session from that file or compacts its
+   context; the aim is a context of at most 150-200 thousand tokens.
+2. No polling by a model. Long commands (acceptance runs, builds, full tests)
+   run in the background with a completion notice and write one summary file.
+3. The usage limit is checked by a script or a watcher on the cheapest model,
+   not by the lead: at most every 30 minutes up to 60 % of the limit, more
+   often after that.
+4. The lead sends messages to the documentation session only at milestones:
+   task accepted or blocked, pause and resume, a new change request, a
+   question for the owner, the iteration result.
+5. Re-running a task's mechanical checks is done by a separate verifying agent
+   with a small context, which returns exit codes and a summary. The lead
+   reviews the substance (contracts, state tables, decisions, doubtful places).
+6. A task that runs longer than a few hours (such as the acceptance tests) is
+   split into steps; each "run and fix" cycle gets a new worker that receives
+   a summary of failures, not the whole history.
+7. Tests, builds and runs print the result and the failures only; full logs go
+   to files and are read selectively.
+8. Use the fast acceptance set for intermediate checks; the full set runs once
+   at the end of the iteration.
+9. Before the first heavy job: free disk with a margin, free cores, no planned
+   reboots; a planned stop only at a milestone.

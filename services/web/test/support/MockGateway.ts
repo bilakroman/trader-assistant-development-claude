@@ -26,6 +26,13 @@ export class MockGateway implements Fetcher {
   readonly events: StrategyEventRecord[] = [];
   readonly runs: RunRecord[] = [];
   validSession = true;
+  /** The answer of GET /api/v1/source; tests replace it to play a replay. */
+  source: Record<string, unknown> = {
+    mode: 'generator',
+    source: 'synthetic',
+    instrument: INSTRUMENT,
+    state: 'running',
+  };
   private readonly schemas = new ContractSchemas();
   private readonly failures = new Map<string, Failure[]>();
 
@@ -33,6 +40,7 @@ export class MockGateway implements Fetcher {
     this.candles.set('M1', [...Fixtures.history().items]);
     this.candles.set('M5', Fixtures.candles('M5', '2026-01-04T21:00:00Z', 300));
     this.candles.set('M15', Fixtures.candles('M15', '2026-01-03T05:00:00Z', 300));
+    this.candles.set('H1', Fixtures.candles('H1', '2025-12-24T00:00:00Z', 300));
   }
 
   /** The next request whose "METHOD path" starts with `prefix` is answered with this problem. */
@@ -89,6 +97,10 @@ export class MockGateway implements Fetcher {
     const parts = url.pathname.split('/').filter((part) => part !== '');
     if (method === 'GET' && url.pathname === '/api/v1/candles') {
       return this.listCandles(url);
+    }
+    if (method === 'GET' && url.pathname === '/api/v1/source') {
+      expectValid(this.schemas.source(), this.source, 'source');
+      return this.ok(200, this.source);
     }
     if (method === 'GET' && url.pathname === '/api/v1/runs/latest') {
       return this.ok(200, { run: this.runs.at(-1) ?? null });

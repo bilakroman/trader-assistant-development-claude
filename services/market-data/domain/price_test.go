@@ -27,7 +27,7 @@ func TestPriceRendersFiveDecimals(t *testing.T) {
 }
 
 func TestParsePrice(t *testing.T) {
-	cases := map[string]int64{"1.08000": 108000, "1.0800": 108000, "2": 200000, "0.00001": 1}
+	cases := map[string]int64{"1.08000": 108000, "1.0800": 108000, "2": 200000, "0.00001": 1, "1.034020": 103402, "1.0340200000": 103402}
 	for text, want := range cases {
 		price, err := ParsePrice(text)
 		if err != nil || price.Points() != want {

@@ -3,10 +3,12 @@ package entrypoints
 import "net/http"
 
 // NewRouter maps the routes of the OpenAPI document; anything else is a NOT_FOUND problem.
-func NewRouter(candles *CandlesHandler, health *HealthHandler, metrics http.Handler, problems *ProblemWriter,
-	correlation *CorrelationMiddleware, requests *RequestMetricsMiddleware) http.Handler {
+func NewRouter(candles *CandlesHandler, source *SourceHandler, imported *ImportedCandlesHandler, health *HealthHandler,
+	metrics http.Handler, problems *ProblemWriter, correlation *CorrelationMiddleware, requests *RequestMetricsMiddleware) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/v1/candles", candles)
+	mux.Handle("GET /api/v1/source", source)
+	mux.Handle("GET /internal/v1/imported-candles", imported)
 	mux.Handle("GET /metrics", metrics)
 	mux.HandleFunc("GET /health/live", health.Live)
 	mux.HandleFunc("GET /health/ready", health.Ready)

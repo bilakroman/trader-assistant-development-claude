@@ -8,8 +8,11 @@ import { MarketSnapshot } from './MarketSnapshot';
 import { PageView, SectionStatus } from './PageView';
 import { RunState } from './RunState';
 import { RunTracker } from './RunTracker';
+import { SourceState } from './SourceState';
 import { StrategyEvent } from './StrategyEvent';
 import { Timeframe } from './Timeframe';
+
+export type LiveCandleOutcome = 'applied' | 'ignored' | 'rewound';
 
 /**
  * The page's data and the rules that combine it: candles of the chart's timeframe, the events held,
@@ -19,6 +22,7 @@ export class ChartState {
   private readonly series: CandleSeries;
   private readonly log = new EventLog();
   private readonly runs = new RunTracker();
+  private source: SourceState | null = null;
   private connection = ConnectionState.idle();
   private chart: SectionStatus = 'loading';
   private run: SectionStatus = 'loading';
@@ -64,11 +68,30 @@ export class ChartState {
     this.chart = 'loading';
   }
 
-  /** A live candle message of the chart's stream. */
-  applyLiveCandle(candle: Candle): void {
-    if (this.series.apply(candle)) {
-      this.freshness.recordUpdate();
+  /**
+   * A live candle message of the chart's stream. A candle that opens before the latest drawn one
+   * means the replay started again; nothing is applied then and the caller loads everything anew.
+   */
+  applyLiveCandle(candle: Candle): LiveCandleOutcome {
+    if (this.series.isRewoundBy(candle)) {
+      return 'rewound';
     }
+    if (!this.series.apply(candle)) {
+      return 'ignored';
+    }
+    this.freshness.recordUpdate();
+    return 'applied';
+  }
+
+  /** The answer of GET /api/v1/source. */
+  applySource(source: SourceState): void {
+    this.source = source;
+    this.freshness.observeSource(source);
+  }
+
+  /** True when a silent replay should be checked for its end before it is reported delayed. */
+  needsSourceCheck(): boolean {
+    return this.freshness.needsSourceCheck();
   }
 
   /** The REST history: the series was emptied when the load began, so this is the replacement. */
@@ -112,13 +135,15 @@ export class ChartState {
   }
 
   view(): PageView {
+    const snapshot = this.snapshot();
     return new PageView(
       this.timeframe,
       this.connection,
-      this.snapshot(),
+      snapshot,
       this.runs.current(),
       { chart: this.chart, run: this.run, markers: this.markers },
       this.freshness.reading(),
+      this.source ?? this.sourceOfCandles(snapshot),
     );
   }
 
@@ -128,11 +153,17 @@ export class ChartState {
       latest === null
         ? []
         : this.layout.place(
-            this.log.markersOf(latest.runId, this.instrument),
+            this.log.drawnOf(latest.runId, this.instrument),
             this.series,
             this.timeframe,
           );
     return new MarketSnapshot(this.series.candles(), markers);
+  }
+
+  /** Before the first answer of the source endpoint the label follows the drawn candles. */
+  private sourceOfCandles(snapshot: MarketSnapshot): SourceState | null {
+    const last = snapshot.candles.at(-1);
+    return last === undefined ? null : SourceState.inferred(last.source, this.instrument);
   }
 
   private dropEventsOfOtherRuns(): void {

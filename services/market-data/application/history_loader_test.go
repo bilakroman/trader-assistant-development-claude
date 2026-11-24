@@ -9,9 +9,10 @@ import (
 	"trader-assistant/market-data/domain"
 )
 
-func newLoader(t *testing.T, provider MarketDataProvider, store CandleStore, counters *SequenceCounters) *HistoryLoader {
+func newLoader(t *testing.T, provider GeneratedHistory, store CandleStore, counters *SequenceCounters) *HistoryLoader {
 	t.Helper()
-	loader, err := NewHistoryLoader(provider, store, testServed(t, "M5", "M15"), counters, testLogger())
+	loader, err := NewHistoryLoader(provider, store, testServed(t, "M5", "M15"), counters,
+		NewAggregateBackfill(store, testServed(t, "M5", "M15"), counters, testLogger()), testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

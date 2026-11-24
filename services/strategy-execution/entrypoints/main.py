@@ -75,7 +75,9 @@ class SupervisorMain:
         clock = SystemClock()
         registry = RunRegistry()
         launcher = ProcessRunLauncher(LiveRunWorker(settings), settings.max_live_runs)
-        metrics = PrometheusMetrics(registry.live_count, launcher.events.total)
+        metrics = PrometheusMetrics(
+            registry.live_count, launcher.counters.events_total, launcher.counters.candles_total
+        )
         links = AmqpLinkFactory(
             settings.rabbitmq_host,
             settings.rabbitmq_port,

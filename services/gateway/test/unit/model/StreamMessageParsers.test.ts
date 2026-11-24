@@ -28,6 +28,29 @@ describe('CandleMessageParser', () => {
     expect(() => parser.parse(candleMessage({}, 'candle.closed'))).not.toThrow();
   });
 
+  it.each(['synthetic', 'provider', 'histdata'])(
+    'accepts the source %s of the contract',
+    (source) => {
+      expect(() => parser.parse(candleMessage({ payload: { source } }))).not.toThrow();
+    },
+  );
+
+  it('rejects a source the contract does not know', () => {
+    expect(() => parser.parse(candleMessage({ payload: { source: 'csv' } }))).toThrow(
+      MalformedMessageError,
+    );
+  });
+
+  it('accepts a failed run that lost its data to a replay restart', () => {
+    const payload = {
+      state: 'failed',
+      state_reason: 'data_rewound',
+      stopped_at: '2026-11-20T10:05:00Z',
+    };
+
+    expect(() => new RunMessageParser(new RunVersions()).parse(runMessage(payload))).not.toThrow();
+  });
+
   it.each([
     ['not JSON', 'oops'],
     ['an unknown type', candleMessage({ type: 'candle.deleted' })],
@@ -132,7 +155,7 @@ describe('RunMessageParser', () => {
     ['a state_version of zero', runMessage({ state_version: 0 })],
     ['a bad created_at', runMessage({ created_at: 'yesterday' })],
     ['a bad stopped_at', runMessage({ stopped_at: 'yesterday' })],
-    ['a bad timeframe', runMessage({ timeframe: 'H1' })],
+    ['a bad timeframe', runMessage({ timeframe: 'H4' })],
   ])('rejects %s', (_name, value) => {
     expect(() => new RunMessageParser(new RunVersions()).parse(value)).toThrow(
       MalformedMessageError,

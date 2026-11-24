@@ -38,6 +38,10 @@ export class ContractSchemas {
     return this.byRef('https://trader-assistant.local/contracts/v1/strategy-event.schema.json');
   }
 
+  source(): Check {
+    return this.byRef('https://trader-assistant.local/contracts/v1/market-source.schema.json');
+  }
+
   problem(): Check {
     return this.byRef('https://trader-assistant.local/contracts/v1/error.schema.json');
   }

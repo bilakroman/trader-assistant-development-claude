@@ -296,6 +296,7 @@ components:
           - shutdown
           - executor_restarted
           - process_exited
+          - data_rewound
           - start_timeout
           - start_rejected
         state_version:

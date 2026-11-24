@@ -77,11 +77,72 @@ func TestAddClosesWithTheLastM1CandleAndStartsAFreshWindow(t *testing.T) {
 	}
 }
 
-func TestAddRejectsAGapInsideAnInterval(t *testing.T) {
+func TestAddAcceptsAGapInsideAnIntervalAndLeavesItOut(t *testing.T) {
 	aggregation := newAggregation(t, "M5")
 	_, _ = aggregation.Add(testCandle(t, 0, true))
 
-	if _, err := aggregation.Add(testCandle(t, 2, true)); err == nil {
-		t.Error("a missing M1 candle must be reported")
+	versions, err := aggregation.Add(testCandle(t, 2, true))
+
+	if err != nil || len(versions) != 1 || versions[0].Close().Points() != testCandle(t, 2, true).Close().Points() {
+		t.Fatalf("a missing M1 candle is simply absent: %v %d", err, len(versions))
+	}
+}
+
+func TestRule6PublicationOrderAfterOneM1VersionIsM5ThenM15ThenH1(t *testing.T) {
+	aggregation := newAggregation(t, "M5", "M15", "H1")
+
+	versions, err := aggregation.Add(testCandle(t, 0, true))
+
+	if err != nil || len(versions) != 3 {
+		t.Fatalf("%v %d", err, len(versions))
+	}
+	for position, want := range []string{"M5", "M15", "H1"} {
+		if versions[position].Timeframe().String() != want {
+			t.Errorf("position %d is %s, want %s", position, versions[position].Timeframe(), want)
+		}
+	}
+}
+
+func TestRule6ClosingVersionsOfALeftIntervalPrecedeTheNewVersionOfEachTimeframe(t *testing.T) {
+	aggregation := newAggregation(t, "M5", "M15", "H1")
+	_, _ = aggregation.Add(testCandle(t, 0, true))
+
+	versions, err := aggregation.Add(testCandle(t, 20, true))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, version := range versions {
+		got = append(got, version.Timeframe().String()+map[bool]string{true: "+", false: "-"}[version.IsClosed()])
+	}
+	want := []string{"M5+", "M5-", "M15+", "M15-", "H1-"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for position := range want {
+		if got[position] != want[position] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
+
+func TestRule9FlushClosesEveryOpenTimeframeInOrder(t *testing.T) {
+	aggregation := newAggregation(t, "M5", "M15", "H1")
+	_, _ = aggregation.Add(testCandle(t, 0, true))
+	_, _ = aggregation.Add(testCandle(t, 1, true))
+
+	versions, err := aggregation.Flush()
+
+	if err != nil || len(versions) != 3 {
+		t.Fatalf("%v %d", err, len(versions))
+	}
+	for position, want := range []string{"M5", "M15", "H1"} {
+		if versions[position].Timeframe().String() != want || !versions[position].IsClosed() {
+			t.Errorf("position %d: %s closed=%v", position, versions[position].Timeframe(), versions[position].IsClosed())
+		}
+	}
+	if again, _ := aggregation.Flush(); len(again) != 0 {
+		t.Error("nothing is owed after the flush")
 	}
 }

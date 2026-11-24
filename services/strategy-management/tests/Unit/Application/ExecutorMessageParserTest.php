@@ -85,6 +85,7 @@ final class ExecutorMessageParserTest extends TestCase
         yield 'running' => [$status, true];
         yield 'stopped with reason' => [[...$status, 'state' => 'stopped', 'reason' => 'user_request'], true];
         yield 'failed with reason and detail' => [[...$status, 'state' => 'failed', 'reason' => 'start_rejected', 'detail' => 'capacity reached'], true];
+        yield 'failed with data_rewound' => [[...$status, 'state' => 'failed', 'reason' => 'data_rewound'], true];
         yield 'executor started' => [$started, true];
         yield 'timestamp without fraction' => [[...$status, 'occurred_at' => '2026-11-20T10:00:01Z'], true];
         yield 'uppercase uuid' => [[...$status, 'run_id' => strtoupper(self::RUN_ID)], true];

@@ -27,20 +27,22 @@
       ]
     },
     "timeframe": {
-      "description": "Candle duration. M1 is generated; M5 and M15 are aggregated from M1 by market-data (from iteration 2).",
+      "description": "Candle duration. M1 comes from the data source (generated or imported); M5, M15 (from iteration 2) and H1 (from iteration 3) are aggregated from M1 by market-data.",
       "type": "string",
       "enum": [
         "M1",
         "M5",
-        "M15"
+        "M15",
+        "H1"
       ]
     },
     "source": {
-      "description": "Origin of market data. Synthetic data must never be presented as real.",
+      "description": "Origin of market data. Synthetic data must never be presented as real; sources are never mixed in one stream. histdata (from iteration 3): minute candles imported from the owner's CSV files; aggregates inherit the source of their M1 candles.",
       "type": "string",
       "enum": [
         "synthetic",
-        "provider"
+        "provider",
+        "histdata"
       ]
     },
     "strategy_id": {

@@ -11,20 +11,22 @@ from adapters.kafka_clients import KafkaConsumerClient, KafkaRecord
 from application.candle_source import CandleSource
 from application.errors import CandleSourceError
 from domain.candle import Candle
-from domain.closed_candle_gate import ClosedCandleGate
 
 WATERMARK_TIMEOUT_S = 10.0
 
 
 class KafkaLiveCandleSource(CandleSource):
-    """Drops `candle.updated`, other streams, duplicates and malformed messages; commits after processing."""
+    """Passes the closed candles of the run's keys; drops `candle.updated`, other keys and malformed messages.
+
+    Duplicates and rewinds are judged by the run, which knows the warm-up. Commits after processing.
+    """
 
     def __init__(
         self,
         consumer: KafkaConsumerClient,
         topic: str,
         instrument: str,
-        timeframe: str,
+        timeframes: frozenset[str],
         decoder: CandleMessageDecoder,
         logger: logging.Logger,
     ) -> None:
@@ -32,10 +34,9 @@ class KafkaLiveCandleSource(CandleSource):
         self._consumer = consumer
         self._topic = topic
         self._instrument = instrument
-        self._timeframe = timeframe
+        self._timeframes = timeframes
         self._decoder = decoder
         self._logger = logger
-        self._gate = ClosedCandleGate()
         self._assigned = False
         self._pending: KafkaRecord | None = None
         consumer.subscribe([topic], on_assign=self._on_assign)
@@ -49,11 +50,7 @@ class KafkaLiveCandleSource(CandleSource):
             self._handle_error(record)
             return None
         candle = self._decode(record)
-        if (
-            candle is None
-            or not candle.belongs_to(self._instrument, self._timeframe)
-            or not self._gate.admit(candle)
-        ):
+        if candle is None or not candle.is_closed or not self._is_wanted(candle):
             self._commit(record)
             return None
         self._pending = record
@@ -81,6 +78,9 @@ class KafkaLiveCandleSource(CandleSource):
                 partition.offset = offsets[1]
         self._consumer.assign(partitions)
         self._assigned = True
+
+    def _is_wanted(self, candle: Candle) -> bool:
+        return candle.instrument == self._instrument and candle.timeframe in self._timeframes
 
     def _decode(self, record: KafkaRecord) -> Candle | None:
         value = record.value()

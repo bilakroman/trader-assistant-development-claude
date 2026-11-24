@@ -114,3 +114,52 @@ describe('CandleSeries reset', () => {
     expect(series.candleOpeningAt(Date.parse('2026-01-05T00:01:00Z'))).toBeUndefined();
   });
 });
+
+describe('CandleSeries, rewind of the replay', () => {
+  const series = () => {
+    const created = new CandleSeries('EURUSD', 'M1');
+    created.apply(candleAt('2026-01-05T00:00:00Z', 1));
+    created.apply(candleAt('2026-01-05T00:01:00Z', 2));
+    created.apply(candleAt('2026-01-05T00:02:00Z', 3));
+    return created;
+  };
+
+  it('is a rewind when a new candle opens before the latest drawn one', () => {
+    expect(series().isRewoundBy(candleAt('2026-01-05T00:00:00Z', 4))).toBe(true);
+  });
+
+  it('is no rewind for an update of the latest candle', () => {
+    expect(series().isRewoundBy(candleAt('2026-01-05T00:02:00Z', 4))).toBe(false);
+  });
+
+  it('is no rewind for the next candle', () => {
+    expect(series().isRewoundBy(candleAt('2026-01-05T00:03:00Z', 4))).toBe(false);
+  });
+
+  it('is no rewind for a late copy of an older version, whose sequence is not new', () => {
+    expect(series().isRewoundBy(candleAt('2026-01-05T00:01:00Z', 2))).toBe(false);
+    expect(series().isRewoundBy(candleAt('2026-01-05T00:00:00Z', 1))).toBe(false);
+  });
+
+  it('is no rewind in an empty series', () => {
+    expect(new CandleSeries('EURUSD', 'M1').isRewoundBy(candleAt('2026-01-05T00:00:00Z', 9))).toBe(
+      false,
+    );
+  });
+
+  it('is no rewind for another stream', () => {
+    const other = new Candle(
+      Fixtures.candle({ timeframe: 'M5', open_time: '2026-01-05T00:00:00Z', sequence: 9 }),
+    );
+
+    expect(series().isRewoundBy(other)).toBe(false);
+  });
+
+  it('forgets what it drew when reset', () => {
+    const drawn = series();
+
+    drawn.reset();
+
+    expect(drawn.isRewoundBy(candleAt('2026-01-05T00:00:00Z', 4))).toBe(false);
+  });
+});

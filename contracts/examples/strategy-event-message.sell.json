@@ -1,0 +1,25 @@
+{
+  "message_id": "8340ed64-6621-52a4-a26b-410444f3ad59",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-20T10:00:22.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "8340ed64-6621-52a4-a26b-410444f3ad59",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "demo-h1-direction",
+    "sequence": 2,
+    "event_time": "2025-01-02T09:00:00Z",
+    "type": "SELL",
+    "content": {
+      "text": "Sell: H1 closed down"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "M5",
+      "price": "1.034210",
+      "stop_loss": "1.036280",
+      "take_profit": "1.032140"
+    }
+  }
+}

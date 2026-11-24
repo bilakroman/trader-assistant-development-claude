@@ -9,7 +9,11 @@ import {
 import { EventsClient } from '../../../src/api/EventsClient';
 import { GatewayHttp } from '../../../src/api/GatewayHttp';
 import { RunsClient } from '../../../src/api/RunsClient';
+import { RuntimeConfigClient } from '../../../src/api/RuntimeConfigClient';
 import { SessionClient } from '../../../src/api/SessionClient';
+import { SourceClient } from '../../../src/api/SourceClient';
+import { InvalidModelError } from '../../../src/domain/errors';
+import { HttpMethod, HttpResponse } from '../../../src/api/Fetcher';
 import { MockGateway } from '../../support/MockGateway';
 import { Fixtures } from '../../support/fixtures';
 
@@ -24,6 +28,7 @@ const setup = () => {
     candles: new CandlesClient(http),
     runs: new RunsClient(http),
     events: new EventsClient(http),
+    source: new SourceClient(http),
   };
 };
 
@@ -187,5 +192,98 @@ describe('EventsClient', () => {
     });
 
     await expect(new EventsClient(http).listAll(RUN)).rejects.toBeInstanceOf(InvalidPayloadError);
+  });
+});
+
+describe('SourceClient', () => {
+  it('reads the source state of the generator', async () => {
+    const { gateway, source } = setup();
+
+    const state = await source.current();
+
+    expect(gateway.requests).toEqual(['GET /api/v1/source']);
+    expect(state.text).toBe('Synthetic data');
+    expect(state.isReplay()).toBe(false);
+  });
+
+  it('reads the position of a replay', async () => {
+    const { gateway, source } = setup();
+    gateway.source = {
+      mode: 'replay',
+      source: 'histdata',
+      instrument: 'EURUSD',
+      state: 'running',
+      cursor_time: '2025-01-02T08:01:00Z',
+    };
+
+    const state = await source.current();
+
+    expect(state.isReplay()).toBe(true);
+    expect(state.cursorTime).toBe('2025-01-02T08:01:00Z');
+  });
+
+  it('reports a failed upstream as an API problem', async () => {
+    const { gateway, source } = setup();
+    gateway.failNext('GET /api/v1/source', 502, 'UPSTREAM_UNAVAILABLE');
+
+    await expect(source.current()).rejects.toBeInstanceOf(ApiProblemError);
+  });
+
+  it('reports a missing session as UnauthorizedError', async () => {
+    const { gateway, source } = setup();
+    gateway.validSession = false;
+
+    await expect(source.current()).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+class StaticFetcher {
+  constructor(
+    private readonly status: number,
+    private readonly body: () => Promise<unknown>,
+  ) {}
+
+  request(method: HttpMethod, path: string): Promise<HttpResponse> {
+    expect([method, path]).toEqual(['GET', '/config.json']);
+    return Promise.resolve({ status: this.status, json: this.body });
+  }
+}
+
+describe('RuntimeConfigClient', () => {
+  const load = (status: number, body: () => Promise<unknown>) =>
+    new RuntimeConfigClient(new StaticFetcher(status, body)).load();
+
+  it('reads /config.json', async () => {
+    const config = await load(200, () =>
+      Promise.resolve({ instrument: 'GBPUSD', update_interval_ms: 200, freshness_floor_ms: 5000 }),
+    );
+
+    expect([config.instrument, config.updateIntervalMs, config.freshnessFloorMs]).toEqual([
+      'GBPUSD',
+      200,
+      5000,
+    ]);
+  });
+
+  it('says what is missing when the file lacks keys', async () => {
+    await expect(load(200, () => Promise.resolve({ instrument: 'EURUSD' }))).rejects.toThrow(
+      'update_interval_ms, freshness_floor_ms',
+    );
+  });
+
+  it('reports a missing file', async () => {
+    await expect(load(404, () => Promise.resolve({}))).rejects.toThrow('/config.json answered 404');
+  });
+
+  it('reports a body that is not JSON, for example the page served instead of the file', async () => {
+    await expect(
+      load(200, () => Promise.reject(new SyntaxError('not json'))),
+    ).rejects.toBeInstanceOf(InvalidModelError);
+  });
+
+  it('reports a request that cannot be made', async () => {
+    const failing = { request: () => Promise.reject(new Error('offline')) };
+
+    await expect(new RuntimeConfigClient(failing).load()).rejects.toThrow('could not be read');
   });
 });

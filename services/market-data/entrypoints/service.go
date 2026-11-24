@@ -36,29 +36,16 @@ func NewService(config Config, logger *slog.Logger) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	baseTimeframe := served.Timeframes()[0]
-	timeline, err := domain.NewTimeline(config.StartTime, baseTimeframe)
-	if err != nil {
-		return nil, fmt.Errorf("config: %w", err)
-	}
-	generator, err := domain.NewGenerator(config.Seed, served.Instrument(), baseTimeframe, timeline, config.UpdatesPerCandle)
-	if err != nil {
-		return nil, fmt.Errorf("config: %w", err)
-	}
 	clock := adapters.NewSystemClock()
-	provider, err := adapters.NewSyntheticProvider(generator, config.HistoryCandles, config.CandleInterval, clock)
-	if err != nil {
-		return nil, fmt.Errorf("config: %w", err)
-	}
 	settings, err := adapters.NewPostgresSettings(config.DatabaseHost, config.DatabaseName, config.DatabaseUser, config.DatabasePasswordFile, config.DatabaseSchema)
 	if err != nil {
 		return nil, err
 	}
-	store, err := adapters.NewPostgresCandleStore(context.Background(), settings)
+	store, err := adapters.NewPostgresCandleStore(context.Background(), settings, config.Mode.Source())
 	if err != nil {
 		return nil, err
 	}
-	metrics, err := adapters.NewPrometheusMetrics(clock, served.Timeframes())
+	metrics, err := adapters.NewPrometheusMetrics(clock, served.Timeframes(), config.Mode)
 	if err != nil {
 		return nil, fmt.Errorf("metrics: %w", err)
 	}
@@ -72,17 +59,25 @@ func NewService(config Config, logger *slog.Logger) (*Service, error) {
 		return nil, err
 	}
 	counters := application.NewSequenceCounters()
-	loader, err := application.NewHistoryLoader(provider, store, served, counters, logger)
+	status := application.NewSourceStatus(config.Mode, served.Instrument())
+	imported := adapters.NewPostgresImportedCandles(store)
+	feeds := &feedAssembly{
+		config: config, served: served, store: store, imported: imported, clock: clock, counters: counters, status: status,
+		backfill: application.NewAggregateBackfill(store, served, counters, logger), logger: logger,
+	}
+	feed, startup, err := feeds.build()
 	if err != nil {
 		return nil, err
 	}
-	ingestor, err := application.NewCandleIngestor(provider, loader, store, publisher, counters, metrics, served, logger)
+	ingestor, err := application.NewCandleIngestor(feed, startup, store, publisher, counters, metrics, served, status, logger)
 	if err != nil {
 		return nil, err
 	}
 	problems := NewProblemWriter()
 	handler := NewRouter(
 		NewCandlesHandler(application.NewCandleHistory(store, served), problems),
+		NewSourceHandler(status),
+		NewImportedCandlesHandler(application.NewImportedCandleHistory(imported, config.Mode), problems),
 		NewHealthHandler(application.NewReadiness(ingestor, store, publisher)),
 		metrics.Handler(),
 		problems,
@@ -132,7 +127,14 @@ func (s *Service) Run(ctx context.Context, listener net.Listener) error {
 		if err != nil {
 			return fmt.Errorf("ingest: %w", err)
 		}
+		// The data ended (replay, rule 7): nothing more is published, the process stays alive and ready.
+		select {
+		case err := <-serverErr:
+			return fmt.Errorf("http server: %w", err)
+		case <-ctx.Done():
+		}
 	case <-ctx.Done():
+		s.awaitFeed(feedErr)
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
@@ -141,4 +143,17 @@ func (s *Service) Run(ctx context.Context, listener net.Listener) error {
 	}
 	s.logger.Info("service stopped")
 	return nil
+}
+
+// awaitFeed gives the ingestion loop the time to finish the version in hand, so that the store never lags the
+// stream and the connections are not closed under it.
+func (s *Service) awaitFeed(feedErr <-chan error) {
+	select {
+	case err := <-feedErr:
+		if err != nil {
+			s.logger.Error("ingest stopped with an error", "error", err.Error())
+		}
+	case <-time.After(shutdownTimeout):
+		s.logger.Error("ingest did not stop in time")
+	}
 }

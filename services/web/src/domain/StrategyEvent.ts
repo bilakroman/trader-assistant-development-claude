@@ -11,8 +11,6 @@ export interface StrategyEventRecord {
   readonly details?: Readonly<Record<string, unknown>>;
 }
 
-const MARKER_TYPE = 'MARKER';
-
 /** An immutable event produced by a strategy run. Unknown details are preserved. */
 export class StrategyEvent {
   readonly eventId: string;
@@ -42,10 +40,6 @@ export class StrategyEvent {
     this.type = record.type;
     this.text = record.content.text;
     this.details = record.details ?? {};
-  }
-
-  isMarker(): boolean {
-    return this.type === MARKER_TYPE;
   }
 
   belongsToRun(runId: string): boolean {

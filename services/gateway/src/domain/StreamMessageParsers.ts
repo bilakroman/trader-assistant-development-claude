@@ -10,7 +10,7 @@ import { Timestamp } from './Timestamp';
 const DECIMAL_PATTERN = /^-?[0-9]+(\.[0-9]+)?$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPPORTED_SCHEMA_VERSION = 1;
-const CANDLE_SOURCES = ['synthetic', 'provider'];
+const CANDLE_SOURCES = ['synthetic', 'provider', 'histdata'];
 const CANDLE_DECIMALS = ['open', 'high', 'low', 'close'];
 const MAX_TEXT_LENGTH = 500;
 const STRATEGY_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -31,6 +31,7 @@ const RUN_STATE_REASONS = [
   'shutdown',
   'executor_restarted',
   'process_exited',
+  'data_rewound',
   'start_timeout',
   'start_rejected',
 ];
@@ -102,7 +103,7 @@ export class CandleMessageParser extends EnvelopeParser {
       throw new ValidationError('is_closed does not match the message type');
     }
     if (typeof payload['source'] !== 'string' || !CANDLE_SOURCES.includes(payload['source'])) {
-      throw new ValidationError('source must be synthetic or provider');
+      throw new ValidationError('source must be synthetic, provider or histdata');
     }
     const sequence = payload['sequence'];
     if (typeof sequence !== 'number' || !Number.isInteger(sequence) || sequence < 1) {

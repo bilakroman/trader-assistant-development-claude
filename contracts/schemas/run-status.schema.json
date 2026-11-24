@@ -53,6 +53,7 @@
         "user_request",
         "shutdown",
         "process_exited",
+        "data_rewound",
         "start_rejected"
       ]
     },

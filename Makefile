@@ -5,10 +5,21 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 PROJECT ?= $(or $(COMPOSE_PROJECT_NAME),trader-assistant)
-ENV_FILES := --env-file deploy/.env.example $(if $(wildcard deploy/.env),--env-file deploy/.env)
-export COMPOSE := docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
+# deploy/.env is the working stack's local configuration; test runs set LOCAL_ENV_FILE to nothing (tools/stack/test-stack.mk).
+LOCAL_ENV_FILE ?= deploy/.env
+ENV_FILES := --env-file deploy/.env.example $(if $(wildcard $(LOCAL_ENV_FILE)),--env-file $(LOCAL_ENV_FILE))
+export COMPOSE = docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
+# Directory of the secret files, as an absolute path for Compose and for the containers that mount it.
+export SECRETS_PATH = $(abspath $(SECRETS_DIR))
+# The host directory with the histdata CSV files: the environment or the command line wins over deploy/.env (empty when unset).
+HISTDATA_DIR ?= $(shell sed -n 's/^HISTDATA_DIR=//p' /dev/null $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
+export HISTDATA_DIR
+# The instrument of the stack, for the targets that act on its stored candles.
+MARKET_INSTRUMENT ?= $(shell sed -n 's/^MARKET_INSTRUMENT=//p' /dev/null deploy/.env.example $(wildcard $(LOCAL_ENV_FILE)) | tail -n 1)
 NETWORK := $(PROJECT)_backend
 WAIT_TIMEOUT_S ?= 300
+# After a failed `docker compose up -d` the wait script only looks for the cause, so it does not wait long.
+FAILED_UP_WAIT_S ?= 5
 # Images are built one at a time: the target laptop has two or three cores.
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
@@ -34,21 +45,44 @@ endef
 $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))
 dir_of_tools := tools
 
-.PHONY: secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+include tools/stack/test-stack.mk
+
+.PHONY: integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 up: check-secrets ## Build images, start all containers, wait up to 300 s for readiness
 	$(COMPOSE) build
-	$(COMPOSE) up -d
-	WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh
+	@# When `up -d` fails (market-data exits 2 in replay mode with nothing imported, NC-I3-01) the wait script still
+	@# runs, with a short timeout, so that it can name the cause; make then exits non-zero either way.
+	@if $(COMPOSE) up -d; then \
+	  WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh; \
+	else \
+	  WAIT_TIMEOUT_S=$(FAILED_UP_WAIT_S) deploy/wait-ready.sh; \
+	  echo "make up: docker compose up -d failed; see the message above" >&2; \
+	  exit 1; \
+	fi
 
 down: ## Stop and remove containers and the network of this project
 	$(COMPOSE) down --remove-orphans
 
-clean: ## Like down, and also remove the volumes of this project
+clean: ## Like down, and also remove the volumes of this project (and of no other project)
 	$(COMPOSE) down --remove-orphans --volumes
+
+# Loads the CSV files of HISTDATA_DIR (read-only mount) into the imported candles of the project. Flags: HISTDATA_INSTRUMENTS
+# (comma-separated) and IMPORT_ARGS (for example --replace). A refused import (replay of the instrument running) fails the target.
+import-histdata: check-secrets ## Import the histdata CSV files of HISTDATA_DIR into PostgreSQL (HISTDATA_INSTRUMENTS, IMPORT_ARGS)
+	@if [ -z "$(HISTDATA_DIR)" ]; then echo "HISTDATA_DIR is not set: name the host directory with the <INSTRUMENT>_M1_utc.csv files, for example 'make import-histdata HISTDATA_DIR=/path/to/histdata'" >&2; exit 1; fi
+	@if [ ! -d "$(HISTDATA_DIR)" ]; then echo "HISTDATA_DIR '$(HISTDATA_DIR)' is not a directory" >&2; exit 1; fi
+	@export HISTDATA_DIR="$(abspath $(HISTDATA_DIR))"; $(COMPOSE) build market-data && $(COMPOSE) --profile tools run --rm market-data-import $(IMPORT_ARGS)
+
+# The unix socket of PostgreSQL trusts local connections, so the delete runs under the market-data account itself.
+replay-reset: ## Delete the replayed candles (source histdata, MARKET_INSTRUMENT); refuses while market-data runs
+	@if $(COMPOSE) ps --status running --services | grep -qx market-data; then echo "market-data is running: stop it first (make down, or stop the market-data container)" >&2; exit 1; fi
+	@$(COMPOSE) up -d --wait postgres
+	@echo "DELETE FROM candles WHERE source = 'histdata' AND instrument = :'instrument';" | \
+	  $(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U market_data -d market_data -v instrument=$(MARKET_INSTRUMENT) -f -
 
 contracts: ## Validate the contract set (contracts/validate.py)
 	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -v $(CURDIR)/tools/contracts:/req:ro \
@@ -69,7 +103,10 @@ test: $(addprefix test-,$(DEV_UNITS)) ## Unit tests of all services and tools (n
 # afterwards (also when a test fails); the exit status of the tests is kept. The strategy-execution test needs the live
 # market-data feed, so market-data keeps running.
 QUEUE_CONSUMERS := strategy-management-worker strategy-execution
-integration: ## Integration and smoke tests against the running stack (run `make up` first)
+integration: ## Start the ta-test stack if needed and run the integration and smoke tests against it
+	$(call TEST_RUN,test-stack-up integration-run)
+
+integration-run:
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
 	@$(MAKE) $(addprefix integration-,$(filter-out strategy-management,$(SERVICES))) || exit $$?; \
 	running=$$($(COMPOSE) ps --status running --services | grep -x $(addprefix -e ,$(QUEUE_CONSUMERS)) | tr '\n' ' '); \
@@ -85,26 +122,53 @@ $(addprefix test-,$(DEV_UNITS)): test-%:
 	$(call RUN_DEV,$*,test,)
 
 # The integration tests of these services use the real service accounts: the secret files are mounted read-only, as in the container.
-INTEGRATION_FLAGS_gateway = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
-INTEGRATION_FLAGS_market-data = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
-INTEGRATION_FLAGS_strategy-outcomes = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
-INTEGRATION_FLAGS_strategy-execution = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro $(OUTAGE_FLAGS)
-INTEGRATION_FLAGS_strategy-management = -v $(CURDIR)/$(SECRETS_DIR):/run/secrets:ro
+INTEGRATION_FLAGS_gateway = -v $(SECRETS_PATH):/run/secrets:ro
+INTEGRATION_FLAGS_market-data = -v $(SECRETS_PATH):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-outcomes = -v $(SECRETS_PATH):/run/secrets:ro
+INTEGRATION_FLAGS_strategy-execution = -v $(SECRETS_PATH):/run/secrets:ro $(OUTAGE_FLAGS)
+INTEGRATION_FLAGS_strategy-management = -v $(SECRETS_PATH):/run/secrets:ro
 
+# The per-service targets run against the project given by PROJECT and refuse the working one (tools/stack/guard.sh).
 $(addprefix integration-,$(SERVICES)): integration-%:
+	@tools/stack/guard.sh $(PROJECT) $(SECRETS_DIR)
 	@$(COMPOSE) ps --status running --services | grep -qx kafka || { echo "kafka is not running: run 'make up' first" >&2; exit 1; }
 	$(call RUN_DEV,$*,integration,--network $(NETWORK) -e KAFKA_BOOTSTRAP=kafka:9092 $(INTEGRATION_FLAGS_$*))
 
+# T-I3-06: the stack in replay mode on the fixture files of tests/integration/fixtures, one run of each demo strategy to the end of the data.
+REPLAY_FLOW_RATE ?= 20
+integration-replay: ## Start a replay-mode ta-test stack on the integration fixtures and drive a run of every demo strategy
+	$(call TEST_RUN,replay-flow-run)
+
+replay-flow-run: test-secrets
+	@export MARKET_DATA_MODE=replay REPLAY_CANDLES_PER_SECOND=$(REPLAY_FLOW_RATE) && \
+	$(COMPOSE) stop market-data && \
+	$(MAKE) --no-print-directory import-histdata HISTDATA_DIR=tests/integration/fixtures && \
+	$(MAKE) --no-print-directory up && \
+	NETWORK=$(NETWORK) tests/integration/replay-flow.sh
+
 # NC-I2-07 at service level: the host stops RabbitMQ between the two phases of the strategy-execution outage test (a test
 # container has no Docker access). Needs `make up`. The state directory is a small temporary directory under /tmp.
-outage-strategy-execution: ## Stop RabbitMQ for 5 s after run.start and check that the executor survives (run `make up` first)
+outage-strategy-execution: ## Stop RabbitMQ for 5 s after run.start in the ta-test stack and check that the executor survives
+	$(call TEST_RUN,test-stack-up outage-run)
+
+outage-run:
 	@set -e; state=$$(mktemp -d); chmod 777 $$state; \
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=prepare -e OUTAGE_DIR=/outage -v $$state:/outage"; \
 	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
-acceptance: ## Run tests/acceptance on a throwaway account and secrets (restarts the stack, restores the default one; takes about 50 minutes)
+# The acceptance suites bring up and rebuild their own stack in the ta-test project on their own throwaway secrets.
+acceptance: ## Run the acceptance suite in the ta-test project on throwaway secrets (takes about 50 minutes)
+	$(call TEST_RUN,acceptance-run)
+
+acceptance-regression: ## Run the (R) checks and the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project
+	$(call TEST_RUN,acceptance-regression-run)
+
+acceptance-run:
 	PROJECT=$(PROJECT) tests/acceptance/run.sh
+
+acceptance-regression-run:
+	PROJECT=$(PROJECT) tests/acceptance/run.sh regression
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure
@@ -128,19 +192,23 @@ secrets-image:
 
 secrets: secrets-image ## Create every missing file in deploy/secrets/ with a random value (never overwrites)
 	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
-	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) generate
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets $(SECRETS_IMAGE) generate
 
 set-password: secrets-image ## Ask for the application user name and password, write deploy/secrets/app_account (Argon2id)
 	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
-	@docker run --rm -i $(TTY_FLAG) $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets $(SECRETS_IMAGE) set-password
+	@docker run --rm -i $(TTY_FLAG) $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets $(SECRETS_IMAGE) set-password
 
 check-secrets: secrets-image
 	@mkdir -p $(SECRETS_DIR)
-	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(CURDIR)/$(SECRETS_DIR):/secrets:ro $(SECRETS_IMAGE) check
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
 
-compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md
+# Rendered twice: with the default ports and with every host port shifted by the test offset, which proves that the ports come from the variables.
+compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md and design-i3.md
+	@shifted=$$(mktemp) && trap 'rm -f "$$shifted"' EXIT && \
+	$(TEST_PORT_ENV) $(COMPOSE) config --format json >"$$shifted" && \
 	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
-	  -v $(CURDIR)/tools/compose-check:/app:ro -w /app $(PYTHON_IMAGE) python -m compose_check
+	  -v $(CURDIR)/tools/compose-check:/app:ro -v "$$shifted":/shifted.json:ro -w /app $(PYTHON_IMAGE) \
+	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET)
 
 infra-check: ## Negative access checks against the running stack (run `make up` first)
 	PROJECT=$(PROJECT) tools/infra-check/run.sh

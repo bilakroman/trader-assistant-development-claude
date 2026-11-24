@@ -45,13 +45,13 @@ describe('EventLog', () => {
     expect(log.all().map((event) => event.eventId)).toEqual(['b']);
   });
 
-  it('selects only MARKER events', () => {
+  it('selects events of every type', () => {
     const log = new EventLog();
     log.add(eventOf('a', { type: 'MESSAGE' }));
     log.add(eventOf('b', { type: 'BUY' }));
     log.add(eventOf('c'));
 
-    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['c']);
+    expect(log.drawnOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['a', 'b', 'c']);
   });
 
   it('selects only the markers of the given run', () => {
@@ -59,7 +59,7 @@ describe('EventLog', () => {
     log.add(eventOf('a', { run_id: RUN_A }));
     log.add(eventOf('b', { run_id: RUN_B }));
 
-    expect(log.markersOf(RUN_B, 'EURUSD').map((event) => event.eventId)).toEqual(['b']);
+    expect(log.drawnOf(RUN_B, 'EURUSD').map((event) => event.eventId)).toEqual(['b']);
   });
 
   it('selects only the markers of the given instrument', () => {
@@ -68,7 +68,7 @@ describe('EventLog', () => {
     log.add(eventOf('b', { details: undefined }));
     log.add(eventOf('c'));
 
-    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['c']);
+    expect(log.drawnOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual(['c']);
   });
 
   it('orders markers by event_time, then by sequence', () => {
@@ -77,7 +77,7 @@ describe('EventLog', () => {
     log.add(eventOf('second', { event_time: '2026-01-05T00:00:00Z', sequence: 2 }));
     log.add(eventOf('first', { event_time: '2026-01-05T00:00:00Z', sequence: 1 }));
 
-    expect(log.markersOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual([
+    expect(log.drawnOf(RUN_A, 'EURUSD').map((event) => event.eventId)).toEqual([
       'first',
       'second',
       'late',

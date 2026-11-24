@@ -54,6 +54,7 @@ describe('MarketFeed loading order', () => {
     expect(harness.gateway.requests).toEqual([
       'GET /api/v1/candles?instrument=EURUSD&timeframe=M1',
       'GET /api/v1/runs/latest',
+      'GET /api/v1/source',
     ]);
   });
 
@@ -272,7 +273,7 @@ describe('MarketFeed reconnection', () => {
 
     harness.sockets.serverCloses(1013);
     expect(harness.view.connection.label).toBe('reconnecting');
-    harness.scheduler.runNext();
+    harness.scheduler.runNextRetry();
     await harness.connect();
     await harness.settle();
 
@@ -290,7 +291,7 @@ describe('MarketFeed reconnection', () => {
     harness.sockets.serverCloses(4401);
 
     expect(harness.sessionEnded).toBe(1);
-    expect(harness.scheduler.pendingDelays).toEqual([]);
+    expect(harness.scheduler.pendingRetryDelays).toEqual([]);
   });
 
   it('returns to the login screen when a refused handshake coincides with an ended session', async () => {
@@ -310,7 +311,7 @@ describe('MarketFeed reconnection', () => {
     await harness.settle();
 
     expect(harness.sessionEnded).toBe(0);
-    expect(harness.scheduler.pendingDelays).toEqual([1000]);
+    expect(harness.scheduler.pendingRetryDelays).toEqual([1000]);
   });
 
   it('treats a 401 from REST like 4401', async () => {
@@ -332,14 +333,14 @@ describe('MarketFeed sections', () => {
     await harness.connect();
     expect(harness.view.isDataUnavailable()).toBe(true);
     expect(harness.view.sections.run).toBe('ok');
-    expect(harness.scheduler.pendingDelays).toEqual([1000]);
+    expect(harness.scheduler.pendingRetryDelays).toEqual([1000]);
 
-    harness.scheduler.runNext();
+    harness.scheduler.runNextRetry();
     await harness.settle();
     expect(harness.view.isDataUnavailable()).toBe(true);
-    expect(harness.scheduler.pendingDelays).toEqual([2000]);
+    expect(harness.scheduler.pendingRetryDelays).toEqual([2000]);
 
-    harness.scheduler.runNext();
+    harness.scheduler.runNextRetry();
     await harness.settle();
     expect(harness.view.isDataUnavailable()).toBe(false);
     expect(harness.view.snapshot.candleCount).toBe(300);
@@ -359,7 +360,7 @@ describe('MarketFeed sections', () => {
     harness.sockets.serverSends(candleFrame('M1', '2026-01-05T05:00:00Z', 302));
     expect(harness.view.snapshot.candleCount).toBe(301);
 
-    harness.scheduler.runNext();
+    harness.scheduler.runNextRetry();
     await harness.settle();
 
     expect(harness.view.sections.markers).toBe('ok');
@@ -375,7 +376,7 @@ describe('MarketFeed sections', () => {
     expect(harness.view.sections.run).toBe('error');
     expect(harness.view.canStart()).toBe(false);
     expect(harness.view.sections.chart).toBe('ok');
-    harness.scheduler.runNext();
+    harness.scheduler.runNextRetry();
     await harness.settle();
     expect(harness.view.sections.run).toBe('ok');
   });
@@ -387,7 +388,7 @@ describe('MarketFeed sections', () => {
 
     feed.stop();
 
-    expect(harness.scheduler.pendingDelays).toEqual([]);
+    expect(harness.scheduler.pendingRetryDelays).toEqual([]);
     expect(harness.sockets.closed).toBe(true);
   });
 });
@@ -401,5 +402,270 @@ describe('MarketFeed run actions', () => {
     expect(harness.view.run?.state).toBe('starting');
     expect(harness.view.canStart()).toBe(false);
     expect(harness.view.canStop()).toBe(true);
+  });
+});
+
+const REPLAY_RUNNING = {
+  mode: 'replay',
+  source: 'histdata',
+  instrument: 'EURUSD',
+  state: 'running',
+  cursor_time: '2025-01-02T08:01:00Z',
+};
+
+describe('MarketFeed, H1', () => {
+  it('subscribes to H1 candles and loads them when the remembered timeframe is H1', async () => {
+    const { harness } = start(Timeframe.H1);
+
+    harness.sockets.serverOpens();
+    expect(harness.sockets.sent[0]).toEqual({
+      action: 'subscribe',
+      subscription: { channel: 'candles', instrument: 'EURUSD', timeframe: 'H1' },
+    });
+    harness.sockets.serverConfirmsSubscriptions();
+    await harness.settle();
+
+    expect(harness.gateway.requestsMatching('GET /api/v1/candles')).toEqual([
+      'GET /api/v1/candles?instrument=EURUSD&timeframe=H1',
+    ]);
+    expect(harness.view.snapshot.candleCount).toBe(300);
+    expect(harness.view.timeframe).toBe(Timeframe.H1);
+  });
+
+  it('switches to H1 with one unsubscribe, one subscribe and one candles request, and no events request', async () => {
+    const { harness, feed } = start();
+    await harness.connect();
+    const sentBefore = harness.sockets.sent.length;
+    const before = harness.gateway.requests.length;
+
+    feed.selectTimeframe(Timeframe.H1);
+    harness.sockets.serverConfirmsSubscriptions();
+    await harness.settle();
+
+    expect(harness.sockets.sent.slice(sentBefore).map((frame) => frame.action)).toEqual([
+      'unsubscribe',
+      'subscribe',
+    ]);
+    expect(harness.gateway.requests.slice(before)).toEqual([
+      'GET /api/v1/candles?instrument=EURUSD&timeframe=H1',
+    ]);
+  });
+});
+
+describe('MarketFeed, source state', () => {
+  it('reads the source with the full load and shows it', async () => {
+    const { harness } = start();
+    harness.gateway.source = REPLAY_RUNNING;
+
+    await harness.connect();
+
+    expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(1);
+    expect(harness.view.source?.isReplay()).toBe(true);
+    expect(harness.view.source?.cursorTime).toBe('2025-01-02T08:01:00Z');
+  });
+
+  it('reads the source again every 10 s while the page is open', async () => {
+    const { harness } = start();
+    await harness.connect();
+    expect(harness.scheduler.pendingDelays).toEqual([10_000]);
+
+    harness.scheduler.runNext();
+    await harness.settle();
+    harness.gateway.source = { ...REPLAY_RUNNING, cursor_time: '2025-01-02T08:30:00Z' };
+    harness.scheduler.runNext();
+    await harness.settle();
+
+    expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(3);
+    expect(harness.scheduler.pendingDelays).toEqual([10_000]);
+    expect(harness.view.source?.cursorTime).toBe('2025-01-02T08:30:00Z');
+  });
+
+  it('starts one poll only, however many full loads happen', async () => {
+    const { harness } = start();
+    await harness.connect();
+
+    harness.sockets.serverCloses(1013);
+    harness.scheduler.runNextRetry();
+    await harness.connect();
+
+    expect(harness.scheduler.pendingDelays).toEqual([10_000]);
+    expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(2);
+  });
+
+  it('stops polling with stop()', async () => {
+    const { harness, feed } = start();
+    await harness.connect();
+
+    feed.stop();
+
+    expect(harness.scheduler.pendingDelays).toEqual([]);
+  });
+
+  it('keeps the last known source and the chart working when the source cannot be read', async () => {
+    const { harness } = start();
+    harness.gateway.failNext('GET /api/v1/source', 502, 'UPSTREAM_UNAVAILABLE');
+
+    await harness.connect();
+
+    expect(harness.view.sections).toEqual({ chart: 'ok', run: 'ok', markers: 'ok' });
+    expect(harness.view.source?.source).toBe('synthetic');
+
+    harness.gateway.source = REPLAY_RUNNING;
+    harness.scheduler.runNext();
+    await harness.settle();
+
+    expect(harness.view.source?.isReplay()).toBe(true);
+  });
+
+  it('ends the session when the source answers 401', async () => {
+    const { harness } = start();
+    harness.gateway.failNext('GET /api/v1/source', 401, 'UNAUTHORIZED');
+
+    await harness.connect();
+
+    expect(harness.sessionEnded).toBe(1);
+  });
+});
+
+describe('MarketFeed, end of a replay and freshness', () => {
+  const silentReplay = async (state: 'running' | 'finished') => {
+    const started = start();
+    started.harness.gateway.source = REPLAY_RUNNING;
+    await started.harness.connect();
+    started.harness.gateway.source = { ...REPLAY_RUNNING, state };
+    // The source was read with the load but before the last candle: silence needs a new reading.
+    started.harness.clock.advance(1);
+    started.harness.sockets.serverSends(candleFrame('M1', '2026-01-05T05:00:00Z', 302));
+    started.harness.clock.advance(60_000);
+    return started;
+  };
+
+  it('does not report delayed before it has asked the source again, and then reports fresh when finished', async () => {
+    const { harness, feed } = await silentReplay('finished');
+
+    feed.refresh();
+    expect(harness.view.freshness.label).toBe('fresh');
+    await harness.settle();
+
+    expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(2);
+    expect(harness.view.source?.isFinished()).toBe(true);
+    expect(harness.view.freshness.label).toBe('fresh');
+    harness.clock.advance(600_000);
+    feed.refresh();
+    expect(harness.view.freshness.label).toBe('fresh');
+  });
+
+  it('reports delayed when the source confirms that the replay still runs', async () => {
+    const { harness, feed } = await silentReplay('running');
+
+    feed.refresh();
+    await harness.settle();
+
+    expect(harness.view.source?.isFinished()).toBe(false);
+    expect(harness.view.freshness.label).toBe('delayed');
+  });
+
+  it('asks the source once while an answer is awaited', async () => {
+    const { harness, feed } = await silentReplay('running');
+
+    feed.refresh();
+    feed.refresh();
+    feed.refresh();
+    await harness.settle();
+
+    expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(2);
+  });
+});
+
+describe('MarketFeed, rewind', () => {
+  const rewound = candleFrame('M1', '2026-01-05T00:00:00Z', 301);
+
+  it('performs the full load again when a candle opens before the latest drawn one', async () => {
+    const { harness } = start();
+    harness.gateway.addRun({ run_id: RUN });
+    harness.gateway.addEvent({ run_id: RUN, event_time: '2026-01-05T00:05:00Z' });
+    await harness.connect();
+    await harness.settle();
+    expect(harness.view.snapshot.markerCount).toBe(1);
+    expect(harness.view.run?.runId).toBe(RUN);
+    const sentBefore = harness.sockets.sent.length;
+    harness.gateway.candles.set('M1', Fixtures.candles('M1', '2026-01-05T00:00:00Z', 3));
+    harness.gateway.runs.length = 0;
+    harness.gateway.events.length = 0;
+    const requestsBefore = harness.gateway.requests.length;
+
+    harness.sockets.serverSends(rewound);
+
+    expect(harness.sockets.sent.slice(sentBefore).map((frame) => frame.action)).toEqual([
+      'unsubscribe',
+      'unsubscribe',
+      'unsubscribe',
+      'subscribe',
+      'subscribe',
+      'subscribe',
+    ]);
+    expect(harness.view.snapshot.candleCount).toBe(0);
+    expect(harness.view.snapshot.markerCount).toBe(0);
+    expect(harness.view.run).toBeNull();
+
+    harness.sockets.serverConfirmsSubscriptions();
+    await harness.settle();
+
+    expect(harness.gateway.requests.slice(requestsBefore)).toEqual([
+      'GET /api/v1/candles?instrument=EURUSD&timeframe=M1',
+      'GET /api/v1/runs/latest',
+      'GET /api/v1/source',
+    ]);
+    expect(harness.view.snapshot.candleCount).toBe(3);
+    expect(harness.view.sections).toEqual({ chart: 'ok', run: 'ok', markers: 'ok' });
+  });
+
+  it('draws candles that follow the rewound one after the new load, in order', async () => {
+    const { harness } = start();
+    await harness.connect();
+    harness.gateway.candles.set('M1', Fixtures.candles('M1', '2026-01-05T00:00:00Z', 1));
+
+    harness.sockets.serverSends(rewound);
+    harness.sockets.serverConfirmsSubscriptions();
+    harness.sockets.serverSends(candleFrame('M1', '2026-01-05T00:01:00Z', 302));
+    await harness.settle();
+
+    expect(harness.view.snapshot.candleCount).toBe(2);
+    expect(harness.view.snapshot.lastOpenTime()).toBe('2026-01-05T00:01:00Z');
+  });
+
+  it('is no rewind when an older candle arrives with a sequence that is not new', async () => {
+    const { harness } = start();
+    await harness.connect();
+    const sentBefore = harness.sockets.sent.length;
+
+    harness.sockets.serverSends(candleFrame('M1', '2026-01-05T00:00:00Z', 1));
+
+    expect(harness.sockets.sent).toHaveLength(sentBefore);
+    expect(harness.view.snapshot.candleCount).toBe(300);
+  });
+
+  it('is no rewind for the next candle of the stream', async () => {
+    const { harness } = start();
+    await harness.connect();
+    const sentBefore = harness.sockets.sent.length;
+
+    harness.sockets.serverSends(candleFrame('M1', '2026-01-05T05:00:00Z', 301));
+
+    expect(harness.sockets.sent).toHaveLength(sentBefore);
+    expect(harness.view.snapshot.candleCount).toBe(301);
+  });
+
+  it('works on an H1 chart as well', async () => {
+    const { harness } = start(Timeframe.H1);
+    await harness.connect();
+    const sentBefore = harness.sockets.sent.length;
+
+    harness.sockets.serverSends(candleFrame('H1', '2025-12-23T00:00:00Z', 301));
+
+    expect(
+      harness.sockets.sent.slice(sentBefore).filter((frame) => frame.action === 'subscribe'),
+    ).toHaveLength(3);
+    expect(harness.view.snapshot.candleCount).toBe(0);
   });
 });

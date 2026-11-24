@@ -6,15 +6,21 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"trader-assistant/market-data/domain"
 )
 
 // ListenAddress is the fixed HTTP address of the service inside its container.
 const ListenAddress = ":8080"
 
-const quarterHourLength = 15 * time.Minute
+const hourLength = time.Hour
 
 // Config is the validated configuration, read from environment variables.
 type Config struct {
+	Mode                 domain.MarketMode
+	RestartPolicy        domain.RestartPolicy
+	ReplayStartTime      time.Time
+	ReplayRate           uint64
 	KafkaBrokers         []string
 	KafkaUsername        string
 	KafkaPasswordFile    string
@@ -41,33 +47,37 @@ func NewConfig(lookup func(string) (string, bool)) (Config, error) {
 		KafkaUsername:        reader.text("KAFKA_USERNAME", ""),
 		KafkaPasswordFile:    reader.text("KAFKA_PASSWORD_FILE", ""),
 		LogLevel:             reader.text("LOG_LEVEL", "info"),
-		Instrument:           reader.text("GENERATOR_INSTRUMENT", "EURUSD"),
+		Instrument:           reader.text("MARKET_INSTRUMENT", "EURUSD"),
+		ReplayRate:           reader.unsigned("REPLAY_CANDLES_PER_SECOND", 5),
 		Seed:                 reader.unsigned("GENERATOR_SEED", 42),
 		StartTime:            reader.timestamp("GENERATOR_START_TIME", "2026-01-05T00:00:00Z"),
 		CandleInterval:       time.Duration(reader.unsigned("GENERATOR_CANDLE_INTERVAL_MS", 2000)) * time.Millisecond,
 		UpdatesPerCandle:     int(reader.unsigned("GENERATOR_UPDATES_PER_CANDLE", 4)),
-		HistoryCandles:       reader.unsigned("GENERATOR_HISTORY_CANDLES", 4500),
-		Timeframes:           strings.Split(reader.text("MARKET_TIMEFRAMES", "M1,M5,M15"), ","),
+		HistoryCandles:       reader.unsigned("GENERATOR_HISTORY_CANDLES", 18000),
+		Timeframes:           strings.Split(reader.text("MARKET_TIMEFRAMES", "M1,M5,M15,H1"), ","),
 		DatabaseHost:         reader.text("DATABASE_HOST", "postgres"),
 		DatabaseName:         reader.text("DATABASE_NAME", "market_data"),
 		DatabaseUser:         reader.text("DATABASE_USER", "market_data"),
 		DatabasePasswordFile: reader.text("DATABASE_PASSWORD_FILE", ""),
 		DatabaseSchema:       reader.text("DATABASE_SCHEMA", ""),
 	}
+	config.Mode = reader.mode("MARKET_DATA_MODE", "generator")
+	config.RestartPolicy = reader.restartPolicy("REPLAY_ON_RESTART", "from-start")
+	config.ReplayStartTime = reader.optionalTimestamp("REPLAY_START_TIME")
 	if reader.err != nil {
 		return Config{}, reader.err
 	}
 	if config.CandleInterval <= 0 || config.UpdatesPerCandle < 1 || config.HistoryCandles < 1 {
 		return Config{}, fmt.Errorf("config: interval, updates per candle and history candles must be positive")
 	}
-	if !alignedToQuarterHour(config.StartTime) {
-		return Config{}, fmt.Errorf("config: GENERATOR_START_TIME must be aligned to 15 minutes")
+	if !alignedToHour(config.StartTime) {
+		return Config{}, fmt.Errorf("config: GENERATOR_START_TIME must be aligned to 1 hour")
 	}
 	return config, nil
 }
 
-func alignedToQuarterHour(instant time.Time) bool {
-	return instant.UTC().Equal(instant.UTC().Truncate(quarterHourLength))
+func alignedToHour(instant time.Time) bool {
+	return instant.UTC().Equal(instant.UTC().Truncate(hourLength))
 }
 
 type envReader struct {
@@ -97,4 +107,32 @@ func (r *envReader) timestamp(name, fallback string) time.Time {
 		r.err = fmt.Errorf("config: %s must be an RFC 3339 timestamp: %w", name, err)
 	}
 	return value
+}
+
+func (r *envReader) optionalTimestamp(name string) time.Time {
+	raw := r.text(name, "")
+	if raw == "" {
+		return time.Time{}
+	}
+	value, err := time.Parse(time.RFC3339, raw)
+	if err != nil && r.err == nil {
+		r.err = fmt.Errorf("config: %s must be an RFC 3339 timestamp: %w", name, err)
+	}
+	return value.UTC()
+}
+
+func (r *envReader) mode(name, fallback string) domain.MarketMode {
+	mode, err := domain.NewMarketMode(r.text(name, fallback))
+	if err != nil && r.err == nil {
+		r.err = fmt.Errorf("config: %s must be one of generator, replay", name)
+	}
+	return mode
+}
+
+func (r *envReader) restartPolicy(name, fallback string) domain.RestartPolicy {
+	policy, err := domain.NewRestartPolicy(r.text(name, fallback))
+	if err != nil && r.err == nil {
+		r.err = fmt.Errorf("config: %s must be one of from-start, continue", name)
+	}
+	return policy
 }

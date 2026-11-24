@@ -4,6 +4,7 @@ import { ChartState } from '../../../src/domain/ChartState';
 import { DataFreshness } from '../../../src/domain/DataFreshness';
 import { MarkerLayout } from '../../../src/domain/MarkerLayout';
 import { RunState } from '../../../src/domain/RunState';
+import { SourceState } from '../../../src/domain/SourceState';
 import { StrategyEvent } from '../../../src/domain/StrategyEvent';
 import { Timeframe } from '../../../src/domain/Timeframe';
 import { FakeClock } from '../../support/Doubles';
@@ -18,7 +19,7 @@ const setup = (timeframe = Timeframe.M5) => {
     'EURUSD',
     timeframe,
     new MarkerLayout(),
-    new DataFreshness(500, clock),
+    new DataFreshness(500, 0, clock),
   );
   const history = (name: string, count = 20) =>
     Fixtures.candles(name, '2026-01-05T00:00:00Z', count).map((record) => new Candle(record));
@@ -225,5 +226,62 @@ describe('ChartState, reset and sections', () => {
       ),
     );
     expect(state.view().freshness.label).toBe('fresh');
+  });
+});
+
+describe('ChartState, rewind and source', () => {
+  it('reports a rewound candle and applies nothing', () => {
+    const { state, history } = setup(Timeframe.M1);
+    state.applyHistory(history('M1', 5));
+
+    const outcome = state.applyLiveCandle(
+      new Candle(Fixtures.candle({ open_time: '2026-01-05T00:00:00Z', sequence: 99 })),
+    );
+
+    expect(outcome).toBe('rewound');
+    expect(state.view().snapshot.candles[0]?.sequence).toBe(1);
+  });
+
+  it('reports applied and ignored candles', () => {
+    const { state, history } = setup(Timeframe.M1);
+    state.applyHistory(history('M1', 5));
+
+    const next = state.applyLiveCandle(
+      new Candle(Fixtures.candle({ open_time: '2026-01-05T00:05:00Z', sequence: 6 })),
+    );
+    const stale = state.applyLiveCandle(
+      new Candle(Fixtures.candle({ open_time: '2026-01-05T00:05:00Z', sequence: 6 })),
+    );
+
+    expect([next, stale]).toEqual(['applied', 'ignored']);
+  });
+
+  it('takes the source label from the drawn candles until the source is read', () => {
+    const { state, history } = setup(Timeframe.M1);
+
+    expect(state.view().source).toBeNull();
+
+    state.applyHistory(history('M1', 2));
+
+    expect(state.view().source?.source).toBe('synthetic');
+    expect(state.view().source?.instrument).toBe('EURUSD');
+  });
+
+  it('prefers the answer of the source endpoint and keeps it across a full load', () => {
+    const { state } = setup(Timeframe.M1);
+
+    state.applySource(
+      SourceState.fromRecord({
+        mode: 'replay',
+        source: 'histdata',
+        instrument: 'EURUSD',
+        state: 'running',
+        cursor_time: '2025-01-02T08:01:00Z',
+      }),
+    );
+    state.resetAll();
+
+    expect(state.view().source?.isReplay()).toBe(true);
+    expect(state.view().source?.source).toBe('histdata');
   });
 });

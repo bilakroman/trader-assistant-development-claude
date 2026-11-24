@@ -39,4 +39,21 @@ describe('BufferedStream', () => {
 
     expect(applied).toEqual([1]);
   });
+
+  it('stops applying the held messages when one of them holds the stream again (rewind)', () => {
+    const applied: number[] = [];
+    const stream: BufferedStream<number> = new BufferedStream<number>((message) => {
+      applied.push(message);
+      if (message === 2) {
+        stream.hold();
+      }
+    });
+    stream.receive(1);
+    stream.receive(2);
+    stream.receive(3);
+
+    stream.release();
+
+    expect(applied).toEqual([1, 2]);
+  });
 });

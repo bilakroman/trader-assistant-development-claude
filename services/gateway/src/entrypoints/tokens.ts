@@ -18,6 +18,7 @@ export const GET_SESSION = Symbol('GET_SESSION');
 export const SESSION_MONITOR = Symbol('SESSION_MONITOR');
 export const SESSION_CONNECTIONS = Symbol('SESSION_CONNECTIONS');
 export const GET_CANDLES = Symbol('GET_CANDLES');
+export const GET_MARKET_SOURCE = Symbol('GET_MARKET_SOURCE');
 export const RUNS_PROXY = Symbol('RUNS_PROXY');
 export const OUTCOMES_PROXY = Symbol('OUTCOMES_PROXY');
 export const CANDLE_FEED = Symbol('CANDLE_FEED');

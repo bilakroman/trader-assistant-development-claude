@@ -42,8 +42,9 @@ pushes matching messages:
 `unsubscribe` stops the flow and is answered with `unsubscribed`.
 
 The page holds two independent streams (decision D-047 of the documentation
-repository): candles of the chart's timeframe, and markers. The strategy of
-iteration 2 runs only on M5, so the client subscribes to `strategy_events` of
+repository): candles of the chart's timeframe, and events. Every strategy of
+iterations 2 and 3 runs on M5 as its main timeframe (extra timeframes such as
+H1 are read by the run, not by the page), so the client subscribes to `strategy_events` of
 its instrument on the strategy timeframe `M5`, whatever the chart's timeframe
 is; it is the `timeframe` of the latest run, and the client resubscribes only
 if a new run has another one. Changing the chart timeframe touches only the
@@ -159,3 +160,35 @@ and logs it. The client reconnects as above; the loading order repairs the gap.
 | 1000, 1001 | Normal close, server going away | Reconnect |
 | 1013 | Outgoing buffer overflow | Reconnect |
 | 4401 | Session ended | Show login, do not reconnect |
+
+## Event types and market source state (contract set 1.2.0)
+
+Events of all four types arrive on the one `strategy_events` subscription and
+follow the placement rule above (decision D-046): an event is drawn on the
+chart candle whose interval contains its `event_time`, whatever its type.
+Drawing, one rule for every timeframe:
+
+| Type | Drawn as | Label |
+| --- | --- | --- |
+| `BUY` | green arrow pointing up, below the candle | `content.text`; `details.price` in the tooltip with `stop_loss` and `take_profit` when present |
+| `SELL` | red arrow pointing down, above the candle | as `BUY` |
+| `MARKER` | neutral circle above the candle | `content.text` |
+| `MESSAGE` | neutral speech-bubble mark above the candle | `content.text`, full text in the tooltip |
+| unknown type | neutral circle, never dropped (rule 5 of `README.md`) | `content.text` |
+
+Several events on one candle stay separate and visible, as for markers.
+`marker-times` in the acceptance selectors lists every drawn event of any type.
+
+`GET /api/v1/source` (`market-source.schema.json`) is read with the full load
+(step 3 of the loading order) and then every 10 s while the page is open.
+It gives the page the source label (`synthetic` or `histdata`), the instrument,
+and whether a replay has `finished`. After `finished` the page shows "replay
+finished" next to the chart and the freshness indicator does not report
+`delayed` (nothing more will come); the page keeps working on the data it has.
+
+Rewind (decision D-059, rule 9 of `market.candles.v1`): a candle message whose
+`open_time` is earlier than the latest candle already drawn for the chart's
+stream means the replay started again. The page discards its candles, events
+and run view and performs the full load again. This is the only case in which
+the page may see an `open_time` go back.
+

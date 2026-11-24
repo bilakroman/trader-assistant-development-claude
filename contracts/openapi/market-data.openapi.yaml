@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Market Data internal API
-  version: 1.1.0
+  version: 1.2.0
   description: 'Internal API of the market-data service. Not reachable from outside the container network. Iteration
-    2 scope: candle history of M1, M5 and M15 from PostgreSQL, health probes, metrics.'
+    2 scope: candle history of M1, M5 and M15 from PostgreSQL, health probes, metrics. Iteration 3 adds H1, the source
+    state and read access to the imported full period.'
 servers:
 - url: http://market-data:8080
 paths:
@@ -52,6 +53,87 @@ paths:
       responses:
         '200':
           description: Candles of the requested range.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandleList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /api/v1/source:
+    get:
+      operationId: getSource
+      summary: State of the market data source
+      description: 'Which source feeds the stream and how far it has come. `mode` is `generator` (iteration 1 and 2
+        behaviour, never finishes) or `replay` (candles of the owner CSV files replayed from the database, from contract
+        set 1.2.0). In replay mode `cursor_time` is the `open_time` of the last published M1 candle and `state` becomes
+        `finished` after the last candle of the instrument was published and the pending aggregates were closed.
+        Schema: schemas/market-source.schema.json (authoritative).'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /internal/v1/imported-candles:
+    get:
+      operationId: listImportedCandles
+      summary: Imported candles of the full period (internal)
+      description: 'Read access to the candles imported from CSV files, regardless of the replay cursor; for the future
+        historical run. Reachable only on the backend network; the gateway never proxies it and the chart never uses it.
+        M1 is stored as imported; M5, M15 and H1 are aggregated from the imported M1 candles on request (same rules as
+        streams.md, rule 6). Only closed candles are returned, ordered by open_time ascending. Range is half-open.
+        Unknown instrument (not imported): 404 NOT_FOUND. Not available in generator mode: 404 NOT_FOUND.'
+      parameters:
+      - name: instrument
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Instrument'
+      - name: timeframe
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/Timeframe'
+      - name: from
+        in: query
+        required: true
+        description: Inclusive lower bound of open_time.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: to
+        in: query
+        required: true
+        description: Exclusive upper bound of open_time.
+        schema:
+          $ref: '#/components/schemas/Timestamp'
+      - name: limit
+        in: query
+        required: false
+        description: Maximum number of candles; the oldest candles of the range are returned, page by moving `from`.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          default: 1000
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Candles of the range.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'
@@ -139,6 +221,7 @@ components:
       - M1
       - M5
       - M15
+      - H1
     Timestamp:
       type: string
       format: date-time
@@ -183,9 +266,47 @@ components:
           enum:
           - synthetic
           - provider
+          - histdata
         sequence:
           type: integer
           minimum: 1
+        volume:
+          description: Optional; absent for histdata.
+          $ref: '#/components/schemas/Decimal'
+    MarketSource:
+      description: Same structure as schemas/market-source.schema.json, which is authoritative.
+      type: object
+      additionalProperties: false
+      required:
+      - mode
+      - source
+      - instrument
+      - state
+      properties:
+        mode:
+          type: string
+          enum:
+          - generator
+          - replay
+        source:
+          type: string
+          enum:
+          - synthetic
+          - provider
+          - histdata
+        instrument:
+          $ref: '#/components/schemas/Instrument'
+        state:
+          type: string
+          enum:
+          - running
+          - finished
+        cursor_time:
+          $ref: '#/components/schemas/Timestamp'
+        data_first_time:
+          $ref: '#/components/schemas/Timestamp'
+        data_last_time:
+          $ref: '#/components/schemas/Timestamp'
     CandleList:
       type: object
       additionalProperties: false

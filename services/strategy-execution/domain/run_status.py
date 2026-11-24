@@ -21,6 +21,7 @@ class StatusReason(Enum):
     USER_REQUEST = "user_request"
     SHUTDOWN = "shutdown"
     PROCESS_EXITED = "process_exited"
+    DATA_REWOUND = "data_rewound"
     START_REJECTED = "start_rejected"
 
 

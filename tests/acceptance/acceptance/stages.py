@@ -14,13 +14,14 @@ from acceptance.account import SecretFiles, ThrowawayAccount
 from acceptance.config import DeployDefaults, Settings
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError, ValidationLedger
 from acceptance.history import HistoryQuery
-from acceptance.kafka import TopicTap, ValidatedView
+from acceptance.kafka import TopicTap, TopicWatermark, ValidatedView
 from acceptance.observations import ObservationStore
 from acceptance.rabbit import MALFORMED_COMMAND, ObservationQueue, RabbitManagement, decode_message
 from acceptance.rest import CandleApi, GatewayApi
 from acceptance.runs import RunApi
 
 SNAPSHOT_SIZE = 300
+MUTATED_LINE = 500
 MEASURE_RUN_FILE = "measure-run.json"
 SWEEP_TIMEOUT_S = 900.0
 SWEEP_POLL_S = 1.0
@@ -58,6 +59,27 @@ class Stages:
         api = CandleApi(self._settings.web_url, self._validator, "rest:snapshot")
         response = api.candles(self._history.first_candles(SNAPSHOT_SIZE))
         self._store.write(SNAPSHOT_FILE, {"status": response.status_code, "items": response.items})
+
+    def topic_mark(self) -> None:
+        """Remember where market.candles.v1 ends now (NC-I3-01: nothing is published afterwards)."""
+        end = TopicWatermark(self._settings.kafka_bootstrap, "market.candles.v1").end()
+        self._store.write("topic-mark-candles.json", {"end": end})
+
+    def copy_fixture(self) -> None:
+        """AC-I3-02: a copy of the fixture directory in which one price of one row differs."""
+        target = self._settings.data_dir / "fixture-copy"
+        target.mkdir(parents=True, exist_ok=True)
+        for name in ("GBPUSD_M1_utc.csv", "EURUSD_M1_utc.csv"):
+            (target / name).write_bytes((self._settings.fixture_dir / name).read_bytes())
+        lines = (target / "EURUSD_M1_utc.csv").read_text(encoding="utf-8").splitlines()
+        time_text, open_, high, low, close = lines[MUTATED_LINE].split(",")
+        new_close = low if close == high else high
+        lines[MUTATED_LINE] = ",".join([time_text, open_, high, low, new_close])
+        (target / "EURUSD_M1_utc.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self._store.write(
+            "imp-mutation.json", {"time": time_text, "old_close": close, "new_close": new_close}
+        )
+        (self._settings.data_dir / "fixture-copy-time.txt").write_text(time_text, encoding="utf-8")
 
     def rabbit_create(self) -> None:
         """Create the test-only queue and its account (AC-I2-13); remembered for the later stages."""
@@ -145,6 +167,8 @@ class StageCli:
         """Dispatch to stages."""
         self._commands = {
             "snapshot-history": stages.snapshot_history,
+            "topic-mark": stages.topic_mark,
+            "copy-fixture": stages.copy_fixture,
             "rabbit-create": stages.rabbit_create,
             "rabbit-drain": stages.rabbit_drain,
             "rabbit-remove": stages.rabbit_remove,

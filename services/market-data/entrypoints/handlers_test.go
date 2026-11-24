@@ -65,8 +65,9 @@ func newObservedRouter(t *testing.T, loaded bool, pingErr error) (http.Handler, 
 	problems := NewProblemWriter()
 	observer := &recordingObserver{}
 	metricsBody := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("up 1\n")) })
+	source, imported := newReplayHandlers(t, "generator", problems, nil)
 	router := NewRouter(
-		NewCandlesHandler(application.NewCandleHistory(store, served), problems),
+		NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, imported,
 		NewHealthHandler(application.NewReadiness(state(loaded), ping{nil}, ping{pingErr})),
 		metricsBody, problems, NewCorrelationMiddleware(fixedIDs{}, logger), NewRequestMetricsMiddleware(observer))
 	return router, logs, observer

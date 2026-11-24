@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -57,6 +58,7 @@ class KafkaRecord:
     offset: int
     key: str | None
     value: bytes
+    received_at: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -181,7 +183,14 @@ class TopicTap:
         raw_value = message.value()
         key = raw_key.decode("utf-8") if isinstance(raw_key, bytes) else None
         value = raw_value if isinstance(raw_value, bytes) else b""
-        return KafkaRecord(message.topic() or "", message.partition() or 0, message.offset() or 0, key, value)
+        return KafkaRecord(
+            message.topic() or "",
+            message.partition() or 0,
+            message.offset() or 0,
+            key,
+            value,
+            time.monotonic(),
+        )
 
 
 class ValidatedView:
@@ -246,3 +255,35 @@ class KafkaPublisher:
         if outcome.get("error") is not None or outcome.get("offset") is None:
             raise AssertionError(f"publishing to {topic} failed: {outcome}")
         return PublishedMessage(topic, int(outcome["offset"]))
+
+
+class TopicWatermark:
+    """The end offsets of a topic, to prove that nothing was published between two moments."""
+
+    def __init__(self, bootstrap: str, topic: str, credentials: KafkaCredentials | None = None) -> None:
+        """Read the offsets of topic from bootstrap with the given account (default: administrator)."""
+        self._credentials = credentials or KafkaCredentials.admin()
+        self._bootstrap = bootstrap
+        self._topic = topic
+
+    def end(self) -> int:
+        """The sum of the high watermarks of the partitions."""
+        consumer = Consumer(
+            {
+                "bootstrap.servers": self._bootstrap,
+                "group.id": f"acceptance-{uuid.uuid4()}",
+                **self._credentials.client_config(),
+            }
+        )
+        try:
+            partitions = (
+                consumer.list_topics(self._topic, timeout=METADATA_TIMEOUT_S).topics[self._topic].partitions
+            )
+            return sum(
+                consumer.get_watermark_offsets(
+                    TopicPartition(self._topic, partition), timeout=METADATA_TIMEOUT_S
+                )[1]
+                for partition in partitions
+            )
+        finally:
+            consumer.close()

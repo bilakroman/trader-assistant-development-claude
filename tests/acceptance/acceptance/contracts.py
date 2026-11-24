@@ -32,6 +32,7 @@ class ContractKind(Enum):
     WS_SERVER_MESSAGE = "ws-message.schema.json#/$defs/server_message"
     WS_CLIENT_MESSAGE = "ws-message.schema.json#/$defs/client_message"
     PROBLEM = "error.schema.json"
+    MARKET_SOURCE = "market-source.schema.json"
     CANDLE_LIST = "candle-list"
     RUN = "run.schema.json"
     RUN_MESSAGE = "run-message.schema.json"

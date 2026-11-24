@@ -12,6 +12,8 @@ NO_CONTENT = 204
 _UUID = r"[0-9a-fA-F-]{36}"
 _ROUTES = (
     ("GET", re.compile(r"^/api/v1/candles$"), ContractKind.CANDLE_LIST),
+    ("GET", re.compile(r"^/api/v1/source$"), ContractKind.MARKET_SOURCE),
+    ("GET", re.compile(r"^/internal/v1/imported-candles$"), ContractKind.CANDLE_LIST),
     ("POST", re.compile(r"^/api/v1/session$"), ContractKind.SESSION),
     ("GET", re.compile(r"^/api/v1/session$"), ContractKind.SESSION),
     ("POST", re.compile(r"^/api/v1/runs$"), ContractKind.RUN),

@@ -16,7 +16,7 @@ class HistoryQuery:
 
     def __init__(self, defaults: DeployDefaults) -> None:
         """Read instrument and the synthetic time of candle 0 from the defaults."""
-        self._instrument = defaults.value("GENERATOR_INSTRUMENT")
+        self._instrument = defaults.value("MARKET_INSTRUMENT")
         self._start = datetime.strptime(defaults.value("GENERATOR_START_TIME"), TIMESTAMP_FORMAT)
 
     @property

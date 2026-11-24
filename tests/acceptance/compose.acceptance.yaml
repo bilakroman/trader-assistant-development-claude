@@ -18,6 +18,13 @@ services:
       RABBITMQ_AMQP_HOST: rabbitmq
       ACCOUNT_DIR: /run-data/account
       SECRETS_DIR: /run-data/secrets
+      FIXTURE_DIR: /fixtures
+      PUBLISHED_PORTS: ${ACCEPTANCE_PUBLISHED_PORTS:-}
+      ACCEPTANCE_SET: ${ACCEPTANCE_SET:-fast}
+      EXPECTED_EVENT_TYPES: ${EXPECTED_EVENT_TYPES:-BUY,SELL,MESSAGE}
+      ACCEPTANCE_SKIP_CLEAN_TEST: ${ACCEPTANCE_SKIP_CLEAN_TEST:-0}
+    volumes:
+      - ../tests/fixtures/histdata:/fixtures:ro
 
   acceptance-host:
     profiles: ["acceptance"]
@@ -39,22 +46,29 @@ services:
     environment:
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
-      WEB_URL: http://127.0.0.1:8080
-      GATEWAY_URL: http://127.0.0.1:8080
-      MARKET_DATA_URL: http://127.0.0.1:8080
-      STRATEGY_EXECUTION_URL: http://127.0.0.1:8080
-      KAFKA_BOOTSTRAP: 127.0.0.1:9094
-      GRAFANA_URL: http://127.0.0.1:3000
-      PROMETHEUS_URL: http://127.0.0.1:9090
-      RABBITMQ_MANAGEMENT_URL: http://127.0.0.1:15672
+      WEB_URL: http://127.0.0.1:${WEB_PORT:-8080}
+      GATEWAY_URL: http://127.0.0.1:${WEB_PORT:-8080}
+      MARKET_DATA_URL: http://127.0.0.1:${WEB_PORT:-8080}
+      STRATEGY_EXECUTION_URL: http://127.0.0.1:${WEB_PORT:-8080}
+      KAFKA_BOOTSTRAP: 127.0.0.1:${KAFKA_ADMIN_PORT:-9094}
+      GRAFANA_URL: http://127.0.0.1:${GRAFANA_PORT:-3000}
+      PROMETHEUS_URL: http://127.0.0.1:${PROMETHEUS_PORT:-9090}
+      RABBITMQ_MANAGEMENT_URL: http://127.0.0.1:${RABBITMQ_UI_PORT:-15672}
       RABBITMQ_AMQP_HOST: 127.0.0.1
+      KAFKA_UI_PORT: ${KAFKA_UI_PORT:-8081}
       GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
       ACCEPTANCE_RUN_DIR: /run-data
       CONTRACTS_DIR: /contracts
       DEPLOY_DEFAULTS_FILE: /deploy/.env.example
       ACCOUNT_DIR: /run-data/account
       SECRETS_DIR: /run-data/secrets
+      FIXTURE_DIR: /fixtures
+      PUBLISHED_PORTS: ${ACCEPTANCE_PUBLISHED_PORTS:-}
+      ACCEPTANCE_SET: ${ACCEPTANCE_SET:-fast}
+      EXPECTED_EVENT_TYPES: ${EXPECTED_EVENT_TYPES:-BUY,SELL,MESSAGE}
+      ACCEPTANCE_SKIP_CLEAN_TEST: ${ACCEPTANCE_SKIP_CLEAN_TEST:-0}
     volumes:
+      - ../tests/fixtures/histdata:/fixtures:ro
       - ../tests/acceptance:/acceptance:ro
       - ../tests/acceptance/.run:/run-data
       - ../contracts:/contracts:ro

@@ -12,6 +12,8 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - [x] 4a. Resume T-I3-07 worker - done 2026-11-24; PR 34 (PARTIAL: fast set passes only with a locally patched gateway; AC-I3-01 clean-test assertion skipped by design)
 - [x] 4b. (PR 35 merged 2026-11-24; web rewind not reproduced, to recheck with AC-I3-09) Fix worker T-I3-08-fix (gateway histdata source, web rewind, make up hint, Makefile regression target) - launched 2026-11-24
 - [x] 4c. PR 34 and PR 35 merged on green CI
+- [x] 4d. PR 36 merged; final `make acceptance` PASS (1927 s) and `make acceptance-regression` PASS (5833 s), 2026-11-24
+- [ ] 4e. AC-I3-19 on ONE real file (EURUSD, ~/mac/histdata/merged, HISTDATA_INSTRUMENTS=EURUSD), project ta-test-19, 300 s replay at default speed with demo-h1-direction; owner waived time/memory thresholds (record only); scripts /tmp/ta-lead/ac19.mk, ac19-run.sh; deviation: one file instead of seven, by owner instruction
 - [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
 - [ ] 6. Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
 

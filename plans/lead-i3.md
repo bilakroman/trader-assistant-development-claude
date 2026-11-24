@@ -10,8 +10,8 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - [x] 2. T-I3-06 integration worker, verification, merge (PR 33) - done 2026-11-23
 - [x] 3. Add the plan rule to AGENTS.md - done 2026-11-24; note: AGENTS.md is protected, changed on the owner's direct instruction; the documentation repository must receive the same change
 - [x] 4a. Resume T-I3-07 worker - done 2026-11-24; PR 34 (PARTIAL: fast set passes only with a locally patched gateway; AC-I3-01 clean-test assertion skipped by design)
-- [ ] 4b. Fix worker T-I3-08-fix (gateway histdata source, web rewind, make up hint, Makefile regression target) - launched 2026-11-24
-- [ ] 4c. CI for PR 34, review, merge; fresh verifier for the fix PR, merge
+- [x] 4b. (PR 35 merged 2026-11-24; web rewind not reproduced, to recheck with AC-I3-09) Fix worker T-I3-08-fix (gateway histdata source, web rewind, make up hint, Makefile regression target) - launched 2026-11-24
+- [x] 4c. PR 34 and PR 35 merged on green CI
 - [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
 - [ ] 6. Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
 

@@ -102,6 +102,17 @@ if want strategies; then
   CHECK_ENV=()
 fi
 
+# Development only: the (R) strategies on an existing replay stack.
+if [[ -n "${ACCEPTANCE_STEPS:-}" ]] && want rstrat; then
+  for strategy in demo-buy demo-sell; do
+    configure "DEFAULT_STRATEGY_ID=${strategy}"
+    run_expression "strategy-${strategy}" "AC_I3_11 and not event_types"
+  done
+  CHECK_ENV=(-e "EXPECTED_EVENT_TYPES=BUY,SELL,MARKER")
+  run_expression event-types "event_types"
+  CHECK_ENV=()
+fi
+
 # 5. The slow replay: warm-up, restarts, failures of the run and of the gateway.
 if want slow; then
   configure "REPLAY_CANDLES_PER_SECOND=${SLOW_RATE}"

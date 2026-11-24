@@ -58,4 +58,4 @@ def test_selfcheck_strategies_start_with_warm_up(stream: StreamOracle) -> None:
     direction = StrategyOracle(DEMO_H1_DIRECTION, PLACES).events(stream.messages, indexes[0])
     assert {e.type for e in direction} == {"BUY", "SELL"}
     buys = StrategyOracle(DEMO_BUY, PLACES).events(stream.messages, indexes[0])
-    assert buys[0].text == "BUY 1/12" and buys[0].stop_loss is not None
+    assert buys[0].text == "BUY 1" and buys[0].stop_loss is not None

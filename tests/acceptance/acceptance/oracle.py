@@ -291,7 +291,7 @@ class StrategyOracle:
                 self._event(
                     sequence,
                     kind,
-                    f"{kind} {count // TWELFTH}/12",
+                    f"{kind} {count // TWELFTH}",
                     candle,
                     candle.close,
                     self._round(candle.close * stop),

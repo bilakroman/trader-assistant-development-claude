@@ -27,10 +27,13 @@ Defects found after integration and fixed: `data_rewound` unknown to strategy-ma
 
 Run on one file only (EURUSD, owner instruction): 695 513 rows imported equal to the data lines, second run all `unchanged`, replay `source` `histdata`, 24 strategy events in 5 minutes, no memory problems. Time and memory are recorded, not thresholds (owner). Details in `reports/i3-resources.md`. Six of seven files were not run.
 
+## AC-I3-17 (owner acceptance, 2026-11-24)
+
+Working stack on the real files (seven files imported in 2 min 48 s), secrets rotated. Owner confirmed: (a) replay from the first row 2025-01-01T22:00Z, M1/M5/H1 switch, H1 replays, source label `Historical data (histdata) EURUSD`; (b) all five strategies show their markers (`every-fifth-candle`, `demo-buy`, `demo-sell`, `demo-message`, `demo-h1-direction`; the H1 direction was not compared candle by candle, the owner accepted it as correct); (c) axis time zone: winter start 2025-01-15T00:00Z shows 01:00 at UTC+1, summer start 2025-07-15T00:00Z shows 02:00 (UTC+2). AC-I2-18 is closed.
+
 ## Open items
 
-- AC-I3-17: the owner's manual acceptance (real files with default speed, five strategies on the chart, axis time zone in winter and summer).
-- Rotation of the secrets that were committed by mistake (decision of the owner: rotate, no history rewrite). To be done with the acceptance: `make clean`, `make secrets`, `make set-password`, `make up` on the working stack; it removes the working volumes, so it needs the owner.
+- Secrets were rotated on 2026-11-24 together with the acceptance (working volumes of iteration 2 destroyed with the owner's yes; the old secret files are kept in `~/ta-secrets-old-2026-11-24`, outside the repository, the owner may delete them). The leaked old values stay in the git history of the private repository.
 - `AGENTS.md` got a rule (plan file `plans/<task-id>.md`, context recovery) on the owner's direct instruction; the same change must be made in the documentation repository.
 - `design-i3.md`: the text `BUY n/12` (and `SELL n/12`) is worded ambiguously. The owner confirmed on 2026-11-24 that the intended texts are `BUY 1`, `BUY 2`, ... (the quotient), which is what the service and the oracle do: no code change. The documentation repository should state it as `BUY k`, where `k = n / 12`.
 - Fast set takes 32 minutes against the 15-minute target; the acceptance suite leaves its `ta-test` project stopped but present, and a running one blocks the next test stack on the port offset.

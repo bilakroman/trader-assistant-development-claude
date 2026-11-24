@@ -150,6 +150,8 @@ if want startup; then
   nc04_scenario
   nc01_scenario
   run_checks startup NC_I3_01 NC_I3_03 NC_I3_04
+  # Only now is the stack brought back: restoring it inside the scenario started a replay before NC-I3-01 read the topic.
+  configure MARKET_INSTRUMENT=
 fi
 
 # 8. Everything observed, the repository and the infrastructure.

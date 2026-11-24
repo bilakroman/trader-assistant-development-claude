@@ -8,11 +8,12 @@ Agent: worker (Sonnet 5.5)   Started: 2026-11-24   Branch: task/T-I3-08-fix2 fro
 - AC-I3-08: pytest-pages.log: last page state candle 2025-03-11T13:55Z (M5) = last fixture row 13:59. The replay (2447 rows at 100/s = 25 s) had already ended when the page was open and read, on a host with load 5-8. Class: (b) harness (precondition "page open before the replay ends" depends on speed).
 
 ## Steps
-- [ ] 1. lib-i3.sh: work_create populates the working volumes with a real first `make up` + `down`, then writes the marker files
-- [ ] 2. lib-i3.sh: nc01_scenario stops market-data before taking the topic mark
-- [ ] 3. run-fast.sh: AC-I3-08 runs at the slow rate, AC-I3-13 at the fast rate
-- [ ] 4. acceptance lint (lint.sh) and re-run of the three checks (ACCEPTANCE_STEPS) in project ta-test-fx
-- [ ] 5. Report, PR into integration/i3
+- [x] 1. lib-i3.sh: work_create populates the working volumes with a real first `make up` + `down`, then writes the marker files
+- [x] 2. lib-i3.sh: nc01_scenario stops market-data before taking the topic mark
+- [x] 3. run-fast.sh: AC-I3-08 runs at the slow rate, AC-I3-13 at the fast rate
+- [x] 4. acceptance lint (lint.sh) and re-run of the three checks (ACCEPTANCE_STEPS) in project ta-test-fx
+- [x] 5. Report, PR into integration/i3
 
 ## Deviations
-none yet
+- Step 2: the first fix (stop market-data before the mark) was not enough: the scenario restored the stack before the check read the topic. The restore moved after `run_checks startup` in run-fast.sh.
+- Step 4: the full fast set minus lint and clean-test ran once, then steps `up import startup` for NC-I3-01.

@@ -103,7 +103,6 @@ nc01_scenario() {
   done
   printf '{"exit_codes": [%s], "services": {%s}}\n' "${codes}" "${services}" >"${FACTS}/nc01-state.json"
   docker logs "${cid}" >"${FACTS}/nc01-market-data.log" 2>&1
-  configure MARKET_INSTRUMENT=
 }
 
 nc03_run() { # VARIABLE VALUE

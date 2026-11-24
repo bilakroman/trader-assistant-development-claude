@@ -4,6 +4,8 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 
 ## Started 2026-11-20
 
+- 2026-11-24 evening: all tasks T-I3-01..08 done; final `make acceptance` PASS, `make acceptance-regression` PASS; AC-I3-19 on one file done; summary and resources reports written. Only the owner's AC-I3-17 and the secret rotation remain; see plans/lead-i3.md 'State at the owner's VM restart'. Owner restarts the VM here.
+
 - 2026-11-23 T-I3-06 merged (ac8687b). Next: T-I3-07 acceptance tests by an agent that wrote no services. Disk 15G free, load ~2.4.
 
 - Branch `integration/i3` cut from `main`; first commit `048415c` (package copied, `make contracts`: 0 failures).

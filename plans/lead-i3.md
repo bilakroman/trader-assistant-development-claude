@@ -13,10 +13,17 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - [x] 4b. (PR 35 merged 2026-11-24; web rewind not reproduced, to recheck with AC-I3-09) Fix worker T-I3-08-fix (gateway histdata source, web rewind, make up hint, Makefile regression target) - launched 2026-11-24
 - [x] 4c. PR 34 and PR 35 merged on green CI
 - [x] 4d. PR 36 merged; final `make acceptance` PASS (1927 s) and `make acceptance-regression` PASS (5833 s), 2026-11-24
-- [ ] 4e. AC-I3-19 on ONE real file (EURUSD, ~/mac/histdata/merged, HISTDATA_INSTRUMENTS=EURUSD), project ta-test-19, 300 s replay at default speed with demo-h1-direction; owner waived time/memory thresholds (record only); scripts /tmp/ta-lead/ac19.mk, ac19-run.sh; deviation: one file instead of seven, by owner instruction
+- [x] 4e. AC-I3-19 on ONE real file (EURUSD, ~/mac/histdata/merged, HISTDATA_INSTRUMENTS=EURUSD), project ta-test-19, 300 s replay at default speed with demo-h1-direction; owner waived time/memory thresholds (record only); scripts /tmp/ta-lead/ac19.mk, ac19-run.sh; deviation: one file instead of seven, by owner instruction
 - [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
 - [ ] 6. Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
 
 ## Deviations
 - Fast set takes ~65 min against the 15 min target (make lint alone ~10 min): review cuts in T-I3-08.
 - design-i3.md `BUY n/12` ambiguity: owner confirmed 2026-11-24 the quotient reading (`BUY 1`, `BUY 2`); no code change; the wording is to be clarified in the documentation repository.
+
+## State at the owner's VM restart (2026-11-24)
+- integration/i3 head contains everything (PR 28-36 merged, reports/i3-summary.md, reports/i3-resources.md). `main` untouched.
+- All test projects stopped or removed (`ta-test` stopped with volumes, `ta-test-19` removed); working project `trader-assistant` untouched (volumes of iteration 2 present, no deploy/.env).
+- NEXT (step 6): owner acceptance AC-I3-17. Waiting for the owner to confirm (1) the working volumes of iteration 2 may be destroyed and (2) secret rotation now. Then: `make clean`, `make secrets`, `make set-password`, `cp deploy/.env.replay.example deploy/.env` with HISTDATA_DIR=/home/roman/mac/histdata/merged, `make import-histdata`, `make up`; owner checks (a) replay on real files, (b) five strategies via DEFAULT_STRATEGY_ID, (c) axis time zone with REPLAY_START_TIME 2025-01-15T00:00:00Z and 2025-07-15T00:00:00Z.
+- After acceptance: merge integration/i3 into main only on the owner's word.
+- Resume rule (AGENTS.md Working method 1-3): read this file and i3-build-state.md, check `docker ps -a`, `df -h /`, `git status`, `gh auth status` (the token was invalid after the previous crash).

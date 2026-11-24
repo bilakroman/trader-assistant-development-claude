@@ -1,0 +1,17 @@
+# Plan lead-i3
+Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
+
+## Context collected
+- Package 1.2.0 (docs commit fb5759d), `i3-build-state.md`, task files T-I3-01..08, owner conditions on disk (5 GB floor, delete nothing without asking) and load (<= 4, peaks 5).
+- 2026-11-24: the VM hung. After reboot: integration/i3 at ac1e8f4 (T-I3-01..06 merged), T-I3-07 worker branch pushed at 58d409e with an uncommitted compose.acceptance.yaml change, ta-test-07 half started (infrastructure healthy, app containers only created). Disk 14 GB free, load 0.5.
+
+## Steps
+- [x] 1. T-I3-01..05 workers, verification, merge - done 2026-11-20..22; notes in i3-build-state.md
+- [x] 2. T-I3-06 integration worker, verification, merge (PR 33) - done 2026-11-23
+- [x] 3. Add the plan rule to AGENTS.md - done 2026-11-24; note: AGENTS.md is protected, changed on the owner's direct instruction; the documentation repository must receive the same change
+- [ ] 4. Resume T-I3-07 worker (acceptance tests), fresh verifier, review, merge
+- [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
+- [ ] 6. Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
+
+## Deviations
+none yet

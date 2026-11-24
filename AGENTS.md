@@ -70,15 +70,53 @@ guess: file a change request (below).
 
 ## Working method
 
-1. Read the task file completely, then the contracts and design sections it
+1. **Recover context.** Before anything else, collect what is available for
+   the task: the task file, the referenced contracts and design sections,
+   the lead's state file, the task's existing branch, pull request, report
+   and plan (`plans/<task-id>.md`), uncommitted changes in the working copy
+   and running test projects. After a crash or an interruption this is also
+   how work is resumed: read the plan, find the first unfinished step, check
+   what the working copy and the test stack really contain, continue.
+2. **Write the plan, then start.** Before changing code or running heavy
+   jobs, write `plans/<task-id>.md` (template below), commit it and push it.
+   A task that is resumed updates the same file instead of starting a new
+   one.
+3. **Keep the plan current.** Tick each step as soon as it is done and add a
+   short note for every deviation (what changed, why). Commit and push the
+   plan together with the work, at least every 30 minutes. The plan is a
+   delivered artifact: the owner uses it to audit what the agent did.
+4. Read the task file completely, then the contracts and design sections it
    references.
-2. Write or extend tests first where the task gives explicit expected
+5. Write or extend tests first where the task gives explicit expected
    behaviour; otherwise alongside the code.
-3. Keep changes small. One task is one branch named `task/<task-id>` and one
+6. Keep changes small. One task is one branch named `task/<task-id>` and one
    pull request.
-4. Before reporting completion, run every command of the task's "Verification"
+7. Before reporting completion, run every command of the task's "Verification"
    section and make them pass.
-5. Write the completion report (below). A task without a report is not done.
+8. Write the completion report (below). A task without a report is not done.
+
+The lead follows the same rule for its own work (`plans/lead-<iteration>.md`),
+and a verifying agent writes a short plan before it starts too.
+
+### Plan file
+
+`plans/<task-id>.md` is allowed for every task in addition to its allowed
+paths.
+
+```
+# Plan <task-id>
+Agent: <role, model>   Started: <date>   Branch: <branch>
+
+## Context collected
+<what was read or found, incl. state found after an interruption>
+
+## Steps
+- [ ] 1. <step> - <expected result>
+- [x] 2. <step> - done <date>; note: <deviation and why, or "as planned">
+
+## Deviations
+<step number, what differed, why; "none">
+```
 
 ## Code standards
 

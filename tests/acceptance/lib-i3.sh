@@ -82,6 +82,8 @@ import_scenario() {
 
 # Failures at start (NC-I3-01, 03, 04); each leaves the stack as it was.
 nc01_scenario() {
+  # market-data of the previous scenario may still be replaying: the mark is taken when it publishes nothing more.
+  ${COMPOSE} stop market-data >/dev/null 2>&1
   run_stage topic-mark
   make_target down >"${LOGS}/nc01-down.log" 2>&1
   stack_set MARKET_INSTRUMENT=USDJPY
@@ -101,7 +103,6 @@ nc01_scenario() {
   done
   printf '{"exit_codes": [%s], "services": {%s}}\n' "${codes}" "${services}" >"${FACTS}/nc01-state.json"
   docker logs "${cid}" >"${FACTS}/nc01-market-data.log" 2>&1
-  configure MARKET_INSTRUMENT=
 }
 
 nc03_run() { # VARIABLE VALUE
@@ -131,10 +132,19 @@ work_volume_names() {
   docker compose -p "${WORK_PROJECT}" -f "${ROOT}/deploy/compose.yaml" --env-file "${ROOT}/deploy/.env.example" config --volumes | sed "s/^/${WORK_PROJECT}_/"
 }
 
+# The working project is created the way the owner's was: a first `make up` on its own secrets lets its services initialise
+# their volumes (ownership, databases), then it is stopped (volumes kept) and a marker file is added to every volume. Volumes
+# made by a root helper alone are unusable for the non-root services (loki cannot write, initdb refuses a non-empty directory).
 work_create() {
-  local name
+  local name password
+  mkdir -p "${WORK_SECRETS}"
+  chmod 700 "${WORK_SECRETS}"
+  password="$(head -c 18 /dev/urandom | base64 | tr -d '/+=\n')"
+  (
+    unset "${STACK_CONFIG_KEYS[@]}"
+    work_make secrets && printf '%s\n%s\n%s\n' work "${password}" "${password}" | work_make set-password && work_make up && work_make down
+  ) >"${LOGS}/work-create.log" 2>&1 || { tail -n 20 "${LOGS}/work-create.log"; return 1; }
   for name in $(work_volume_names); do
-    docker volume create --label "${LABEL_PROJECT}=${WORK_PROJECT}" --label "com.docker.compose.volume=${name#"${WORK_PROJECT}_"}" "${name}" >/dev/null
     docker run --rm -v "${name}:/v" "${POSTGRES_IMAGE}" sh -c "echo marker-${name} > /v/.marker"
   done
 }

@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 22:35 T-I4-05 step 2 strategy-execution DONE (25f4d47): 16/16 (12 + common), 6 min 29 s, peak load 1.86,
+  memory 607 MiB. AC-I3-11 stricter (no start window), fed with closed M5/H1 only (rule 4); AC-I3-12 whole range;
+  NC-I2-07 requires `running` (old also accepted start_timeout). GATE REVIEW NOTE: NC-I1-05/NC-I2-04/NC-I3-07 merged;
+  NC-I1-05's "not-ready" replaced by NC-I2-04's "stays healthy" (later iteration supersedes?) - check against the
+  documents. NC-I2-06 error line from the container log (no Loki in a service set). Step 3 strategy-management started.
+
 - 2026-11-27 21:50 T-I4-05 step 1 market-data DONE (a326295): set 22/22 (19 + common), 9 min 47 s, peak load 3.47
   (> owner 3, <= D-057 5), memory 499 MiB; selftest 0. Splits: NC-I3-01 (`make up` hint -> system), AC-I1-11 (page ->
   system; pace measured on Kafka, same thresholds), AC-I3-05/09/14, NC-I3-02. GATE REVIEW NOTE: AC-I3-02 "import
@@ -98,7 +104,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | step 1 done (a326295); step 2 strategy-execution running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-2 done (25f4d47); step 3 strategy-management running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

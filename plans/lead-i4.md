@@ -1,0 +1,21 @@
+# Plan lead-i4
+Agent: lead, Claude Sonnet 5.5   Started: 2026-11-27   Branch: integration/i4
+
+## Context collected
+Package packages/i4 of the documentation repository (main 88443fb, 1.3.0, approved 2026-11-27): README, AGENTS.md,
+design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repository holds accepted iteration 3
+(1d1aef8). i3 lead state (`i3-build-state.md`) closed. Host: 6 cores, 5 GiB RAM, 15 GB free disk.
+
+## Steps
+- [x] 1. Branch `integration/i4` from main, package copied, `make contracts` 0 - done 2026-11-27 (5ef65b4)
+- [ ] 2. T-I4-01 worker (CI cache), verifying agent, CI green, scratch branch with broken build, merge
+- [ ] 3. T-I4-02 and T-I4-03 workers (02 needs the cache: first real miss on PHP lock files), verify, merge
+- [ ] 4. T-I4-04 harness + strategy-outcomes set (agent that wrote no services), verify, merge
+- [ ] 5. T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
+- [ ] 6. Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
+- [ ] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge
+- [ ] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources
+- [ ] 9. Owner AC-I4-16, then merge `integration/i4` into `main`; record results in the documentation repository
+
+## Deviations
+none

@@ -9,7 +9,7 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 ## Steps
 - [x] 1. Branch `integration/i4` from main, package copied, `make contracts` 0 - done 2026-11-27 (5ef65b4)
 - [x] 2. done 2026-11-27, PR 42 merged; (2a done 2026-11-27: T-I4-07a, owner decision on CR-T-I4-01-1, PR 44 merged) T-I4-01 worker (CI cache), verifying agent, CI green, scratch branch with broken build, merge
-- [ ] 3. T-I4-02 and T-I4-03 workers (02 needs the cache: first real miss on PHP lock files), verify, merge
+- [x] 3. done 2026-11-27 (PR 45, 46; fix T-I4-02a PR 47); T-I4-02 and T-I4-03 workers (02 needs the cache: first real miss on PHP lock files), verify, merge
 - [ ] 4. T-I4-04 harness + strategy-outcomes set (agent that wrote no services), verify, merge
 - [ ] 5. T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
 - [ ] 6. Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
@@ -19,3 +19,4 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 
 ## Deviations
 2a. T-I4-07a added (Timeframe accepts M3 before the gate): contract set 1.3.0 made the base red; owner decision on CR-T-I4-01-1.
+3a. T-I4-02a (lead fix of deploy/wait-ready.sh): NC-I3-01 race found by the T-I4-02 verifier; T-I4-02 accepted with that failure judged unrelated.

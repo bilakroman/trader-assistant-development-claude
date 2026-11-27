@@ -4,6 +4,16 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 19:00 T-I4-02 ACCEPTED, PR 45 merged. Worker: audit 0 (both PHP services audited separately, 6 advisories
+  each fixed; 14 symfony/* patches, no line change, composer.json unchanged), lint 0, test 0, i3 fast set 24/24 PASS
+  (2788 s); checkout v7.0.1 (node24, SHA checked by the lead), 0 Node.js 20 warnings. Cache miss: run 46027081947
+  attempt 2 build step 163 s, only dev-strategy-management `composer install` rebuilt. Verifier (Haiku, at 4539a6a,
+  merged with T-I4-03): audit 0, lint 0, test 0, locks and pins as reported; i3 fast set 24 PASS, 1 FAIL: NC-I3-01
+  (make up did not print the import hint; market-data exited 2 six times and logged it). Lead analysis: race in
+  deploy/wait-ready.sh (iteration 3 code, samples state, misses exit between restarts), unrelated to T-I4-02; accepted
+  on that judgement. Fix T-I4-02a by the lead (PR 47, die events instead of state, reproduced old vs new).
+  CI PR 45 on 4539a6a: run 46036406554 green 8m8s.
+
 - 2026-11-27 17:15 T-I4-03 ACCEPTED: manual re-run of 46027295680 green (job 6m11s); verifier (Haiku): compose-check 0,
   negative on a copy without gateway `image:` exit 1 naming gateway (real file unchanged), `config --images` of the
   working project and ta-test identical, test-tools 0 (compose-check 19), lint-tools 0, only allowed paths. Lead review:
@@ -51,8 +61,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | --- | --- | --- | --- |
 | T-I4-07a | ACCEPTED, merged (owner decision on CR-T-I4-01-1) | PR 44 | |
 | T-I4-01 | ACCEPTED, merged | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
-| T-I4-02 | worker running (Sonnet) | | after 01 |
-| T-I4-03 | ACCEPTED, merged | | after 01, parallel to 02 |
+| T-I4-02 | ACCEPTED, merged (NC-I3-01 race judged unrelated; fix T-I4-02a) | | after 01 |
+| T-I4-03 | ACCEPTED, merged |
+| T-I4-02a | PR 47 open (lead fix, wait-ready race) | task/T-I4-02a | | | after 01, parallel to 02 |
 | T-I4-04 | not started | | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |

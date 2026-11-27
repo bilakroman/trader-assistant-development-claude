@@ -4,6 +4,16 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 20:00 T-I4-04 worker DONE (PR 48, b3919f4, CI 46050608078 green 5m50s): selftest 0 (31 tests, catalog
+  complete with not-moved markers), strategy-outcomes set 6/6 in ~2m08s, peak load 2.82..3.37 (mypy lint at run start),
+  memory ~446 MiB, force-fail and SIGINT leave nothing; plan selects all sets; unknown set exits 2. Lead review of the
+  moved checks: AC-I3-11 storage part now exact list equality per strategy (stricter), NC-I2-05 storage part keeps
+  "stored exactly once" with the worker down 10 x T; live-markers part stays for the system set. Verifier (Haiku) running.
+  CR-T-I4-04-1 (guard pattern) fixed by the lead as T-I4-04a (PR 49).
+  OPEN ITEM for T-I4-10: AC-I4-15 needs the acceptance suite's lint inside `make lint`; the `lint` target is outside the
+  allowed paths of T-I4-04/05; the acceptance image is ~3.8 GB, so wiring it into CI's `make lint` needs care
+  (CI disk, build time). Also: per-run mypy lint at set start pushes load above 3 for a short peak.
+
 - 2026-11-27 19:00 MILESTONE: independent tasks accepted (T-I4-01, 02, 03, 07a, 02a), all merged; integration/i4 at
   cdf103d, warm-up green. T-I4-04 worker started. Note for the gate "Split accepted": service code changed besides
   T-I4-01..03 only by T-I4-07a (owner decision) and T-I4-02a (deploy script fix); both behaviour-neutral for i3 checks.
@@ -68,7 +78,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02 | ACCEPTED, merged (NC-I3-01 race judged unrelated; fix T-I4-02a) | | after 01 |
 | T-I4-03 | ACCEPTED, merged |
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
-| T-I4-04 | worker running (Sonnet, design = lead model; wrote no services), from cdf103d | task/T-I4-04 | agent that wrote no services |
+| T-I4-04 | DONE by worker, PR 48 green; verification running | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |

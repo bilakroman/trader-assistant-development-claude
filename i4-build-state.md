@@ -65,6 +65,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | 2026-11-27 | PR 42 (e710697) | 46013912671 | Unit tests | same | none |
 | 2026-11-27 | PR 43 scratch | 46013959693 | Build toolchain images | intended broken package (T-I4-01 verification) | PR closed unmerged |
 | 2026-11-27 | PR 42 (3a7a2c7) | 46023647165 | none (green, 6m58s) | manual re-run of an unchanged commit, prescribed by T-I4-01 verification and AC-I4-17 (warm cache) | re-run by the lead (attempt 2) |
+| 2026-11-27 | integration/i4 push (32242f7) | 46026758550 | (cancelled) | warm-up build cancelled by concurrency: the lead pushed a state-file commit (6bfd53f) to integration/i4 | lead process fix: no lead pushes to integration/i4 while its warm-up runs; PRs opened after the warm-up is green |
+| 2026-11-27 | PR 45 (T-I4-02) | 46027081947 | Build toolchain images (dev-strategy-management) | outside the code: pecl.php.net HTTP 500 for amqp-2.1.2; cold cache because the base warm-up had not finished | re-run by hand (--failed) by the lead after warm-up 46026795622 was green |
+| 2026-11-27 | PR 46 (T-I4-03) | 46027295680 | Build toolchain images (dev-strategy-management) | outside the code: cannot download pecl/rdkafka; same cold-cache cause | re-run by hand (--failed) by the lead after warm-up 46026795622 was green |
 
 ## Disk log
 

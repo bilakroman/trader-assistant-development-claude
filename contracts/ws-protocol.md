@@ -107,6 +107,7 @@ contains the event's `event_time`. For the strategy of iteration 2
 | same | the run's candle itself |
 | coarser (M5 -> M15, M1 -> M5) | the candle that contains the run's candle |
 | finer (M5 -> M1) | the candle that starts at `event_time` |
+| not nested (M5 -> M3, from contract set 1.3.0) | the candle whose interval contains `event_time`, e.g. an event at 10:05 is drawn on the M3 candle of 10:03 |
 
 Several markers on one candle are expected on any timeframe. Each is drawn as
 a separate marker with its own label (the candle count of `content.text`),

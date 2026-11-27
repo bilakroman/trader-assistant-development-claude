@@ -16,11 +16,12 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i3.md` - what iteration 3 changes; where it differs from
-   `/docs/design.md` (iterations 1 and 2, which still holds for everything it
-   does not change), it wins.
-4. `/docs/acceptance-i3.md` - how iteration 3 is accepted; `/docs/acceptance.md`
-   keeps the checks of iterations 1 and 2.
+3. `/docs/design-i4.md` - what iteration 4 changes; where it differs from
+   `/docs/design-i3.md` (iteration 3) or `/docs/design.md` (iterations 1 and 2),
+   it wins; the earlier files still hold for everything it does not change.
+4. `/docs/acceptance-i4.md` - how iteration 4 is accepted; `/docs/acceptance.md`
+   and `/docs/acceptance-i3.md` keep the checks of iterations 1 .. 3, which now
+   run in the acceptance sets (`/tests/acceptance/CATALOG.md` says where).
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -66,7 +67,17 @@ guess: file a change request (below).
     in the service, applied at start; a migration that has been merged is
     never edited, a new one is added.
 12. **Never merge on red or unfinished CI.** A pull request is merged only
-    after its CI run has finished green.
+    after its CI run has finished green. A failed CI run is never re-run
+    automatically, and no retry loop is added to the workflow, the Makefile or
+    a script. A failed build step (`Build toolchain images`) is handled like
+    any other CI failure: read the log, find the cause, then either fix it in
+    code or, for a cause outside the code (network, registry, GitHub), re-run
+    by hand (`gh run rerun <run-id> --failed`). Either the owner or the lead
+    may re-run. The lead reports every failure and every re-run to the
+    documentation session (run id, failed step, cause, action taken) and
+    records it in the state file and the iteration report (owner decision
+    D-069). Never delete CI caches without the owner's
+    consent (`make ci-cache-clean` without `CONFIRM=1` only lists them).
 
 ## Working method
 
@@ -92,7 +103,11 @@ guess: file a change request (below).
 6. Keep changes small. One task is one branch named `task/<task-id>` and one
    pull request.
 7. Before reporting completion, run every command of the task's "Verification"
-   section and make them pass.
+   section and make them pass. Unless the task says otherwise this includes
+   the acceptance sets its change needs: `make acceptance BASE=<the branch the
+   task was cut from>` (`design-i4.md`, "Selection"). Do not run sets the
+   selection did not choose unless the task asks for them; do not skip a set
+   it chose.
 8. Write the completion report (below). A task without a report is not done.
 
 The lead follows the same rule for its own work (`plans/lead-<iteration>.md`),
@@ -274,9 +289,11 @@ or skipped, with the output.
   10 minutes except for an acceptance run. The host load target is an average
   of at most 4 over a minute, short peaks up to 5 are acceptable (owner
   decision D-057). Stop the stack before running `make lint` on all services.
-- Test runs use their own Compose project (`ta-test`), temporary secrets and
-  offset ports and never touch the working stack or its volumes; a script that
-  starts a stack for tests must set the project name itself.
+- Test runs use their own Compose project (`ta-test` for the system set and
+  other whole-stack runs, `ta-test-<set>` for a service set), temporary secrets
+  and, for whole stacks, offset ports, and never touch the working stack or its
+  volumes; a script that starts a stack for tests must set the project name
+  itself and must remove its own project when it ends (also on failure).
 - Never delete anything from the disk outside your working copy and the test
   projects you created without asking the owner.
 
@@ -324,7 +341,7 @@ workers and the stack, notifies the owner, and resumes after the limit resets
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i3-build-state.md`. At milestones
+1. The lead keeps the development state in `i4-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.
@@ -340,7 +357,8 @@ repository; the lead applies it, workers follow the parts that concern them):
    often after that.
 4. The lead sends messages to the documentation session only at milestones:
    task accepted or blocked, pause and resume, a new change request, a
-   question for the owner, the iteration result.
+   question for the owner, a CI failure and its re-run (D-069), the
+   iteration result.
 5. Re-running a task's mechanical checks is done by a separate verifying agent
    with a small context, which returns exit codes and a summary. The lead
    reviews the substance (contracts, state tables, decisions, doubtful places).
@@ -349,7 +367,8 @@ repository; the lead applies it, workers follow the parts that concern them):
    a summary of failures, not the whole history.
 7. Tests, builds and runs print the result and the failures only; full logs go
    to files and are read selectively.
-8. Use the fast acceptance set for intermediate checks; the full set runs once
-   at the end of the iteration.
+8. For intermediate checks run only the acceptance sets the selection gives
+   (`make acceptance`); the system set runs at integration, and
+   `make acceptance-all` once at the iteration gate (owner decision D-067).
 9. Before the first heavy job: free disk with a margin, free cores, no planned
    reboots; a planned stop only at a milestone.

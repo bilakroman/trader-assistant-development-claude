@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Strategy Management internal API
-  version: 1.0.0
+  version: 1.3.0
   description: 'Internal API of strategy-management, called by gateway only. Owns strategy runs and their life cycle.
     Iteration 2: one active run at a time, the default strategy, live mode.'
 servers:
@@ -186,8 +186,10 @@ components:
       type: string
       enum:
       - M1
+      - M3
       - M5
       - M15
+      - H1
     Timestamp:
       type: string
       format: date-time

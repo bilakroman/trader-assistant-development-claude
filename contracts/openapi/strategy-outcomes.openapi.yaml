@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Strategy Outcomes internal API
-  version: 1.0.0
+  version: 1.3.0
   description: 'Internal API of strategy-outcomes, called by gateway only. Stored strategy events. Iteration 2:
     events of one run, paged by sequence.'
 servers:
@@ -124,8 +124,10 @@ components:
       type: string
       enum:
       - M1
+      - M3
       - M5
       - M15
+      - H1
     Timestamp:
       type: string
       format: date-time

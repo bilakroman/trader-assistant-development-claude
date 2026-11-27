@@ -1,4 +1,4 @@
-# Kafka streams, iteration 3
+# Kafka streams, iteration 4
 
 Broker: one node, KRaft mode. Topics, accounts and ACLs are created explicitly
 at startup by the deployment (the `kafka-init` step), never by client
@@ -80,9 +80,10 @@ closed candle of the extra timeframes up to that moment has already arrived.
    `source = synthetic` have no gaps.
 5. Consumers are idempotent: a message whose `sequence` is not greater than the
    last applied one for the key is dropped.
-6. `M5`, `M15` and `H1` candles are aggregated from `M1` by `market-data`. An
-   aggregated candle's `open_time` is aligned to its timeframe (minute divisible
-   by 5, by 15, or zero for `H1`, in UTC). Its `open` is the `open` of its first
+6. `M3` (from contract set 1.3.0), `M5`, `M15` and `H1` candles are aggregated
+   from `M1` by `market-data`. An aggregated candle's `open_time` is aligned to
+   its timeframe (minute divisible by 3, by 5, by 15, or zero for `H1`, in UTC;
+   an `M3` interval never crosses a full hour because 60 is divisible by 3). Its `open` is the `open` of its first
    M1 candle, `close` the `close` of the latest M1 version, `high` and `low` the
    extremes over its M1 candles; M1 candles missing from a gap are simply
    absent from the aggregate. A new version is published whenever one of its
@@ -90,7 +91,7 @@ closed candle of the extra timeframes up to that moment has already arrived.
    - when that slot has no candle - as soon as an M1 candle of a later interval
    (or the end of the data, see rule 9) is known; an interval without any M1
    candle yields no aggregated candle. After an M1 version `market-data`
-   publishes its aggregates in the order `M5`, `M15`, `H1` (rule 3 therefore
+   publishes its aggregates in the order `M3`, `M5`, `M15`, `H1` (rule 3 therefore
    also holds across timeframes: a consumer that has seen a closed candle of any
    key has seen every candle of finer keys up to the same moment).
 7. After a restart `market-data` may publish versions of the candle that was in

@@ -61,7 +61,7 @@ class StubViolationProof:
             "-p",
             "no:cacheprovider",
             "--confcutdir",
-            str(probe.parents[1]),
+            str(probe.parents[2]),
             "--import-mode=importlib",
             "-o",
             "addopts=",

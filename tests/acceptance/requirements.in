@@ -6,6 +6,7 @@ jsonschema
 rfc3339-validator
 httpx
 websockets
+aiohttp
 confluent-kafka
 ruff
 mypy

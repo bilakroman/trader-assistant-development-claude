@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-i3 secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -155,8 +155,54 @@ outage-run:
 	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
-# The acceptance suites bring up and rebuild their own stack in the ta-test project on their own throwaway secrets.
-acceptance: ## Run the acceptance suite in the ta-test project on throwaway secrets (takes about 50 minutes)
+# --- Acceptance sets (docs/design-i4.md, "Acceptance suite: sets") -------------------------------------------------------
+# Every set runs in its own project (ta-test-<set>, the system set in ta-test) on throwaway secrets and removes it on exit.
+# The selection compares with BASE (default origin/main; on a task branch the branch it was cut from).
+BASE ?= origin/main
+SET ?=
+ACCEPTANCE_IMAGE := trader-assistant/acceptance:local
+ALL_ACCEPTANCE_SETS := market-data strategy-execution strategy-management strategy-outcomes gateway web system
+# A container of the acceptance image without network and without a stack; the repository is mounted read-only.
+ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs \
+  -v $(CURDIR):/repo:ro -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
+# The changed paths of the working copy against BASE: committed since the merge base, uncommitted, untracked.
+ACCEPTANCE_CHANGES = { git diff --name-only $(BASE)...HEAD && git diff --name-only HEAD && git ls-files --others --exclude-standard; }
+
+acceptance-image:
+	@docker build -q -t $(ACCEPTANCE_IMAGE) tests/acceptance >/dev/null
+
+acceptance: acceptance-image ## Run the acceptance sets the selection gives for the change against BASE (default origin/main)
+	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \
+	printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py plan --base $(BASE) --changed-from - || exit 2; \
+	sets="$$(printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py sets --base $(BASE) --changed-from -)" || exit 2; \
+	if [ -z "$$sets" ]; then exit 0; fi; \
+	tests/acceptance/run-sets.sh $$sets
+
+acceptance-plan: acceptance-image ## Print the acceptance sets the change against BASE needs and why; runs nothing
+	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \
+	printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py plan --base $(BASE) --changed-from -
+
+acceptance-set: ## Run one acceptance set: make acceptance-set SET=<market-data|...|web|system>
+	@tests/acceptance/run-set.sh $(SET)
+
+acceptance-system: ## Run the system set (the whole stack in ta-test on the test ports)
+	@tests/acceptance/run-set.sh system
+
+acceptance-all: ## Run every service set, then the system set; report all, with their durations
+	@tests/acceptance/run-sets.sh $(ALL_ACCEPTANCE_SETS)
+
+acceptance-selftest: acceptance-image ## Selection and catalog self-check (no stack), then the plan of the working copy
+	@$(ACCEPTANCE_TOOL) sh -c 'python -m pytest -p no:cacheprovider --confcutdir=selftest -o addopts= -q selftest && python -m acceptance.setcatalog check'
+	@echo "== selection of the working copy (as make acceptance-plan BASE=$(BASE))"
+	@$(MAKE) --no-print-directory acceptance-plan BASE=$(BASE)
+
+acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acceptance/CATALOG.md from the code
+	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo -w /repo/tests/acceptance \
+	  $(ACCEPTANCE_IMAGE) python -m acceptance.setcatalog write /repo/docs
+
+# The acceptance suite of iteration 3 (fast set), until T-I4-05 moves its checks into the sets. It brings up and rebuilds
+# its own stack in the ta-test project on its own throwaway secrets.
+acceptance-i3: ## Run the iteration 3 acceptance suite in the ta-test project (until T-I4-05; takes about 50 minutes)
 	$(call TEST_RUN,acceptance-run)
 
 acceptance-regression: ## Run the (R) checks and the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project

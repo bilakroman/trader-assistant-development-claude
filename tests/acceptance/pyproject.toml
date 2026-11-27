@@ -13,6 +13,8 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "C4", "ANN", "D100", "D101", "D1
 [tool.ruff.lint.per-file-ignores]
 # The check names carry the identifiers of docs/acceptance.md (AC_I1_01 ...).
 "checks/*" = ["N802"]
+"sets/**/*.py" = ["N802"]
+"selftest/*" = ["N802"]
 
 [tool.mypy]
 strict = true

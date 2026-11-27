@@ -1,0 +1,9 @@
+# Service set web: web alone; the gateway stub answers REST and /ws under the alias gateway on the frontend network.
+# Applied after sets/common/compose.service-set.yaml.
+services:
+  web:
+    depends_on: !override
+      stub-gateway:
+        condition: service_healthy
+  acceptance:
+    networks: [frontend]

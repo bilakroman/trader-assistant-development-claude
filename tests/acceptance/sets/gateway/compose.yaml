@@ -1,0 +1,20 @@
+# Service set gateway: gateway with Redis and Kafka; stubs of market-data, strategy-management and strategy-outcomes
+# answer under their aliases. Applied after sets/common/compose.service-set.yaml.
+services:
+  # Redis of deploy/compose.yaml waits for PostgreSQL, which is not part of this set.
+  redis:
+    depends_on: !reset {}
+  gateway:
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      stub-market-data:
+        condition: service_healthy
+      stub-strategy-management:
+        condition: service_healthy
+      stub-strategy-outcomes:
+        condition: service_healthy

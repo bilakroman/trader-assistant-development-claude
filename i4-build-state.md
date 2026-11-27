@@ -4,6 +4,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 21:10 OWNER DECISION on AC-I4-15 (CR-T-I4-10-1): the lint of the acceptance suite stays at the start of
+  every set run (`tests/acceptance/lint.sh` in the acceptance image) and is covered by `make acceptance-all` at the
+  gate; not added to `make lint`, not in CI. AC-I4-15 = `make lint` of services and tools. Documentation repository to
+  record the CR and adjust the AC-I4-15 wording. Open item closed for T-I4-10.
+
 - 2026-11-27 20:40 T-I4-04 ACCEPTED, PR 48 merged. Verifier (Haiku, b3919f4): selftest 0 (31, catalog complete), plan
   selects all 7 sets, unknown set exit 2 starting nothing, strategy-outcomes 6/6 (235 s incl. build), force-fail exit 1
   (5 passed, AC-I4-05 forced) and nothing left, SIGINT exit 130 and project gone in 18 s, make lint 0, working volumes

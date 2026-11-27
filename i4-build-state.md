@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 20:40 T-I4-04 ACCEPTED, PR 48 merged. Verifier (Haiku, b3919f4): selftest 0 (31, catalog complete), plan
+  selects all 7 sets, unknown set exit 2 starting nothing, strategy-outcomes 6/6 (235 s incl. build), force-fail exit 1
+  (5 passed, AC-I4-05 forced) and nothing left, SIGINT exit 130 and project gone in 18 s, make lint 0, working volumes
+  unchanged. Host ports: confirmed by the set's own AC-I4-03 (asserts no published port; passed). LOAD: peak 5.23 in
+  the run that built the images (owner rule < 3; D-057 peaks <= 5): T-I4-05 brief must limit load (build images in a
+  separate locked step, lint once, low compose parallelism).
+
 - 2026-11-27 20:00 T-I4-04 worker DONE (PR 48, b3919f4, CI 46050608078 green 5m50s): selftest 0 (31 tests, catalog
   complete with not-moved markers), strategy-outcomes set 6/6 in ~2m08s, peak load 2.82..3.37 (mypy lint at run start),
   memory ~446 MiB, force-fail and SIGINT leave nothing; plan selects all sets; unknown set exits 2. Lead review of the
@@ -79,7 +86,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-03 | ACCEPTED, merged |
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
-| T-I4-04 | DONE by worker, PR 48 green; verification running | task/T-I4-04 | agent that wrote no services |
+| T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |

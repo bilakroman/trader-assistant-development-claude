@@ -69,7 +69,7 @@ def run_m5(driver: StrategyDriver, count: int, close: str = "1.08050") -> list[l
 
 def test_timeframe_equals_its_contract_code() -> None:
     assert Timeframe.H1 == "H1"
-    assert [timeframe.value for timeframe in Timeframe] == ["M1", "M5", "M15", "H1"]
+    assert [timeframe.value for timeframe in Timeframe] == ["M1", "M3", "M5", "M15", "H1"]
 
 
 @pytest.mark.parametrize(

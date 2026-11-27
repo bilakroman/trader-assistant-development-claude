@@ -20,6 +20,12 @@
 # AC-I4-05 fail on purpose; ACCEPTANCE_LINT_DONE=1 skips the lint of the acceptance code (run-sets.sh lints once).
 set -uo pipefail
 
+# A runner started in the background of a script inherits SIGINT as ignored, and bash cannot trap a signal that was
+# ignored when it started: start again with the default dispositions, so that the trap below always works (AC-I4-05).
+if [[ -z "${RUN_SET_SIGNALS_RESET:-}" ]] && env --default-signal=INT true 2>/dev/null; then
+  RUN_SET_SIGNALS_RESET=1 exec env --default-signal=INT,TERM bash "${BASH_SOURCE[0]}" "$@"
+fi
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ACCEPTANCE_DIR="${ROOT}/tests/acceptance"
 SETS_DIR="${ACCEPTANCE_DIR}/sets"

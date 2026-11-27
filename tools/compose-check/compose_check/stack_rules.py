@@ -1,7 +1,8 @@
-"""Stack-wide rules of docs/design-i3.md: derived names, ports from variables, the memory sum."""
+"""Stack-wide rules of docs/design-i3.md and design-i4.md: names, ports, memory sum and image names."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from compose_check.table import MIB, ContainersTable
@@ -9,6 +10,25 @@ from compose_check.table import MIB, ContainersTable
 GELF_DRIVER = "gelf"
 GELF_ADDRESS_OPTION = "gelf-address"
 GELF_DEFAULT_PORT = 12201
+BUILT_IMAGE_PATTERN = re.compile(r"trader-assistant/[a-z0-9][a-z0-9._-]*:local")
+
+
+class ImageNameRule:
+    """Every built service names its image trader-assistant/<name>:local, shared by all Compose projects."""
+
+    def check(self, config: dict[str, Any]) -> list[str]:
+        """Violations: a built service without a `trader-assistant/<name>:local` image."""
+        problems = []
+        for name, service in sorted(config.get("services", {}).items()):
+            if "build" not in service:
+                continue
+            image = service.get("image")
+            if not isinstance(image, str) or not BUILT_IMAGE_PATTERN.fullmatch(image):
+                problems.append(
+                    f"{name}: built service must name its image trader-assistant/<name>:local, "
+                    f"found {image or 'no image'}"
+                )
+        return problems
 
 
 class DerivedNamesRule:

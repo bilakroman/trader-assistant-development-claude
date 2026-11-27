@@ -347,6 +347,7 @@ services:
     logging: *logging
     build:
       context: ../services/strategy-execution
+    image: trader-assistant/strategy-execution:local
     user: "10001:10001"
     restart: unless-stopped
     mem_limit: 384m
@@ -498,6 +499,7 @@ services:
     logging: *logging
     build:
       context: ../services/gateway
+    image: trader-assistant/gateway:local
     user: "10001:10001"
     restart: unless-stopped
     mem_limit: 192m

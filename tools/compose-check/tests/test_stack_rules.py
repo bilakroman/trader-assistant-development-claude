@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from compose_check.stack_rules import DerivedNamesRule, MemorySumRule, PortVariablesRule
+from compose_check.stack_rules import DerivedNamesRule, ImageNameRule, MemorySumRule, PortVariablesRule
 from compose_check.table import ContainersTable
 
 MIB = 1024 * 1024
@@ -84,3 +84,23 @@ def test_memory_sum_of_the_table_is_the_documented_total() -> None:
 def test_wrong_memory_sum_is_reported() -> None:
     result = MemorySumRule(ContainersTable()).check({"services": {"redis": {"mem_limit": str(64 * MIB)}}})
     assert any("sum of memory limits" in v for v in result)
+
+
+def built(image: str | None = None) -> dict[str, Any]:
+    service: dict[str, Any] = {"build": {"context": "../services/gateway"}}
+    if image is not None:
+        service["image"] = image
+    return {"services": {"gateway": service}}
+
+
+def test_built_service_with_its_image_name_passes() -> None:
+    assert ImageNameRule().check(built("trader-assistant/gateway:local")) == []
+
+
+def test_built_service_without_image_is_reported() -> None:
+    assert any("no image" in v for v in ImageNameRule().check(built()))
+
+
+def test_built_service_with_foreign_image_is_reported() -> None:
+    foreign = "trader-assistant-gateway:latest"
+    assert any(foreign in v for v in ImageNameRule().check(built(foreign)))

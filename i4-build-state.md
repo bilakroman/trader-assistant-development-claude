@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 23:00 PAUSE (D-042): usage limit reached. Step 3 (strategy-management) worker told to stop, remove its
+  project ta-test-strategy-management, commit wip and push to task/T-I4-05. RESUME: read plans/T-I4-05.md step 3,
+  check `docker ps -a --filter name=ta-test` (remove only ta-test-strategy-management if left), start a fresh step 3
+  worker from the plan (brief ta-worktrees/T-I4-05-BRIEF.md), then steps 4-6 (step 6: AC-I4-15 per CR-T-I4-10-1 in
+  the catalog), then the gate.
+
 - 2026-11-27 22:35 T-I4-05 step 2 strategy-execution DONE (25f4d47): 16/16 (12 + common), 6 min 29 s, peak load 1.86,
   memory 607 MiB. AC-I3-11 stricter (no start window), fed with closed M5/H1 only (rule 4); AC-I3-12 whole range;
   NC-I2-07 requires `running` (old also accepted start_timeout). GATE REVIEW NOTE: NC-I1-05/NC-I2-04/NC-I3-07 merged;

@@ -78,6 +78,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02 | ACCEPTED, merged (NC-I3-01 race judged unrelated; fix T-I4-02a) | | after 01 |
 | T-I4-03 | ACCEPTED, merged |
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
+| T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | DONE by worker, PR 48 green; verification running | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |

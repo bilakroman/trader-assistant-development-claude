@@ -7,5 +7,5 @@ ENV GOFLAGS=-mod=readonly\ -buildvcs=false GOCACHE=/gocache GOLANGCI_LINT_CACHE=
 COPY go.mod go.sum /src/
 # Modules are downloaded, and the race-instrumented standard library and Kafka client are
 # compiled once here, so that `go test -race` starts fast for any user id.
-RUN cd /src && go mod download && go build -race std github.com/twmb/franz-go/pkg/kgo github.com/twmb/franz-go/pkg/kadm && chmod -R a+rwX /gocache /go
+RUN cd /src && go mod download && go build -race std github.com/twmb/franz-go/pkg/kgo github.com/twmb/franz-go/pkg/kadm-no-such-package && chmod -R a+rwX /gocache /go
 WORKDIR /work

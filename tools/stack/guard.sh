@@ -20,7 +20,7 @@ refuse() {
 
 [[ -n "${project}" && -n "${secrets_dir}" ]] || refuse "usage: guard.sh PROJECT SECRETS_DIR"
 [[ "${project}" != "${WORKING_PROJECT}" ]] || refuse "project '${project}' is the working project"
-[[ "${project}" =~ ${TEST_PROJECT_PATTERN} ]] || refuse "project '${project}' must be 'ta-test' or 'ta-test-<name>' (lower case, digits, hyphens)"
+[[ "${project}" =~ ${TEST_PROJECT_PATTERN} ]] || refuse "project '${project}' must be 'ta-test' or 'ta-test-<name>'"
 
 working_secrets="$(realpath -m "${root}/deploy/secrets")"
 chosen_secrets="$(realpath -m "${secrets_dir}")"

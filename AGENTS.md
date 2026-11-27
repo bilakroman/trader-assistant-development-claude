@@ -301,6 +301,16 @@ lead. If a worker's result fails verification twice, the lead reassigns the
 task to a more capable model instead of iterating further, and records this in
 the iteration report.
 
+Completing an iteration. Recording the results is a mandatory step: an
+iteration is not done, and is not reported as done, until the lead has
+(1) written `reports/i<n>-summary.md` and `reports/i<n>-resources.md` with the
+final checks, the owner's acceptance and the open items; (2) updated its state
+file and `plans/lead-i<n>.md` (every step ticked or explained); (3) merged these
+records into `main`; and (4) had the documentation repository record the
+result: the iteration's status in `plan.md`, `docs/03-iterations/i<n>/results.md`,
+the change requests of the iteration in the register and the owner's new
+decisions.
+
 Integration. After every merge that touches `deploy/compose.yaml`, the lead
 runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything

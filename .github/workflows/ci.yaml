@@ -1,10 +1,20 @@
 name: ci
 
+# Pull requests run the build step and the checks. A push to a base branch runs only the build step, so that every new
+# pull request finds a warm build cache: a pull request reads the caches of its own ref and of its base branch
+# (design-i4 "CI builds", rule 4).
 on:
   pull_request:
+  push:
+    branches:
+      - main
+      - 'integration/**'
 
+# actions: read lets the cache report read the cache usage and entries; the build cache itself is written with the
+# Actions runtime token, not with this token.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,15 +24,20 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # The checks use the images of the step `Build toolchain images` and build none themselves (Makefile, ENSURE_IMAGE).
+      TOOLCHAIN_PREBUILT: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
           fetch-depth: 0
       # A pull request that changes documentation only (Markdown files, docs/, reports/, plans/, change-requests/, tasks/)
-      # skips the code checks; the job still finishes green, so the merge rule (green CI) holds for it (owner, D-064).
+      # skips the build and the code checks; the job still finishes green, so the merge rule (green CI) holds for it
+      # (owner, D-064).
       - name: Classify changes
         id: changes
+        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -35,6 +50,56 @@ jobs:
             echo "code=false" >> "$GITHUB_OUTPUT"
             echo "Documentation-only change; code checks skipped." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Set up buildx
+        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # buildx reads the cache service address and token from ACTIONS_* variables, which the runner gives to actions
+      # only; this exports them to the following steps.
+      - name: Expose the Actions cache service
+        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            for (const [name, value] of Object.entries(process.env)) {
+              if (name.startsWith('ACTIONS_') && value) {
+                core.exportVariable(name, value);
+              }
+            }
+      # Every toolchain and helper image, from the gha cache of its own scope, loaded under the Makefile's tag; the images
+      # the checks only run are pulled. No retry (owner, D-069): a failure stops the job here, names the image and is
+      # re-run by hand when its cause is outside the code.
+      - name: Build toolchain images
+        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        run: |
+          {
+            echo "## Build toolchain images"
+            echo
+            echo "| image | seconds |"
+            echo "| --- | ---: |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for image in $(make -s ci-image-names); do
+            echo "::group::$image"
+            started=$SECONDS
+            if make --no-print-directory "ci-image-$image"; then
+              echo "::endgroup::"
+              echo "| \`$image\` | $((SECONDS - started)) |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::endgroup::"
+              {
+                echo "| \`$image\` | failed |"
+                echo
+                echo "**The image \`$image\` did not build; the checks did not run.** Read the log of this step: a cause"
+                echo "in the code is fixed, a cause outside it (network, registry, GitHub) is re-run by hand"
+                echo "(\`gh run rerun $GITHUB_RUN_ID --failed\`). There is no automatic retry (D-069)."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Build toolchain images::The image $image did not build; the checks did not run."
+              exit 1
+            fi
+          done
+          # The images are loaded and their cache is exported; the job's own buildx builder keeps a second copy of every
+          # layer, which left 2.7 GB free on the runner (run 46011540582). The checks do not need it.
+          docker buildx prune --all --force > /dev/null
+          df -h /
       - name: Validate contracts
         if: steps.changes.outputs.code == 'true'
         run: make contracts
@@ -64,4 +129,18 @@ jobs:
               tail -n 200 audit.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Every run, also after a failure: the repository's cache usage and largest entries, and a warning annotation
+      # from 8 GB of GitHub's 10 GB on (design-i4 "CI builds", rule 6). A report that cannot be read is a warning only.
+      - name: Cache report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if make -s ci-cache-report CI_CACHE_FORMAT=github > cache-report.md; then
+            grep '^::' cache-report.md || true
+            grep -v '^::' cache-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Cache report::make ci-cache-report failed; see the log of this step."
           fi

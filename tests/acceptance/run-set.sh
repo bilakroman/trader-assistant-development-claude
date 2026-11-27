@@ -193,16 +193,29 @@ collect_containers() {
 }
 SET_OPS[collect-containers]="collect_containers"
 
+# The KEY=VALUE lines of a request (HostBridge.request arguments) become positional arguments of the operation; a line
+# that is not a plain KEY=VALUE pair (no blanks, no shell characters) is rejected and logged, never evaluated.
+BRIDGE_ARGUMENT_PATTERN='^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.:,/+=-]*$'
 bridge_loop() {
-  local request name code
+  local request name code line
+  local -a arguments
   while [[ ! -e "${RUN_DIR}/bridge.stop" ]]; do
     for request in "${BRIDGE}"/*.request; do
       [[ -e "${request}" ]] || continue
       name="$(basename "${request}" .request)"
+      arguments=()
+      while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ -z "${line}" ]] && continue
+        if [[ "${line}" =~ ${BRIDGE_ARGUMENT_PATTERN} ]]; then
+          arguments+=("${line}")
+        else
+          echo "$(date -u +%H:%M:%S) ${name}: rejected argument ${line}" >>"${LOGS}/bridge.log"
+        fi
+      done <"${request}"
       rm -f "${request}"
       if [[ -n "${SET_OPS[${name}]:-}" ]]; then
-        echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]}" >>"${LOGS}/bridge.log"
-        eval "${SET_OPS[${name}]}" >>"${LOGS}/bridge.log" 2>&1
+        echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]} ${arguments[*]}" >>"${LOGS}/bridge.log"
+        eval "${SET_OPS[${name}]}" '"${arguments[@]}"' >>"${LOGS}/bridge.log" 2>&1
         code=$?
       else
         echo "$(date -u +%H:%M:%S) unknown operation ${name}" >>"${LOGS}/bridge.log"

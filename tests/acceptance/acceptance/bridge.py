@@ -41,9 +41,9 @@ class HostBridge:
         path = self._directory / f"{operation}{EXIT_SUFFIX}"
         return int(path.read_text(encoding="utf-8").strip()) if path.exists() else None
 
-    def perform(self, operation: str, timeout_s: float) -> None:
-        """Request the operation and assert that the orchestrator ran it with exit code 0."""
+    def perform(self, operation: str, timeout_s: float, arguments: Mapping[str, str] | None = None) -> None:
+        """Request the operation (with KEY=VALUE arguments) and assert that it ran with exit code 0."""
         (self._directory / f"{operation}{EXIT_SUFFIX}").unlink(missing_ok=True)
-        self.request(operation, timeout_s)
+        self.request(operation, timeout_s, arguments)
         code = self.exit_code(operation)
         assert code == 0, f"the host operation '{operation}' failed with exit code {code}"

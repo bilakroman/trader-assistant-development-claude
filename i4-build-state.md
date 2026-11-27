@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 PAUSE for a host reboot (owner). Step 5 web worker told to stop, remove ta-test-web, commit wip, push.
+  RESUME: check `gh auth status` (keyring after reboot, see memory), `docker ps -a --filter name=ta-test` (remove only
+  a leftover ta-test-web with `tests/acceptance/run-set.sh --remove web` in ta-worktrees/T-I4-05), `df -h /`; read the
+  step 5 section of plans/T-I4-05.md; start a fresh step 5 worker from it (brief ta-worktrees/T-I4-05-BRIEF.md), then
+  step 6 system (AC-I4-15 per CR-T-I4-10-1 in the catalog), then the gate "Split accepted" with the gate review notes
+  above (AC-I3-02 memory, NC-I1-05 merge, gateway overflow log).
+
 - 2026-11-27 23:35 T-I4-05 step 4 gateway DONE (0c85685): 19/19 (15 + common), 6 min 11 s, peak load 2.74 (one sample
   3.05), memory 623 MiB, first run green; NC-I2-01 stricter, gateway part of NC-I2-02/03 added, AC-I2-02 stricter (no
   request reaches a stub). KNOWN LIMITATION for i4-summary: ws-protocol.md says the gateway logs a buffer overflow; it
@@ -124,7 +131,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-4 done (0c85685); step 5 web running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-4 done (0c85685); step 5 web PAUSED (reboot) | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

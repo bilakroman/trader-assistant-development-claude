@@ -14,7 +14,7 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - [x] 4c. PR 34 and PR 35 merged on green CI
 - [x] 4d. PR 36 merged; final `make acceptance` PASS (1927 s) and `make acceptance-regression` PASS (5833 s), 2026-11-24
 - [x] 4e. AC-I3-19 on ONE real file (EURUSD, ~/mac/histdata/merged, HISTDATA_INSTRUMENTS=EURUSD), project ta-test-19, 300 s replay at default speed with demo-h1-direction; owner waived time/memory thresholds (record only); scripts /tmp/ta-lead/ac19.mk, ac19-run.sh; deviation: one file instead of seven, by owner instruction
-- [ ] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
+- [x] 5. T-I3-08: fix defects, AC-I3-19 on real files, AC-I3-18 review, full `make acceptance` and `make acceptance-regression` from clean state, reports/i3-summary.md and reports/i3-resources.md
 - [x] 6. (AC-I3-17 confirmed by the owner 2026-11-24; secrets rotated) Ask the owner for AC-I3-17; rotate secrets with the owner; no merge to main before acceptance
 
 ## Deviations
@@ -29,3 +29,4 @@ Agent: lead (main session)   Started: 2026-11-20   Branch: integration/i3
 - Resume rule (AGENTS.md Working method 1-3): read this file and i3-build-state.md, check `docker ps -a`, `df -h /`, `git status`, `gh auth status` (the token was invalid after the previous crash).
 
 - 2026-11-24 AC-I3-17 accepted by the owner (a, b, c). Working stack left running in replay mode, DEFAULT_STRATEGY_ID=every-fifth-candle, REPLAY_START_TIME empty. Remaining: merge integration/i3 into main only on the owner's word.
+- 2026-11-27 closing: owner asked to record the iteration results as a mandatory step (AGENTS.md 'Completing an iteration', D-063 in the documentation repository); build state, plan and summary completed; documentation repository updated (plan.md, i3/results.md, change requests, D-063); merged local branches deleted (local only); test project ta-test removed by `make clean-test` (the acceptance suite starts with `clean`, so its containers and volumes are not reused; the images stay).

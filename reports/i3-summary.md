@@ -33,11 +33,14 @@ Working stack on the real files (seven files imported in 2 min 48 s), secrets ro
 
 ## Open items
 
-- Secrets were rotated on 2026-11-24 together with the acceptance (working volumes of iteration 2 destroyed with the owner's yes; the old secret files are kept in `~/ta-secrets-old-2026-11-24`, outside the repository, the owner may delete them). The leaked old values stay in the git history of the private repository.
-- `AGENTS.md` got a rule (plan file `plans/<task-id>.md`, context recovery) on the owner's direct instruction; the same change must be made in the documentation repository.
-- `design-i3.md`: the text `BUY n/12` (and `SELL n/12`) is worded ambiguously. The owner confirmed on 2026-11-24 that the intended texts are `BUY 1`, `BUY 2`, ... (the quotient), which is what the service and the oracle do: no code change. The documentation repository should state it as `BUY k`, where `k = n / 12`.
 - Fast set takes 32 minutes against the 15-minute target; the acceptance suite leaves its `ta-test` project stopped but present, and a running one blocks the next test stack on the port offset.
 - Only `make clean-test`, `docker prune` and volume removal of own projects were used; nothing else was deleted from the disk.
+
+## Closed after the report
+
+- Secrets were rotated on 2026-11-24 together with the acceptance (working volumes of iteration 2 destroyed with the owner's yes). The copies of the old secret files (`~/ta-secrets-old-2026-11-24`) were deleted by the owner. The leaked old values stay in the git history of the private repository; by the owner's decision of 2026-11-20 rotation is enough, no history rewrite.
+- The plan-file rule of `AGENTS.md` (plan file `plans/<task-id>.md`, context recovery) is in the documentation repository as D-061 (commit `2338a6c`, 2026-11-24, `packages/i3/AGENTS.md`).
+- The `BUY n/12` (`SELL n/12`) wording of `design-i3.md` is clarified in the documentation repository as D-062 (same commit, `packages/i3/design.md`): the texts are `BUY k`, where `k = n / 12`; the owner confirmed this reading on 2026-11-24, it matches the service and the oracle, no code change.
 
 ## Incidents
 

@@ -4,6 +4,8 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 
 ## Started 2026-11-20
 
+- 2026-11-24 ITERATION ACCEPTED: AC-I3-17 confirmed by the owner, secrets rotated, PR 37 merged into main (1b17d02). 2026-11-27: results recorded (reports, documentation repository); this file is closed.
+
 - 2026-11-24 evening: all tasks T-I3-01..08 done; final `make acceptance` PASS, `make acceptance-regression` PASS; AC-I3-19 on one file done; summary and resources reports written. Only the owner's AC-I3-17 and the secret rotation remain; see plans/lead-i3.md 'State at the owner's VM restart'. Owner restarts the VM here.
 
 - 2026-11-23 T-I3-06 merged (ac8687b). Next: T-I3-07 acceptance tests by an agent that wrote no services. Disk 15G free, load ~2.4.
@@ -53,8 +55,8 @@ Lead state file (D-053). Newest entry first. Package 1.2.0, docs commit fb5759d.
 | T-I3-04 | ACCEPTED if CI passed (see git log) | PR 28 | conflict in compose resolved by lead |
 | T-I3-05 | ACCEPTED, merged | PR 31 | derive-env.sh redundant with web entrypoint: tidy in T-I3-06 |
 | T-I3-06 | ACCEPTED, merged (verifier: test, lint, compose-check, integration, integration-replay all 0; CI green). Defects fixed: data_rewound missing in strategy-management and gateway (T-I3-04) | PR 33 | replay on fixtures ran at 20 candles/s, not 100; load peaked 9 on replay bring-up |
-| T-I3-07 | pending | | |
-| T-I3-08 | pending | | |
+| T-I3-07 | ACCEPTED, merged (PARTIAL report: harness defects fixed in PR 36; service defects fixed in PR 35) | PR 34 | fast set 32 min against 15 |
+| T-I3-08 | DONE by the lead: fixes PR 35, 36; final acceptance and regression PASS; AC-I3-19 on one file; reports | PR 35, 36, 37 | |
 
 ## Disk log
 

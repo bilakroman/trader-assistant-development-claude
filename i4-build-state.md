@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 16:20 OWNER DECISION on CR-T-I4-01-1: pull the `Timeframe` part of T-I4-07 forward. Done by the lead as
+  T-I4-07a (PR 44: `Timeframe` gains M3, unit test; lint 0, test 0 with 264 passed; CI run 46022129202 green, 9m25s,
+  old uncached CI). Merged (ea1f4ba). Verified by CI's full lint/test plus the lead's local service run; no separate
+  verifying agent for a two-line change (deviation, recorded). `integration/i4` merged into task/T-I4-01 (3a7a2c7);
+  PR 42 CI running; verifying agent (Haiku, mechanical) re-runs T-I4-01's local checks. The rest of T-I4-07 stays
+  after the gate.
+
 - 2026-11-27 15:40 T-I4-01 worker PARTIAL (PR 42, head 4872396). Cache works on real CI: build step cold 644 s / job 14m10s
   (run 46011540582), warm 152 s / job 5m23s (run 46013912671, first run of e710697, every vertex CACHED). Scratch PR 43
   failed at `Build toolchain images` naming dev-market-data, checks skipped, no retry; closed, branch deleted.
@@ -29,7 +36,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I4-01 | PARTIAL, blocked by CR-T-I4-01-1 (owner) | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
+| T-I4-07a | ACCEPTED, merged (owner decision on CR-T-I4-01-1) | PR 44 | |
+| T-I4-01 | CR resolved; CI and verification running | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
 | T-I4-02 | not started | | after 01 |
 | T-I4-03 | not started | | after 01, parallel to 02 |
 | T-I4-04 | not started | | agent that wrote no services |

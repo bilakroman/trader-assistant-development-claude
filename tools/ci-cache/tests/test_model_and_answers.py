@@ -19,6 +19,7 @@ def entry(key: str = "index-dev-web-1-3f2a9c1d", ref: str = "refs/heads/main") -
     [
         ("index-dev-strategy-outcomes-1-0a1b2c3d", "dev-strategy-outcomes"),
         ("index-pip-audit-1-0a1b2c3d-sig", "pip-audit"),
+        ("index-dev-strategy-management-1-e8fd0ad9#1", "dev-strategy-management"),
         ("buildkit-blob-1-sha256:5d41402abc4b2a76", BLOB_SCOPE),
         ("setup-python-Linux-x64", OTHER_SCOPE),
     ],

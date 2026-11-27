@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 # buildkit's gha cache (moby/buildkit cache/remotecache/gha): layer blobs are content-addressed and shared
-# by every scope; the index of a scope is `index-<scope>-<version>-<8 hex>`, `-sig` for signed caches.
+# by every scope; the index of a scope is `index-<scope>-<version>-<8 hex>`, `-sig` for
+# signed caches, `#<n>` appended by the cache service v2.
 BLOB_KEY_PREFIX = "buildkit-blob-"
 BLOB_SCOPE = "(layer blobs)"
 OTHER_SCOPE = "(other)"
-_INDEX_KEY = re.compile(r"^index-(?P<scope>.+)-[0-9]+-[0-9a-f]{8}(-sig)?$")
+_INDEX_KEY = re.compile(r"^index-(?P<scope>.+)-[0-9]+-[0-9a-f]{8}(-sig)?(#[0-9]+)?$")
 _PULL_REQUEST_REF = re.compile(r"^refs/pull/(?P<number>[0-9]+)/(merge|head)$")
 
 

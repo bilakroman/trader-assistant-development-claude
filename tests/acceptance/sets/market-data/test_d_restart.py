@@ -140,6 +140,16 @@ def test_AC_I3_10_restart_continue(
     progress.wait_for(HALF_WAY)
     cursor_at_restart = sources.cursor()
     assert cursor_at_restart is not None
+    cursor_text = format_utc(cursor_at_restart)
+
+    def cursor_candle_received() -> bool:
+        return any(
+            m.payload["timeframe"] == "M1" and m.payload["open_time"] == cursor_text
+            for m in stream.messages()[first_index:]
+        )
+
+    # The REST cursor runs ahead of the consumer: the boundary is taken once the cursor's candle has arrived.
+    Poller(POLL_S).until_true(cursor_candle_received, STREAM_TIMEOUT_S, "the cursor's candle on the topic")
     boundary = len(stream.messages()) - first_index
     market_host.restart()
     progress.wait_finished()

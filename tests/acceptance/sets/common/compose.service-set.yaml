@@ -1,0 +1,125 @@
+# Compose overlay of every service set (docs/design-i4.md, "Service sets"), passed by run-set.sh after
+# deploy/compose.yaml and before the set's own compose.yaml. Nothing here is part of the product.
+#
+# 1. No host port: a service set publishes nothing (rule 6); its project is ta-test-<set>.
+# 2. Logs go to the local json-file driver (collected by run-set.sh into tests/acceptance/.runs/<set>/), never to the
+#    GELF port of a running stack (the working stack listens on 127.0.0.1:12201).
+# 3. The contract stubs: one program of the acceptance image (tests/acceptance/stubs), one service per role under the
+#    profile `stubs`. A set that needs a stub starts it and gives it the network alias of the service it replaces.
+# 4. The acceptance container sees the run directory of the set at /run-data and the fixtures at /fixtures.
+# Paths are absolute (ACCEPTANCE_ROOT, SET_RUN_DIR are set by run-set.sh).
+
+x-local-logging: &local-logging
+  driver: json-file
+  options: !reset {}
+
+x-stub: &stub
+  profiles: ["stubs"]
+  image: trader-assistant/acceptance:local
+  pull_policy: never
+  user: "${ACCEPTANCE_USER:-1000:1000}"
+  restart: "no"
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /tmp
+  mem_limit: 128m
+  cpus: 0.25
+  logging: *local-logging
+  working_dir: /acceptance
+  environment: &stub-environment
+    PYTHONDONTWRITEBYTECODE: "1"
+    HOME: /tmp
+    CONTRACTS_DIR: /contracts
+    FIXTURE_DIR: /fixtures
+    STUB_RECORD_DIR: /run-data/stubs
+  volumes:
+    - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/acceptance:/acceptance:ro
+    - ${ACCEPTANCE_ROOT:?set by run-set.sh}/contracts:/contracts:ro
+    - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro
+    - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3)"]
+    interval: 30s
+    start_interval: 1s
+    timeout: 5s
+    retries: 10
+    start_period: 20s
+  stop_grace_period: 5s
+
+services:
+  postgres:
+    logging: *local-logging
+    ports: !reset []
+  redis:
+    logging: *local-logging
+    ports: !reset []
+  rabbitmq:
+    logging: *local-logging
+    ports: !reset []
+  rabbitmq-init:
+    logging: *local-logging
+  kafka:
+    logging: *local-logging
+    ports: !reset []
+  kafka-init:
+    logging: *local-logging
+  market-data:
+    logging: *local-logging
+  market-data-import:
+    logging: *local-logging
+  strategy-execution:
+    logging: *local-logging
+  strategy-management:
+    logging: *local-logging
+  strategy-management-worker:
+    logging: *local-logging
+  strategy-outcomes:
+    logging: *local-logging
+  strategy-outcomes-worker:
+    logging: *local-logging
+  gateway:
+    logging: *local-logging
+  web:
+    logging: *local-logging
+    ports: !reset []
+
+  stub-market-data:
+    <<: *stub
+    command: ["python", "-m", "stubs", "--role", "market-data"]
+    networks:
+      backend:
+        aliases: [market-data]
+  stub-strategy-management:
+    <<: *stub
+    command: ["python", "-m", "stubs", "--role", "strategy-management"]
+    networks:
+      backend:
+        aliases: [strategy-management]
+  stub-strategy-outcomes:
+    <<: *stub
+    command: ["python", "-m", "stubs", "--role", "strategy-outcomes"]
+    networks:
+      backend:
+        aliases: [strategy-outcomes]
+  stub-gateway:
+    <<: *stub
+    command: ["python", "-m", "stubs", "--role", "gateway"]
+    networks:
+      frontend:
+        aliases: [gateway]
+
+  acceptance:
+    logging: *local-logging
+    environment:
+      ACCEPTANCE_SET: ${ACCEPTANCE_SET:?set by run-set.sh}
+      ACCEPTANCE_FORCE_FAIL: ${ACCEPTANCE_FORCE_FAIL:-0}
+      SECRETS_DIR: /run-data/secrets
+      FIXTURE_DIR: /fixtures
+      SET_CANDLE_INTERVAL_MS: ${SET_CANDLE_INTERVAL_MS:-2000}
+    volumes:
+      - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro

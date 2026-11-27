@@ -1,0 +1,20 @@
+# System set (docs/design-i4.md, "System set"): the whole stack in project ta-test on the test ports (working port +
+# 10000) and throwaway secrets, as in iteration 3. The acceptance container joins every network it needs and sees the
+# run directory of the set. Applied after deploy/compose.yaml (no service-set overlay).
+services:
+  acceptance:
+    networks: [backend, frontend, observability]
+    environment:
+      ACCEPTANCE_SET: system
+      ACCEPTANCE_FORCE_FAIL: ${ACCEPTANCE_FORCE_FAIL:-0}
+      PROMETHEUS_URL: http://prometheus:9090
+      GRAFANA_URL: http://grafana:3000
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      RABBITMQ_AMQP_HOST: rabbitmq
+      ACCOUNT_DIR: /run-data/account
+      SECRETS_DIR: /run-data/secrets
+      FIXTURE_DIR: /fixtures
+      SET_CANDLE_INTERVAL_MS: ${SET_CANDLE_INTERVAL_MS:-2000}
+    volumes:
+      - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro

@@ -14,6 +14,7 @@ from acceptance.polling import Poller
 
 REQUEST_SUFFIX = ".request"
 DONE_SUFFIX = ".done"
+EXIT_SUFFIX = ".exit"
 POLL_INTERVAL_S = 0.5
 
 
@@ -34,3 +35,15 @@ class HostBridge:
         pending.write_text(lines, encoding="utf-8")
         pending.replace(self._directory / f"{operation}{REQUEST_SUFFIX}")
         Poller(POLL_INTERVAL_S).until_true(done.exists, timeout_s, f"the host to perform '{operation}'")
+
+    def exit_code(self, operation: str) -> int | None:
+        """Exit code of the last run of the operation, when the orchestrator recorded it (run-set.sh does)."""
+        path = self._directory / f"{operation}{EXIT_SUFFIX}"
+        return int(path.read_text(encoding="utf-8").strip()) if path.exists() else None
+
+    def perform(self, operation: str, timeout_s: float) -> None:
+        """Request the operation and assert that the orchestrator ran it with exit code 0."""
+        (self._directory / f"{operation}{EXIT_SUFFIX}").unlink(missing_ok=True)
+        self.request(operation, timeout_s)
+        code = self.exit_code(operation)
+        assert code == 0, f"the host operation '{operation}' failed with exit code {code}"

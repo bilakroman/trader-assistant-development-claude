@@ -1,0 +1,3 @@
+# Service set strategy-outcomes: strategy-outcomes and its worker with PostgreSQL and Kafka; no stub (the checks
+# publish the events to strategy.events.v1 themselves). Applied after sets/common/compose.service-set.yaml.
+services: {}

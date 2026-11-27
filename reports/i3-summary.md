@@ -33,6 +33,8 @@ Working stack on the real files (seven files imported in 2 min 48 s), secrets ro
 
 ## Open items
 
+- Dependency vulnerabilities (found 2026-11-27, after the iteration was merged): `composer audit` reports 6 advisories in `symfony/framework-bundle`, `symfony/http-kernel` and `symfony/routing` of `strategy-management` (probably also `strategy-outcomes`); fixed versions exist (7.4.24 and later on the 7.4 line). To be fixed in a separate pull request; since D-064 the CI audit reports them as a warning without blocking, while the acceptance `make audit` still requires exit 0.
+- CI runtime: `actions/checkout` v4.2.2 targets Node.js 20, which GitHub has deprecated (runs are forced to Node.js 24 with a warning). Update the action to a release built for Node.js 24, pinned by commit hash.
 - Fast set takes 32 minutes against the 15-minute target; the acceptance suite leaves its `ta-test` project stopped but present, and a running one blocks the next test stack on the port offset.
 - Only `make clean-test`, `docker prune` and volume removal of own projects were used; nothing else was deleted from the disk.
 

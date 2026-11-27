@@ -6,7 +6,8 @@
 # The configuration of market-data lives in ${RUN_DIR}/market-data.env (written by market-data-configure) and is applied
 # to every Compose call of these operations, so that no call recreates market-data with another configuration.
 
-MD_ENV_FILE="${RUN_DIR}/market-data.env"
+# The file name is relative to RUN_DIR, which run-set.sh sets after sourcing this file.
+MD_ENV_NAME=market-data.env
 MD_CONFIG_KEY_PATTERN='^(MARKET_DATA_MODE|MARKET_INSTRUMENT|MARKET_TIMEFRAMES|REPLAY_START_TIME|REPLAY_CANDLES_PER_SECOND|REPLAY_ON_RESTART|GENERATOR_SEED|GENERATOR_CANDLE_INTERVAL_MS|GENERATOR_HISTORY_CANDLES)$'
 MD_NAME_PATTERN='^[a-z0-9-]+$'
 MD_WAIT_S=180
@@ -33,10 +34,10 @@ md_name() {
 }
 
 md_env() {
-  [[ -f "${MD_ENV_FILE}" ]] || return 0
+  [[ -f "${RUN_DIR}/${MD_ENV_NAME}" ]] || return 0
   set -a
   # shellcheck disable=SC1090
-  source "${MD_ENV_FILE}"
+  source "${RUN_DIR}/${MD_ENV_NAME}"
   set +a
 }
 
@@ -46,16 +47,16 @@ md_wait() { set_compose up -d --no-deps --wait --wait-timeout "${MD_WAIT_S}" mar
 # values); market-data is stopped and created again with it, not started (market-data-start starts it).
 md_configure() {
   local pair
-  : >"${MD_ENV_FILE}.new"
+  : >"${RUN_DIR}/${MD_ENV_NAME}.new"
   for pair in "$@"; do
     if [[ "${pair%%=*}" =~ ${MD_CONFIG_KEY_PATTERN} ]]; then
-      echo "${pair}" >>"${MD_ENV_FILE}.new"
+      echo "${pair}" >>"${RUN_DIR}/${MD_ENV_NAME}.new"
     else
       echo "not a market-data setting: ${pair%%=*}" >&2
       return 1
     fi
   done
-  mv "${MD_ENV_FILE}.new" "${MD_ENV_FILE}"
+  mv "${RUN_DIR}/${MD_ENV_NAME}.new" "${RUN_DIR}/${MD_ENV_NAME}"
   (md_env && set_compose stop market-data && set_compose up --no-deps --force-recreate --no-start market-data)
 }
 

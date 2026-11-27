@@ -346,10 +346,11 @@ if [[ "${ACCEPTANCE_LINT_DONE:-0}" != 1 ]]; then
     fail "${LOGS}/lint.log" "lint of the acceptance code failed"
 fi
 
-# --- 3. throwaway secrets (and the application account of the system set) ---------------------------------------------
+# --- 3. throwaway secrets (and the application account of the system set, or of a set whose checks run a Makefile
+#        target that checks the secrets, SET_ACCOUNT=1: `make import-histdata` of the market-data set) ----------------
 step secrets make -C "${ROOT}" --no-print-directory secrets "SECRETS_DIR=${SECRETS}" >"${LOGS}/secrets.log" 2>&1 ||
   fail "${LOGS}/secrets.log" "secrets could not be generated"
-if [[ "${SET_MODE}" == system ]]; then
+if [[ "${SET_MODE}" == system || "${SET_ACCOUNT:-0}" == 1 ]]; then
   printf '%s' "${ACCOUNT_NAME}" >"${RUN_DIR}/account/username"
   head -c 18 /dev/urandom | base64 | tr -d '/+=\n' >"${RUN_DIR}/account/password"
   chmod 600 "${RUN_DIR}/account/username" "${RUN_DIR}/account/password"

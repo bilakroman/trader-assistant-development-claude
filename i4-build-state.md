@@ -4,6 +4,10 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 19:00 MILESTONE: independent tasks accepted (T-I4-01, 02, 03, 07a, 02a), all merged; integration/i4 at
+  cdf103d, warm-up green. T-I4-04 worker started. Note for the gate "Split accepted": service code changed besides
+  T-I4-01..03 only by T-I4-07a (owner decision) and T-I4-02a (deploy script fix); both behaviour-neutral for i3 checks.
+
 - 2026-11-27 19:00 T-I4-02 ACCEPTED, PR 45 merged. Worker: audit 0 (both PHP services audited separately, 6 advisories
   each fixed; 14 symfony/* patches, no line change, composer.json unchanged), lint 0, test 0, i3 fast set 24/24 PASS
   (2788 s); checkout v7.0.1 (node24, SHA checked by the lead), 0 Node.js 20 warnings. Cache miss: run 46027081947
@@ -64,7 +68,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02 | ACCEPTED, merged (NC-I3-01 race judged unrelated; fix T-I4-02a) | | after 01 |
 | T-I4-03 | ACCEPTED, merged |
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
-| T-I4-04 | not started | | agent that wrote no services |
+| T-I4-04 | worker running (Sonnet, design = lead model; wrote no services), from cdf103d | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |

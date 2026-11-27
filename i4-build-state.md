@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 16:55 T-I4-01 ACCEPTED, PR 42 merged (32242f7). Verifier (Haiku): contracts, lint, test, compose-check,
+  ci-cache-report, ci-cache-clean dry run all 0; audit 2 only from symfony (T-I4-02). CI: attempt 1 of 46023647165
+  green 6m58s; manual attempt 2 (prescribed) green, build step 2m25s, job 5m15s, all layers CACHED, no download;
+  report commit run 46025643721 green 7m7s. Cold build step 644 s / job 14m10s (46011540582). Deviations accepted:
+  TOOLCHAIN_PREBUILT instead of a cache-hit docker build; tools/dev/lint.sh, test.sh one word each.
+  T-I4-02 (Sonnet) and T-I4-03 (Haiku) started in parallel from 32242f7.
+
 - 2026-11-27 16:20 OWNER DECISION on CR-T-I4-01-1: pull the `Timeframe` part of T-I4-07 forward. Done by the lead as
   T-I4-07a (PR 44: `Timeframe` gains M3, unit test; lint 0, test 0 with 264 passed; CI run 46022129202 green, 9m25s,
   old uncached CI). Merged (ea1f4ba). Verified by CI's full lint/test plus the lead's local service run; no separate
@@ -37,9 +44,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
 | T-I4-07a | ACCEPTED, merged (owner decision on CR-T-I4-01-1) | PR 44 | |
-| T-I4-01 | CR resolved; CI and verification running | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
-| T-I4-02 | not started | | after 01 |
-| T-I4-03 | not started | | after 01, parallel to 02 |
+| T-I4-01 | ACCEPTED, merged | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
+| T-I4-02 | worker running (Sonnet) | | after 01 |
+| T-I4-03 | worker running (Haiku) | | after 01, parallel to 02 |
 | T-I4-04 | not started | | agent that wrote no services |
 | T-I4-05 | not started | | steps per set, fresh worker per cycle |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
@@ -57,6 +64,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | 2026-11-27 | PR 42 (f544617) | 46011540582 | Unit tests | base red: strategy-execution decoder rejects M3 contract examples (CR-T-I4-01-1) | none, CR to the owner |
 | 2026-11-27 | PR 42 (e710697) | 46013912671 | Unit tests | same | none |
 | 2026-11-27 | PR 43 scratch | 46013959693 | Build toolchain images | intended broken package (T-I4-01 verification) | PR closed unmerged |
+| 2026-11-27 | PR 42 (3a7a2c7) | 46023647165 | none (green, 6m58s) | manual re-run of an unchanged commit, prescribed by T-I4-01 verification and AC-I4-17 (warm cache) | re-run by the lead (attempt 2) |
 
 ## Disk log
 

@@ -4,6 +4,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 14:50 T-I4-01 worker started in ta-worktrees/T-I4-01. The 5-hour usage limit cannot be read by the lead from this session: owner asked to watch it or tell the lead the figure.
+
 - 2026-11-27 14:40 Started. Branch `integration/i4` cut from `origin/main` (1d1aef8); first commit `5ef65b4`
   (package copied; `make contracts`: failures 0). Environment (D-053 rule 9): 15 GB free disk, 6 cores, 5 GiB RAM,
   load 0.1, no planned reboot known.
@@ -18,7 +20,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I4-01 | not started | | first, alone |
+| T-I4-01 | worker running (Sonnet; complexity simple, CI cache wiring needs care) | task/T-I4-01 | first, alone; warm re-run done by the lead |
 | T-I4-02 | not started | | after 01 |
 | T-I4-03 | not started | | after 01, parallel to 02 |
 | T-I4-04 | not started | | agent that wrote no services |

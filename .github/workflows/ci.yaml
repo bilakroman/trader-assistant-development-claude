@@ -96,6 +96,9 @@ jobs:
               exit 1
             fi
           done
+          # The images are loaded and their cache is exported; the job's own buildx builder keeps a second copy of every
+          # layer, which left 2.7 GB free on the runner (run 46011540582). The checks do not need it.
+          docker buildx prune --all --force > /dev/null
           df -h /
       - name: Validate contracts
         if: steps.changes.outputs.code == 'true'

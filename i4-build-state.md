@@ -4,6 +4,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 21:41 RESUMED after the usage-limit reset. Step 3 paused cleanly at 66fc78c (code, selftest, lint done;
+  set run left); no ta-test container left. Fresh worker for the step 3 run-and-fix cycle started. Disk 13 GB.
+
 - 2026-11-27 23:00 PAUSE (D-042): usage limit reached. Step 3 (strategy-management) worker told to stop, remove its
   project ta-test-strategy-management, commit wip and push to task/T-I4-05. RESUME: read plans/T-I4-05.md step 3,
   check `docker ps -a --filter name=ta-test` (remove only ta-test-strategy-management if left), start a fresh step 3
@@ -110,7 +113,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-2 done (25f4d47); step 3 strategy-management running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-2 done; step 3 code done (66fc78c), run-and-fix worker running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

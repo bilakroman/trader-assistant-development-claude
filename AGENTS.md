@@ -330,6 +330,11 @@ repository; the lead applies it, workers follow the parts that concern them):
    context; the aim is a context of at most 150-200 thousand tokens.
 2. No polling by a model. Long commands (acceptance runs, builds, full tests)
    run in the background with a completion notice and write one summary file.
+   CI of a pull request is awaited the same way: one background command
+   `gh pr checks <number> --watch` (it exits when the run finishes, non-zero
+   on failure), whose completion notice wakes the agent; its output goes to a
+   directory that exists (`/tmp` may be empty after a reboot). No loops of
+   `gh pr checks` with `sleep` (owner, D-065).
 3. The usage limit is checked by a script or a watcher on the cheapest model,
    not by the lead: at most every 30 minutes up to 60 % of the limit, more
    often after that.

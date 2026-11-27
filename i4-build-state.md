@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 21:50 T-I4-05 step 1 market-data DONE (a326295): set 22/22 (19 + common), 9 min 47 s, peak load 3.47
+  (> owner 3, <= D-057 5), memory 499 MiB; selftest 0. Splits: NC-I3-01 (`make up` hint -> system), AC-I1-11 (page ->
+  system; pace measured on Kafka, same thresholds), AC-I3-05/09/14, NC-I3-02. GATE REVIEW NOTE: AC-I3-02 "import
+  container memory below its limit" not asserted (neither in the i3 test) - raise at the gate. Step 2
+  strategy-execution started (Sonnet).
+
 - 2026-11-27 21:10 OWNER DECISION on AC-I4-15 (CR-T-I4-10-1): the lint of the acceptance suite stays at the start of
   every set run (`tests/acceptance/lint.sh` in the acceptance image) and is covered by `make acceptance-all` at the
   gate; not added to `make lint`, not in CI. AC-I4-15 = `make lint` of services and tools. Documentation repository to
@@ -92,7 +98,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | step 1 market-data running (Sonnet) | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | step 1 done (a326295); step 2 strategy-execution running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

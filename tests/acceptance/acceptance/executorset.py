@@ -278,6 +278,14 @@ class MarketPlayer:
     def advance_to(self, index: int) -> None:
         """Publish the stream up to index and move the stub's cursor with it."""
         self._feed.publish_until(index)
+        self._move_cursor(index)
+
+    def advance_closed_to(self, index: int, timeframes: frozenset[str]) -> None:
+        """Publish only the closed candles of timeframes up to index and move the stub's cursor with it."""
+        self._feed.publish_closed_until(index, timeframes)
+        self._move_cursor(index)
+
+    def _move_cursor(self, index: int) -> None:
         cursor = self._feed.last_m1_before(index)
         body: JsonObject = {"state": REPLAY_RUNNING}
         if cursor is not None:

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from compose_check.checker import ComposeChecker
-from compose_check.stack_rules import DerivedNamesRule, MemorySumRule, PortVariablesRule
+from compose_check.stack_rules import DerivedNamesRule, ImageNameRule, MemorySumRule, PortVariablesRule
 from compose_check.table import ContainersTable
 
 DEFAULT_PORT_OFFSET = 10000
@@ -30,6 +30,7 @@ class Application:
             *ComposeChecker(table).check(config),
             *DerivedNamesRule().check(config),
             *MemorySumRule(table).check(config),
+            *ImageNameRule().check(config),
         ]
         if shifted_document is not None:
             violations.extend(

@@ -107,7 +107,9 @@ class HandlerTable:
         """Dispatch; an operation without a handler is answered 500 (a gap of the stub, never a success)."""
         handler = self._handlers.get(call.operation_id)
         if handler is None:
-            return StubAnswer.problem(500, "INTERNAL_ERROR", f"stub has no {call.operation_id}", call.correlation_id)
+            return StubAnswer.problem(
+                500, "INTERNAL_ERROR", f"stub has no {call.operation_id}", call.correlation_id
+            )
         return handler(call)
 
 
@@ -122,7 +124,9 @@ class CandleService:
         """GET /api/v1/candles: newest `limit` candles of the range; unserved instrument or timeframe 404."""
         instrument, timeframe = str(call.query["instrument"]), str(call.query["timeframe"])
         if not self._candles.serves(instrument, timeframe):
-            return StubAnswer.problem(404, "NOT_FOUND", f"{instrument} {timeframe} is not served", call.correlation_id)
+            return StubAnswer.problem(
+                404, "NOT_FOUND", f"{instrument} {timeframe} is not served", call.correlation_id
+            )
         items = self._candles.latest(
             timeframe,
             self._text(call.query.get("from")),
@@ -135,7 +139,9 @@ class CandleService:
         """GET /internal/v1/imported-candles: oldest `limit` candles of the range."""
         instrument, timeframe = str(call.query["instrument"]), str(call.query["timeframe"])
         if not self._candles.serves(instrument, timeframe):
-            return StubAnswer.problem(404, "NOT_FOUND", f"{instrument} {timeframe} is not imported", call.correlation_id)
+            return StubAnswer.problem(
+                404, "NOT_FOUND", f"{instrument} {timeframe} is not imported", call.correlation_id
+            )
         items = self._candles.oldest(
             timeframe,
             str(call.query["from"]),
@@ -185,7 +191,9 @@ class RunService:
     def set_state(self, run_id: str, body: JsonObject) -> StubAnswer:
         """Control: the state a test orders for a run."""
         reason = body.get("state_reason")
-        return StubAnswer(200, self._runs.set_state(run_id, str(body["state"]), None if reason is None else str(reason)))
+        return StubAnswer(
+            200, self._runs.set_state(run_id, str(body["state"]), None if reason is None else str(reason))
+        )
 
     def _known(self, call: StubCall, action: Callable[[str], StubAnswer]) -> StubAnswer:
         run_id = call.path_values["run_id"]
@@ -316,7 +324,11 @@ class GatewayRole:
     def __init__(self, sessions: SessionBook, candles: CandleBook, runs: RunBook, events: EventBook) -> None:
         """Answer from the books."""
         self._sessions = sessions
-        candle_service, run_service, event_service = CandleService(candles), RunService(runs), EventService(events)
+        candle_service, run_service, event_service = (
+            CandleService(candles),
+            RunService(runs),
+            EventService(events),
+        )
         protected: dict[str, Handler] = {
             "listCandles": candle_service.list_candles,
             "getMarketSource": candle_service.source,
@@ -362,12 +374,17 @@ class GatewayRole:
         if token is None:
             return StubAnswer.problem(401, "UNAUTHORIZED", "invalid credentials", call.correlation_id)
         cookie = f"{SESSION_COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/"
-        session = {"username": str(body["username"]), "idle_timeout_seconds": self._sessions.idle_timeout_seconds}
+        session = {
+            "username": str(body["username"]),
+            "idle_timeout_seconds": self._sessions.idle_timeout_seconds,
+        }
         return StubAnswer(200, session, headers={"Set-Cookie": cookie})
 
     def _session(self, call: StubCall) -> StubAnswer:
         username = self._sessions.username(call.session_token) or ""
-        return StubAnswer(200, {"username": username, "idle_timeout_seconds": self._sessions.idle_timeout_seconds})
+        return StubAnswer(
+            200, {"username": username, "idle_timeout_seconds": self._sessions.idle_timeout_seconds}
+        )
 
     def _logout(self, call: StubCall) -> StubAnswer:
         self._sessions.logout(call.session_token)

@@ -1,9 +1,11 @@
-"""Start one stub: python -m stubs --role market-data|strategy-management|strategy-outcomes|gateway [--port 8080].
+"""Start one stub: python -m stubs --role market-data|strategy-management|strategy-outcomes|gateway [--port
+8080].
 
 Environment: CONTRACTS_DIR (default /contracts), FIXTURE_DIR (default /fixtures), STUB_RECORD_DIR (where the
 recorded requests are appended; unset: memory only), STUB_INSTRUMENT (default EURUSD), STUB_STRATEGY_ID and
-STUB_STRATEGY_TIMEFRAME (the run a start creates; defaults of deploy/.env.example), STUB_ACCOUNT_DIR (the account
-the stub gateway accepts; unset or missing files: any account), STUB_IDLE_TIMEOUT_SECONDS (default 7200).
+STUB_STRATEGY_TIMEFRAME (the run a start creates; defaults of deploy/.env.example), STUB_ACCOUNT_DIR (the
+account the stub gateway accepts; unset or missing files: any account), STUB_IDLE_TIMEOUT_SECONDS (default
+7200).
 """
 
 from __future__ import annotations
@@ -44,7 +46,9 @@ class StubFactory:
 
     def server(self, role_name: str) -> StubServer:
         """The server of role_name."""
-        contract = ContractDocument(self._contracts / "openapi" / f"{role_name}.openapi.yaml", self._contracts / "schemas")
+        contract = ContractDocument(
+            self._contracts / "openapi" / f"{role_name}.openapi.yaml", self._contracts / "schemas"
+        )
         return StubServer(self._role(role_name), contract, RequestRecorder(role_name, self._record_dir))
 
     def _role(self, role_name: str) -> StubRole:

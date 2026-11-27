@@ -93,7 +93,7 @@ class SelectionRule:
 
 @dataclass
 class Selection:
-    """The sets of a change, each with the reasons and the paths behind them, in the order of the known sets."""
+    """The sets of a change with the reasons and paths behind them, in the order of the known sets."""
 
     known_sets: tuple[str, ...]
     decisions: list[PathDecision] = field(default_factory=list)
@@ -124,7 +124,7 @@ class Selection:
         return reasons
 
     def render(self, base: str) -> list[str]:
-        """The plan as printed by `make acceptance-plan`: every selected set and why, or that none is needed."""
+        """The plan printed by `make acceptance-plan`: every selected set and why, or that none is needed."""
         lines = [f"acceptance selection against {base}: {len(self.decisions)} changed path(s)"]
         for set_name in self.sets():
             lines.append(f"  {set_name}")
@@ -206,7 +206,7 @@ class SelectionPolicy:
 
 
 class GitChanges:
-    """The changed paths of a working copy: committed since the merge base with base, staged, unstaged, untracked."""
+    """Changed paths of a working copy: committed since the merge base, staged, unstaged, untracked."""
 
     def __init__(self, repository: Path) -> None:
         """Read the repository at repository."""
@@ -221,9 +221,7 @@ class GitChanges:
         )
         found: set[str] = set()
         for command in commands:
-            result = subprocess.run(
-                command, cwd=self._repository, capture_output=True, text=True, check=True
-            )
+            result = subprocess.run(command, cwd=self._repository, capture_output=True, text=True, check=True)
             found.update(line for line in result.stdout.splitlines() if line.strip())
         return sorted(found)
 

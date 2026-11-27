@@ -2,7 +2,8 @@
 
 The schemas of the OpenAPI documents are JSON Schema 2020-12 (OpenAPI 3.1). Every schema is evaluated with the
 document registered as a resource, so `#/components/...` references resolve inside the document; the
-authoritative JSON schemas of /contracts/schemas are registered too (the stubs also validate WebSocket frames).
+authoritative JSON schemas of /contracts/schemas are registered too (the stubs also validate WebSocket
+frames).
 """
 
 from __future__ import annotations
@@ -46,9 +47,8 @@ class SchemaSet:
 
     def validator(self, schema: JsonObject) -> Draft202012Validator:
         """A validator of a schema taken from the document (its local references are made absolute)."""
-        return Draft202012Validator(
-            self._absolute(copy.deepcopy(schema)), registry=self._registry, format_checker=FormatChecker()
-        )
+        absolute: JsonObject = {"allOf": [self._absolute(copy.deepcopy(schema))]}
+        return Draft202012Validator(absolute, registry=self._registry, format_checker=FormatChecker())
 
     def errors(self, schema: JsonObject, instance: object) -> list[str]:
         """The first violations of instance against schema, as readable lines."""
@@ -61,7 +61,7 @@ class SchemaSet:
             for error in found[:MAX_REPORTED_ERRORS]
         ]
 
-    def _absolute(self, node: Any) -> Any:
+    def _absolute(self, node: object) -> object:
         if isinstance(node, dict):
             return {
                 key: (
@@ -145,7 +145,7 @@ class ContractDocument:
         return schema
 
     def find(self, method: str, path: str) -> tuple[Operation, dict[str, str]] | None:
-        """The operation and its path values for a request, or None when the contract has no such operation."""
+        """The operation and its path values for a request; None when the contract has no such operation."""
         for operation in self._operations:
             if operation.method != method.lower():
                 continue
@@ -154,7 +154,9 @@ class ContractDocument:
                 return operation, values
         return None
 
-    def request_violations(self, operation: Operation, values: Mapping[str, str], facts: RequestFacts) -> list[str]:
+    def request_violations(
+        self, operation: Operation, values: Mapping[str, str], facts: RequestFacts
+    ) -> list[str]:
         """Everything in the request that the contract does not allow."""
         problems: list[str] = []
         known_query = {p.name for p in operation.parameters if p.location == "query"}
@@ -174,7 +176,9 @@ class ContractDocument:
         problems.extend(self._body_violations(operation, facts))
         return problems
 
-    def answer_violations(self, operation: Operation, status: int, content_type: str, body: object) -> list[str]:
+    def answer_violations(
+        self, operation: Operation, status: int, content_type: str, body: object
+    ) -> list[str]:
         """Everything in an answer of the stub that the contract does not allow (a defect of the stub)."""
         if not operation.declares(status):
             return [f"status {status} is not declared for {operation.operation_id}"]
@@ -221,7 +225,9 @@ class ContractDocument:
             resolved = self._resolve(entry)
             if resolved["in"] in ("path", "query"):
                 parameters.append(
-                    Parameter(resolved["name"], resolved["in"], bool(resolved.get("required")), resolved["schema"])
+                    Parameter(
+                        resolved["name"], resolved["in"], bool(resolved.get("required")), resolved["schema"]
+                    )
                 )
         body_schema = None
         if "requestBody" in raw:
@@ -230,7 +236,9 @@ class ContractDocument:
         for status, answer in raw.get("responses", {}).items():
             content = self._resolve(answer).get("content", {})
             answers[str(status)] = {kind: spec.get("schema") for kind, spec in content.items()}
-        return Operation(raw["operationId"], method, template, pattern, tuple(parameters), body_schema, answers)
+        return Operation(
+            raw["operationId"], method, template, pattern, tuple(parameters), body_schema, answers
+        )
 
     def _resolve(self, node: JsonObject) -> JsonObject:
         reference = node.get("$ref")

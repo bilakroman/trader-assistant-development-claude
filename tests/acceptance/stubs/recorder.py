@@ -1,4 +1,6 @@
-"""The requests a stub received, with their contract violations; queried by the checks, kept in the run directory."""
+"""The requests a stub received, with their contract violations; queried by the checks, kept in the run
+directory.
+"""
 
 from __future__ import annotations
 

@@ -1,7 +1,8 @@
 """The scenario data a stub answers from: candles and events of the oracle, runs and sessions held in memory.
 
-Candles and events come from the fixtures through the oracle (rule 2 of "Service sets"); runs and sessions are the
-state a test drives through the control endpoints. Every value is validated against the contracts when it is sent.
+Candles and events come from the fixtures through the oracle (rule 2 of "Service sets"); runs and sessions are
+the state a test drives through the control endpoints. Every value is validated against the contracts when it
+is sent.
 """
 
 from __future__ import annotations
@@ -104,7 +105,9 @@ class EventBook:
 
     def __init__(self, fixture_dir: Path, instrument: str) -> None:
         """Compute events from the fixture of instrument."""
-        self._messages = StreamOracle(CsvFixture(fixture_dir / FIXTURE_NAME.format(instrument=instrument)).rows).messages
+        self._messages = StreamOracle(
+            CsvFixture(fixture_dir / FIXTURE_NAME.format(instrument=instrument)).rows
+        ).messages
         self._instrument = instrument
         self._events: dict[str, list[JsonObject]] = {}
 
@@ -114,7 +117,7 @@ class EventBook:
         return len(self._events[run_id])
 
     def page(self, run_id: str, after_sequence: int, limit: int) -> JsonObject:
-        """A page of the contract: events with sequence > after_sequence; next_after_sequence null on the last page."""
+        """Events with sequence > after_sequence; next_after_sequence is null on the last page."""
         later = [event for event in self._events.get(run_id, []) if int(event["sequence"]) > after_sequence]
         items = later[:limit]
         more = len(later) > limit
@@ -225,7 +228,10 @@ class SessionBook:
         """Read username and password files of account_dir when they exist."""
         username_file, password_file = account_dir / "username", account_dir / "password"
         self._account = (
-            (username_file.read_text(encoding="utf-8").strip(), password_file.read_text(encoding="utf-8").strip())
+            (
+                username_file.read_text(encoding="utf-8").strip(),
+                password_file.read_text(encoding="utf-8").strip(),
+            )
             if username_file.exists() and password_file.exists()
             else None
         )

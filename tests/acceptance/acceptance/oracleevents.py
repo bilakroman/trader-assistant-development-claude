@@ -1,8 +1,8 @@
 """Strategy events of a run as strategy-execution would publish them, computed by the oracle from a fixture.
 
-Used by the sets that play the executor (strategy-outcomes) and by the stubs that serve stored events. The values come
-from the oracle (tests/acceptance/acceptance/oracle.py) and the identity rules of contracts/streams.md
-(`strategy.events.v1`, rules 1 and 2); nothing comes from service code.
+Used by the sets that play the executor (strategy-outcomes) and by the stubs that serve stored events. The
+values come from the oracle (tests/acceptance/acceptance/oracle.py) and the identity rules of
+contracts/streams.md (`strategy.events.v1`, rules 1 and 2); nothing comes from service code.
 """
 
 from __future__ import annotations
@@ -71,7 +71,11 @@ class OracleRunEvents:
 
     def _payload(self, run_id: str, event: ExpectedEvent) -> JsonObject:
         details: JsonObject = {"instrument": self._instrument, "timeframe": MAIN_TIMEFRAME}
-        for name, value in (("price", event.price), ("stop_loss", event.stop_loss), ("take_profit", event.take_profit)):
+        for name, value in (
+            ("price", event.price),
+            ("stop_loss", event.stop_loss),
+            ("take_profit", event.take_profit),
+        ):
             if value is not None:
                 details[name] = self._decimal_text(value)
         return {

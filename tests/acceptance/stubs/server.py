@@ -1,10 +1,11 @@
 """The HTTP and WebSocket server of a stub (aiohttp): contract validation around the role, recording, control.
 
-Every request is validated against the role's OpenAPI document before the role sees it; a request that breaks the
-contract is recorded with its violations and answered with an error (400, or 404 for an operation the contract does
-not have), never with success. Every answer and every WebSocket frame the stub sends is validated as well; an answer
-that would break the contract is a defect of the stub and is replaced by a 500. Control endpoints under /_stub/ are
-not part of any contract: the checks read the recorded requests there and change the scenario.
+Every request is validated against the role's OpenAPI document before the role sees it; a request that breaks
+the contract is recorded with its violations and answered with an error (400, or 404 for an operation the
+contract does not have), never with success. Every answer and every WebSocket frame the stub sends is
+validated as well; an answer that would break the contract is a defect of the stub and is replaced by a 500.
+Control endpoints under /_stub/ are not part of any contract: the checks read the recorded requests there and
+change the scenario.
 """
 
 from __future__ import annotations
@@ -50,7 +51,11 @@ class WsConnection:
             if kind == "candle" and channel == "candles" and self._same_key(subscription, payload):
                 return True
             details: JsonObject = payload.get("details", {})
-            if kind == "strategy_event" and channel == "strategy_events" and self._same_key(subscription, details):
+            if (
+                kind == "strategy_event"
+                and channel == "strategy_events"
+                and self._same_key(subscription, details)
+            ):
                 return True
         return False
 
@@ -95,7 +100,9 @@ class StubServer:
         )
         found = self._contract.find(request.method, request.path)
         if found is None:
-            violation = f"{request.method} {request.path} is not an operation of the {self._role.name} contract"
+            violation = (
+                f"{request.method} {request.path} is not an operation of the {self._role.name} contract"
+            )
             answer = StubAnswer.problem(404, "NOT_FOUND", violation, correlation_id)
             return self._send(facts, "", answer, [violation], correlation_id)
         operation, values = found
@@ -112,7 +119,12 @@ class StubServer:
         return self._send(facts, operation.operation_id, answer, [], correlation_id)
 
     def _send(
-        self, facts: RequestFacts, operation: str, answer: StubAnswer, violations: list[str], correlation_id: str
+        self,
+        facts: RequestFacts,
+        operation: str,
+        answer: StubAnswer,
+        violations: list[str],
+        correlation_id: str,
     ) -> web.Response:
         if answer.content_type == PROBLEM_CONTENT:
             violations = violations + [
@@ -133,7 +145,9 @@ class StubServer:
         if answer.body is None:
             return web.Response(status=answer.status, headers=headers)
         text = answer.body if isinstance(answer.body, str) else json.dumps(answer.body)
-        return web.Response(status=answer.status, text=text, content_type=answer.content_type, headers=headers)
+        return web.Response(
+            status=answer.status, text=text, content_type=answer.content_type, headers=headers
+        )
 
     async def _websocket(self, request: web.Request) -> web.StreamResponse:
         correlation_id = self._correlation_id(request)
@@ -142,7 +156,9 @@ class StubServer:
             answer = StubAnswer.problem(401, "UNAUTHORIZED", "no session", correlation_id)
             self._record_ws(WS_HANDSHAKE, 401, [], None)
             return web.Response(
-                status=401, text=json.dumps(answer.body), content_type=PROBLEM_CONTENT,
+                status=401,
+                text=json.dumps(answer.body),
+                content_type=PROBLEM_CONTENT,
                 headers={CORRELATION_HEADER: correlation_id},
             )
         socket = web.WebSocketResponse()
@@ -167,7 +183,9 @@ class StubServer:
             violations = self._contract.schemas.errors(CLIENT_FRAME, frame)
         self._record_ws(WS_FRAME, 0, violations, frame)
         if violations:
-            await self._send_frame(connection, {"type": "error", "code": "VALIDATION_FAILED", "message": "; ".join(violations)})
+            await self._send_frame(
+                connection, {"type": "error", "code": "VALIDATION_FAILED", "message": "; ".join(violations)}
+            )
             return
         subscription: JsonObject = frame["subscription"]
         if frame["action"] == "subscribe":
@@ -188,7 +206,9 @@ class StubServer:
         frame: JsonObject = await request.json()
         defects = self._contract.schemas.errors(SERVER_FRAME, frame)
         if defects:
-            return web.json_response({"error": "frame breaks the contract", "violations": defects}, status=400)
+            return web.json_response(
+                {"error": "frame breaks the contract", "violations": defects}, status=400
+            )
         receivers = [connection for connection in list(self._connections) if connection.wants(frame)]
         for connection in receivers:
             await connection.socket.send_str(json.dumps(frame))
@@ -210,7 +230,14 @@ class StubServer:
 
     def _record_ws(self, kind: str, status: int, violations: list[str], body: object) -> RecordedRequest:
         return self._recorder.record(
-            kind=kind, method="GET", path="/ws", query={}, operation="ws", status=status, violations=violations, body=body
+            kind=kind,
+            method="GET",
+            path="/ws",
+            query={},
+            operation="ws",
+            status=status,
+            violations=violations,
+            body=body,
         )
 
     def _call(
@@ -228,12 +255,17 @@ class StubServer:
         }
         body = json.loads(facts.body.decode("utf-8")) if operation.body_schema is not None else None
         return StubCall(
-            operation.operation_id, dict(values), query, body, request.cookies.get(SESSION_COOKIE), correlation_id
+            operation.operation_id,
+            dict(values),
+            query,
+            body,
+            request.cookies.get(SESSION_COOKIE),
+            correlation_id,
         )
 
     @staticmethod
     def _correlation_id(request: web.Request) -> str:
-        """The caller's correlation id when it is a UUID, otherwise a new one (contracts/README.md, rule 6)."""
+        """The caller's correlation id when it is a UUID, else a new one (contracts/README.md, rule 6)."""
         given = request.headers.get(CORRELATION_HEADER, "")
         try:
             return str(uuid.UUID(given))

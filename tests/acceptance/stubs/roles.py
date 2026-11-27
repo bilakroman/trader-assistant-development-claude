@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from acceptance.jsontypes import JsonObject
+from acceptance.oracle import parse_utc
 from stubs.books import CandleBook, EventBook, RunBook, RunConflictError, SessionBook, UnknownRunError
 
 JSON_CONTENT = "application/json"
@@ -248,6 +249,7 @@ class MarketDataRole:
     def __init__(self, candles: CandleBook) -> None:
         """Answer from candles."""
         service = CandleService(candles)
+        self._candles = candles
         self._table = HandlerTable(
             {
                 "listCandles": service.list_candles,
@@ -255,15 +257,32 @@ class MarketDataRole:
                 "listImportedCandles": service.imported_candles,
             }
         )
-        self._control = ControlTable({})
+        self._control = ControlTable({"replay": self._replay, "timeframes": self._serve_only})
 
     def answer(self, call: StubCall) -> StubAnswer:
         """Dispatch by operation."""
         return self._table.answer(call)
 
     def control(self, action: str, target: str, body: JsonObject) -> StubAnswer:
-        """No scenario changes."""
+        """replay/<instrument> {"state", "cursor_time"?}; timeframes/<instrument> {"timeframes": [...]}."""
+        if target != self._candles.instrument:
+            return StubAnswer.problem(404, "NOT_FOUND", f"{target} is not served", str(uuid.uuid4()))
         return self._control.run(action, target, body)
+
+    def _replay(self, target: str, body: JsonObject) -> StubAnswer:
+        cursor = body.get("cursor_time")
+        try:
+            self._candles.replay_at(str(body["state"]), None if cursor is None else parse_utc(str(cursor)))
+        except (KeyError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        return StubAnswer(200, self._candles.source())
+
+    def _serve_only(self, target: str, body: JsonObject) -> StubAnswer:
+        try:
+            self._candles.serve_only(frozenset(str(timeframe) for timeframe in body["timeframes"]))
+        except (KeyError, TypeError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        return StubAnswer(200, {"timeframes": sorted(str(timeframe) for timeframe in body["timeframes"])})
 
 
 class StrategyManagementRole:

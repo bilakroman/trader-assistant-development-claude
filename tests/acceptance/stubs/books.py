@@ -20,6 +20,8 @@ from acceptance.oracleevents import OracleRunEvents
 FIXTURE_NAME = "{instrument}_M1_utc.csv"
 SOURCE = "histdata"
 AGGREGATES = ("M5", "M15", "H1")
+RUNNING = "running"
+FINISHED = "finished"
 ACTIVE_STATES = ("created", "starting", "running", "waiting_for_data", "stopping")
 TERMINAL_STATES = ("stopped", "completed", "failed")
 WALL_CLOCK_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -34,17 +36,25 @@ class UnknownRunError(Exception):
 
 
 class CandleBook:
-    """The candles of one instrument as market-data serves them after the replay of the fixture finished."""
+    """The candles of one instrument as market-data serves them at a position of the replay of the fixture.
+
+    By default the replay has finished (every candle closed). A test may move the replay to a cursor (history
+    limited to the candles published up to that M1 candle, with the aggregate in progress as an open
+    candle, as market-data serves it during a replay) and limit the served timeframes (MARKET_TIMEFRAMES of
+    market-data).
+    """
 
     def __init__(self, fixture_dir: Path, instrument: str) -> None:
-        """Read the fixture of instrument; the aggregates are the oracle's closed candles."""
+        """Read the fixture of instrument; the aggregates are the oracle's candles."""
         rows = CsvFixture(fixture_dir / FIXTURE_NAME.format(instrument=instrument)).rows
-        oracle = StreamOracle(rows)
         self._instrument = instrument
         self._rows = rows
-        self._candles: dict[str, list[OracleCandle]] = {M1: rows}
-        for timeframe in AGGREGATES:
-            self._candles[timeframe] = oracle.closed(timeframe)
+        self._messages = StreamOracle(rows).messages
+        self._all_timeframes = frozenset((M1, *AGGREGATES))
+        self._timeframes = self._all_timeframes
+        self._state = FINISHED
+        self._cursor: datetime | None = None
+        self._view = self._view_up_to(None)
 
     @property
     def instrument(self) -> str:
@@ -53,7 +63,28 @@ class CandleBook:
 
     def serves(self, instrument: str, timeframe: str) -> bool:
         """Whether the scenario has candles of instrument and timeframe."""
-        return instrument == self._instrument and timeframe in self._candles
+        return instrument == self._instrument and timeframe in self._timeframes
+
+    def replay_at(self, state: str, cursor: datetime | None) -> None:
+        """Move the replay: `finished`, or `running` at the last published M1 candle (None: none yet)."""
+        if state not in (RUNNING, FINISHED):
+            raise ValueError(f"unknown replay state {state}")
+        if state == FINISHED and cursor is not None:
+            raise ValueError("a finished replay has no cursor of its own")
+        self._state = state
+        self._cursor = cursor
+        if state == FINISHED:
+            self._view = self._view_up_to(None)
+        elif cursor is None:
+            self._view = {}
+        else:
+            self._view = self._view_up_to(cursor)
+
+    def serve_only(self, timeframes: frozenset[str]) -> None:
+        """Serve only these timeframes (M1 always among them, as market-data requires)."""
+        if M1 not in timeframes or not timeframes <= self._all_timeframes:
+            raise ValueError(f"timeframes must include M1 and be among {sorted(self._all_timeframes)}")
+        self._timeframes = timeframes
 
     def latest(self, timeframe: str, start: str | None, end: str | None, limit: int) -> list[JsonObject]:
         """The newest `limit` candles of the half-open range (public history)."""
@@ -64,28 +95,44 @@ class CandleBook:
         return self._within(timeframe, start, end)[:limit]
 
     def source(self) -> JsonObject:
-        """The source state at the end of the replay."""
+        """The source state at the replay position."""
         last = format_utc(self._rows[-1].open_time)
-        return {
+        document: JsonObject = {
             "mode": "replay",
             "source": SOURCE,
             "instrument": self._instrument,
-            "state": "finished",
-            "cursor_time": last,
+            "state": self._state,
             "data_first_time": format_utc(self._rows[0].open_time),
             "data_last_time": last,
+        }
+        if self._state == FINISHED:
+            document["cursor_time"] = last
+        elif self._cursor is not None:
+            document["cursor_time"] = format_utc(self._cursor)
+        return document
+
+    def _view_up_to(self, cursor: datetime | None) -> dict[str, list[tuple[OracleCandle, bool]]]:
+        """Per timeframe the latest version of every candle published up to the M1 candle at cursor."""
+        latest: dict[str, dict[datetime, tuple[OracleCandle, bool]]] = {}
+        for message in self._messages:
+            candle = message.candle
+            if cursor is not None and candle.timeframe == M1 and candle.open_time > cursor:
+                break
+            latest.setdefault(candle.timeframe, {})[candle.open_time] = (candle, message.closed)
+        return {
+            timeframe: [versions[key] for key in sorted(versions)] for timeframe, versions in latest.items()
         }
 
     def _within(self, timeframe: str, start: str | None, end: str | None) -> list[JsonObject]:
         low = parse_utc(start) if start else None
         high = parse_utc(end) if end else None
         return [
-            self._json(candle, position)
-            for position, candle in enumerate(self._candles[timeframe], start=1)
+            self._json(candle, closed, position)
+            for position, (candle, closed) in enumerate(self._view.get(timeframe, []), start=1)
             if (low is None or candle.open_time >= low) and (high is None or candle.open_time < high)
         ]
 
-    def _json(self, candle: OracleCandle, sequence: int) -> JsonObject:
+    def _json(self, candle: OracleCandle, closed: bool, sequence: int) -> JsonObject:
         return {
             "instrument": self._instrument,
             "timeframe": candle.timeframe,
@@ -94,7 +141,7 @@ class CandleBook:
             "high": format(candle.high, "f"),
             "low": format(candle.low, "f"),
             "close": format(candle.close, "f"),
-            "is_closed": True,
+            "is_closed": closed,
             "source": SOURCE,
             "sequence": sequence,
         }

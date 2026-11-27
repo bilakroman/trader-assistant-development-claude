@@ -4,6 +4,15 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-27 15:40 T-I4-01 worker PARTIAL (PR 42, head 4872396). Cache works on real CI: build step cold 644 s / job 14m10s
+  (run 46011540582), warm 152 s / job 5m23s (run 46013912671, first run of e710697, every vertex CACHED). Scratch PR 43
+  failed at `Build toolchain images` naming dev-market-data, checks skipped, no retry; closed, branch deleted.
+  Design: CI sets TOOLCHAIN_PREBUILT=1, Makefile only inspects the loaded tag (deviation from design rule 1 wording,
+  same effect; accepted by the lead pending review). BLOCKER CR-T-I4-01-1: `integration/i4` itself fails `make test`
+  (strategy-execution decoder vs the new M3 contract examples, owned by T-I4-07); rule 12 blocks every merge before
+  T-I4-07. Question to the owner (docs session not reachable from this session). Manual warm re-run of the same commit
+  postponed until the CR is decided (it would be red for the same cause).
+
 - 2026-11-27 14:50 T-I4-01 worker started in ta-worktrees/T-I4-01. The 5-hour usage limit cannot be read by the lead from this session: owner asked to watch it or tell the lead the figure.
 
 - 2026-11-27 14:40 Started. Branch `integration/i4` cut from `origin/main` (1d1aef8); first commit `5ef65b4`
@@ -20,7 +29,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 | Task | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
-| T-I4-01 | worker running (Sonnet; complexity simple, CI cache wiring needs care) | task/T-I4-01 | first, alone; warm re-run done by the lead |
+| T-I4-01 | PARTIAL, blocked by CR-T-I4-01-1 (owner) | task/T-I4-01, PR 42 | first, alone; warm re-run done by the lead |
 | T-I4-02 | not started | | after 01 |
 | T-I4-03 | not started | | after 01, parallel to 02 |
 | T-I4-04 | not started | | agent that wrote no services |
@@ -37,9 +46,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 | Date | PR / branch | Run id | Failed step | Cause | Action |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-27 | PR 42 (f544617) | 46011540582 | Unit tests | base red: strategy-execution decoder rejects M3 contract examples (CR-T-I4-01-1) | none, CR to the owner |
+| 2026-11-27 | PR 42 (e710697) | 46013912671 | Unit tests | same | none |
+| 2026-11-27 | PR 43 scratch | 46013959693 | Build toolchain images | intended broken package (T-I4-01 verification) | PR closed unmerged |
 
 ## Disk log
 
 | When | Free | Event |
 | --- | --- | --- |
 | 2026-11-27 14:35 | 15 GB | start |
+| 2026-11-27 15:40 | 14 GB | after T-I4-01 local lint/test |

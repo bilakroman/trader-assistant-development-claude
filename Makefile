@@ -218,13 +218,17 @@ agent-status: ## Read-only status of the Claude Code agents: states, background 
 	@tools/agent-status/agent-status $(ARGS)
 
 # tools/ci-wait/ci-wait.sh waits until the CI run of the pull request's head exists, then watches its checks (D-071).
+# The target carries its own timeout (the watch itself has none), so it is run as is: no outer `timeout`, and no pipe
+# such as `| tail`, which would replace its exit code with the pipe's (D-072). Exit 124: CI_WAIT_TIMEOUT passed.
 CI_WAIT_INTERVAL ?= 5
-ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5); prints the result
-	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) tools/ci-wait/ci-wait.sh $(PR)
+CI_WAIT_TIMEOUT ?= 3600
+ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5), give up after CI_WAIT_TIMEOUT s (3600, exit 124); prints the result
+	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) timeout $(CI_WAIT_TIMEOUT) tools/ci-wait/ci-wait.sh $(PR)
 
 # tools/usage-limit: the five-hour usage limit of the account (D-042). The status line of every Claude Code session
 # writes the limits to a shared file; the lead's commands below only read it and use no model tokens while they wait.
-# Each wait carries its own outer timeout, so a hang ends as a failure (D-071).
+# Each wait carries its own outer timeout, so a hang ends as a failure (D-071); run the targets as they are: no outer
+# `timeout` and no pipe such as `| tail`, which would replace their exit codes (D-072).
 USAGE_LIMIT := tools/usage-limit/usage-limit
 usage-statusline-install: ## Install the usage status line for the current user (refreshed every 60 s); once per machine
 	@$(USAGE_LIMIT) install

@@ -27,6 +27,9 @@ reset time has passed counts as 0 %.
 | `make usage-wait-stop` | Background: checks every 30 s, ends at >= 90 % (`PAUSE`) | 0 pause, 3 six hours without it (start again), 1 no fresh data |
 | `make usage-wait-resume` | Background, after a pause: waits until the stored reset time plus 5 minutes (`RESUME`) | 0 resume, 1 error |
 
+The waits carry their own timeout. Run every target as it is: no outer `timeout`, and no pipe such as `| tail`
+or `| grep`, which would replace the exit code with the pipe's and hide a failure.
+
 "No fresh data" means the file is older than 180 seconds: no Claude Code session with this status line is running.
 
 ## The lead's cycle

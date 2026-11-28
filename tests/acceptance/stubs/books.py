@@ -203,12 +203,27 @@ class RunBook:
         latest = self._latest_run()
         if latest is not None and latest.active:
             raise RunConflictError(str(latest.document["run_id"]))
+        return self._create(self._strategy_id)
+
+    def add_finished(self, strategy_id: str, state: str, reason: object) -> JsonObject:
+        """A run of strategy_id that has already ended in state (with reason), now the latest run."""
+        if state not in TERMINAL_STATES:
+            raise ValueError(f"{state} is not a terminal state")
+        run = self._create(strategy_id)
+        return self.set_state(str(run["run_id"]), state, None if reason is None else str(reason))
+
+    def forget_all(self) -> None:
+        """No run exists any more (a new scenario)."""
+        self._runs.clear()
+        self._latest = None
+
+    def _create(self, strategy_id: str) -> JsonObject:
         now = self._now()
         run_id = str(uuid.uuid4())
         self._runs[run_id] = StubRun(
             {
                 "run_id": run_id,
-                "strategy_id": self._strategy_id,
+                "strategy_id": strategy_id,
                 "instrument": self._instrument,
                 "timeframe": self._timeframe,
                 "mode": "live",
@@ -301,6 +316,12 @@ class SessionBook:
     def username(self, token: str | None) -> str | None:
         """The user of a session token, or None when the session does not exist."""
         return None if token is None else self._sessions.get(token)
+
+    def expire_all(self) -> int:
+        """End every session; return how many there were."""
+        count = len(self._sessions)
+        self._sessions.clear()
+        return count
 
     def logout(self, token: str | None) -> None:
         """End a session (idempotent)."""

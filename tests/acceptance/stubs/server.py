@@ -10,9 +10,12 @@ change the scenario.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
+import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from aiohttp import WSMsgType, web
@@ -28,6 +31,8 @@ WS_MESSAGE_SCHEMA = "https://trader-assistant.local/contracts/v1/ws-message.sche
 CLIENT_FRAME: JsonObject = {"$ref": f"{WS_MESSAGE_SCHEMA}#/$defs/client_message"}
 SERVER_FRAME: JsonObject = {"$ref": f"{WS_MESSAGE_SCHEMA}#/$defs/server_message"}
 ERROR_SCHEMA: JsonObject = {"$ref": "https://trader-assistant.local/contracts/v1/error.schema.json"}
+FEED_TICK_S = 0.02
+SESSION_ENDED_CLOSE = 4401
 REST = "rest"
 WS_HANDSHAKE = "ws-handshake"
 WS_FRAME = "ws-frame"
@@ -38,6 +43,7 @@ class WsConnection:
     """An open /ws connection and its subscriptions."""
 
     socket: web.WebSocketResponse
+    session: str | None = None
     subscriptions: list[JsonObject] = field(default_factory=list)
 
     def wants(self, frame: JsonObject) -> bool:
@@ -83,9 +89,12 @@ class StubServer:
         application.router.add_get(f"{CONTROL_PREFIX}/requests", self._requests)
         application.router.add_get(f"{CONTROL_PREFIX}/violations", self._violations)
         application.router.add_post(f"{CONTROL_PREFIX}/ws-send", self._ws_send)
+        application.router.add_post(f"{CONTROL_PREFIX}/ws-close", self._ws_close)
         application.router.add_post(CONTROL_PREFIX + "/{action}/{target}", self._control)
         if self._role.serves_websocket:
             application.router.add_get("/ws", self._websocket)
+        if isinstance(self._role, GatewayRole):
+            application.cleanup_ctx.append(self._feed_ticker)
         application.router.add_route("*", "/{tail:.*}", self._rest)
         return application
 
@@ -116,7 +125,9 @@ class StubServer:
             stub_defects = [f"stub answer breaks the contract: {defect}" for defect in defects]
             answer = StubAnswer.problem(500, "INTERNAL_ERROR", "; ".join(stub_defects), correlation_id)
             return self._send(facts, operation.operation_id, answer, stub_defects, correlation_id)
-        return self._send(facts, operation.operation_id, answer, [], correlation_id)
+        response = self._send(facts, operation.operation_id, answer, [], correlation_id)
+        await self._deliver(answer)
+        return response
 
     def _send(
         self,
@@ -164,7 +175,7 @@ class StubServer:
         socket = web.WebSocketResponse()
         await socket.prepare(request)
         self._record_ws(WS_HANDSHAKE, 101, [], None)
-        connection = WsConnection(socket)
+        connection = WsConnection(socket, request.cookies.get(SESSION_COOKIE))
         self._connections.append(connection)
         try:
             async for message in socket:
@@ -214,6 +225,53 @@ class StubServer:
             await connection.socket.send_str(json.dumps(frame))
         return web.json_response({"delivered": len(receivers)})
 
+    async def _ws_close(self, request: web.Request) -> web.StreamResponse:
+        """Close every open connection with the given code (1013: buffer overflow, 1001: going away)."""
+        body: JsonObject = await request.json()
+        code = int(body["code"])
+        connections = list(self._connections)
+        for connection in connections:
+            await connection.socket.close(code=code)
+        return web.json_response({"closed": len(connections)})
+
+    async def _deliver(self, answer: StubAnswer) -> None:
+        """Send the frames of an answer to their subscribers; close the sockets of an ended session."""
+        await self._broadcast(answer.frames)
+        if answer.ended_session is not None:
+            for connection in list(self._connections):
+                if connection.session == answer.ended_session:
+                    await connection.socket.close(code=SESSION_ENDED_CLOSE)
+
+    async def _broadcast(self, frames: Sequence[JsonObject]) -> None:
+        for frame in frames:
+            receivers = [connection for connection in list(self._connections) if connection.wants(frame)]
+            if not receivers:
+                continue
+            defects = self._contract.schemas.errors(SERVER_FRAME, frame)
+            if defects:
+                raise ValueError(f"stub frame breaks the contract: {defects}")
+            text = json.dumps(frame)
+            for connection in receivers:
+                if not connection.socket.closed:
+                    with contextlib.suppress(ConnectionResetError):
+                        await connection.socket.send_str(text)
+
+    async def _feed_ticker(self, application: web.Application) -> AsyncIterator[None]:
+        """Publish what the scenario's feed releases, while the server runs."""
+        task = asyncio.create_task(self._tick_forever())
+        yield
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+    async def _tick_forever(self) -> None:
+        role = self._role
+        if not isinstance(role, GatewayRole):
+            return
+        while True:
+            await self._broadcast(role.due_frames(time.monotonic()))
+            await asyncio.sleep(FEED_TICK_S)
+
     async def _requests(self, request: web.Request) -> web.StreamResponse:
         since = int(request.query.get("since", "0"))
         return web.json_response({"requests": [entry.as_json() for entry in self._recorder.since(since)]})
@@ -226,6 +284,7 @@ class StubServer:
     async def _control(self, request: web.Request) -> web.StreamResponse:
         body: JsonObject = await request.json() if request.can_read_body else {}
         answer = self._role.control(request.match_info["action"], request.match_info["target"], body)
+        await self._deliver(answer)
         return web.json_response(answer.body, status=answer.status)
 
     def _record_ws(self, kind: str, status: int, violations: list[str], body: object) -> RecordedRequest:

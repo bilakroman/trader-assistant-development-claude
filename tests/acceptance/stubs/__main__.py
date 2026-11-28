@@ -19,6 +19,7 @@ from pathlib import Path
 from aiohttp import web
 
 from stubs.books import CandleBook, EventBook, RunBook, SessionBook
+from stubs.feed import MarketScenario
 from stubs.openapi import ContractDocument
 from stubs.recorder import RequestRecorder
 from stubs.roles import GatewayRole, MarketDataRole, StrategyManagementRole, StrategyOutcomesRole, StubRole
@@ -60,9 +61,8 @@ class StubFactory:
             return StrategyOutcomesRole(EventBook(self._fixtures, self._instrument))
         return GatewayRole(
             SessionBook(self._account_dir, self._idle_timeout),
-            CandleBook(self._fixtures, self._instrument),
+            MarketScenario(self._fixtures, self._instrument),
             RunBook(self._instrument, self._strategy_id, self._timeframe),
-            EventBook(self._fixtures, self._instrument),
         )
 
 

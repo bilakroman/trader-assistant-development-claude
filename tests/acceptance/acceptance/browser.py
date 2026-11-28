@@ -502,10 +502,13 @@ class ChartPage:
 class BrowserSession:
     """Starts Chromium for the duration of a check and always closes it again."""
 
-    def __init__(self, base_url: str, validator: ContractValidator) -> None:
-        """Prepare a session against base_url."""
+    def __init__(
+        self, base_url: str, validator: ContractValidator, account: ThrowawayAccount | None = None
+    ) -> None:
+        """Prepare a session against base_url; the harness logs in with account (None: the run's account)."""
         self._base_url = base_url
         self._validator = validator
+        self._account = account
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
 
@@ -558,7 +561,7 @@ class BrowserSession:
                 ]
             )
         if logged_in:
-            account = ThrowawayAccount.from_environment()
+            account = self._account or ThrowawayAccount.from_environment()
             reply = context.request.post(
                 self._base_url + "/api/v1/session",
                 data={"username": account.username, "password": account.password},

@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 22:20 usage-wait-stop ended with "no fresh data" (usage file 195 s old): the status line's
+  refreshInterval (60 s) does not fire while sessions wait; the file updates only after answers. Owner: until it is
+  fixed follow D-072 (heavy jobs one at a time, usage-check before each worker). REMIND THE OWNER of this problem at
+  the end of T-I4-05 and in i4-summary. Owner: no messages without substance (lead and subagents; added to
+  WORKER-RULES-i4.md and T-I4-05-BRIEF.md).
+
 - 2026-11-28 17:45 RESUMED after the usage limit (owner added tools/usage-limit, make ci-wait, make agent-status,
   AGENTS.md D-071/D-072; CR-LEAD-I4-1, CR-LEAD-I4-2). usage-check 39 %; `make usage-wait-stop` running in the
   background. Fix cycle state: 636c393 (F.1-F.9 done, selftest 38), uncommitted strategy-execution batching; runs:

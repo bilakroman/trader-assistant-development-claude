@@ -1,4 +1,4 @@
-"""The start of the whole stack: AC-I2-01 and the superseded iteration 1 check AC-I1-01.
+"""The start of the whole stack: AC-I2-01 and the iteration 1 check AC-I1-01.
 
 The runner started the stack with `make clean`, `make secrets` and `make up` (sets/system/ops.sh, `set_start`)
 and recorded the operations, the start events and the container states (facts/).
@@ -11,6 +11,10 @@ from acceptance.jsontypes import JsonObject
 from acceptance.stackfacts import StartupTimeline
 
 UP_TIMEOUT_S = 300
+# AC-I1-01 (acceptance.md of iteration 1, package 1.0.0): the five containers of that stack within 180 s.
+ITERATION_1_READY_S = 180
+NANOSECONDS_PER_MILLISECOND = 1_000_000
+NANOSECONDS_PER_SECOND = 1_000_000_000
 LONG_RUNNING = (
     "postgres",
     "redis",
@@ -86,6 +90,16 @@ class StartFacts:
             state = self.states[service]
             assert state["State"] == "exited" and state["ExitCode"] == 0, state
 
+    def assert_ready_within(self, services: tuple[str, ...], limit_s: int) -> None:
+        """Each named container was ready (healthy, or a one-shot job exited 0) within limit_s of the start of
+        `make up`, by the start events recorded live."""
+        up_started_ns = self._facts.operation("up").started_epoch_ms * NANOSECONDS_PER_MILLISECOND
+        for service in services:
+            ready = self.timeline.ready_time(service)
+            assert ready is not None, f"{service} never became ready during make up"
+            after_s = (ready - up_started_ns) / NANOSECONDS_PER_SECOND
+            assert after_s <= limit_s, f"{service} was ready {after_s:.0f} s after make up started"
+
     def assert_start_order(self, order: dict[str, tuple[str, ...]]) -> None:
         """Each container started after each of its dependencies became ready."""
         for service, dependencies in order.items():
@@ -109,9 +123,10 @@ def test_AC_I2_01_clean_start_of_the_whole_stack(host_facts: HostFacts) -> None:
 
 
 def test_AC_I1_01_iteration_1_containers_start_in_order(host_facts: HostFacts) -> None:
-    """Superseded by AC-I2-01 (its 300 s): the iteration 1 containers healthy and started in order."""
+    """`make up` exits 0; the iteration 1 containers healthy within 180 s, kafka-init exits 0, in order."""
     start = StartFacts(host_facts)
     start.assert_up_within(UP_TIMEOUT_S)
+    start.assert_ready_within((*ITERATION_1_SERVICES, "kafka-init"), ITERATION_1_READY_S)
     start.assert_healthy(ITERATION_1_SERVICES)
     start.assert_exited_zero(("kafka-init",))
     start.assert_start_order(ITERATION_1_START_AFTER)

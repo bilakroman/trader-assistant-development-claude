@@ -11,10 +11,12 @@ rest of each check stays in its other sets):
   event_id) are applied too.
 - AC-I2-07, executor part: stop -> `stopped` within 10 s, no event of the old run after `stopped`, the new
   run's first event has sequence 1 (old test: checks/test_i2_runs.py::test_AC_I2_07).
-- AC-I3-11, events part: the events of each of the five demo strategies equal the oracle exactly; the
-  whole fixture is fed as the closed M5 and H1 candles the runs read (rule 1 of market.candles.v1 allows
-  zero updates), the full stream with updates and the other keys is fed by the other checks (old test:
-  checks/test_i3_runs.py::test_AC_I3_11, test_AC_I3_11_event_types).
+- AC-I3-11, events part: the events of each of the five demo strategies equal the oracle exactly; every run
+  reads the oracle's whole stream of the fixture (every version of every timeframe, as market-data publishes
+  it). The five runs read the same stream at the same time (`MAX_LIVE_RUNS` of the set, set.env): the stream
+  is published once instead of five times (old test: checks/test_i3_runs.py::test_AC_I3_11,
+  test_AC_I3_11_event_types; that each strategy is the one a stack started with `DEFAULT_STRATEGY_ID` runs is
+  the strategy-management part, sets/strategy-management/test_c_configuration.py).
 - AC-I3-12: warm-up and no look-ahead, demo-message and demo-h1-direction started at 2025-03-09 22:30 (old
   test: checks/test_i3_runs.py::test_AC_I3_12).
 """
@@ -53,8 +55,13 @@ WARMUP_STRATEGIES = (DEMO_MESSAGE, DEMO_H1_DIRECTION)
 WARMUP_CURSOR = datetime(2025, 3, 9, 22, 30, tzinfo=UTC)
 WARMUP_END = datetime(2025, 3, 10, 4, 5, tzinfo=UTC)
 ONE_HOUR = timedelta(hours=1)
-# The keys every demo strategy reads (main M5, extra H1); AC-I3-11 feeds only their closed candles.
-RUN_KEYS = frozenset({"M5", "H1"})
+# AC-I3-11: the demo strategies run side by side on one pass of the whole stream (at most MAX_LIVE_RUNS of
+# set.env at a time); the executor takes the stream at its own pace, so the wait for the events is longer.
+PARALLEL_RUNS = 5
+FULL_STREAM_EVENTS_TIMEOUT_S = 600.0
+# About 9800 messages; the five runs need about 8 minutes for them, the batches spread over about 3 minutes.
+STREAM_BATCH = 500
+STREAM_PAUSE_S = 10.0
 
 
 def test_AC_I2_06_running_and_every_fifth_closed_m5(
@@ -120,26 +127,37 @@ def test_AC_I2_07_stop_publishes_nothing_more_and_next_run_starts_at_one(
 def test_AC_I3_11_events_of_each_demo_strategy_equal_the_oracle(
     management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
 ) -> None:
-    """Each demo strategy on the whole fixture: its events equal the oracle exactly; every type is seen."""
+    """Each demo strategy on the whole stream of the fixture: its events equal the oracle exactly; every type
+    is seen."""
     feed = market.feed
     seen_types: set[str] = set()
-    for strategy in STRATEGY_IDS:
+    for first in range(0, len(STRATEGY_IDS), PARALLEL_RUNS):
+        wave = STRATEGY_IDS[first : first + PARALLEL_RUNS]
         market.replay_from(0)
-        run = ExecutorRun(management, strategy, INSTRUMENT)
-        run.start_running(RUNNING_WITHIN_S)
+        runs = {strategy: ExecutorRun(management, strategy, INSTRUMENT) for strategy in wave}
+        expected = {
+            strategy: [event.as_tuple() for event in RunExpectation(feed, strategy).events(0, feed.end)]
+            for strategy in wave
+        }
         try:
-            market.advance_closed_to(feed.end, RUN_KEYS)
-            expected = [event.as_tuple() for event in RunExpectation(feed, strategy).events(0, feed.end)]
-            published = events.settled(run.run_id, len(expected), EVENTS_TIMEOUT_S)
+            for run in runs.values():
+                run.start_running(RUNNING_WITHIN_S)
+            market.advance_in_batches(feed.end, STREAM_BATCH, STREAM_PAUSE_S)
+            published = {
+                strategy: events.settled(run.run_id, len(expected[strategy]), FULL_STREAM_EVENTS_TIMEOUT_S)
+                for strategy, run in runs.items()
+            }
         finally:
-            run.stop(STOPPED_WITHIN_S)
-        assert published, f"{strategy}: the run published no event"
-        StoredEventChecks.common_fields(published, strategy, INSTRUMENT)
-        assert RunExpectation.published(published) == expected, (
-            f"{strategy}: the events differ from the oracle "
-            f"({len(published)} published, {len(expected)} expected)"
-        )
-        seen_types |= {str(event["type"]) for event in published}
+            for run in runs.values():
+                run.stop(STOPPED_WITHIN_S)
+        for strategy in wave:
+            assert published[strategy], f"{strategy}: the run published no event"
+            StoredEventChecks.common_fields(published[strategy], strategy, INSTRUMENT)
+            assert RunExpectation.published(published[strategy]) == expected[strategy], (
+                f"{strategy}: the events differ from the oracle "
+                f"({len(published[strategy])} published, {len(expected[strategy])} expected)"
+            )
+            seen_types |= {str(event["type"]) for event in published[strategy]}
     assert seen_types >= EVENT_TYPES, f"event types never seen: {sorted(EVENT_TYPES - seen_types)}"
 
 

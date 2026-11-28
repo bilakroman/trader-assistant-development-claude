@@ -75,20 +75,6 @@ class CandleFeed:
             raise ValueError(f"cannot publish backwards from {self._position} to {index}")
         return self._publish(list(range(self._position, index)), index)
 
-    def publish_closed_until(self, index: int, timeframes: frozenset[str]) -> int:
-        """Like publish_until, but only the closed versions of the given timeframes (the keys of a run).
-
-        Rule 1 of market.candles.v1 allows zero `candle.updated` messages; a run reads only its own keys.
-        """
-        if index < self._position:
-            raise ValueError(f"cannot publish backwards from {self._position} to {index}")
-        chosen = [
-            position
-            for position in range(self._position, index)
-            if self._messages[position].closed and self._messages[position].candle.timeframe in timeframes
-        ]
-        return self._publish(chosen, index)
-
     def _publish(self, positions: list[int], index: int) -> int:
         items = [self._record(position) for position in positions]
         if items:

@@ -14,6 +14,7 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "C4", "ANN", "D100", "D101", "D1
 # The check names carry the identifiers of docs/acceptance.md (AC_I1_01 ...).
 "sets/**/*.py" = ["N802"]
 "selftest/*" = ["N802"]
+"gate/*" = ["N802"]
 
 [tool.mypy]
 strict = true

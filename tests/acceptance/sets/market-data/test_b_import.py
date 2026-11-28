@@ -3,7 +3,10 @@
 The import command is `make import-histdata` against the set's project (sets/market-data/ops.sh);
 market-data is stopped while it runs, as the owner stops the stack before importing. Same scenario and
 conditions as the iteration 3 suite (run-fast.sh import_scenario, checks/test_i3_import.py::test_AC_I3_02,
-test_AC_I3_03); the database facts are the same queries (lib-i3.sh db_dump).
+test_AC_I3_03); the database facts are the same queries (lib-i3.sh db_dump). AC-I3-02 also asserts "memory
+of the import container stays below its limit", which the old test did not: the host samples the cgroup of
+each import container (memory.peak against memory.max, oom_kill) and records docker's `oom` events
+(sets/market-data/ops.sh).
 """
 
 from __future__ import annotations
@@ -24,6 +27,8 @@ GBPUSD_FILE = "GBPUSD_M1_utc.csv"
 COPY_DIRECTORY = "fixture-copy"
 INVALID_DIRECTORY = "invalid-run"
 MUTATED_LINE = 500
+# design-i3.md: market-data-import, 128 MiB.
+IMPORT_MEMORY_LIMIT_BYTES = 128 * 1024 * 1024
 REFUSING_REPLAY = {"MARKET_DATA_MODE": "replay", "REPLAY_CANDLES_PER_SECOND": "1"}
 
 
@@ -122,7 +127,7 @@ def scenario(set_settings: SetSettings, market_host: MarketDataHost) -> ImportSc
 
 
 def test_AC_I3_02_import_idempotent_and_replace(set_settings: SetSettings, scenario: ImportScenario) -> None:
-    """Import twice, change one price, then --replace: counts, idempotence, import_files."""
+    """Import twice, change one price, then --replace: counts, idempotence, import_files, memory."""
     eur = FixtureFile(set_settings.fixture_dir / EURUSD_FILE)
     gbp = FixtureFile(set_settings.fixture_dir / GBPUSD_FILE)
     for name, outcome in (
@@ -174,6 +179,28 @@ def test_AC_I3_02_import_idempotent_and_replace(set_settings: SetSettings, scena
         ), record
         assert (record.first_time, record.last_time) == (fixture.first_time, fixture.last_time), record
     assert len(replaced.files) == 2, f"import_files rows: {sorted(replaced.files)}"
+    for name, outcome in (
+        ("imp-run1", scenario.run1),
+        ("imp-run2", scenario.run2),
+        ("imp-run3", scenario.run3),
+        ("imp-replace", scenario.replace),
+    ):
+        _assert_memory_below_limit(name, outcome)
+
+
+def _assert_memory_below_limit(name: str, outcome: CommandOutcome) -> None:
+    """The import container's cgroup peak stayed below its limit (128 MiB, design-i3.md); no OOM kill."""
+    assert len(outcome.memory) == 1, f"{name}: import containers sampled: {outcome.memory}"
+    memory = outcome.memory[0]
+    assert memory.samples >= 1, f"{name}: the import container's memory was never sampled: {memory}"
+    assert memory.limit_bytes == IMPORT_MEMORY_LIMIT_BYTES, f"{name}: memory limit {memory.limit_bytes}"
+    assert memory.peak_bytes < memory.limit_bytes, (
+        f"{name}: the import container reached its memory limit "
+        f"({memory.peak_bytes} of {memory.limit_bytes} bytes)"
+    )
+    assert memory.oom_kills == 0 and not memory.oom_event, (
+        f"{name}: the import container was OOM-killed: {memory}"
+    )
 
 
 @pytest.fixture

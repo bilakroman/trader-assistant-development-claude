@@ -10,7 +10,7 @@ import time
 
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.markers import MarkerAssertions
-from acceptance.pagesync import ChartSync
+from acceptance.pagesync import ChartSync, ReloadedHistory
 from acceptance.setconfig import SetSettings
 from acceptance.webset import ConnectionWatch, StubGateway
 
@@ -32,7 +32,6 @@ EVENT_WAIT_S = 90.0
 STATE_TIMEOUT_S = 10.0
 EQUAL_TO_REST_TIMEOUT_S = 15.0
 RUN_ROW_INTERVAL_MS = 400
-CANDLE_SLACK = 2
 GOING_AWAY = 1001
 BUFFER_OVERFLOW = 1013
 KYIV_NAMES = ("Europe/Kyiv", "Europe/Kiev")  # D-052; the axis labels are checked manually (D-051)
@@ -157,18 +156,9 @@ def test_AC_I2_05_every_timeframe_shows_its_history_and_m5_is_live(
     page.traffic.verify()
 
 
-def _equals_rest_and_events(
-    page: ChartPage, gateway: StubGateway, run_id: str, row_interval_s: float
-) -> None:
+def _equals_rest_and_events(page: ChartPage, gateway: StubGateway, run_id: str) -> None:
     ChartSync(page, gateway.candles, "M1").equals_rest(exact=False, timeout_s=EQUAL_TO_REST_TIMEOUT_S)
-    state = page.state()
-    # The chart is the REST result of the reconnect (300 candles) plus the candles opened after that request:
-    # a larger count means duplicates.
-    since = page.traffic.last_response_time("/api/v1/candles")
-    opened_since = int((time.monotonic() - since) / row_interval_s) + CANDLE_SLACK
-    assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + opened_since, (
-        f"{state.candle_count} candles after reconnecting, at most {HISTORY_CANDLES + opened_since} expected"
-    )
+    ReloadedHistory(page, "M1").has_no_duplicates(HISTORY_CANDLES)
     shown = page.wait_for(
         lambda s: list(s.marker_times) == _times(gateway.stored_events(run_id)),
         STATE_TIMEOUT_S,
@@ -191,7 +181,7 @@ def test_AC_I2_10_page_reconnects_without_reload_after_a_restart_and_an_overflow
         assert gateway.close_connections(code) >= 1, f"{cause}: the page had no open connection"
         ConnectionWatch(page).reconnects()
         assert page.is_same_document(), f"the page was reloaded after {cause}"
-        _equals_rest_and_events(page, gateway, run_id, RUN_ROW_INTERVAL_MS / 1000.0)
+        _equals_rest_and_events(page, gateway, run_id)
     page.traffic.verify()
 
 

@@ -280,10 +280,13 @@ class MarketPlayer:
         self._feed.publish_until(index)
         self._move_cursor(index)
 
-    def advance_closed_to(self, index: int, timeframes: frozenset[str]) -> None:
-        """Publish only the closed candles of timeframes up to index and move the stub's cursor with it."""
-        self._feed.publish_closed_until(index, timeframes)
-        self._move_cursor(index)
+    def advance_in_batches(self, index: int, batch: int, pause_s: float) -> None:
+        """Like advance_to, in batches of `batch` messages with a pause after each (the runs read the stream
+        slower than it is published; the pauses spread the load of the broker over the time they need)."""
+        while self._feed.position < index:
+            self.advance_to(min(self._feed.position + batch, index))
+            if self._feed.position < index:
+                time.sleep(pause_s)
 
     def _move_cursor(self, index: int) -> None:
         cursor = self._feed.last_m1_before(index)

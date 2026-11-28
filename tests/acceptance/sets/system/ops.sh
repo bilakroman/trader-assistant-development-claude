@@ -239,6 +239,10 @@ sys_foreign_test_projects() { sys_test_objects | grep -v -x "${PROJECT}"; }
 sys_configure() { sys_stack_set "$@" && (sys_env && set_compose up -d && sys_wait); }
 
 sys_stop_service() { (sys_env && set_compose stop "$1"); }
+# NC-I2-07: the broker started again; the operation returns as soon as rabbitmq itself is healthy (the moment "the
+# broker returns"), not when the whole stack is ready again (stack-wait).
+sys_start_broker() { (sys_env && set_compose start rabbitmq && set_compose up -d --no-deps --wait --wait-timeout "${SYS_WAIT_S}" rabbitmq); }
+sys_stack_wait() { (sys_env && sys_wait); }
 sys_start_service() { (sys_env && set_compose start "$1" && sys_wait); }
 # The replay begins again (REPLAY_ON_RESTART); the checks do not wait for readiness.
 sys_restart_market_data() { (sys_env && set_compose restart market-data); }
@@ -254,6 +258,20 @@ sys_kill_run_process() {
   pids="$(awk 'NF >= 3 && $2 == 1 && $0 !~ /resource_tracker/ { print $1 }' "${FACTS}/nc04-procs-before.txt")"
   [[ -n "${pids}" ]] || return 1
   for pid in ${pids}; do docker exec "${cid}" sh -c "kill -KILL ${pid}" || return 1; done
+}
+
+# health FACT=<name>: state, health, start time and restart count of every container of the stack, one JSON object per
+# line (facts/<name>.jsonl); NC-I1-05 / NC-I2-04 / NC-I3-07: "other containers stay healthy" after a kill.
+sys_health() {
+  local pair name="" ids
+  for pair in "$@"; do [[ "${pair%%=*}" == FACT ]] && name="${pair#*=}"; done
+  [[ "${name}" =~ ^[a-z0-9-]+$ ]] || { echo "invalid FACT '${name}'" >&2; return 1; }
+  ids="$(set_compose ps -a -q)"
+  [[ -n "${ids}" ]] || return 1
+  # shellcheck disable=SC2086
+  docker inspect --format \
+    "{\"service\":\"{{index .Config.Labels \"${SERVICE_LABEL}\"}}\",\"status\":\"{{.State.Status}}\",\"health\":\"{{if .State.Health}}{{.State.Health.Status}}{{end}}\",\"started_at\":\"{{.State.StartedAt}}\",\"restarts\":{{.RestartCount}}}" \
+    ${ids} >"${FACTS}/${name}.jsonl"
 }
 
 # AC-I1-11: market-data on an empty candle table with other generator settings (interval 1000 ms, seed 7, 100 history
@@ -428,8 +446,10 @@ declare -A SET_OPS=(
   [worker-stop]="sys_stop_service strategy-outcomes-worker"
   [worker-start]="sys_start_service strategy-outcomes-worker"
   [rabbitmq-stop]="sys_stop_service rabbitmq"
-  [rabbitmq-start]="sys_start_service rabbitmq"
+  [rabbitmq-start]="sys_start_broker"
+  [stack-wait]="sys_stack_wait"
   [kill-run-process]="sys_kill_run_process"
+  [health]="sys_health"
   [stack-restart]="sys_stack_restart"
   [other-generator]="sys_other_generator"
   [nc01-up]="sys_nc01_up"

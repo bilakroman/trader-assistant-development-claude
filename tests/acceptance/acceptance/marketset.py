@@ -27,6 +27,48 @@ MISSING_DIRECTORY = "missing"
 RUN_DIRECTORY_PREFIX = "run-"
 CSV_TIME_SEPARATOR = " "
 ARGUMENT_TIME_SEPARATOR = "T"
+MEMORY_TAG = "memory"
+MEMORY_FIELDS = 6
+OOM_ACTION = "oom"
+EVENT_FIELDS = 2
+
+
+@dataclass(frozen=True)
+class ImportMemory:
+    """The memory of one import container, sampled from its cgroup (sets/market-data/ops.sh)."""
+
+    container_id: str
+    samples: int
+    peak_bytes: int
+    limit_bytes: int | None
+    oom_kills: int
+    oom_event: bool
+
+    @classmethod
+    def read(cls, facts: HostFacts, name: str) -> tuple[ImportMemory, ...]:
+        """The containers of the import `name`: facts/<name>.memory, oom events from facts/<name>.events."""
+        oom_ids = {
+            fields[1]
+            for fields in (line.split() for line in facts.text(f"{name}.events").splitlines())
+            if len(fields) >= EVENT_FIELDS and fields[0] == OOM_ACTION
+        }
+        found = []
+        for line in facts.text(f"{name}.memory").splitlines():
+            fields = line.split()
+            if len(fields) != MEMORY_FIELDS or fields[0] != MEMORY_TAG:
+                raise AssertionError(f"{name}: unexpected memory line {line!r}")
+            _, container_id, samples, peak, limit, oom_kills = fields
+            found.append(
+                cls(
+                    container_id,
+                    int(samples),
+                    int(peak),
+                    int(limit) if limit.isdigit() else None,
+                    int(oom_kills),
+                    container_id in oom_ids,
+                )
+            )
+        return tuple(found)
 
 
 @dataclass(frozen=True)
@@ -36,6 +78,7 @@ class CommandOutcome:
     exit_code: int
     output: str
     import_containers: int = 0
+    memory: tuple[ImportMemory, ...] = ()
 
 
 class MarketDataHost:
@@ -126,4 +169,5 @@ class MarketDataHost:
             int(self._facts.text(f"{name}.exit").strip()),
             self._facts.text(f"{name}.log"),
             int(self._facts.text(f"{name}.containers").strip()),
+            ImportMemory.read(self._facts, name),
         )

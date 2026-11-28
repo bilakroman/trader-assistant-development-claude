@@ -26,12 +26,13 @@ from acceptance.history import HistoryQuery
 from acceptance.hostfacts import HostFacts
 from acceptance.jsontypes import JsonObject
 from acceptance.kafka import KafkaCredentials, KafkaPublisher, TopicTap, ValidatedView
-from acceptance.observability import GrafanaClient, PrometheusClient
+from acceptance.observability import AuditLog, GrafanaClient, PrometheusClient
 from acceptance.observations import ObservationStore
+from acceptance.pagesync import ReloadedHistory
 from acceptance.polling import Poller
 from acceptance.portplan import PortPlan
 from acceptance.rabbit import STATUS_QUEUE, AmqpClient
-from acceptance.rest import CandleApi, GatewayApi
+from acceptance.rest import SESSION_COOKIE, CandleApi, GatewayApi
 from acceptance.runs import INSTRUMENT, RunApi, aggregate, parse_time
 from acceptance.stackfacts import ProcessList, StackInspection
 from acceptance.stages import RABBIT_DRAINED_FILE, SNAPSHOT_FILE, Stages
@@ -50,9 +51,12 @@ EVENTS_TOPIC = "strategy.events.v1"
 EVENT_WAIT_S = 120.0
 NEXT_MARKER_CANDLES = 5
 START_SETTLE_S = 130.0
+BROKER_DOWN_S = 5.0
+RUN_START_TIMEOUT_S = 60.0
+# Reconnection of strategy-management and strategy-execution after the broker is reachable again (NC-I2-07).
+RECONNECT_MARGIN_S = 10.0
 RECONNECT_TIMEOUT_S = 90.0
 EQUAL_TO_REST_TIMEOUT_S = 15.0
-CANDLE_SLACK = 2
 UNAVAILABLE_AFTER_FAILURE_INTERVALS = 4
 CLEARED_AFTER_HEALTHY_S = 20.0
 WORKER_DOWN_INTERVALS = 10
@@ -309,6 +313,26 @@ def test_AC_I2_12_grafana_prometheus_and_loki(
     )
 
 
+def test_AC_I2_03_login_failed_audit_line_in_loki(
+    settings: Settings, validator: ContractValidator, account: ThrowawayAccount, grafana: GrafanaClient
+) -> None:
+    """A wrong password: 401, no cookie, a `login_failed` audit line of the user in Loki, no password."""
+    api = GatewayApi(settings.web_url, validator, "rest:web")
+    reply = api.login(account, account.wrong_password)
+    assert reply.status_code == 401, f"a wrong password answered {reply.status_code}: {reply.body}"
+    assert SESSION_COOKIE not in reply.set_cookie, (
+        f"a cookie was set for a wrong password: {reply.set_cookie}"
+    )
+    audit = AuditLog(grafana)
+    Poller(2.0).until(
+        lambda: audit.entries("login_failed", account.username, LOG_WINDOW_S) or None,
+        LOG_WAIT_S,
+        "a login_failed audit line of the user in Loki",
+    )
+    assert not audit.mentions(account.wrong_password, LOG_WINDOW_S), "the wrong password was logged"
+    assert not audit.mentions(account.password, LOG_WINDOW_S), "the password was logged"
+
+
 def test_AC_I2_08_reload_restores_the_markers_of_a_real_run(
     settings: Settings, validator: ContractValidator, runs: RunApi
 ) -> None:
@@ -370,7 +394,6 @@ def test_AC_I2_10_gateway_restart_with_an_active_run(
     settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, bridge: HostBridge
 ) -> None:
     """A restart of the real gateway ends in a reconnect without reload, candles equal REST, markers equal."""
-    interval_s = settings.candle_interval_s
     run = runs.ensure_running(minimum_events=1)
     run_id = str(run["run_id"])
     with BrowserSession(settings.web_url, validator) as browser:
@@ -391,15 +414,7 @@ def test_AC_I2_10_gateway_restart_with_an_active_run(
             return True if (state.last_open_time, state.last_close) == latest else None
 
         Poller(1.0).until(probe, EQUAL_TO_REST_TIMEOUT_S, "the chart to equal the REST candles")
-        state = page.state()
-        # The chart is the REST result of the reconnect (300 candles) plus the candles opened after that
-        # request, at most those opened since the outage ended: a larger count means duplicates.
-        since = page.traffic.last_response_time("/api/v1/candles")
-        opened_since = int((time.monotonic() - since) / interval_s) + CANDLE_SLACK
-        assert HISTORY_CANDLES <= state.candle_count <= HISTORY_CANDLES + opened_since, (
-            f"{state.candle_count} candles after reconnecting, "
-            f"at most {HISTORY_CANDLES + opened_since} expected"
-        )
+        ReloadedHistory(page, "M1").has_no_duplicates(HISTORY_CANDLES)
         expected = [str(e["event_time"]) for e in runs.events(run_id) if e["type"] == MARKER_EVENT_TYPE]
         page.wait_for(
             lambda s: list(s.marker_times) == expected,
@@ -488,26 +503,41 @@ def test_NC_I2_05_live_markers_while_the_worker_is_down(
 def test_NC_I2_07_broker_down_after_the_start_never_leaves_the_run_starting(
     settings: Settings, validator: ContractValidator, runs: RunApi, bridge: HostBridge
 ) -> None:
-    """With rabbitmq down for 5 s after the start the run reaches running or fails, never stays starting."""
+    """rabbitmq down for 5 s after the start: back within 60 s the run runs; it never stays starting."""
     runs.ensure_stopped()
     with BrowserSession(settings.web_url, validator) as browser:
         page = _open(browser)
         previous = page.state().run_id
+        clicked = time.monotonic()
         page.click("run-start")
         try:
             bridge.request("rabbitmq-stop", BRIDGE_TIMEOUT_S)
-            time.sleep(5.0)
+            time.sleep(BROKER_DOWN_S)
         finally:
             bridge.request("rabbitmq-start", BRIDGE_TIMEOUT_S)
+        back_after = time.monotonic() - clicked
         settled = page.wait_for(
             lambda s: s.run_id not in ("", previous) and s.run_state not in ("starting", "none", ""),
             START_SETTLE_S,
             "the new run to leave starting",
         )
-        assert settled.run_state in ("running", "failed"), settled.run_state
+        run = runs.get(settled.run_id)
+        # RabbitMQ needs most of the 60 s to stop and boot again (cpus 0.5) and the clients a few seconds
+        # to reconnect: running is required when the broker was back RECONNECT_MARGIN_S before the timeout;
+        # at the boundary both outcomes of the document are accepted (failed: start_timeout after 60 s).
+        if back_after <= RUN_START_TIMEOUT_S - RECONNECT_MARGIN_S:
+            assert settled.run_state == "running", (
+                f"the broker was back {back_after:.0f} s after the start, but the run is "
+                f"{settled.run_state} {settled.run_reason}"
+            )
+        else:
+            assert settled.run_state in ("running", "failed"), settled.run_state
         if settled.run_state == "failed":
             assert settled.run_reason == "start_timeout", settled.run_reason
+            waited = (parse_time(str(run["updated_at"])) - parse_time(str(run["created_at"]))).total_seconds()
+            assert waited >= RUN_START_TIMEOUT_S, f"start_timeout after {waited:.1f} s, before 60 s"
         page.traffic.verify()
+    bridge.request("stack-wait", BRIDGE_TIMEOUT_S)
     runs.ensure_stopped()
 
 

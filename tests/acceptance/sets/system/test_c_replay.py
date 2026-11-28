@@ -41,7 +41,7 @@ from acceptance.kafka import KafkaRecord, TopicTap, TopicWatermark
 from acceptance.markers import MarkerAssertions
 from acceptance.observations import ObservationStore
 from acceptance.oracle import CsvFixture, StreamOracle, format_utc
-from acceptance.pagesync import ChartSync
+from acceptance.pagesync import ChartSync, EndOfDataWatch
 from acceptance.polling import Poller
 from acceptance.portplan import PortPlan
 from acceptance.rest import GatewayApi
@@ -57,7 +57,6 @@ REPLAY_RATE = "20"
 REPLAY_STRATEGY = "demo-h1-direction"
 PAGE_LOAD_BUDGET_S = 15.0
 FRESH_WATCH_S = 10.0
-FRESH_POLL_S = 0.5
 STATE_TIMEOUT_S = 60.0
 KILL_TIMEOUT_S = 10.0
 RECONNECT_TIMEOUT_S = 90.0
@@ -68,6 +67,25 @@ AGGREGATED = ("M5", "M15", "H1")
 PAGE_TIMEFRAMES = ("M5", "H1")
 HISTDATA_SOURCE = "histdata"
 HISTDATA_LABEL = "Historical data (histdata)"
+# NC-I1-05: every long-running container of the stack must be among those that stay healthy after the kill.
+HEALTHY_AFTER_KILL = (
+    "postgres",
+    "redis",
+    "rabbitmq",
+    "kafka",
+    "market-data",
+    "strategy-execution",
+    "strategy-management",
+    "strategy-management-worker",
+    "strategy-outcomes",
+    "strategy-outcomes-worker",
+    "gateway",
+    "web",
+    "prometheus",
+    "loki",
+    "alloy",
+    "grafana",
+)
 
 
 def _driver(bridge: HostBridge, api: GatewayApi, runs: RunApi, instrument: str) -> RunDriver:
@@ -217,17 +235,7 @@ def test_AC_I3_08_pages_stay_open_to_the_end_of_the_data(
             FINISH_TIMEOUT_S,
             "the replay to finish",
         )
-        finished_at = time.monotonic()
-        for timeframe, page in pages.items():
-            page.wait_for(lambda s: s.replay_finished, STATE_TIMEOUT_S, f"{timeframe}: replay-finished")
-        while time.monotonic() - finished_at < FRESH_WATCH_S:
-            for timeframe, page in pages.items():
-                state = page.state()
-                assert state.freshness == "fresh", (
-                    f"{timeframe}: data-freshness is {state.freshness} after the end of the data"
-                )
-                assert state.replay_finished and state.connection_status == "connected", state
-            time.sleep(FRESH_POLL_S)
+        EndOfDataWatch(pages, FRESH_WATCH_S, STATE_TIMEOUT_S).watch(time.monotonic())
         for timeframe, page in pages.items():
             ChartSync(page, reader, timeframe).equals_rest(exact=True)
             page.traffic.verify()
@@ -388,13 +396,51 @@ def test_AC_I3_09_restart_from_start_rewinds_the_page_and_fails_the_run(
         runs.ensure_stopped()
 
 
+class ContainerHealth:
+    """The containers as the host operation `health` recorded them: state, health, start, restarts."""
+
+    def __init__(self, entries: list[JsonObject]) -> None:
+        """Index the recorded entries by service."""
+        self._by_service = {str(entry["service"]): entry for entry in entries}
+
+    def running(self) -> dict[str, JsonObject]:
+        """The containers that run (the one-shot jobs have exited)."""
+        return {name: entry for name, entry in self._by_service.items() if entry["status"] == "running"}
+
+    def assert_still_healthy(self, before: ContainerHealth) -> None:
+        """Every container that ran before runs, is healthy (where it has a health check), not restarted."""
+        for service, earlier in before.running().items():
+            now = self._by_service.get(service)
+            assert now is not None, f"{service} is gone after the kill"
+            assert now["status"] == "running", f"{service} is {now['status']} after the kill"
+            assert now["health"] in ("", "healthy"), f"{service} is {now['health']} after the kill"
+            assert (now["started_at"], now["restarts"]) == (earlier["started_at"], earlier["restarts"]), (
+                f"{service} was restarted after the kill: {earlier} -> {now}"
+            )
+
+
+def _container_health(bridge: HostBridge, host_facts: HostFacts, name: str) -> ContainerHealth:
+    bridge.perform("health", BRIDGE_TIMEOUT_S, {"FACT": name})
+    return ContainerHealth(host_facts.json_lines(f"{name}.jsonl"))
+
+
 def test_NC_I3_07_killed_run_process_during_the_replay(
-    replay_stack: None, api: GatewayApi, runs: RunApi, stack_config: StackConfig, bridge: HostBridge
+    replay_stack: None,
+    api: GatewayApi,
+    runs: RunApi,
+    stack_config: StackConfig,
+    bridge: HostBridge,
+    host_facts: HostFacts,
 ) -> None:
-    """The run process killed during the replay: failed process_exited within 10 s; the replay continues."""
+    """The run process killed during the replay: failed process_exited within 10 s; the replay continues; the
+    other containers stay healthy (NC-I1-05, NC-I2-04)."""
     driver = _driver(bridge, api, runs, stack_config.instrument)
     sources = SourceReader(api)
     start = driver.start_after_restart()
+    before = _container_health(bridge, host_facts, "health-before-kill")
+    assert set(before.running()) >= set(HEALTHY_AFTER_KILL), (
+        f"running before the kill: {sorted(before.running())}"
+    )
     bridge.request("kill-run-process", BRIDGE_TIMEOUT_S)
     failed = Poller(0.25).until(
         lambda: r if (r := runs.get(start.run_id))["state"] == "failed" else None,
@@ -409,6 +455,7 @@ def test_NC_I3_07_killed_run_process_during_the_replay(
     assert second.get("cursor_time") != first.get("cursor_time") or second["state"] == "finished", (
         f"the replay does not continue: cursor {first.get('cursor_time')} then {second.get('cursor_time')}"
     )
+    _container_health(bridge, host_facts, "health-after-kill").assert_still_healthy(before)
     again = runs.start(stack_config.instrument)
     assert again.status_code == 202, f"a new start answered {again.status_code}: {again.body}"
     Poller(0.5).until(
@@ -416,6 +463,7 @@ def test_NC_I3_07_killed_run_process_during_the_replay(
         STATE_TIMEOUT_S,
         "the new run to run",
     )
+    _container_health(bridge, host_facts, "health-after-new-start").assert_still_healthy(before)
     runs.ensure_stopped()
 
 

@@ -12,14 +12,13 @@ from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.jsontypes import JsonObject
 from acceptance.markers import MarkerAssertions
 from acceptance.oracle import STRATEGY_IDS
-from acceptance.pagesync import ChartSync
+from acceptance.pagesync import ChartSync, EndOfDataWatch
 from acceptance.polling import Poller
 from acceptance.webset import StubGateway
 
 PAGE_LOAD_BUDGET_S = 15.0
 STATE_TIMEOUT_S = 60.0
 FRESH_WATCH_S = 10.0
-FRESH_POLL_S = 0.5
 FINISH_TIMEOUT_S = 300.0
 INSTRUMENT = "EURUSD"
 FIXTURE_ROWS = 2447
@@ -79,15 +78,7 @@ def test_AC_I3_08_end_of_data_on_m5_and_h1(browser: BrowserSession, gateway: Stu
             FINISH_TIMEOUT_S,
             "the replay to finish",
         )
-        finished_at = time.monotonic()
-        page.wait_for(lambda s: s.replay_finished, STATE_TIMEOUT_S, f"{timeframe}: replay-finished")
-        while time.monotonic() - finished_at < FRESH_WATCH_S:
-            state = page.state()
-            assert state.freshness == "fresh", (
-                f"{timeframe}: data-freshness is {state.freshness} after the end"
-            )
-            assert state.replay_finished and state.connection_status == "connected", state
-            time.sleep(FRESH_POLL_S)
+        EndOfDataWatch({timeframe: page}, FRESH_WATCH_S, STATE_TIMEOUT_S).watch(time.monotonic())
         ChartSync(page, gateway.candles, timeframe).equals_rest(exact=True)
         page.traffic.verify()
         page.close()

@@ -4,6 +4,59 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 13:30 T-I4-05 step 5 web DONE (fb9202a): 23/23 (19 + common), 11 min 12 s (target 10, recorded), peak load
+  1.37, memory 663 MiB, first run green; gateway stub extended (feed, scenarios, test controls; contract-validated).
+  GATE REVIEW NOTES: (a) replay-mode page checks run with the generator configuration of web (freshness floor 0, i3
+  used 5 s) - check against the documents that no condition depends on the replay floor; (b) AC-I3-08 page part opens
+  its two pages one after the other instead of together (whole check also in the system set). Step 6 system started.
+
+- 2026-11-28 12:50 RESUMED after the host reboot: gh logged in, no ta-test container, 13 GB free, load 0.3. Step 5 had
+  only context (1a6b51f); fresh step 5 web worker started.
+
+- 2026-11-28 PAUSE for a host reboot (owner). Step 5 web worker told to stop, remove ta-test-web, commit wip, push.
+  RESUME: check `gh auth status` (keyring after reboot, see memory), `docker ps -a --filter name=ta-test` (remove only
+  a leftover ta-test-web with `tests/acceptance/run-set.sh --remove web` in ta-worktrees/T-I4-05), `df -h /`; read the
+  step 5 section of plans/T-I4-05.md; start a fresh step 5 worker from it (brief ta-worktrees/T-I4-05-BRIEF.md), then
+  step 6 system (AC-I4-15 per CR-T-I4-10-1 in the catalog), then the gate "Split accepted" with the gate review notes
+  above (AC-I3-02 memory, NC-I1-05 merge, gateway overflow log).
+
+- 2026-11-27 23:35 T-I4-05 step 4 gateway DONE (0c85685): 19/19 (15 + common), 6 min 11 s, peak load 2.74 (one sample
+  3.05), memory 623 MiB, first run green; NC-I2-01 stricter, gateway part of NC-I2-02/03 added, AC-I2-02 stricter (no
+  request reaches a stub). KNOWN LIMITATION for i4-summary: ws-protocol.md says the gateway logs a buffer overflow; it
+  logs only "connection closed"; no acceptance check asserts it (no CR filed by the worker; lead to decide at T-I4-10).
+  Lock incident: a background sampler held the lock; brief amended. Step 5 web started.
+
+- 2026-11-27 22:20 T-I4-05 step 3 strategy-management DONE (f9ee1cf): 10/10 (6 + common), 4 min 29 s, peak load 2.27,
+  memory 537 MiB, first run green; review found nothing weaker (NC-I2-02, NC-I3-04 stricter). GATE REVIEW NOTE:
+  NC-I2-02/03 now call strategy-management directly (design table); the gateway's relay of those answers must be
+  covered by the gateway set (told to step 4). Step 4 gateway started.
+
+- 2026-11-27 21:41 RESUMED after the usage-limit reset. Step 3 paused cleanly at 66fc78c (code, selftest, lint done;
+  set run left); no ta-test container left. Fresh worker for the step 3 run-and-fix cycle started. Disk 13 GB.
+
+- 2026-11-27 23:00 PAUSE (D-042): usage limit reached. Step 3 (strategy-management) worker told to stop, remove its
+  project ta-test-strategy-management, commit wip and push to task/T-I4-05. RESUME: read plans/T-I4-05.md step 3,
+  check `docker ps -a --filter name=ta-test` (remove only ta-test-strategy-management if left), start a fresh step 3
+  worker from the plan (brief ta-worktrees/T-I4-05-BRIEF.md), then steps 4-6 (step 6: AC-I4-15 per CR-T-I4-10-1 in
+  the catalog), then the gate.
+
+- 2026-11-27 22:35 T-I4-05 step 2 strategy-execution DONE (25f4d47): 16/16 (12 + common), 6 min 29 s, peak load 1.86,
+  memory 607 MiB. AC-I3-11 stricter (no start window), fed with closed M5/H1 only (rule 4); AC-I3-12 whole range;
+  NC-I2-07 requires `running` (old also accepted start_timeout). GATE REVIEW NOTE: NC-I1-05/NC-I2-04/NC-I3-07 merged;
+  NC-I1-05's "not-ready" replaced by NC-I2-04's "stays healthy" (later iteration supersedes?) - check against the
+  documents. NC-I2-06 error line from the container log (no Loki in a service set). Step 3 strategy-management started.
+
+- 2026-11-27 21:50 T-I4-05 step 1 market-data DONE (a326295): set 22/22 (19 + common), 9 min 47 s, peak load 3.47
+  (> owner 3, <= D-057 5), memory 499 MiB; selftest 0. Splits: NC-I3-01 (`make up` hint -> system), AC-I1-11 (page ->
+  system; pace measured on Kafka, same thresholds), AC-I3-05/09/14, NC-I3-02. GATE REVIEW NOTE: AC-I3-02 "import
+  container memory below its limit" not asserted (neither in the i3 test) - raise at the gate. Step 2
+  strategy-execution started (Sonnet).
+
+- 2026-11-27 21:10 OWNER DECISION on AC-I4-15 (CR-T-I4-10-1): the lint of the acceptance suite stays at the start of
+  every set run (`tests/acceptance/lint.sh` in the acceptance image) and is covered by `make acceptance-all` at the
+  gate; not added to `make lint`, not in CI. AC-I4-15 = `make lint` of services and tools. Documentation repository to
+  record the CR and adjust the AC-I4-15 wording. Open item closed for T-I4-10.
+
 - 2026-11-27 20:40 T-I4-04 ACCEPTED, PR 48 merged. Verifier (Haiku, b3919f4): selftest 0 (31, catalog complete), plan
   selects all 7 sets, unknown set exit 2 starting nothing, strategy-outcomes 6/6 (235 s incl. build), force-fail exit 1
   (5 passed, AC-I4-05 forced) and nothing left, SIGINT exit 130 and project gone in 18 s, make lint 0, working volumes
@@ -87,7 +140,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | not started | | steps per set, fresh worker per cycle |
+| T-I4-05 | steps 1-4 done (0c85685); steps 1-5 done (fb9202a); step 6 system running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

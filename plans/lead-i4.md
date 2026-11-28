@@ -20,4 +20,4 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 ## Deviations
 2a. T-I4-07a added (Timeframe accepts M3 before the gate): contract set 1.3.0 made the base red; owner decision on CR-T-I4-01-1.
 3a. T-I4-02a (lead fix of deploy/wait-ready.sh): NC-I3-01 race found by the T-I4-02 verifier; T-I4-02 accepted with that failure judged unrelated.
-4a. T-I4-04a (lead fix of tools/stack guard pattern, CR-T-I4-04-1). Open item AC-I4-15 (acceptance lint in make lint) for T-I4-10.
+4a. T-I4-04a (lead fix of tools/stack guard pattern, CR-T-I4-04-1). AC-I4-15: owner decision CR-T-I4-10-1 (acceptance lint stays in set runs, not in make lint or CI).

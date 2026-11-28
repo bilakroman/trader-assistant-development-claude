@@ -319,7 +319,11 @@ model tokens on it (owner decision D-071).
    allowed when it has an exit condition and a timeout, for example
    `timeout 900 sh -c 'until <check>; do sleep 15; done'`: the model makes no
    calls while it runs and is woken once by the notice. To wait for a line in
-   a log, use one `Monitor` call with a condition and a timeout.
+   a log, use one `Monitor` call with a condition and a timeout. The wait
+   targets of the development repository (`make ci-wait`,
+   `make usage-wait-stop`, `make usage-wait-resume`) carry their own timeout
+   and print only their result: they run as they are, without an outer
+   `timeout` and without a pipe (D-072).
 2. **Output goes to a file, the context gets the result.** A command prints
    only its result: exit code, counts and the failing lines (`grep`,
    `tail -n 20`). Never `cat` a whole log, document, Makefile or contract;
@@ -327,6 +331,10 @@ model tokens on it (owner decision D-071).
 3. **Check the result explicitly.** After a command ends, check its exit code
    and the expected summary line (for example the pass and fail counts). Exit
    code 0 without the expected line is a failure to investigate, not a pass.
+   A command whose exit code is checked is not piped into `tail`, `grep` or
+   another filter: the pipe's exit code replaces the command's, and a failure
+   ends with 0. Redirect the output to a file and filter the file after the
+   command ends, or start the line with `set -o pipefail` (D-072).
 4. **Log paths are known in advance.** The lead names the log paths of long
    runs in the brief; the worker writes each path into its plan next to the
    step. The lead gives the owner the path when it starts the run or the
@@ -375,10 +383,31 @@ runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
-Usage limits. The lead checks the account's 5-hour usage limit while work is
-running. At 90 % or more it commits and pushes the current state, stops
-workers and the stack, notifies the owner, and resumes after the limit resets
-(owner decision D-042 of the documentation repository).
+Usage limits. The lead watches the account's 5-hour usage limit while work
+is running, with the commands of `tools/usage-limit` of the development
+repository (owner decisions D-042 and D-072 of the documentation repository).
+The status line of every Claude Code session writes the limits to a shared
+file every 60 seconds (`make usage-statusline-install`, once per machine);
+the commands only read that file and spend no model tokens while they wait.
+
+1. When work starts or resumes, the lead starts `make usage-wait-stop` in
+   the background. Exit 3 (six hours without reaching the limit): start it
+   again. Exit 1 (no fresh data): the status line does not run; fix that
+   before going on.
+2. Before it starts a worker, a verifying agent or another heavy job, the
+   lead runs `make usage-check`. Exit 3 (85 % or more) or 4 (90 % or more):
+   the job is not started; light work of the lead may go on below 90 %.
+   Exit 1 (no fresh data): heavy jobs are not started in parallel, one at
+   a time only, until the status line is fixed (step 1).
+3. `make usage-wait-stop` ends with 0 (`PAUSE`, 90 % or more): the lead
+   stops the workers and the stack, commits and pushes the plans and the
+   state file, notifies the owner and starts `make usage-wait-resume` in
+   the background.
+4. `make usage-wait-resume` ends with 0 (`RESUME`, five minutes after the
+   window resets): the lead resumes the work, notifies the owner and goes
+   back to step 1.
+
+The 7-day limit is shown in the status line only; no command acts on it.
 
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
@@ -390,20 +419,21 @@ repository; the lead applies it, workers follow the parts that concern them):
 2. No polling by a model. Long commands (acceptance runs, builds, full tests)
    run in the background with a completion notice and write one summary file.
    CI of a pull request is awaited the same way: one background command
-   `make ci-wait PR=<number>` of the development repository, whose
-   completion notice wakes the agent. It takes the pushed commit (the local
-   HEAD on the pull request's branch, full SHA), waits with a shell loop and
-   a timeout until the CI run of that commit exists, then watches that run
-   by its id (`gh run watch <id> --exit-status`), checking every
-   `CI_WAIT_INTERVAL` seconds (5 by default). It prints only its stage lines
-   and the result, and exits non-zero on failure. `gh pr checks --watch`
-   alone is not enough right after a push: the run may not exist yet, or not
-   be listed as a check yet, and the command stops at once. The output goes
-   to a directory that exists (`/tmp` may be empty after a reboot). No loops
-   of status commands with `sleep` run by the model (owner, D-065, D-071).
-3. The usage limit is checked by a script or a watcher on the cheapest model,
-   not by the lead: at most every 30 minutes up to 60 % of the limit, more
-   often after that.
+   `make ci-wait PR=<number>` of the development repository, run as it is (no
+   outer `timeout`, no pipe), whose completion notice wakes the agent. It
+   takes the pushed commit (the local HEAD on the pull request's branch, full
+   SHA), waits with a shell loop and a timeout until the CI run of that commit
+   exists, then watches that run by its id
+   (`gh run watch <id> --exit-status`), checking every `CI_WAIT_INTERVAL`
+   seconds (5 by default), and gives up after `CI_WAIT_TIMEOUT` seconds (3600
+   by default, exit 124). It prints only its stage lines and the result, and
+   exits non-zero on failure. `gh pr checks --watch` alone is not enough right
+   after a push: the run may not exist yet, or not be listed as a check yet,
+   and the command stops at once. The output goes to a directory that exists
+   (`/tmp` may be empty after a reboot). No loops of status commands with
+   `sleep` run by the model (owner, D-065, D-071).
+3. The usage limit is checked by the commands of `tools/usage-limit`
+   (section "Usage limits" above), not by a model polling it (D-072).
 4. The lead sends messages to the documentation session only at milestones:
    task accepted or blocked, pause and resume, a new change request, a
    question for the owner, a CI failure and its re-run (D-069), the

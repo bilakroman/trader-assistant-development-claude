@@ -42,7 +42,7 @@ TEST_PORT_OFFSET=10000
 PROJECT_LABEL="com.docker.compose.project"
 SERVICE_LABEL="com.docker.compose.service"
 WAIT_READY_S=300
-CHECK_TIMEOUT_S="${ACCEPTANCE_CHECK_TIMEOUT_S:-2400}"
+CHECK_TIMEOUT_S=2400
 SAMPLE_INTERVAL_S=15
 BRIDGE_POLL_S=0.5
 NO_TESTS_COLLECTED=5
@@ -82,6 +82,8 @@ fi
 SET_DIR="${SETS_DIR}/${SET}"
 # shellcheck source=sets/strategy-outcomes/set.env
 source "${SET_DIR}/set.env"
+# The time the checks of one session may take (the system set's main session runs about half an hour).
+CHECK_TIMEOUT_S="${ACCEPTANCE_CHECK_TIMEOUT_S:-${SET_CHECK_TIMEOUT_S:-${CHECK_TIMEOUT_S}}}"
 declare -A SET_OPS=()
 if [[ -f "${SET_DIR}/ops.sh" ]]; then
   # shellcheck source=sets/strategy-outcomes/ops.sh

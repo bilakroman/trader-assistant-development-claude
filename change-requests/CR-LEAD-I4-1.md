@@ -50,8 +50,10 @@ Option 1, with one tested command for the CI wait. Built on branch `tools/agent-
   every `CI_WAIT_INTERVAL` seconds (5 by default); prints only the stage lines (`run <id> found after <n> s, waiting
   for it to finish`) and the result, with the failed jobs and steps on failure; no retry (D-069). The polling ban of
   D-053 and D-065 is on polling by the model; the shell loop inside this one background command has an exit
-  condition and a timeout, and the model makes no calls while it runs. The proposed `AGENTS.md` text is in the pull request of the documentation repository that registers
-this request (new section "Context economy and visibility", owner decision D-071).
+  condition and a timeout, and the model makes no calls while it runs.
+
+The proposed `AGENTS.md` text is in the pull request of the documentation repository that registers this request
+(new section "Context economy and visibility", owner decision D-071).
 
 ## Affects
 `AGENTS.md` of the current package (`packages/i4/AGENTS.md`) and of every later package; the decision log (D-071);

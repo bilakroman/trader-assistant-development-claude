@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-i3 secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-i3 secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -221,6 +221,22 @@ agent-status: ## Read-only status of the Claude Code agents: states, background 
 CI_WAIT_INTERVAL ?= 5
 ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5); prints the result
 	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) tools/ci-wait/ci-wait.sh $(PR)
+
+# tools/usage-limit: the five-hour usage limit of the account (D-042). The status line of every Claude Code session
+# writes the limits to a shared file; the lead's commands below only read it and use no model tokens while they wait.
+# Each wait carries its own outer timeout, so a hang ends as a failure (D-071).
+USAGE_LIMIT := tools/usage-limit/usage-limit
+usage-statusline-install: ## Install the usage status line for the current user (refreshed every 60 s); once per machine
+	@$(USAGE_LIMIT) install
+
+usage-check: ## Five-hour usage level; exit 0 normal, 3 hold heavy work (>= 85 %), 4 pause (>= 90 %), 1 no fresh data
+	@$(USAGE_LIMIT) check
+
+usage-wait-stop: ## Run in the background: ends with 0 at >= 90 % of the five-hour limit, 3 after 6 h without it (start again)
+	@timeout 22200 $(USAGE_LIMIT) wait-stop
+
+usage-wait-resume: ## Run in the background after a pause: ends with 0 five minutes after the five-hour window resets
+	@timeout 20400 $(USAGE_LIMIT) wait-resume
 
 AGENT_STATUS_INTERVAL ?= 30
 agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS

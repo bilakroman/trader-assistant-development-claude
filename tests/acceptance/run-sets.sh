@@ -19,6 +19,9 @@ trap 'STOPPED=SIGTERM' TERM
 
 mkdir -p "${ACCEPTANCE_DIR}/.runs"
 started="${SECONDS}"
+# AC-I4-02: the images before the first set; each runner compares the images after its run with this list.
+docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | sort >"${ACCEPTANCE_DIR}/.runs/images-before.txt"
+export ACCEPTANCE_IMAGES_BEFORE="${ACCEPTANCE_DIR}/.runs/images-before.txt"
 echo "[run-sets] building and linting the acceptance image"
 if ! docker build -q -t "${IMAGE}" "${ACCEPTANCE_DIR}" >"${ACCEPTANCE_DIR}/.runs/build.log" 2>&1 ||
   ! docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \

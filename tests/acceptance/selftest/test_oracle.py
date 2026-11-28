@@ -1,12 +1,12 @@
-"""The oracle against the hand-checked properties of the fixture; needs no stack (pytest -k selfcheck)."""
+"""The oracle against the hand-checked properties of the fixture (no Docker, no stack; moved from checks/)."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
-from acceptance.config import Settings
 from acceptance.oracle import (
     DEMO_BUY,
     DEMO_H1_DIRECTION,
@@ -24,9 +24,15 @@ FRIDAY_LAST_HOUR = datetime(2025, 3, 7, 21, 0, tzinfo=UTC)
 
 
 @pytest.fixture(scope="module")
-def stream(settings: Settings) -> StreamOracle:
+def eurusd_rows(suite_dir: Path) -> CsvFixture:
+    """The EURUSD fixture file of the repository."""
+    return CsvFixture(suite_dir.parent / "fixtures" / "histdata" / "EURUSD_M1_utc.csv")
+
+
+@pytest.fixture(scope="module")
+def stream(eurusd_rows: CsvFixture) -> StreamOracle:
     """The stream of the EURUSD fixture."""
-    return StreamOracle(CsvFixture(settings.fixture_dir / "EURUSD_M1_utc.csv").rows)
+    return StreamOracle(eurusd_rows.rows)
 
 
 def test_selfcheck_gaps_stay_gaps(stream: StreamOracle) -> None:
@@ -39,9 +45,9 @@ def test_selfcheck_gaps_stay_gaps(stream: StreamOracle) -> None:
     assert last_hour.window.total_seconds() == 3600
 
 
-def test_selfcheck_aggregate_matches_its_minutes(settings: Settings, stream: StreamOracle) -> None:
+def test_selfcheck_aggregate_matches_its_minutes(eurusd_rows: CsvFixture, stream: StreamOracle) -> None:
     """The first M5 candle of the file is the aggregate of its five minutes."""
-    rows = CsvFixture(settings.fixture_dir / "EURUSD_M1_utc.csv").rows
+    rows = eurusd_rows.rows
     first = stream.closed("M5")[0]
     assert first.open == rows[0].open and first.close == rows[4].close
     assert first.high == max(r.high for r in rows[:5]) and first.low == min(r.low for r in rows[:5])

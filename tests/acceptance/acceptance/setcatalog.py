@@ -6,9 +6,10 @@ fails when
 - an id of the acceptance documents (or of the design's mapping) has no row, or a row has an unknown id;
 - a test names an id that does not exist, or the `Tests` column differs from the tests in the code;
 - a test lives in a set that its row does not name;
-- a row names a set but has no test and no marker. The marker `not moved yet` is accepted only while the
-  iteration 3 suite (tests/acceptance/checks/) still exists, i.e. until T-I4-05 has moved every check;
-  `not written yet` marks the checks of iteration 4 that a later task writes.
+- a row names a set but has no test and no marker; `not written yet` marks the checks of iteration 4 that a
+  later task writes;
+- a row carries the marker `not moved yet`: T-I4-05 moved every check of iterations 1 .. 3 and removed the
+  iteration 3 suite, so the marker is never accepted any more.
 """
 
 from __future__ import annotations
@@ -59,9 +60,8 @@ class CatalogRow:
         return {name for name in SET_NAMES if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", self.sets)}
 
     def has_marker(self) -> bool:
-        """Whether the row is marked as not moved or not written yet."""
-        text = f"{self.mode} {self.notes}"
-        return NOT_MOVED_MARKER in text or NOT_WRITTEN_MARKER in text
+        """Whether the row is marked as a check of iteration 4 that a later task writes."""
+        return NOT_WRITTEN_MARKER in f"{self.mode} {self.notes}"
 
 
 class AcceptanceIds:
@@ -150,14 +150,11 @@ class CatalogFile:
 class CatalogCheck:
     """The self-check of AC-I4-06."""
 
-    def __init__(
-        self, known_ids: set[str], catalog: CatalogFile, scan: CheckTestScan, old_suite_present: bool
-    ) -> None:
+    def __init__(self, known_ids: set[str], catalog: CatalogFile, scan: CheckTestScan) -> None:
         """Check catalog against the known ids and the scanned tests."""
         self._known = known_ids
         self._catalog = catalog
         self._scan = scan
-        self._old_suite_present = old_suite_present
 
     def problems(self) -> list[str]:
         """Every inconsistency; empty when the catalog is complete and current."""
@@ -189,7 +186,7 @@ class CatalogCheck:
         for test in row.tests:
             if not self._test_in_named_set(row, test):
                 problems.append(f"{row.check_id}: test {test} is not in a set its row names ({row.sets})")
-        if NOT_MOVED_MARKER in f"{row.mode} {row.notes}" and not self._old_suite_present:
+        if NOT_MOVED_MARKER in f"{row.mode} {row.notes}":
             problems.append(f"{row.check_id}: marked '{NOT_MOVED_MARKER}' but the iteration 3 suite is gone")
         if row.named_sets() and not row.tests and not row.has_marker():
             problems.append(f"{row.check_id}: mapped to {row.sets} but no test carries the id")
@@ -220,7 +217,7 @@ class CatalogCli:
         known = AcceptanceIds.of(self._docs_dir / name for name in self.DOCUMENTS)
         scan = CheckTestScan(self._suite_dir, self.TEST_DIRECTORIES)
         catalog = CatalogFile(self._suite_dir / "CATALOG.md")
-        return CatalogCheck(known, catalog, scan, (self._suite_dir / "checks").is_dir())
+        return CatalogCheck(known, catalog, scan)
 
     def run(self, arguments: Sequence[str]) -> int:
         """Run the command."""

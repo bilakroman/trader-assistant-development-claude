@@ -70,15 +70,18 @@ class SetResultWriter:
             )
 
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
-        """Write results.jsonl, checks.txt (one line per check) and failures.txt."""
+        """Append to results.jsonl, checks.txt (one line per check) and failures.txt.
+
+        The runner starts every set run with an empty run directory; a set with several sessions (the system
+        set) adds the results of each session to the same files.
+        """
         self._run_dir.mkdir(parents=True, exist_ok=True)
         results = list(self._results.values())
-        with (self._run_dir / RESULTS_FILE).open("w", encoding="utf-8") as handle:
-            for result in results:
-                handle.write(json.dumps(asdict(result)) + "\n")
-        lines = [f"{r.outcome:<4}  {r.check_id:<9}  {r.test}  ({r.seconds:.1f} s)" for r in results]
-        (self._run_dir / CHECKS_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
-        failures = [f"== {r.check_id} {r.test}\n{r.detail}" for r in results if r.outcome == FAIL]
-        (self._run_dir / FAILURES_FILE).write_text(
-            "\n\n".join(failures) + ("\n" if failures else ""), encoding="utf-8"
-        )
+        lines = [f"{r.outcome:<4}  {r.check_id:<9}  {r.test}  ({r.seconds:.1f} s)\n" for r in results]
+        failures = [f"== {r.check_id} {r.test}\n{r.detail}\n\n" for r in results if r.outcome == FAIL]
+        with (self._run_dir / RESULTS_FILE).open("a", encoding="utf-8") as handle:
+            handle.writelines(json.dumps(asdict(result)) + "\n" for result in results)
+        with (self._run_dir / CHECKS_FILE).open("a", encoding="utf-8") as handle:
+            handle.writelines(lines)
+        with (self._run_dir / FAILURES_FILE).open("a", encoding="utf-8") as handle:
+            handle.writelines(failures)

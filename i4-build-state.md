@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 13:30 T-I4-05 step 5 web DONE (fb9202a): 23/23 (19 + common), 11 min 12 s (target 10, recorded), peak load
+  1.37, memory 663 MiB, first run green; gateway stub extended (feed, scenarios, test controls; contract-validated).
+  GATE REVIEW NOTES: (a) replay-mode page checks run with the generator configuration of web (freshness floor 0, i3
+  used 5 s) - check against the documents that no condition depends on the replay floor; (b) AC-I3-08 page part opens
+  its two pages one after the other instead of together (whole check also in the system set). Step 6 system started.
+
 - 2026-11-28 12:50 RESUMED after the host reboot: gh logged in, no ta-test container, 13 GB free, load 0.3. Step 5 had
   only context (1a6b51f); fresh step 5 web worker started.
 
@@ -134,7 +140,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-4 done (0c85685); step 5 web running (restarted after reboot) | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-4 done (0c85685); steps 1-5 done (fb9202a); step 6 system running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

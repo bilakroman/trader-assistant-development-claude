@@ -4,7 +4,8 @@
 # and exit 0 at once. So the script first waits until a run of the pull request's head commit (full SHA) exists, then
 # watches the checks. Both waits are shell loops with an exit condition; the agent that starts the script in the
 # background makes no calls while it runs. No retry (D-069): a failed gh call stops the script with its error.
-# Usage: ci-wait.sh [PR]   (default: the pull request of the current branch)
+# Usage: ci-wait.sh [PR]   (default: the pull request of the current branch). On the pull request's branch it waits
+# for the local HEAD, elsewhere for the head GitHub reports.
 # Environment: CI_WAIT_INTERVAL (5, seconds between checks), CI_WAIT_START_TIMEOUT (600, seconds for the run to appear)
 # Exit code: 0 all checks passed; 1 a check failed or no run appeared; 2 bad input; other: the gh error.
 set -eu
@@ -24,8 +25,15 @@ pr="${1:-}"
 if [ -z "${pr}" ]; then
   pr="$(gh pr view --json number --jq .number)"
 fi
-sha="$(gh pr view "${pr}" --json headRefOid --jq .headRefOid)"
-echo "ci-wait: pull request ${pr}, head ${sha}, checking every ${interval} s"
+# Right after a push GitHub may still report the previous head of the pull request; on the pull request's own branch
+# the local HEAD is the commit just pushed, so it is the one to wait for.
+head_branch="$(gh pr view "${pr}" --json headRefName --jq .headRefName)"
+if [ "$(git rev-parse --abbrev-ref HEAD 2> /dev/null || true)" = "${head_branch}" ]; then
+  sha="$(git rev-parse HEAD)"
+else
+  sha="$(gh pr view "${pr}" --json headRefOid --jq .headRefOid)"
+fi
+echo "ci-wait: pull request ${pr}, commit ${sha}, checking every ${interval} s"
 
 waited=0
 while :; do
@@ -34,7 +42,7 @@ while :; do
     break
   fi
   if [ "${waited}" -ge "${start_timeout}" ]; then
-    echo "ci-wait: no CI run of ${sha} after ${start_timeout} s" >&2
+    echo "ci-wait: no CI run of ${sha} after ${start_timeout} s (is the commit pushed?)" >&2
     exit 1
   fi
   sleep "${interval}"

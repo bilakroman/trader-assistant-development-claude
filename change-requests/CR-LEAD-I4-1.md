@@ -24,6 +24,10 @@ Claude Code transcripts, cost estimated at API prices to compare the parts:
   again on every later call.
 - The owner cannot see what a worker does, which step it is at, or that it is stuck (a script that failed or printed
   an unexpected result while the agent waits), without asking the lead, which costs tokens.
+- Waiting for CI right after a push is unreliable with `gh pr checks <n> --watch` alone (D-065): the run of the new
+  commit may not exist yet, GitHub may still report the previous head of the pull request, or the new run may not be
+  listed as a check yet; the command then stops at once or reports the old run. Agents built ad hoc shell loops
+  around it, with mistakes (a wrong commit prefix that would have waited 20 minutes for nothing).
 
 ## Options
 1. Rules for all agents in `AGENTS.md` (background runs with `timeout`, no polling, output to files, explicit check of
@@ -37,11 +41,20 @@ Claude Code transcripts, cost estimated at API prices to compare the parts:
    tokens as text in the chat, and stays in its context.
 
 ## Recommendation
-Option 1. `tools/agent-status` is built on branch `tools/agent-status` of the development repository (tests and
-lint green). The proposed `AGENTS.md` text is in the pull request of the documentation repository that registers
+Option 1, with one tested command for the CI wait. Built on branch `tools/agent-status` of the development repository
+(pull request 51, tests, lint and CI green):
+- `tools/agent-status`, `make agent-status` and `make agent-status-watch` (refresh every `AGENT_STATUS_INTERVAL`
+  seconds, 30 by default);
+- `tools/ci-wait/ci-wait.sh`, `make ci-wait PR=<n>`: takes the pushed commit (the local HEAD on the pull request's
+  branch, full SHA), waits until its CI run exists, then watches that run by its id (`gh run watch <id>`), checking
+  every `CI_WAIT_INTERVAL` seconds (5 by default); prints only the stage lines (`run <id> found after <n> s, waiting
+  for it to finish`) and the result, with the failed jobs and steps on failure; no retry (D-069). The polling ban of
+  D-053 and D-065 is on polling by the model; the shell loop inside this one background command has an exit
+  condition and a timeout, and the model makes no calls while it runs. The proposed `AGENTS.md` text is in the pull request of the documentation repository that registers
 this request (new section "Context economy and visibility", owner decision D-071).
 
 ## Affects
 `AGENTS.md` of the current package (`packages/i4/AGENTS.md`) and of every later package; the decision log (D-071);
 the change request register. No contract, design or acceptance change. In the development repository:
-`tools/agent-status/`, `make agent-status`, `tools/dev/lint.sh` and `test.sh` (the tool's lint and tests).
+`tools/agent-status/`, `tools/ci-wait/`, `make agent-status`, `make agent-status-watch`, `make ci-wait`,
+`tools/dev/lint.sh` and `test.sh` (the agent-status lint and tests), `tools/README.md`.

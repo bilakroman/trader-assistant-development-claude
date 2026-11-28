@@ -303,6 +303,48 @@ or skipped, with the output.
   condition and a timeout.
 - If a task grows beyond roughly twice its stated scope, stop and report.
 
+## Context economy and visibility
+
+Every agent - the lead, a worker, a verifying agent - keeps its context to
+what the work needs, and keeps its work visible to the owner without spending
+model tokens on it (owner decision D-071).
+
+1. **Long commands run in the background.** Builds, test suites, acceptance
+   runs, CI watches and anything that may run longer than about two minutes
+   start with `run_in_background` and a `timeout <limit>` prefix, so that a
+   hang ends as a failure. The agent then waits for the completion notice.
+   The ban is on polling by the model: while it waits, the agent makes no
+   tool calls of `sleep`, `sleep N; tail`, repeated reads of the output file
+   or repeated status commands. A loop inside the one background command is
+   allowed when it has an exit condition and a timeout, for example
+   `timeout 900 sh -c 'until <check>; do sleep 15; done'`: the model makes no
+   calls while it runs and is woken once by the notice. To wait for a line in
+   a log, use one `Monitor` call with a condition and a timeout.
+2. **Output goes to a file, the context gets the result.** A command prints
+   only its result: exit code, counts and the failing lines (`grep`,
+   `tail -n 20`). Never `cat` a whole log, document, Makefile or contract;
+   read the section you need (`grep -n`, `sed -n 'a,bp'`).
+3. **Check the result explicitly.** After a command ends, check its exit code
+   and the expected summary line (for example the pass and fail counts). Exit
+   code 0 without the expected line is a failure to investigate, not a pass.
+4. **Log paths are known in advance.** The lead names the log paths of long
+   runs in the brief; the worker writes each path into its plan next to the
+   step. The lead gives the owner the path when it starts the run or the
+   worker.
+5. **Hand back before the context grows large.** A worker whose context passes
+   about 200 thousand tokens commits its work, ticks its plan and hands back
+   with a summary; the lead continues with a fresh worker (D-053 item 6).
+6. **The owner watches without the model.** Progress is not logged by the
+   model for monitoring. The owner runs `make agent-status`
+   (`tools/agent-status` of the development repository): it reads the
+   transcripts, the task output files and the plans, and flags stalled
+   commands, agents waiting for a dead process, a model that does not answer,
+   a failed subagent and a success whose output shows errors. When the owner
+   asks for the status, or before the lead reports a worker as stuck, the
+   lead runs it instead of messaging the worker.
+7. **Briefs repeat the rules.** The lead copies rules 1-5 into every brief it
+   gives a worker or a verifying agent.
+
 ## Orchestration
 
 A lead agent assigns tasks, reviews reports and integrates branches. It
@@ -348,10 +390,17 @@ repository; the lead applies it, workers follow the parts that concern them):
 2. No polling by a model. Long commands (acceptance runs, builds, full tests)
    run in the background with a completion notice and write one summary file.
    CI of a pull request is awaited the same way: one background command
-   `gh pr checks <number> --watch` (it exits when the run finishes, non-zero
-   on failure), whose completion notice wakes the agent; its output goes to a
-   directory that exists (`/tmp` may be empty after a reboot). No loops of
-   `gh pr checks` with `sleep` (owner, D-065).
+   `make ci-wait PR=<number>` of the development repository, whose
+   completion notice wakes the agent. It takes the pushed commit (the local
+   HEAD on the pull request's branch, full SHA), waits with a shell loop and
+   a timeout until the CI run of that commit exists, then watches that run
+   by its id (`gh run watch <id> --exit-status`), checking every
+   `CI_WAIT_INTERVAL` seconds (5 by default). It prints only its stage lines
+   and the result, and exits non-zero on failure. `gh pr checks --watch`
+   alone is not enough right after a push: the run may not exist yet, or not
+   be listed as a check yet, and the command stops at once. The output goes
+   to a directory that exists (`/tmp` may be empty after a reboot). No loops
+   of status commands with `sleep` run by the model (owner, D-065, D-071).
 3. The usage limit is checked by a script or a watcher on the cheapest model,
    not by the lead: at most every 30 minutes up to 60 % of the limit, more
    often after that.

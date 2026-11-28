@@ -4,6 +4,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 12:50 RESUMED after the host reboot: gh logged in, no ta-test container, 13 GB free, load 0.3. Step 5 had
+  only context (1a6b51f); fresh step 5 web worker started.
+
 - 2026-11-28 PAUSE for a host reboot (owner). Step 5 web worker told to stop, remove ta-test-web, commit wip, push.
   RESUME: check `gh auth status` (keyring after reboot, see memory), `docker ps -a --filter name=ta-test` (remove only
   a leftover ta-test-web with `tests/acceptance/run-set.sh --remove web` in ta-worktrees/T-I4-05), `df -h /`; read the
@@ -131,7 +134,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-4 done (0c85685); step 5 web PAUSED (reboot) | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-4 done (0c85685); step 5 web running (restarted after reboot) | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

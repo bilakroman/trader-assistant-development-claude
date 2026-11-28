@@ -29,8 +29,8 @@ echo "ci-wait: pull request ${pr}, head ${sha}, checking every ${interval} s"
 
 waited=0
 while :; do
-  runs="$(gh run list --commit "${sha}" --limit 1 --json databaseId --jq length)"
-  if [ "${runs}" != 0 ]; then
+  run_id="$(gh run list --commit "${sha}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+  if [ -n "${run_id}" ]; then
     break
   fi
   if [ "${waited}" -ge "${start_timeout}" ]; then
@@ -40,6 +40,8 @@ while :; do
   sleep "${interval}"
   waited=$((waited + interval))
 done
+
+echo "ci-wait: run ${run_id} found after ${waited} s, waiting for the checks to finish"
 
 # The watch redraws its table on stdout; only the final table is printed, below.
 status=0

@@ -1,0 +1,43 @@
+# usage-limit
+
+The five-hour usage limit of the Claude account for the lead (D-042): a status line that records the limits, and
+commands that check them or wait for them without spending model tokens.
+
+## How it works
+
+Claude Code passes the session data, including `rate_limits`, to the status line command as JSON on stdin. The
+status line of this tool stores the five-hour and the seven-day window (used percentage, reset time) in a shared
+file, by default `~/.claude/usage-limits.json` (`USAGE_LIMIT_FILE` overrides it), and prints one line:
+
+```
+Sonnet 5.5 · 5h 42% ↻17:30 · 7d 17%
+```
+
+It runs after every answer and, through `refreshInterval`, every 60 seconds, so the file also follows subagents
+while the main session waits. Several sessions write the same file: under a lock, the larger share of the same
+window wins and a later window replaces an earlier one, so an idle session never lowers the value. A window whose
+reset time has passed counts as 0 %.
+
+## Commands
+
+| Command | What it does | Exit code |
+| --- | --- | --- |
+| `make usage-statusline-install` | Copies the tool to `~/.claude/usage-limit/` and sets `statusLine` in `~/.claude/settings.json` (refused if another status line is set). Once per machine, again after a change of the tool | 0, 1 error |
+| `make usage-check` | Prints the five-hour level | 0 normal, 3 hold heavy work (>= 85 %), 4 pause (>= 90 %), 1 no fresh data |
+| `make usage-wait-stop` | Background: checks every 30 s, ends at >= 90 % (`PAUSE`) | 0 pause, 3 six hours without it (start again), 1 no fresh data |
+| `make usage-wait-resume` | Background, after a pause: waits until the stored reset time plus 5 minutes (`RESUME`) | 0 resume, 1 error |
+
+The waits carry their own timeout. Run every target as it is: no outer `timeout`, and no pipe such as `| tail`
+or `| grep`, which would replace the exit code with the pipe's and hide a failure.
+
+"No fresh data" means the file is older than 180 seconds: no Claude Code session with this status line is running.
+
+## The lead's cycle
+
+1. At the start of work: start `make usage-wait-stop` in the background.
+2. Before a subagent or another heavy job: `make usage-check`; exit 3 or 4 means do not start it.
+3. `usage-wait-stop` ends with 0 (`PAUSE`): stop the workers, commit and push the plans and the state file, then
+   start `make usage-wait-resume` in the background. Exit 3: start `usage-wait-stop` again.
+4. `usage-wait-resume` ends with 0 (`RESUME`): resume the work, go to step 1.
+
+The seven-day window is shown in the status line only; no command acts on it.

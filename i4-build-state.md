@@ -4,6 +4,17 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 15:30 GATE REVIEW (read-only agent, catalog vs documents vs old tests): acceptance.md 41 ids: 32 OK, 5
+  stricter, 4 not OK; acceptance-i3.md 28 ids: 23 OK, 2 stricter, 3 not OK. WEAKER THAN THE OLD TEST: AC-I3-11 (four
+  of five demo strategies no longer on the real stream), AC-I2-03 (login_failed audit line not queried in Loki).
+  WEAKER THAN THE DOCUMENT (as in i3): AC-I3-02 (import memory), NC-I2-07 (broker downtime not measured; accepts
+  start_timeout), NC-I1-05 (other containers healthy), AC-I3-08 (fresh 10 s window), AC-I2-15 (measure assertions
+  now a gate step). Catalog: AC-I1-01 wording, NC-I1-05 cite design.md 252-253, ids AC-I1-08/09/10/12, NC-I1-03
+  missing (retired by AC-I2-17). Verdicts: web replay config OK (system runs the real replay config), AC-I3-08 two
+  pages OK in system, overflow log not a pass condition, step 6 deviations OK except AC-I3-11. Lead decision: fix all
+  before the gate (AC-I4-07: earlier pass conditions). Fix worker on task/T-I4-05-fix (own worktree) while
+  acceptance-all runs on the T-I4-05 worktree; then merge into task/T-I4-05 and repeat acceptance-all.
+
 - 2026-11-28 15:00 T-I4-05 step 6 system DONE, PR 50 (dbd8f35, CI 46148241651 green 7m7s): system set 30/30 first run,
   29 min 49 s, PEAK LOAD 10.02 (75/179 samples > 3), memory 1599 MiB; selftest 0 (34, catalog complete, marker refused),
   acceptance lint 0, make lint 0; old runners and checks/ removed. OWNER DECISION: accept the load peaks of the system

@@ -1,0 +1,53 @@
+#!/bin/sh
+# `make ci-wait`: waits for the CI of a pull request in one command and prints only the result (D-065, D-071).
+# Right after a push the run of the new head may not exist yet, and `gh pr checks --watch` would then find no checks
+# and exit 0 at once. So the script first waits until a run of the pull request's head commit (full SHA) exists, then
+# watches the checks. Both waits are shell loops with an exit condition; the agent that starts the script in the
+# background makes no calls while it runs. No retry (D-069): a failed gh call stops the script with its error.
+# Usage: ci-wait.sh [PR]   (default: the pull request of the current branch)
+# Environment: CI_WAIT_INTERVAL (5, seconds between checks), CI_WAIT_START_TIMEOUT (600, seconds for the run to appear)
+# Exit code: 0 all checks passed; 1 a check failed or no run appeared; 2 bad input; other: the gh error.
+set -eu
+
+interval="${CI_WAIT_INTERVAL:-5}"
+start_timeout="${CI_WAIT_START_TIMEOUT:-600}"
+for value in "${interval}" "${start_timeout}"; do
+  case "${value}" in
+    '' | *[!0-9]* | 0)
+      echo "ci-wait: CI_WAIT_INTERVAL and CI_WAIT_START_TIMEOUT must be positive whole numbers of seconds" >&2
+      exit 2
+      ;;
+  esac
+done
+
+pr="${1:-}"
+if [ -z "${pr}" ]; then
+  pr="$(gh pr view --json number --jq .number)"
+fi
+sha="$(gh pr view "${pr}" --json headRefOid --jq .headRefOid)"
+echo "ci-wait: pull request ${pr}, head ${sha}, checking every ${interval} s"
+
+waited=0
+while :; do
+  runs="$(gh run list --commit "${sha}" --limit 1 --json databaseId --jq length)"
+  if [ "${runs}" != 0 ]; then
+    break
+  fi
+  if [ "${waited}" -ge "${start_timeout}" ]; then
+    echo "ci-wait: no CI run of ${sha} after ${start_timeout} s" >&2
+    exit 1
+  fi
+  sleep "${interval}"
+  waited=$((waited + interval))
+done
+
+# The watch redraws its table on stdout; only the final table is printed, below.
+status=0
+gh pr checks "${pr}" --watch --interval "${interval}" > /dev/null || status=$?
+gh pr checks "${pr}" || true
+if [ "${status}" -eq 0 ]; then
+  echo "ci-wait: pull request ${pr} passed"
+else
+  echo "ci-wait: pull request ${pr} failed (exit ${status})"
+fi
+exit "${status}"

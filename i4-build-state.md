@@ -4,6 +4,14 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 17:45 RESUMED after the usage limit (owner added tools/usage-limit, make ci-wait, make agent-status,
+  AGENTS.md D-071/D-072; CR-LEAD-I4-1, CR-LEAD-I4-2). usage-check 39 %; `make usage-wait-stop` running in the
+  background. Fix cycle state: 636c393 (F.1-F.9 done, selftest 38), uncommitted strategy-execution batching; runs:
+  strategy-execution PASS, strategy-management FAIL 12/13 (new NC-I2-07 test at the 60 s boundary: broker restart
+  took ~60 s, run reached running at 61 s, test expected start_timeout; test defect). Fresh worker (fix cycle 2)
+  started: fix NC-I2-07 timing, run market-data, strategy-execution, strategy-management, web, system. Logs:
+  ta-worktrees/acceptance-logs/T-I4-05-fix2/<set>.log.
+
 - 2026-11-28 15:30 GATE REVIEW (read-only agent, catalog vs documents vs old tests): acceptance.md 41 ids: 32 OK, 5
   stricter, 4 not OK; acceptance-i3.md 28 ids: 23 OK, 2 stricter, 3 not OK. WEAKER THAN THE OLD TEST: AC-I3-11 (four
   of five demo strategies no longer on the real stream), AC-I2-03 (login_failed audit line not queried in Loki).

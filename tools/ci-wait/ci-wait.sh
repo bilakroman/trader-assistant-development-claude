@@ -1,8 +1,8 @@
 #!/bin/sh
 # `make ci-wait`: waits for the CI of a pull request in one command and prints only the result (D-065, D-071).
 # Right after a push the run of the new head may not exist yet, and `gh pr checks --watch` would then find no checks
-# and exit 0 at once. So the script first waits until a run of the pull request's head commit (full SHA) exists, then
-# watches the checks. Both waits are shell loops with an exit condition; the agent that starts the script in the
+# and stop at once. So the script first waits until a run of the pull request's head commit (full SHA) exists, then
+# watches that run. Both waits are shell loops with an exit condition; the agent that starts the script in the
 # background makes no calls while it runs. No retry (D-069): a failed gh call stops the script with its error.
 # Usage: ci-wait.sh [PR]   (default: the pull request of the current branch). On the pull request's branch it waits
 # for the local HEAD, elsewhere for the head GitHub reports.
@@ -49,15 +49,18 @@ while :; do
   waited=$((waited + interval))
 done
 
-echo "ci-wait: run ${run_id} found after ${waited} s, waiting for the checks to finish"
+echo "ci-wait: run ${run_id} found after ${waited} s, waiting for it to finish"
 
-# The watch redraws its table on stdout; only the final table is printed, below.
+# The run is watched by its id: right after it is created, `gh pr checks` may not list it yet ("no checks reported").
+# The watch redraws its view on stdout; only the result is printed, below.
 status=0
-gh pr checks "${pr}" --watch --interval "${interval}" > /dev/null || status=$?
-gh pr checks "${pr}" || true
+gh run watch "${run_id}" --exit-status --interval "${interval}" > /dev/null || status=$?
+gh run view "${run_id}" --json conclusion,url --jq '"ci-wait: run \(.conclusion): \(.url)"'
 if [ "${status}" -eq 0 ]; then
   echo "ci-wait: pull request ${pr} passed"
-else
-  echo "ci-wait: pull request ${pr} failed (exit ${status})"
+  exit 0
 fi
+gh run view "${run_id}" --json jobs --jq '.jobs[] | select(.conclusion == "failure")
+  | "ci-wait: failed job \(.name): \([.steps[] | select(.conclusion == "failure") | .name] | join(", "))"'
+echo "ci-wait: pull request ${pr} failed (exit ${status})"
 exit "${status}"

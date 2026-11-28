@@ -15,6 +15,13 @@ make agent-status-watch AGENT_STATUS_INTERVAL=10 ARGS=--window-hours=2   # other
 tools/agent-status/agent-status --help  # all options
 ```
 
+Without `make`, for reference (the targets run exactly this):
+
+```sh
+tools/agent-status/agent-status [options]                # what make agent-status runs
+watch -n 30 tools/agent-status/agent-status [options]    # what make agent-status-watch runs
+```
+
 It needs only `python3` (3.12 or newer) on the host and runs outside containers: the files it
 reads (`~/.claude`, `/tmp/claude-<uid>`, `/proc`) are on the host. Run it from the repository root
 or pass `--repo`.

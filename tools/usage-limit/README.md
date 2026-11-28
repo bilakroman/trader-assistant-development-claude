@@ -34,10 +34,14 @@ or `| grep`, which would replace the exit code with the pipe's and hide a failur
 
 ## The lead's cycle
 
-1. At the start of work: start `make usage-wait-stop` in the background.
-2. Before a subagent or another heavy job: `make usage-check`; exit 3 or 4 means do not start it.
-3. `usage-wait-stop` ends with 0 (`PAUSE`): stop the workers, commit and push the plans and the state file, then
-   start `make usage-wait-resume` in the background. Exit 3: start `usage-wait-stop` again.
-4. `usage-wait-resume` ends with 0 (`RESUME`): resume the work, go to step 1.
+The binding text is `AGENTS.md`, section "Usage limits" (D-072); in short:
+
+1. When work starts or resumes: start `make usage-wait-stop` in the background. Exit 3: start it again. Exit 1
+   (no fresh data): the status line does not run; fix it before going on.
+2. Before a worker, a verifying agent or another heavy job: `make usage-check`. Exit 3 or 4: do not start it.
+   Exit 1: heavy jobs one at a time only, not in parallel, until the status line is fixed.
+3. `usage-wait-stop` ends with 0 (`PAUSE`): stop the workers and the stack, commit and push the plans and the
+   state file, notify the owner, start `make usage-wait-resume` in the background.
+4. `usage-wait-resume` ends with 0 (`RESUME`): resume the work, notify the owner, go to step 1.
 
 The seven-day window is shown in the status line only; no command acts on it.

@@ -4,6 +4,16 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 15:00 T-I4-05 step 6 system DONE, PR 50 (dbd8f35, CI 46148241651 green 7m7s): system set 30/30 first run,
+  29 min 49 s, PEAK LOAD 10.02 (75/179 samples > 3), memory 1599 MiB; selftest 0 (34, catalog complete, marker refused),
+  acceptance lint 0, make lint 0; old runners and checks/ removed. OWNER DECISION: accept the load peaks of the system
+  set (runs only at integration and the gate); record them in i4-resources as a known exception; service sets keep
+  the load < 3 rule. Step 6 deviations for the gate review: AC-I1-11 empty database by DELETE FROM candles instead of
+  make clean && make up; AC-I1-01 judged with AC-I2-01's 300 s; AC-I3-11 system part one strategy (five in the service
+  sets); clean-test only when no foreign ta-test* project exists; AC-I4-02 "one service set" part only in
+  acceptance-all. NEXT: gate "Split accepted": make acceptance-all on the T-I4-05 head (shared runner code changed in
+  step 6) + catalog review against the documents.
+
 - 2026-11-28 13:30 T-I4-05 step 5 web DONE (fb9202a): 23/23 (19 + common), 11 min 12 s (target 10, recorded), peak load
   1.37, memory 663 MiB, first run green; gateway stub extended (feed, scenarios, test controls; contract-validated).
   GATE REVIEW NOTES: (a) replay-mode page checks run with the generator configuration of web (freshness floor 0, i3
@@ -140,7 +150,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-4 done (0c85685); steps 1-5 done (fb9202a); step 6 system running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

@@ -14,6 +14,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
   pages OK in system, overflow log not a pass condition, step 6 deviations OK except AC-I3-11. Lead decision: fix all
   before the gate (AC-I4-07: earlier pass conditions). Fix worker on task/T-I4-05-fix (own worktree) while
   acceptance-all runs on the T-I4-05 worktree; then merge into task/T-I4-05 and repeat acceptance-all.
+- 2026-11-28 15:35 Owner: the running acceptance-all was stopped (SIGINT after 8 min 17 s, in market-data; its
+  result would not count for the gate). Project removed by the runner trap, no ta-test object left, lock free.
 
 - 2026-11-28 15:00 T-I4-05 step 6 system DONE, PR 50 (dbd8f35, CI 46148241651 green 7m7s): system set 30/30 first run,
   29 min 49 s, PEAK LOAD 10.02 (75/179 samples > 3), memory 1599 MiB; selftest 0 (34, catalog complete, marker refused),

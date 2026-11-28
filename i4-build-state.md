@@ -4,6 +4,16 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-28 23:xx PAUSED by the owner. Fix cycle 2 report: PARTIAL, b39b2d9 on task/T-I4-05-fix. Runs: market-data
+  22/22 (10:17, load 3.52), strategy-execution 16/16 (13:35, load 4.74), strategy-management 13/13 (8:35, 2.30), web
+  23/23 on run 3 (12:34, 1.73), system 30/31 (34:08, 8.51; AC-I2-14 failed on a gitleaks false positive in a plan line
+  of 636c393). Lead: squash-merged the fix branch into task/T-I4-05 (d79e82b) so 636c393 stays out of history; CR
+  CR-T-I4-05-2 (NC-I2-07 10 s reconnection margin, owner accepted) at 212ebd9. CI of PR 50 for d79e82b/212ebd9 not
+  yet confirmed (make ci-wait missing on the task branch's Makefile: run it from integration/i4). Owner on
+  CR-T-I4-05-1 (web freshness timer, AC-I2-21 b flaky): option 1, a web fix task AFTER the pause. NEXT on resume:
+  usage-check; CI of PR 50; web fix task T-I4-05b (CR-T-I4-05-1 option 1) with the web set; then the gate
+  acceptance-all; remind the owner of the refreshInterval problem at the end of T-I4-05.
+
 - 2026-11-28 22:20 usage-wait-stop ended with "no fresh data" (usage file 195 s old): the status line's
   refreshInterval (60 s) does not fire while sessions wait; the file updates only after answers. Owner: until it is
   fixed follow D-072 (heavy jobs one at a time, usage-check before each worker). REMIND THE OWNER of this problem at

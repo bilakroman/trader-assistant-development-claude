@@ -10,7 +10,8 @@ that Claude Code and the agents already write, and changes nothing.
 ```sh
 make agent-status                       # full report
 make agent-status ARGS=--line           # one line, e.g. for a terminal title or status line
-watch -n 30 tools/agent-status/agent-status   # refresh every 30 s in a second terminal
+make agent-status-watch                 # the same report, refreshed every 30 s until Ctrl+C
+make agent-status-watch AGENT_STATUS_INTERVAL=10 ARGS=--window-hours=2   # other interval, options
 tools/agent-status/agent-status --help  # all options
 ```
 

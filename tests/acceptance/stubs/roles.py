@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from acceptance.jsontypes import JsonObject
+from acceptance.oracle import parse_utc
 from stubs.books import CandleBook, EventBook, RunBook, RunConflictError, SessionBook, UnknownRunError
+from stubs.feed import MarketScenario, ScenarioError
 
 JSON_CONTENT = "application/json"
 PROBLEM_CONTENT = "application/problem+json"
@@ -18,11 +21,13 @@ PUBLIC_DEFAULT_LIMIT = 300
 INTERNAL_DEFAULT_LIMIT = 1000
 EVENTS_DEFAULT_LIMIT = 500
 SESSION_COOKIE = "ta_session"
+TERMINAL_RUN_STATES = ("stopped", "completed", "failed")
 PROBLEM_TITLES = {
     "VALIDATION_FAILED": "Validation failed",
     "UNAUTHORIZED": "Unauthorized",
     "NOT_FOUND": "Not found",
     "CONFLICT": "Conflict",
+    "UPSTREAM_UNAVAILABLE": "Upstream unavailable",
     "INTERNAL_ERROR": "Internal error",
 }
 
@@ -41,15 +46,19 @@ class StubCall:
 
 @dataclass(frozen=True)
 class StubAnswer:
-    """What the stub sends back."""
+    """What the stub sends back; frames go to the /ws subscribers, ended_session closes its sockets."""
 
     status: int
     body: object
     content_type: str = JSON_CONTENT
     headers: Mapping[str, str] = field(default_factory=dict)
+    frames: tuple[JsonObject, ...] = ()
+    ended_session: str | None = None
 
     @classmethod
-    def problem(cls, status: int, code: str, detail: str, correlation_id: str) -> StubAnswer:
+    def problem(
+        cls, status: int, code: str, detail: str, correlation_id: str, retryable: bool = False
+    ) -> StubAnswer:
         """An error answer of error.schema.json."""
         return cls(
             status,
@@ -59,7 +68,7 @@ class StubAnswer:
                 "status": status,
                 "detail": detail,
                 "code": code,
-                "retryable": False,
+                "retryable": retryable,
                 "correlation_id": correlation_id,
             },
             PROBLEM_CONTENT,
@@ -113,10 +122,26 @@ class HandlerTable:
         return handler(call)
 
 
+class PublicCandles(Protocol):
+    """Candles and source state as the public candle operations serve them."""
+
+    def serves(self, instrument: str, timeframe: str) -> bool:
+        """Whether there are candles of instrument and timeframe."""
+        ...
+
+    def latest(self, timeframe: str, start: str | None, end: str | None, limit: int) -> list[JsonObject]:
+        """The newest `limit` candles of the half-open range."""
+        ...
+
+    def source(self) -> JsonObject:
+        """The source state."""
+        ...
+
+
 class CandleService:
     """Candle and source answers shared by the market-data and gateway roles."""
 
-    def __init__(self, candles: CandleBook) -> None:
+    def __init__(self, candles: PublicCandles) -> None:
         """Answer from candles."""
         self._candles = candles
 
@@ -135,6 +160,22 @@ class CandleService:
         )
         return StubAnswer(200, {"items": items})
 
+    def source(self, call: StubCall) -> StubAnswer:
+        """GET /api/v1/source."""
+        return StubAnswer(200, self._candles.source())
+
+    @staticmethod
+    def _text(value: object) -> str | None:
+        return None if value is None else str(value)
+
+
+class ImportedCandleService:
+    """The internal imported candles of market-data."""
+
+    def __init__(self, candles: CandleBook) -> None:
+        """Answer from candles."""
+        self._candles = candles
+
     def imported_candles(self, call: StubCall) -> StubAnswer:
         """GET /internal/v1/imported-candles: oldest `limit` candles of the range."""
         instrument, timeframe = str(call.query["instrument"]), str(call.query["timeframe"])
@@ -149,14 +190,6 @@ class CandleService:
             int(str(call.query.get("limit", INTERNAL_DEFAULT_LIMIT))),
         )
         return StubAnswer(200, {"items": items})
-
-    def source(self, call: StubCall) -> StubAnswer:
-        """GET /api/v1/source."""
-        return StubAnswer(200, self._candles.source())
-
-    @staticmethod
-    def _text(value: object) -> str | None:
-        return None if value is None else str(value)
 
 
 class RunService:
@@ -248,22 +281,40 @@ class MarketDataRole:
     def __init__(self, candles: CandleBook) -> None:
         """Answer from candles."""
         service = CandleService(candles)
+        self._candles = candles
         self._table = HandlerTable(
             {
                 "listCandles": service.list_candles,
                 "getSource": service.source,
-                "listImportedCandles": service.imported_candles,
+                "listImportedCandles": ImportedCandleService(candles).imported_candles,
             }
         )
-        self._control = ControlTable({})
+        self._control = ControlTable({"replay": self._replay, "timeframes": self._serve_only})
 
     def answer(self, call: StubCall) -> StubAnswer:
         """Dispatch by operation."""
         return self._table.answer(call)
 
     def control(self, action: str, target: str, body: JsonObject) -> StubAnswer:
-        """No scenario changes."""
+        """replay/<instrument> {"state", "cursor_time"?}; timeframes/<instrument> {"timeframes": [...]}."""
+        if target != self._candles.instrument:
+            return StubAnswer.problem(404, "NOT_FOUND", f"{target} is not served", str(uuid.uuid4()))
         return self._control.run(action, target, body)
+
+    def _replay(self, target: str, body: JsonObject) -> StubAnswer:
+        cursor = body.get("cursor_time")
+        try:
+            self._candles.replay_at(str(body["state"]), None if cursor is None else parse_utc(str(cursor)))
+        except (KeyError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        return StubAnswer(200, self._candles.source())
+
+    def _serve_only(self, target: str, body: JsonObject) -> StubAnswer:
+        try:
+            self._candles.serve_only(frozenset(str(timeframe) for timeframe in body["timeframes"]))
+        except (KeyError, TypeError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        return StubAnswer(200, {"timeframes": sorted(str(timeframe) for timeframe in body["timeframes"])})
 
 
 class StrategyManagementRole:
@@ -316,57 +367,187 @@ class StrategyOutcomesRole:
 
 
 class GatewayRole:
-    """gateway: sessions, candles, source, runs and events for web; /ws is served by the server."""
+    """gateway for web: sessions, candles, source, runs and events of a scenario played from the oracle.
+
+    /ws is served by the server; the frames of the scenario (candles and events released by its feed, run
+    state changes) reach the subscribers through it. Test-only controls change the scenario, never the
+    contract.
+    """
 
     name = "gateway"
     serves_websocket = True
 
-    def __init__(self, sessions: SessionBook, candles: CandleBook, runs: RunBook, events: EventBook) -> None:
+    def __init__(self, sessions: SessionBook, scenario: MarketScenario, runs: RunBook) -> None:
         """Answer from the books."""
         self._sessions = sessions
-        candle_service, run_service, event_service = (
-            CandleService(candles),
-            RunService(runs),
-            EventService(events),
-        )
+        self._scenario = scenario
+        self._runs = runs
+        self._unavailable: set[str] = set()
+        candle_service = CandleService(scenario)
         protected: dict[str, Handler] = {
             "listCandles": candle_service.list_candles,
             "getMarketSource": candle_service.source,
             "getSession": self._session,
-            "startRun": run_service.start,
-            "getLatestRun": run_service.latest,
-            "getRun": run_service.get,
-            "stopRun": run_service.stop,
-            "listRunEvents": event_service.list_events,
+            "startRun": self._start_run,
+            "getLatestRun": self._latest_run,
+            "getRun": self._get_run,
+            "stopRun": self._stop_run,
+            "listRunEvents": self._list_events,
         }
         self._table = HandlerTable(
             {
-                **{operation: self._with_session(handler) for operation, handler in protected.items()},
+                **{operation: self._guarded(operation, handler) for operation, handler in protected.items()},
                 "login": self._login,
                 "logout": self._logout,
             }
         )
-        self._control = ControlTable({"run-state": run_service.set_state, "run-events": event_service.store})
+        self._control = ControlTable(
+            {
+                "scenario": self._select,
+                "feed": self._start_feed,
+                "feed-pause": lambda target, body: StubAnswer(200, self._scenario.pause_feed()),
+                "rewind": self._rewind,
+                "run-state": self._set_state,
+                "finished-run": self._finished_run,
+                "run-events": self._stored_events,
+                "upstream": self._upstream,
+                "sessions-expire": self._expire_sessions,
+            }
+        )
 
     def answer(self, call: StubCall) -> StubAnswer:
         """Dispatch by operation."""
         return self._table.answer(call)
 
     def control(self, action: str, target: str, body: JsonObject) -> StubAnswer:
-        """run-state/<run_id>, run-events/<run_id>."""
-        return self._control.run(action, target, body)
+        """Scenario controls (see the handlers); a request the scenario cannot apply is answered 400."""
+        try:
+            return self._control.run(action, target, body)
+        except (ScenarioError, KeyError, TypeError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        except UnknownRunError as error:
+            return StubAnswer.problem(404, "NOT_FOUND", f"run {error} is unknown", str(uuid.uuid4()))
 
     def has_session(self, token: str | None) -> bool:
         """Whether a WebSocket handshake with this cookie value may open."""
         return self._sessions.username(token) is not None
 
-    def _with_session(self, handler: Handler) -> Handler:
+    def due_frames(self, now: float) -> list[JsonObject]:
+        """The frames the scenario's feed publishes at now (monotonic seconds)."""
+        return self._scenario.due_frames(now)
+
+    def _guarded(self, operation: str, handler: Handler) -> Handler:
         def guarded(call: StubCall) -> StubAnswer:
             if self._sessions.username(call.session_token) is None:
                 return StubAnswer.problem(401, "UNAUTHORIZED", "no session", call.correlation_id)
+            if operation in self._unavailable:
+                return StubAnswer.problem(
+                    502, "UPSTREAM_UNAVAILABLE", "upstream unavailable", call.correlation_id, retryable=True
+                )
             return handler(call)
 
         return guarded
+
+    def _start_run(self, call: StubCall) -> StubAnswer:
+        instrument = str((call.body or {})["instrument"])
+        if not self._runs.serves(instrument):
+            return StubAnswer.problem(404, "NOT_FOUND", f"{instrument} is not served", call.correlation_id)
+        try:
+            run = self._runs.start()
+        except RunConflictError as error:
+            return StubAnswer.problem(409, "CONFLICT", f"run {error} is active", call.correlation_id)
+        return StubAnswer(202, run, frames=({"type": "run", "payload": run},))
+
+    def _latest_run(self, call: StubCall) -> StubAnswer:
+        return StubAnswer(200, {"run": self._runs.latest()})
+
+    def _get_run(self, call: StubCall) -> StubAnswer:
+        try:
+            return StubAnswer(200, self._runs.get(call.path_values["run_id"]))
+        except UnknownRunError:
+            return StubAnswer.problem(404, "NOT_FOUND", "run is unknown", call.correlation_id)
+
+    def _stop_run(self, call: StubCall) -> StubAnswer:
+        run_id = call.path_values["run_id"]
+        try:
+            before = self._runs.get(run_id)
+            run = self._runs.stop(run_id)
+        except UnknownRunError:
+            return StubAnswer.problem(404, "NOT_FOUND", f"run {run_id} is unknown", call.correlation_id)
+        changed = run["state_version"] != before["state_version"]
+        return StubAnswer(202, run, frames=({"type": "run", "payload": run},) if changed else ())
+
+    def _list_events(self, call: StubCall) -> StubAnswer:
+        page = self._scenario.events.page(
+            call.path_values["run_id"],
+            int(str(call.query.get("after_sequence", 0))),
+            int(str(call.query.get("limit", EVENTS_DEFAULT_LIMIT))),
+        )
+        return StubAnswer(200, page)
+
+    def _select(self, target: str, body: JsonObject) -> StubAnswer:
+        """scenario/<instrument> {"mode", "history_rows"?, "published"?}: also forgets every run."""
+        self._known_instrument(target)
+        rows = body.get("history_rows")
+        source = self._scenario.select(
+            str(body["mode"]), None if rows is None else int(rows), bool(body.get("published", True))
+        )
+        self._runs.forget_all()
+        self._unavailable.clear()
+        return StubAnswer(200, source)
+
+    def _start_feed(self, target: str, body: JsonObject) -> StubAnswer:
+        """feed/<instrument> {"row_interval_ms", "rows"?}."""
+        self._known_instrument(target)
+        rows = body.get("rows")
+        return StubAnswer(
+            200,
+            self._scenario.start_feed(
+                int(body["row_interval_ms"]), None if rows is None else int(rows), time.monotonic()
+            ),
+        )
+
+    def _rewind(self, target: str, body: JsonObject) -> StubAnswer:
+        """rewind/<instrument>: the replay starts again at the first row."""
+        self._known_instrument(target)
+        return StubAnswer(200, self._scenario.rewind())
+
+    def _set_state(self, run_id: str, body: JsonObject) -> StubAnswer:
+        """run-state/<run_id> {"state", "state_reason"?}: the executor's confirmation, a failure, ..."""
+        reason = body.get("state_reason")
+        run = self._runs.set_state(run_id, str(body["state"]), None if reason is None else str(reason))
+        if run["state"] == "running":
+            self._scenario.events.attach(run_id, str(run["strategy_id"]), self._scenario.remaining_messages())
+        elif run["state"] in TERMINAL_RUN_STATES:
+            self._scenario.events.detach(run_id)
+        return StubAnswer(200, run, frames=({"type": "run", "payload": run},))
+
+    def _finished_run(self, strategy_id: str, body: JsonObject) -> StubAnswer:
+        """finished-run/<strategy_id> {"state", "state_reason"?}: a run over the whole data, events stored."""
+        run = self._runs.add_finished(strategy_id, str(body["state"]), body.get("state_reason"))
+        run_id = str(run["run_id"])
+        stored = self._scenario.events.store_all(run_id, strategy_id, self._scenario.all_messages())
+        return StubAnswer(200, {"run": run, "stored": stored})
+
+    def _stored_events(self, run_id: str, body: JsonObject) -> StubAnswer:
+        """run-events/<run_id>: the stored events of the run (what REST serves)."""
+        return StubAnswer(200, {"items": self._scenario.events.stored(run_id)})
+
+    def _upstream(self, operation: str, body: JsonObject) -> StubAnswer:
+        """upstream/<operationId> {"available"}: the service behind an operation is down (502) or back."""
+        if bool(body["available"]):
+            self._unavailable.discard(operation)
+        else:
+            self._unavailable.add(operation)
+        return StubAnswer(200, {"unavailable": sorted(self._unavailable)})
+
+    def _expire_sessions(self, target: str, body: JsonObject) -> StubAnswer:
+        """sessions-expire/all: every session ends (idle timeout passed without an open connection)."""
+        return StubAnswer(200, {"expired": self._sessions.expire_all()})
+
+    def _known_instrument(self, target: str) -> None:
+        if target != self._scenario.instrument:
+            raise ScenarioError(f"{target} is not served")
 
     def _login(self, call: StubCall) -> StubAnswer:
         body = call.body or {}
@@ -389,4 +570,4 @@ class GatewayRole:
     def _logout(self, call: StubCall) -> StubAnswer:
         self._sessions.logout(call.session_token)
         cookie = f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
-        return StubAnswer(204, None, headers={"Set-Cookie": cookie})
+        return StubAnswer(204, None, headers={"Set-Cookie": cookie}, ended_session=call.session_token)

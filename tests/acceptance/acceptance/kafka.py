@@ -6,7 +6,7 @@ import json
 import threading
 import time
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -255,6 +255,30 @@ class KafkaPublisher:
         if outcome.get("error") is not None or outcome.get("offset") is None:
             raise AssertionError(f"publishing to {topic} failed: {outcome}")
         return PublishedMessage(topic, int(outcome["offset"]))
+
+    def publish_all(self, topic: str, items: Sequence[tuple[str, bytes]]) -> None:
+        """Publish (key, value) messages in order and wait for all; a refusal raises AssertionError."""
+        failures: list[str] = []
+
+        def on_delivery(error: object, message: Message) -> None:
+            if error is not None:
+                failures.append(str(error))
+
+        for key, value in items:
+            while True:
+                try:
+                    self._producer.produce(
+                        topic, value=value, key=key.encode("utf-8"), on_delivery=on_delivery
+                    )
+                    break
+                except BufferError:
+                    self._producer.poll(POLL_TIMEOUT_S)
+            self._producer.poll(0)
+        remaining = self._producer.flush(FLUSH_TIMEOUT_S)
+        if failures or remaining:
+            raise AssertionError(
+                f"publishing to {topic} failed: {failures[:3]} ({remaining} messages not delivered)"
+            )
 
 
 class TopicWatermark:

@@ -14,6 +14,12 @@
 # needs the host to act writes a request file (tests/acceptance/acceptance/bridge.py); the bridge loop below performs
 # the operations of sets/<set>/ops.sh and the built-in `collect-containers` (the facts of AC-I4-03).
 #
+# Hooks of sets/<set>/ops.sh (optional functions, used by the system set): `set_prepare` runs before the start,
+# `set_start` replaces the default start (`up -d` and the wait), `set_finish` runs after the checks while the project
+# still exists. set.env may name SET_HOST_CHECKS (a directory of checks run in a second session in the service
+# `acceptance-host` on the host network, while the stack runs) and SET_FINAL_CHECKS (a directory of checks run after
+# `set_finish` in a container without network, on the facts only).
+#
 # Output: per-check results and failures on the console; tests/acceptance/.runs/<set>/summary.txt and the full logs
 # next to it (logs/, facts/, results.jsonl, checks.txt, failures.txt, load.log).
 # Environment: ACCEPTANCE_KEEP_STACK=1 keeps the project for debugging; ACCEPTANCE_FORCE_FAIL=1 makes the check
@@ -36,12 +42,13 @@ TEST_PORT_OFFSET=10000
 PROJECT_LABEL="com.docker.compose.project"
 SERVICE_LABEL="com.docker.compose.service"
 WAIT_READY_S=300
-CHECK_TIMEOUT_S="${ACCEPTANCE_CHECK_TIMEOUT_S:-2400}"
+CHECK_TIMEOUT_S=2400
 SAMPLE_INTERVAL_S=15
 BRIDGE_POLL_S=0.5
 NO_TESTS_COLLECTED=5
 EXIT_USAGE=2
 ACCOUNT_NAME=acceptance
+ACCEPTANCE_IMAGE="trader-assistant/acceptance:local"
 
 say() { echo "[run-set] $*"; }
 
@@ -75,6 +82,8 @@ fi
 SET_DIR="${SETS_DIR}/${SET}"
 # shellcheck source=sets/strategy-outcomes/set.env
 source "${SET_DIR}/set.env"
+# The time the checks of one session may take (the system set's main session runs about half an hour).
+CHECK_TIMEOUT_S="${ACCEPTANCE_CHECK_TIMEOUT_S:-${SET_CHECK_TIMEOUT_S:-${CHECK_TIMEOUT_S}}}"
 declare -A SET_OPS=()
 if [[ -f "${SET_DIR}/ops.sh" ]]; then
   # shellcheck source=sets/strategy-outcomes/ops.sh
@@ -109,12 +118,21 @@ export SET_CANDLE_INTERVAL_MS GENERATOR_CANDLE_INTERVAL_MS="${SET_CANDLE_INTERVA
 for pair in ${SET_STACK_ENV}; do export "${pair?}"; done
 
 COMPOSE_FILES=(-f "${ROOT}/deploy/compose.yaml")
+# The system set's stack is started by `make up` like the owner's (AC-I2-01): its Compose line has no profile, so that
+# neither `up` nor `down` nor the wait for readiness sees the acceptance container; the checks run with the profile.
 PROFILES=(--profile acceptance)
 if [[ "${SET_MODE}" == system ]]; then
-  for entry in WEB_PORT:8080 GRAFANA_PORT:3000 PROMETHEUS_PORT:9090 RABBITMQ_UI_PORT:15672 POSTGRES_PORT:5432 \
-    REDIS_PORT:6379 KAFKA_ADMIN_PORT:9094 KAFKA_UI_PORT:8081 GELF_PORT:12201; do
-    export "${entry%%:*}=$((${entry#*:} + TEST_PORT_OFFSET))"
+  PROFILES=()
+  published=""
+  for entry in WEB_PORT:8080:web GRAFANA_PORT:3000:grafana PROMETHEUS_PORT:9090:prometheus \
+    RABBITMQ_UI_PORT:15672:rabbitmq POSTGRES_PORT:5432:postgres REDIS_PORT:6379:redis KAFKA_ADMIN_PORT:9094:kafka \
+    KAFKA_UI_PORT:8081: GELF_PORT:12201:alloy; do
+    IFS=: read -r variable port service <<<"${entry}"
+    export "${variable}=$((port + TEST_PORT_OFFSET))"
+    [[ -n "${service}" ]] && published+="${published:+,}${service}=$((port + TEST_PORT_OFFSET))"
   done
+  # The ports of the containers table of design.md (Kafka UI belongs to the optional admin-tools profile).
+  export ACCEPTANCE_PUBLISHED_PORTS="${published}"
 else
   COMPOSE_FILES+=(-f "${SETS_DIR}/common/compose.service-set.yaml")
   PROFILES+=(--profile stubs)
@@ -122,8 +140,9 @@ fi
 COMPOSE_FILES+=(-f "${SET_DIR}/compose.yaml")
 COMPOSE_CMD=(docker compose -p "${PROJECT}" --project-directory "${ROOT}/deploy" "${COMPOSE_FILES[@]}"
   --env-file "${ROOT}/deploy/.env.example" "${PROFILES[@]}")
+CHECK_CMD=("${COMPOSE_CMD[@]}" --profile acceptance)
 set_compose() { "${COMPOSE_CMD[@]}" "$@"; }
-# deploy/wait-ready.sh reads the command line from COMPOSE.
+# deploy/wait-ready.sh (and the Makefile targets the system set calls) read the command line from COMPOSE.
 export COMPOSE="${COMPOSE_CMD[*]}"
 
 # --- removal of the project (only ever ta-test* names) -----------------------------------------------------------------
@@ -185,6 +204,8 @@ step() {
 }
 
 # --- facts and operations for the checks -----------------------------------------------------------------------------
+list_images() { docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | sort; }
+
 collect_containers() {
   local id
   for id in $(docker ps -a -q --filter "label=${PROJECT_LABEL}=${PROJECT}"); do
@@ -193,16 +214,29 @@ collect_containers() {
 }
 SET_OPS[collect-containers]="collect_containers"
 
+# The KEY=VALUE lines of a request (HostBridge.request arguments) become positional arguments of the operation; a line
+# that is not a plain KEY=VALUE pair (no blanks, no shell characters) is rejected and logged, never evaluated.
+BRIDGE_ARGUMENT_PATTERN='^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.:,/+=-]*$'
 bridge_loop() {
-  local request name code
+  local request name code line
+  local -a arguments
   while [[ ! -e "${RUN_DIR}/bridge.stop" ]]; do
     for request in "${BRIDGE}"/*.request; do
       [[ -e "${request}" ]] || continue
       name="$(basename "${request}" .request)"
+      arguments=()
+      while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ -z "${line}" ]] && continue
+        if [[ "${line}" =~ ${BRIDGE_ARGUMENT_PATTERN} ]]; then
+          arguments+=("${line}")
+        else
+          echo "$(date -u +%H:%M:%S) ${name}: rejected argument ${line}" >>"${LOGS}/bridge.log"
+        fi
+      done <"${request}"
       rm -f "${request}"
       if [[ -n "${SET_OPS[${name}]:-}" ]]; then
-        echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]}" >>"${LOGS}/bridge.log"
-        eval "${SET_OPS[${name}]}" >>"${LOGS}/bridge.log" 2>&1
+        echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]} ${arguments[*]}" >>"${LOGS}/bridge.log"
+        eval "${SET_OPS[${name}]}" '"${arguments[@]}"' >>"${LOGS}/bridge.log" 2>&1
         code=$?
       else
         echo "$(date -u +%H:%M:%S) unknown operation ${name}" >>"${LOGS}/bridge.log"
@@ -321,9 +355,17 @@ if [[ -n "$(project_objects)" ]]; then
 fi
 
 # --- 2. images (fixed names; a cached build is a no-op) and the lint of the acceptance code ---------------------------
+# The images that exist before anything is built (AC-I4-02 compares them with those after the run); run-sets.sh lists
+# them once before the first set of `make acceptance-all`, so that the images of every set run are compared.
+if [[ -n "${ACCEPTANCE_IMAGES_BEFORE:-}" && -f "${ACCEPTANCE_IMAGES_BEFORE}" ]]; then
+  cp "${ACCEPTANCE_IMAGES_BEFORE}" "${FACTS}/images-before.txt"
+else
+  list_images >"${FACTS}/images-before.txt"
+fi
 say "${SET}: building images"
 if [[ "${SET_MODE}" == system ]]; then
   step build set_compose build >"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
+  step build "${CHECK_CMD[@]}" build acceptance >>"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
 else
   # shellcheck disable=SC2086
   step build set_compose build ${SET_BUILD} acceptance >"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
@@ -333,10 +375,11 @@ if [[ "${ACCEPTANCE_LINT_DONE:-0}" != 1 ]]; then
     fail "${LOGS}/lint.log" "lint of the acceptance code failed"
 fi
 
-# --- 3. throwaway secrets (and the application account of the system set) ---------------------------------------------
+# --- 3. throwaway secrets (and the application account of the system set, or of a set whose checks run a Makefile
+#        target that checks the secrets, SET_ACCOUNT=1: `make import-histdata` of the market-data set) ----------------
 step secrets make -C "${ROOT}" --no-print-directory secrets "SECRETS_DIR=${SECRETS}" >"${LOGS}/secrets.log" 2>&1 ||
   fail "${LOGS}/secrets.log" "secrets could not be generated"
-if [[ "${SET_MODE}" == system ]]; then
+if [[ "${SET_MODE}" == system || "${SET_ACCOUNT:-0}" == 1 ]]; then
   printf '%s' "${ACCOUNT_NAME}" >"${RUN_DIR}/account/username"
   head -c 18 /dev/urandom | base64 | tr -d '/+=\n' >"${RUN_DIR}/account/password"
   chmod 600 "${RUN_DIR}/account/username" "${RUN_DIR}/account/password"
@@ -348,12 +391,20 @@ fi
 # --- 4. start the set's row ------------------------------------------------------------------------------------------
 sample_load &
 BACKGROUND+=($!)
+if declare -F set_prepare >/dev/null; then
+  say "${SET}: preparing"
+  step prepare set_prepare >"${LOGS}/prepare.log" 2>&1 || fail "${LOGS}/prepare.log" "the preparation failed"
+fi
 say "${SET}: starting ${SET_SERVICES:-the whole stack} in ${PROJECT}"
-# shellcheck disable=SC2086
-step start set_compose up -d ${SET_SERVICES} >"${LOGS}/up.log" 2>&1 || fail "${LOGS}/up.log" "the set did not start"
 export WAIT_TIMEOUT_S="${WAIT_READY_S}"
-step ready "${ROOT}/deploy/wait-ready.sh" >>"${LOGS}/up.log" 2>&1 ||
-  fail "${LOGS}/up.log" "the set did not become ready"
+if declare -F set_start >/dev/null; then
+  step start set_start >"${LOGS}/up.log" 2>&1 || fail "${LOGS}/up.log" "the set did not start"
+else
+  # shellcheck disable=SC2086
+  step start set_compose up -d ${SET_SERVICES} >"${LOGS}/up.log" 2>&1 || fail "${LOGS}/up.log" "the set did not start"
+  step ready "${ROOT}/deploy/wait-ready.sh" >>"${LOGS}/up.log" 2>&1 ||
+    fail "${LOGS}/up.log" "the set did not become ready"
+fi
 collect_containers
 cp "${FACTS}/containers.txt" "${FACTS}/containers-at-start.txt"
 
@@ -364,18 +415,45 @@ stub_urls=""
 for service in ${SET_SERVICES}; do
   [[ "${service}" == stub-* ]] && stub_urls+="${stub_urls:+,}${service#stub-}=http://${service#stub-}:8080"
 done
-CHECK_PATHS=("sets/${SET}")
-[[ "${SET_MODE}" == system ]] || CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py)
+PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN)
+CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py)
+if [[ "${SET_MODE}" == system ]]; then
+  # The system set has no stub and is not a row of the isolation table (AC-I4-03): of the closing checks it runs the
+  # validation of everything observed (AC-I4-14).
+  CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py::test_AC_I4_14_observed_payloads_validate)
+fi
+for extra in ${SET_HOST_CHECKS:-} ${SET_FINAL_CHECKS:-}; do PYTEST+=("--ignore=${extra}"); done
 say "${SET}: running the checks"
-step checks timeout "${CHECK_TIMEOUT_S}" "${COMPOSE_CMD[@]}" run --rm --no-deps -T -e "SET_STUB_URLS=${stub_urls}" \
-  acceptance pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN \
-  "${CHECK_PATHS[@]}" >"${LOGS}/pytest.log" 2>&1
+step checks timeout "${CHECK_TIMEOUT_S}" "${CHECK_CMD[@]}" run --rm --no-deps -T -e "SET_STUB_URLS=${stub_urls}" \
+  acceptance "${PYTEST[@]}" "${CHECK_PATHS[@]}" >"${LOGS}/pytest.log" 2>&1
 code=$?
 STAGE="checks finished"
 if ((code == NO_TESTS_COLLECTED)); then
   say "${SET}: the set has no checks yet"
-  STATUS=0
-else
-  STATUS="${code}"
+  code=0
+fi
+STATUS="${code}"
+
+# --- 6. the set's further sessions and its finish (system set) ---------------------------------------------------------
+if [[ -n "${SET_HOST_CHECKS:-}" ]]; then
+  say "${SET}: running the checks on the host network"
+  step host-checks timeout "${CHECK_TIMEOUT_S}" "${CHECK_CMD[@]}" run --rm --no-deps -T acceptance-host \
+    "${PYTEST[@]}" "${SET_HOST_CHECKS}" >"${LOGS}/pytest-host.log" 2>&1
+  code=$?
+  ((STATUS != 0)) || STATUS="${code}"
+fi
+if declare -F set_finish >/dev/null; then
+  say "${SET}: finishing"
+  step finish set_finish >"${LOGS}/finish.log" 2>&1 || { say "the finish failed"; tail -n 20 "${LOGS}/finish.log"; STATUS=1; }
+fi
+if [[ -n "${SET_FINAL_CHECKS:-}" ]]; then
+  say "${SET}: running the final checks"
+  step final-checks timeout "${CHECK_TIMEOUT_S}" docker run --rm --network none --user "${ACCEPTANCE_USER}" --read-only \
+    --tmpfs /tmp -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e "ACCEPTANCE_SET=${SET}" -e ACCEPTANCE_RUN_DIR=/run-data \
+    -e "PUBLISHED_PORTS=${ACCEPTANCE_PUBLISHED_PORTS:-}" -e "ACCEPTANCE_FORCE_FAIL=${ACCEPTANCE_FORCE_FAIL}" \
+    -v "${ACCEPTANCE_DIR}:/acceptance:ro" -v "${RUN_DIR}:/run-data" -v "${ROOT}/contracts:/contracts:ro" \
+    -w /acceptance "${ACCEPTANCE_IMAGE}" "${PYTEST[@]}" "${SET_FINAL_CHECKS}" >"${LOGS}/pytest-final.log" 2>&1
+  code=$?
+  ((STATUS != 0)) || STATUS="${code}"
 fi
 exit "${STATUS}"

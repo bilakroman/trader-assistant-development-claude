@@ -3,12 +3,15 @@
 The `Tests` column is generated from the code (`python -m acceptance.setcatalog write`); everything else is
 written by hand. The self-check (`python -m acceptance.setcatalog check`, part of `make acceptance-selftest`)
 fails when
-- an id of the acceptance documents (or of the design's mapping) has no row, or a row has an unknown id;
+- an id of the documents has no row, or a row has an unknown id. The documents are every file of docs/ (the
+  acceptance documents and the designs, also an id inside a range such as `AC-I3-04 .. 07`) and the check list
+  of iteration 1, whose document is no longer in docs/ (`ITERATION_1_IDS`);
 - a test names an id that does not exist, or the `Tests` column differs from the tests in the code;
 - a test lives in a set that its row does not name;
-- a row names a set but has no test and no marker. The marker `not moved yet` is accepted only while the
-  iteration 3 suite (tests/acceptance/checks/) still exists, i.e. until T-I4-05 has moved every check;
-  `not written yet` marks the checks of iteration 4 that a later task writes.
+- a row names a set but has no test and no marker; `not written yet` marks the checks of iteration 4 that a
+  later task writes;
+- a row carries the marker `not moved yet`: T-I4-05 moved every check of iterations 1 .. 3 and removed the
+  iteration 3 suite, so the marker is never accepted any more.
 """
 
 from __future__ import annotations
@@ -20,6 +23,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ID_PATTERN = re.compile(r"\b(AC|NC)-I(\d)-(\d{2})\b")
+# "AC-I3-04 .. 07", "AC-I1-01..11", "NC-I3-01 .. NC-I3-03": every id of the range is meant.
+RANGE_PATTERN = re.compile(r"\b(AC|NC)-I(\d)-(\d{2})\s*\.\.\s*(?:(?:AC|NC)-I\d-)?(\d{2})\b")
+# docs/acceptance.md of package 1.0.0 (iteration 1): AC-I1-01 .. 12 and NC-I1-01 .. 05. The current
+# acceptance.md names only some of them (AC-I2-17); the catalog keeps a row for each (T-I4-05 gate review).
+ITERATION_1_IDS = frozenset(
+    [f"AC-I1-{number:02d}" for number in range(1, 13)] + [f"NC-I1-{number:02d}" for number in range(1, 6)]
+)
 TEST_PATTERN = re.compile(r"^def (test_\w+)\(", re.MULTILINE)
 TEST_ID_PATTERN = re.compile(r"(AC|NC)_I(\d)_(\d{2})")
 ROW_PATTERN = re.compile(r"^\| ((?:AC|NC)-I\d-\d{2}) \|")
@@ -38,8 +48,10 @@ SET_NAMES = (
 )
 EVERY_SERVICE_SET = "each service set"
 SELFTEST = "selftest"
+GATE = "gate"
 COMMON_DIR = "sets/common/"
 SELFTEST_DIR = "selftest/"
+GATE_DIR = "gate/"
 COLUMNS = 5
 TESTS_COLUMN = 2
 
@@ -59,22 +71,28 @@ class CatalogRow:
         return {name for name in SET_NAMES if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", self.sets)}
 
     def has_marker(self) -> bool:
-        """Whether the row is marked as not moved or not written yet."""
-        text = f"{self.mode} {self.notes}"
-        return NOT_MOVED_MARKER in text or NOT_WRITTEN_MARKER in text
+        """Whether the row is marked as a check of iteration 4 that a later task writes."""
+        return NOT_WRITTEN_MARKER in f"{self.mode} {self.notes}"
 
 
 class AcceptanceIds:
-    """The check ids of the acceptance documents and of the design's mapping of the earlier checks."""
+    """The check ids of the documents: every id they mention, also inside a range, and iteration 1."""
 
     @staticmethod
     def of(documents: Iterable[Path]) -> set[str]:
-        """Every id mentioned in the documents."""
-        found: set[str] = set()
+        """Every id mentioned in the documents, the ids inside their ranges and the iteration 1 ids."""
+        found: set[str] = set(ITERATION_1_IDS)
         for document in documents:
-            found.update(
-                match.group(0) for match in ID_PATTERN.finditer(document.read_text(encoding="utf-8"))
-            )
+            found |= AcceptanceIds.in_text(document.read_text(encoding="utf-8"))
+        return found
+
+    @staticmethod
+    def in_text(text: str) -> set[str]:
+        """The ids a text mentions, ranges expanded."""
+        found = {match.group(0) for match in ID_PATTERN.finditer(text)}
+        for match in RANGE_PATTERN.finditer(text):
+            kind, iteration, first, last = match.groups()
+            found.update(f"{kind}-I{iteration}-{number:02d}" for number in range(int(first), int(last) + 1))
         return found
 
 
@@ -150,14 +168,11 @@ class CatalogFile:
 class CatalogCheck:
     """The self-check of AC-I4-06."""
 
-    def __init__(
-        self, known_ids: set[str], catalog: CatalogFile, scan: CheckTestScan, old_suite_present: bool
-    ) -> None:
+    def __init__(self, known_ids: set[str], catalog: CatalogFile, scan: CheckTestScan) -> None:
         """Check catalog against the known ids and the scanned tests."""
         self._known = known_ids
         self._catalog = catalog
         self._scan = scan
-        self._old_suite_present = old_suite_present
 
     def problems(self) -> list[str]:
         """Every inconsistency; empty when the catalog is complete and current."""
@@ -189,7 +204,7 @@ class CatalogCheck:
         for test in row.tests:
             if not self._test_in_named_set(row, test):
                 problems.append(f"{row.check_id}: test {test} is not in a set its row names ({row.sets})")
-        if NOT_MOVED_MARKER in f"{row.mode} {row.notes}" and not self._old_suite_present:
+        if NOT_MOVED_MARKER in f"{row.mode} {row.notes}":
             problems.append(f"{row.check_id}: marked '{NOT_MOVED_MARKER}' but the iteration 3 suite is gone")
         if row.named_sets() and not row.tests and not row.has_marker():
             problems.append(f"{row.check_id}: mapped to {row.sets} but no test carries the id")
@@ -201,14 +216,15 @@ class CatalogCheck:
             return EVERY_SERVICE_SET in row.sets or "all" in row.sets.split()
         if test.startswith(SELFTEST_DIR):
             return SELFTEST in row.sets
+        if test.startswith(GATE_DIR):
+            return GATE in row.sets.split()
         return any(test.startswith(f"sets/{name}/") for name in row.named_sets())
 
 
 class CatalogCli:
     """`check` prints the problems (exit 1 when there are any); `write` regenerates the Tests column."""
 
-    DOCUMENTS = ("acceptance.md", "acceptance-i3.md", "acceptance-i4.md", "design-i4.md")
-    TEST_DIRECTORIES = ("sets", "selftest")
+    TEST_DIRECTORIES = ("sets", "selftest", "gate")
 
     def __init__(self, suite_dir: Path, docs_dir: Path) -> None:
         """Use the suite at suite_dir (tests/acceptance) and the documents in docs_dir."""
@@ -217,10 +233,10 @@ class CatalogCli:
 
     def check(self) -> CatalogCheck:
         """The self-check of the suite's CATALOG.md."""
-        known = AcceptanceIds.of(self._docs_dir / name for name in self.DOCUMENTS)
+        known = AcceptanceIds.of(sorted(self._docs_dir.glob("*.md")))
         scan = CheckTestScan(self._suite_dir, self.TEST_DIRECTORIES)
         catalog = CatalogFile(self._suite_dir / "CATALOG.md")
-        return CatalogCheck(known, catalog, scan, (self._suite_dir / "checks").is_dir())
+        return CatalogCheck(known, catalog, scan)
 
     def run(self, arguments: Sequence[str]) -> int:
         """Run the command."""

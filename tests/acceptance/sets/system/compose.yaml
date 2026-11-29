@@ -1,6 +1,9 @@
 # System set (docs/design-i4.md, "System set"): the whole stack in project ta-test on the test ports (working port +
-# 10000) and throwaway secrets, as in iteration 3. The acceptance container joins every network it needs and sees the
-# run directory of the set. Applied after deploy/compose.yaml (no service-set overlay).
+# 10000) and throwaway secrets, as in iteration 3. Applied after deploy/compose.yaml (no service-set overlay).
+#
+# `acceptance` joins every network it needs (web, Loki, Prometheus, Grafana, RabbitMQ, the backend services) and sees
+# the run directory of the set. `acceptance-host` is the same image on the host network: it reaches the administrator
+# ports on 127.0.0.1 the way a program on the laptop does (AC-I2-19). Both exist only while the set runs.
 services:
   acceptance:
     networks: [backend, frontend, observability]
@@ -14,7 +17,56 @@ services:
       ACCOUNT_DIR: /run-data/account
       SECRETS_DIR: /run-data/secrets
       FIXTURE_DIR: /fixtures
+      PUBLISHED_PORTS: ${ACCEPTANCE_PUBLISHED_PORTS:-}
       SET_CANDLE_INTERVAL_MS: ${SET_CANDLE_INTERVAL_MS:-2000}
     volumes:
       - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
       - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro
+
+  acceptance-host:
+    profiles: ["acceptance"]
+    image: trader-assistant/acceptance:local
+    user: "${ACCEPTANCE_USER:-1000:1000}"
+    restart: "no"
+    network_mode: host
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    shm_size: 256m
+    mem_limit: 512m
+    cpus: 1.0
+    working_dir: /acceptance
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      ACCEPTANCE_SET: system
+      ACCEPTANCE_FORCE_FAIL: ${ACCEPTANCE_FORCE_FAIL:-0}
+      WEB_URL: http://127.0.0.1:${WEB_PORT:?set by run-set.sh}
+      GATEWAY_URL: http://127.0.0.1:${WEB_PORT:?set by run-set.sh}
+      MARKET_DATA_URL: http://127.0.0.1:${WEB_PORT:?set by run-set.sh}
+      STRATEGY_EXECUTION_URL: http://127.0.0.1:${WEB_PORT:?set by run-set.sh}
+      KAFKA_BOOTSTRAP: 127.0.0.1:${KAFKA_ADMIN_PORT:?set by run-set.sh}
+      GRAFANA_URL: http://127.0.0.1:${GRAFANA_PORT:?set by run-set.sh}
+      PROMETHEUS_URL: http://127.0.0.1:${PROMETHEUS_PORT:?set by run-set.sh}
+      RABBITMQ_MANAGEMENT_URL: http://127.0.0.1:${RABBITMQ_UI_PORT:?set by run-set.sh}
+      RABBITMQ_AMQP_HOST: 127.0.0.1
+      KAFKA_UI_PORT: ${KAFKA_UI_PORT:?set by run-set.sh}
+      GENERATOR_CANDLE_INTERVAL_MS: ${GENERATOR_CANDLE_INTERVAL_MS:-2000}
+      SET_CANDLE_INTERVAL_MS: ${SET_CANDLE_INTERVAL_MS:-2000}
+      ACCEPTANCE_RUN_DIR: /run-data
+      CONTRACTS_DIR: /contracts
+      DEPLOY_DEFAULTS_FILE: /deploy/.env.example
+      ACCOUNT_DIR: /run-data/account
+      SECRETS_DIR: /run-data/secrets
+      FIXTURE_DIR: /fixtures
+      PUBLISHED_PORTS: ${ACCEPTANCE_PUBLISHED_PORTS:-}
+    volumes:
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/acceptance:/acceptance:ro
+      - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/contracts:/contracts:ro
+      - ${ACCEPTANCE_ROOT:?set by run-set.sh}/deploy/.env.example:/deploy/.env.example:ro

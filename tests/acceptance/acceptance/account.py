@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from acceptance.config import Settings
 
 USERNAME_FILE = "username"
 PASSWORD_FILE = "password"
+SECRETS_DIR_VARIABLE = "SECRETS_DIR"
 
 
 @dataclass(frozen=True)
@@ -46,8 +48,8 @@ class SecretFiles:
 
     @classmethod
     def from_environment(cls) -> SecretFiles:
-        """The secrets of the current run."""
-        return cls(Settings.from_environment().secrets_dir)
+        """The secrets of the current run (SECRETS_DIR, set for the iteration 3 suite and for every set)."""
+        return cls(Path(os.environ[SECRETS_DIR_VARIABLE]))
 
     def read(self, name: str) -> str:
         """Content of a secret file without its trailing newline."""

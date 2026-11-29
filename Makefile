@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-i3 secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -196,23 +196,12 @@ acceptance-selftest: acceptance-image ## Selection and catalog self-check (no st
 	@echo "== selection of the working copy (as make acceptance-plan BASE=$(BASE))"
 	@$(MAKE) --no-print-directory acceptance-plan BASE=$(BASE)
 
+acceptance-measure: acceptance-image ## AC-I2-15 at the gate: make measure of PROJECT's stack (a run active >= 10 min), judged
+	@PROJECT=$(PROJECT) tests/acceptance/measure-check.sh
+
 acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acceptance/CATALOG.md from the code
 	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo -w /repo/tests/acceptance \
 	  $(ACCEPTANCE_IMAGE) python -m acceptance.setcatalog write /repo/docs
-
-# The acceptance suite of iteration 3 (fast set), until T-I4-05 moves its checks into the sets. It brings up and rebuilds
-# its own stack in the ta-test project on its own throwaway secrets.
-acceptance-i3: ## Run the iteration 3 acceptance suite in the ta-test project (until T-I4-05; takes about 50 minutes)
-	$(call TEST_RUN,acceptance-run)
-
-acceptance-regression: ## Run the (R) checks and the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project
-	$(call TEST_RUN,acceptance-regression-run)
-
-acceptance-run:
-	PROJECT=$(PROJECT) tests/acceptance/run.sh
-
-acceptance-regression-run:
-	PROJECT=$(PROJECT) tests/acceptance/run.sh regression
 
 agent-status: ## Read-only status of the Claude Code agents: states, background tasks, plans, stuck work (ARGS=--line)
 	@tools/agent-status/agent-status $(ARGS)

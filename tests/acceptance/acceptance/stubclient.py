@@ -81,6 +81,13 @@ class StubClient:
         answer: JsonObject = reply.json()
         return answer
 
+    def close_sockets(self, code: int) -> JsonObject:
+        """POST /_stub/ws-close: the stub closes its open WebSocket connections with code."""
+        reply = httpx.post(f"{self._base_url}/_stub/ws-close", json={"code": code}, timeout=REQUEST_TIMEOUT_S)
+        reply.raise_for_status()
+        answer: JsonObject = reply.json()
+        return answer
+
 
 class LocalStub:
     """A stub process inside the acceptance container (for sets without a stub container), on 127.0.0.1."""

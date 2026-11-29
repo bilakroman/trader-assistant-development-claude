@@ -5,7 +5,7 @@ set -eu
 cd /acceptance
 ruff format --check --cache-dir /tmp/ruff .
 ruff check --cache-dir /tmp/ruff .
-mypy --cache-dir /tmp/mypy acceptance checks conftest.py stubs selftest select.py
+mypy --cache-dir /tmp/mypy acceptance stubs selftest gate select.py
 mypy --cache-dir /tmp/mypy sets/conftest.py sets/common
 for set_dir in sets/*/; do
   [ "${set_dir}" = "sets/common/" ] && continue

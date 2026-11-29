@@ -1,5 +1,5 @@
 // Contract-bound stub gateway for the web checks (no real T-I2-07 gateway needed): session login
-// (user "owner", password from MOCK_PASSWORD), candles for M1/M5/M15, runs (start/stop/latest with 409),
+// (user "owner", password from MOCK_PASSWORD), candles for M1/M3/M5/M15, runs (start/stop/latest with 409),
 // paged events and /ws with the subscribe protocol. A started run turns running after 1 s and
 // publishes a MARKER every 10 s. Data is synthetic and lives in memory.
 import { createServer } from 'node:http';
@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT ?? 8080);
 const PASSWORD = process.env.MOCK_PASSWORD ?? 'mock-password';
 const MARKER_INTERVAL_MS = Number(process.env.MARKER_INTERVAL_MS ?? 10000);
 const COOKIE = 'ta_session';
-const MINUTES = { M1: 1, M5: 5, M15: 15 };
+const MINUTES = { M1: 1, M3: 3, M5: 5, M15: 15 };
 const history = JSON.parse(
   readFileSync(new URL('../fixtures/history.json', import.meta.url), 'utf8'),
 ).items;

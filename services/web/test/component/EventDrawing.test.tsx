@@ -67,6 +67,7 @@ const EXPECTED_TIMES =
 describe('Event drawing by type on every timeframe', () => {
   const candleTimes: Record<string, string> = {
     M1: EXPECTED_TIMES,
+    M3: '2026-01-05T00:03:00Z,2026-01-05T00:09:00Z,2026-01-05T00:15:00Z,2026-01-05T00:18:00Z,2026-01-05T00:18:00Z,2026-01-05T00:24:00Z',
     M5: EXPECTED_TIMES,
     M15: '2026-01-05T00:00:00Z,2026-01-05T00:00:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z,2026-01-05T00:15:00Z',
     H1: Array.from({ length: 6 }, () => '2026-01-05T00:00:00Z').join(','),

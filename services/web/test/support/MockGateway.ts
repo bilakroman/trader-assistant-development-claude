@@ -38,6 +38,7 @@ export class MockGateway implements Fetcher {
 
   constructor() {
     this.candles.set('M1', [...Fixtures.history().items]);
+    this.candles.set('M3', Fixtures.candles('M3', '2026-01-04T21:00:00Z', 300));
     this.candles.set('M5', Fixtures.candles('M5', '2026-01-04T21:00:00Z', 300));
     this.candles.set('M15', Fixtures.candles('M15', '2026-01-03T05:00:00Z', 300));
     this.candles.set('H1', Fixtures.candles('H1', '2025-12-24T00:00:00Z', 300));

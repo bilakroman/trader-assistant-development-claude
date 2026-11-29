@@ -3,9 +3,10 @@ import { InvalidModelError } from '../../../src/domain/errors';
 import { Timeframe } from '../../../src/domain/Timeframe';
 
 describe('Timeframe', () => {
-  it('parses the four contract names', () => {
+  it('parses the five chart names in switcher order', () => {
     expect(Timeframe.all().map((timeframe) => Timeframe.parse(timeframe.name))).toEqual([
       Timeframe.M1,
+      Timeframe.M3,
       Timeframe.M5,
       Timeframe.M15,
       Timeframe.H1,
@@ -27,6 +28,23 @@ describe('Timeframe', () => {
     );
     expect(new Date(Timeframe.M15.candleOpenMs(instant)).toISOString()).toBe(
       '2026-01-05T00:00:00.000Z',
+    );
+  });
+
+  it('rounds an M5 event time at 10:05 down to the M3 candle of 10:03', () => {
+    const instant = Date.parse('2026-01-05T10:05:00Z');
+
+    expect(new Date(Timeframe.M3.candleOpenMs(instant)).toISOString()).toBe(
+      '2026-01-05T10:03:00.000Z',
+    );
+  });
+
+  it('keeps the M3 grid aligned to the UTC minute divisible by three', () => {
+    const instant = Date.parse('2026-01-05T10:06:00Z');
+
+    expect(Timeframe.M3.candleOpenMs(instant)).toBe(instant);
+    expect(new Date(Timeframe.M3.candleOpenMs(instant - 1)).toISOString()).toBe(
+      '2026-01-05T10:03:00.000Z',
     );
   });
 

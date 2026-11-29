@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 OWNER DECISION on CR-T-I4-09-1: strategy-management does NOT check the strategy's main timeframe at its
+  start (not its responsibility); the design-i3 sentence meant the check at run start, which strategy-execution does
+  (start_rejected). No service change. The management part of AC-I4-11 is aligned with this in T-I4-09 (M3 accepted
+  as a valid DEFAULT_STRATEGY_TIMEFRAME, an unknown value refused). FOR THE DOCUMENTATION REPOSITORY AT THE END OF THE
+  ITERATION: record CR-T-I4-09-1 and this decision; reword design-i3.md line 95 and the strategy-management part of
+  AC-I4-11 in acceptance-i4.md accordingly.
+
 - 2026-11-29 T-I4-07 ACCEPTED, PR 59 merged. Lead re-run (lock wait loop, no model polling): lint 0 and test 0 in the
   four services, counts as reported (265 / 276 / 296 / 195). Paths inside the allowed set (verifier).
 
@@ -244,6 +251,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
   and tell the owner; D-069 no automatic CI retries, every CI failure and manual re-run reported and recorded below;
   never delete CI caches, images or volumes without consent; merge `integration/i4` into `main` only after the owner
   confirms AC-I4-16.
+
+## Open items for the documentation repository (end of iteration)
+
+- CR-T-I4-09-1 + owner decision 2026-11-29: strategy-management does not check the main timeframe at its start; reword
+  design-i3.md line 95 and the strategy-management part of AC-I4-11.
+- CR-T-I4-* not yet in the register: 01-1, 04-1, 05-1, 05-2, 10-1, 09-1; CR-T-I4-05-2 needs NC-I2-07 in acceptance.md.
 
 ## Task status
 

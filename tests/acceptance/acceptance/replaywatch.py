@@ -7,22 +7,28 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from acceptance.bridge import HostBridge
-from acceptance.candlereader import FAR_FUTURE, CandleReader, SourceReader
+from acceptance.candlereader import FAR_FUTURE, PAGE_LIMIT, CandleReader, SourceReader
 from acceptance.contracts import ContractKind, ContractValidator
 from acceptance.jsontypes import JsonObject
 from acceptance.kafka import ParsedMessage, TopicTap, ValidatedView
 from acceptance.oracle import parse_utc
 from acceptance.polling import Poller
+from acceptance.rest import ApiResponse
 
 CANDLES_TOPIC = "market.candles.v1"
 RESTART_OPERATION = "market-data-restart"
 BRIDGE_TIMEOUT_S = 180.0
 TIMEFRAMES = ("M1", "M5", "M15", "H1")
+# M3 (iteration 4) is read in the same snapshots but kept apart: its answers are judged only by the M3 checks,
+# so that the checks of iteration 3 on the same replay do not depend on it. Fewer than PAGE_LIMIT M3 candles
+# exist in the fixture, so one request reads the whole history.
+M3 = "M3"
 SNAPSHOT_PROGRESS = (0.15, 0.55)
 FIRST_CANDLE_TIMEOUT_S = 120.0
 FINISH_TIMEOUT_S = 300.0
 SETTLE_S = 3.0
 POLL_S = 0.2
+HTTP_OK = 200
 
 
 @dataclass(frozen=True)
@@ -33,6 +39,23 @@ class Snapshot:
     cursor_after: datetime
     with_to: dict[str, list[JsonObject]]
     without_to: dict[str, list[JsonObject]]
+    m3_with_to: ApiResponse | None = None
+    m3_without_to: ApiResponse | None = None
+
+    def m3(self) -> Snapshot:
+        """The M3 answers of the same moment as a snapshot of their own; fails unless both answered 200."""
+        with_to = self._m3_items("to=far future", self.m3_with_to)
+        without_to = self._m3_items("no to", self.m3_without_to)
+        return Snapshot(self.cursor_before, self.cursor_after, {M3: with_to}, {M3: without_to})
+
+    @staticmethod
+    def _m3_items(name: str, reply: ApiResponse | None) -> list[JsonObject]:
+        assert reply is not None, f"M3 {name}: not requested"
+        assert reply.status_code == HTTP_OK, (
+            f"M3 {name}: GET candles answered {reply.status_code}: {reply.body}"
+        )
+        assert len(reply.items) < PAGE_LIMIT, f"M3 {name}: more M3 candles than one page"
+        return reply.items
 
 
 @dataclass
@@ -120,6 +143,8 @@ class ReplayWatcher:
     def _snapshot(self, cursor_before: datetime) -> Snapshot:
         with_to = {tf: self._candles.history(tf, FAR_FUTURE) for tf in TIMEFRAMES}
         without_to = {tf: self._candles.latest(tf) for tf in TIMEFRAMES}
+        m3_with_to = self._candles.reply(M3, to=FAR_FUTURE, limit=str(PAGE_LIMIT))
+        m3_without_to = self._candles.reply(M3, limit=str(PAGE_LIMIT))
         after = self._sources.cursor()
         assert after is not None, "the cursor vanished"
-        return Snapshot(cursor_before, after, with_to, without_to)
+        return Snapshot(cursor_before, after, with_to, without_to, m3_with_to, m3_without_to)

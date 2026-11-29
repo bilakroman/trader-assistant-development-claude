@@ -37,6 +37,33 @@ sm_unknown_strategy() {
   set_compose up -d --no-deps --wait --wait-timeout "${SM_WAIT_S}" strategy-management
 }
 
+# default-timeframe TIMEFRAME=<timeframe> FACT=<name> (AC-I4-11): strategy-management created again with
+# DEFAULT_STRATEGY_TIMEFRAME=<timeframe> (the set's demo strategy, main timeframe M5) and watched as for NC-I3-04;
+# facts/<name>-ready.txt is `ready` or `not-ready`, facts/<name>.log its log. Afterwards it is created again with the
+# set's configuration and must be ready.
+SM_TIMEFRAME_PATTERN='^[A-Z][A-Z0-9]{0,3}$'
+SM_FACT_PATTERN='^[a-z0-9-]+$'
+sm_default_timeframe() {
+  local pair timeframe="" fact="" waited=0 verdict=not-ready cid
+  for pair in "$@"; do
+    [[ "${pair%%=*}" == TIMEFRAME ]] && timeframe="${pair#*=}"
+    [[ "${pair%%=*}" == FACT ]] && fact="${pair#*=}"
+  done
+  [[ "${timeframe}" =~ ${SM_TIMEFRAME_PATTERN} ]] || { echo "invalid timeframe '${timeframe}'" >&2; return 1; }
+  [[ "${fact}" =~ ${SM_FACT_PATTERN} ]] || { echo "invalid fact name '${fact}'" >&2; return 1; }
+  (export DEFAULT_STRATEGY_TIMEFRAME="${timeframe}" && set_compose up -d --no-deps strategy-management) || return 1
+  cid="$(set_compose ps -a -q strategy-management)"
+  [[ -n "${cid}" ]] || return 1
+  while ((waited < SM_NOT_READY_WATCH_S)); do
+    [[ "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "${cid}")" == healthy ]] && verdict=ready
+    sleep "${SM_PROBE_STEP_S}"
+    waited=$((waited + SM_PROBE_STEP_S))
+  done
+  echo "${verdict}" >"${FACTS}/${fact}-ready.txt"
+  docker logs "${cid}" >"${FACTS}/${fact}.log" 2>&1
+  set_compose up -d --no-deps --wait --wait-timeout "${SM_WAIT_S}" strategy-management
+}
+
 # default-strategy [STRATEGY=<id>] (AC-I3-11): strategy-management and its worker created again with
 # DEFAULT_STRATEGY_ID=<id>, as the stack is started for each demo strategy (only strategy-management restarts between the
 # strategies here; market-data is not part of this set); without STRATEGY with the set's configuration again.
@@ -59,6 +86,7 @@ declare -A SET_OPS=(
   [restart-set]="sm_stack_restart"
   [unknown-strategy]="sm_unknown_strategy"
   [default-strategy]="sm_default_strategy"
+  [default-timeframe]="sm_default_timeframe"
   [stop-rabbitmq]="sm_stop_rabbitmq"
   [start-rabbitmq]="sm_start_rabbitmq"
 )

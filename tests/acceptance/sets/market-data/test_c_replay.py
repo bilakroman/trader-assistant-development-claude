@@ -1,4 +1,6 @@
-"""Replay checks of the market-data set on one watched replay: AC-I3-04, 05, 06, 07 and NC-I3-05 (replay).
+"""Replay checks of the market-data set on one watched replay: AC-I3-04, 05, 06, 07, NC-I3-05 (replay), the M3
+checks of iteration 4 on the same replay (AC-I4-08) and the upgrade of a store without M3 after it (AC-I4-09
+b).
 
 Moved from checks/test_i3_replay.py and checks/test_i3_import.py::test_NC_I3_05_replay with the same
 conditions; the REST answers come from market-data itself instead of the gateway. The part of AC-I3-05 that
@@ -8,16 +10,28 @@ published) stays in the system set.
 
 from __future__ import annotations
 
+import time
 from datetime import timedelta
 
 import pytest
 
 from acceptance.bridge import HostBridge
 from acceptance.candlereader import CandleComparison, CandleReader, ImportedReader, SourceReader
-from acceptance.contracts import ContractValidator
+from acceptance.contracts import ContractKind, ContractValidator
+from acceptance.kafka import TopicTap, ValidatedView
 from acceptance.marketrules import ReplayRules, StreamRules
 from acceptance.marketset import MarketDataHost
-from acceptance.oracle import AGGREGATED, CsvFixture, OracleCandle, StreamOracle, format_utc
+from acceptance.oracle import (
+    AGGREGATED,
+    AGGREGATED_WITH_M3,
+    M3,
+    CsvFixture,
+    OracleCandle,
+    StreamOracle,
+    format_utc,
+    parse_utc,
+)
+from acceptance.polling import Poller
 from acceptance.replaywatch import ReplayRecording, ReplayWatcher
 from acceptance.rest import GatewayApi
 from acceptance.setconfig import SetSettings
@@ -27,6 +41,14 @@ REPLAY = {"MARKET_DATA_MODE": "replay", "REPLAY_CANDLES_PER_SECOND": str(RATE)}
 INSTRUMENT = "EURUSD"
 UNKNOWN_INSTRUMENT = "USDJPY"
 SMALL_LIMIT = 100
+CANDLES_TOPIC = "market.candles.v1"
+M3_MINUTES = 3
+# AC-I4-09 (b): the replay has finished; market-data starts again with `continue` on the store without M3.
+UPGRADE = {**REPLAY, "REPLAY_ON_RESTART": "continue"}
+UPGRADE_KEYS = ("M1", "M5", "M15", "H1")
+FINISH_TIMEOUT_S = 120.0
+SETTLE_S = 3.0
+POLL_S = 0.5
 
 
 @pytest.fixture(scope="module")
@@ -134,3 +156,99 @@ def test_NC_I3_05_internal_endpoint_errors(
     assert [item["open_time"] for item in reply.items] == [
         format_utc(row.open_time) for row in eurusd.rows[:SMALL_LIMIT]
     ], "the candles are not the oldest ones in time order"
+
+
+@pytest.fixture(scope="module")
+def oracle_with_m3(eurusd: CsvFixture) -> StreamOracle:
+    """The oracle's stream of iteration 4: M3 first among the aggregates."""
+    return StreamOracle(eurusd.rows, AGGREGATED_WITH_M3)
+
+
+def test_AC_I4_08_m3_on_the_stream(recording: ReplayRecording, oracle_with_m3: StreamOracle) -> None:
+    """market.candles.v1 from the first message: closed M3 = oracle, aligned, M3 M5 M15 H1 after each M1."""
+    messages = recording.messages
+    m3 = [m.payload for m in messages if m.payload["timeframe"] == M3]
+    assert m3, f"no M3 message among the {len(messages)} messages of the replay"
+    misaligned = [p["open_time"] for p in m3 if parse_utc(str(p["open_time"])).minute % M3_MINUTES]
+    assert not misaligned, f"M3 open_time not on a minute divisible by 3: {misaligned[:5]}"
+    keys = {f"{p['instrument']}:{p['timeframe']}" for p in m3}
+    assert keys == {f"{INSTRUMENT}:{M3}"}, keys
+    sequences = [int(p["sequence"]) for p in m3]
+    rising = all(later > earlier for earlier, later in zip(sequences, sequences[1:], strict=False))
+    assert rising, f"sequence of {INSTRUMENT}:{M3} does not strictly increase"
+    StreamRules.every_aggregate_after_each_m1(messages, AGGREGATED_WITH_M3)
+    StreamRules.closed_candles_equal_oracle(messages, oracle_with_m3, (M3,))
+    StreamRules.aggregate_closes_after_its_minutes(messages)
+
+
+def test_AC_I4_08_m3_history_and_internal_endpoint(
+    recording: ReplayRecording,
+    eurusd: CsvFixture,
+    oracle_with_m3: StreamOracle,
+    reader: CandleReader,
+    internal: ImportedReader,
+) -> None:
+    """Public M3 history within the cursor during the replay, = oracle at the end; internal M3 = oracle."""
+    assert recording.snapshots, "no snapshot was taken while the replay ran"
+    for snapshot in recording.snapshots:
+        ReplayRules.history_limited_to_cursor(snapshot.m3(), eurusd, oracle_with_m3)
+    assert recording.final_source["state"] == "finished", recording.final_source
+    expected = oracle_with_m3.closed(M3)
+    served = reader.history(M3)
+    difference = CandleComparison.difference(served, expected)
+    assert difference is None, f"public M3 after the end of the data: {difference}"
+    end = eurusd.last_time + timedelta(minutes=1)
+    imported = internal.range(M3, eurusd.first_time - timedelta(hours=1), end)
+    difference = CandleComparison.difference(imported, expected)
+    assert difference is None, f"internal M3 over the full range: {difference}"
+
+
+def test_AC_I4_09_b_store_without_m3_gets_m3_at_start(
+    set_settings: SetSettings,
+    validator: ContractValidator,
+    recording: ReplayRecording,
+    market_host: MarketDataHost,
+    sources: SourceReader,
+    reader: CandleReader,
+) -> None:
+    """A store with M1, M5, M15, H1 and no M3, then a start: every M3 candle of the stored M1 period exists
+    and equals the oracle; no M1 candle changed; the sequence of the other keys did not move back."""
+    assert recording.final_source["state"] == "finished", recording.final_source
+    market_host.configure(UPGRADE)
+    market_host.drop_m3()
+    before = market_host.stored_candles("ac-i4-09-before")
+    assert M3 not in before.counts, f"M3 candles are still stored: {before.counts}"
+    missing = [key for key in UPGRADE_KEYS if not before.counts.get(key)]
+    assert not missing, f"the store lacks {missing} before the start: {before.counts}"
+    tap = TopicTap(set_settings.kafka_bootstrap, CANDLES_TOPIC, from_beginning=False)
+    tap.start()
+    try:
+        market_host.start()
+        Poller(POLL_S).until(
+            lambda: True if sources.read()["state"] == "finished" else None, FINISH_TIMEOUT_S, "`finished`"
+        )
+        time.sleep(SETTLE_S)
+        published = ValidatedView(tap, ContractKind.CANDLE_MESSAGE, validator).refresh()
+    finally:
+        tap.stop()
+    after = market_host.stored_candles("ac-i4-09-after")
+    assert after.m1_checksum == before.m1_checksum and after.counts["M1"] == before.counts["M1"], (
+        "the stored M1 candles changed at the start"
+    )
+    for key in UPGRADE_KEYS:
+        assert after.max_sequences[key] >= before.max_sequences[key], (
+            f"the highest sequence of {key} moved back: "
+            f"{before.max_sequences[key]} -> {after.max_sequences[key]}"
+        )
+    for message in published:
+        timeframe = str(message.payload["timeframe"])
+        if timeframe in before.max_sequences:
+            assert int(message.payload["sequence"]) > before.max_sequences[timeframe], (
+                f"{timeframe} published with sequence {message.payload['sequence']}, "
+                f"not above the stored {before.max_sequences[timeframe]}"
+            )
+    stored_m1 = [OracleCandle.from_json(item) for item in reader.history("M1")]
+    expected = StreamOracle(stored_m1, AGGREGATED_WITH_M3).closed(M3)
+    served = reader.history(M3)
+    difference = CandleComparison.difference(served, expected)
+    assert difference is None, f"M3 built from the stored M1 candles: {difference}"

@@ -1,7 +1,7 @@
-"""The independent oracle of iteration 3: expected candles, expected stream and expected strategy events.
+"""The independent oracle: expected candles, expected stream and expected strategy events.
 
-Written from rule 6 of contracts/streams.md and the demo strategy table of docs/design-i3.md.
-It shares no code with the services.
+Written from rule 6 of contracts/streams.md (M3 from contract set 1.3.0, iteration 4) and the demo strategy
+table of docs/design-i3.md. It shares no code with the services.
 """
 
 from __future__ import annotations
@@ -15,8 +15,13 @@ from pathlib import Path
 
 CSV_TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 M1 = "M1"
+M3 = "M3"
+# The aggregated timeframes of iteration 3, in their order of publication; the checks of iterations 1 .. 3
+# compare these (their pass conditions name them) and the sets that play market-data publish them.
 AGGREGATED = ("M5", "M15", "H1")
-MINUTES = {"M1": 1, "M5": 5, "M15": 15, "H1": 60}
+# Iteration 4: market-data publishes M3 first after an M1 version (streams.md rule 6, contract set 1.3.0).
+AGGREGATED_WITH_M3 = (M3, *AGGREGATED)
+MINUTES = {"M1": 1, "M3": 3, "M5": 5, "M15": 15, "H1": 60}
 MAIN_TIMEFRAME = "M5"
 EXTRA_TIMEFRAME = "H1"
 EVERY_FIFTH = "every-fifth-candle"
@@ -42,6 +47,18 @@ def parse_utc(text: str) -> datetime:
 def format_utc(moment: datetime) -> str:
     """The timestamp form of the contracts."""
     return moment.astimezone(UTC).strftime(TIMESTAMP_FORMAT)
+
+
+class Alignment:
+    """Where the intervals of a timeframe start: minutes since the epoch divisible by its length (UTC)."""
+
+    @staticmethod
+    def start(moment: datetime, timeframe: str) -> datetime:
+        """open_time of the candle of timeframe whose interval contains moment."""
+        minutes = MINUTES[timeframe]
+        epoch_minutes = int(moment.timestamp()) // 60
+        whole_minute = moment.replace(second=0, microsecond=0)
+        return whole_minute - timedelta(minutes=epoch_minutes % minutes)
 
 
 @dataclass(frozen=True)
@@ -147,19 +164,26 @@ class CsvFixture:
 
 
 class StreamOracle:
-    """The expected messages of market.candles.v1 for a sequence of M1 candles (rule 6, with gaps)."""
+    """The expected messages of market.candles.v1 for a sequence of M1 candles (rule 6, with gaps).
 
-    def __init__(self, rows: Sequence[OracleCandle]) -> None:
+    `aggregated` are the aggregated timeframes in their order of publication after each M1 version: those of
+    iteration 3 by default, AGGREGATED_WITH_M3 for the stream of iteration 4.
+    """
+
+    def __init__(self, rows: Sequence[OracleCandle], aggregated: Sequence[str] = AGGREGATED) -> None:
         """Compute the whole stream once; it is small."""
+        unknown = [timeframe for timeframe in aggregated if timeframe == M1 or timeframe not in MINUTES]
+        if unknown:
+            raise ValueError(f"not an aggregated timeframe: {unknown}")
         self._messages: list[OracleMessage] = []
         self._m1_positions: list[int] = []
         open_aggregates: dict[str, OracleCandle] = {}
         for row in rows:
             self._m1_positions.append(len(self._messages))
             self._messages.append(OracleMessage(row, True))
-            for timeframe in AGGREGATED:
+            for timeframe in aggregated:
                 self._feed(open_aggregates, timeframe, row)
-        for timeframe in AGGREGATED:
+        for timeframe in aggregated:
             if timeframe in open_aggregates:
                 self._messages.append(OracleMessage(open_aggregates.pop(timeframe), True))
 
@@ -189,8 +213,7 @@ class StreamOracle:
 
     def _feed(self, open_aggregates: dict[str, OracleCandle], timeframe: str, row: OracleCandle) -> None:
         minutes = MINUTES[timeframe]
-        epoch_minutes = int(row.open_time.timestamp()) // 60
-        start = row.open_time - timedelta(minutes=epoch_minutes % minutes)
+        start = Alignment.start(row.open_time, timeframe)
         current = open_aggregates.get(timeframe)
         if current is not None and current.open_time != start:
             self._messages.append(OracleMessage(current, True))

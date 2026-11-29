@@ -21,6 +21,11 @@ IMPORT = "market-data-import"
 DUMP = "market-data-dump"
 REPLAY_RESET = "market-data-replay-reset"
 RUN_ONCE = "market-data-run"
+CANDLE_FACTS = "market-data-candle-facts"
+DROP_M3 = "market-data-drop-m3"
+TIMEFRAME_TAG = "tf"
+M1_TAG = "m1"
+TIMEFRAME_FIELDS = 4
 FIXTURES_DIRECTORY = "fixtures"
 UNSET_DIRECTORY = "unset"
 MISSING_DIRECTORY = "missing"
@@ -79,6 +84,32 @@ class CommandOutcome:
     output: str
     import_containers: int = 0
     memory: tuple[ImportMemory, ...] = ()
+
+
+@dataclass(frozen=True)
+class StoredCandles:
+    """What the store holds for source histdata and EURUSD (ops.sh of the set, market-data-candle-facts)."""
+
+    counts: dict[str, int]
+    max_sequences: dict[str, int]
+    m1_checksum: str
+
+    @classmethod
+    def read(cls, facts: HostFacts, name: str) -> StoredCandles:
+        """Parse facts/<name>.txt."""
+        counts: dict[str, int] = {}
+        sequences: dict[str, int] = {}
+        checksum = ""
+        for line in facts.text(f"{name}.txt").splitlines():
+            fields = line.split("|")
+            if fields[0] == TIMEFRAME_TAG and len(fields) == TIMEFRAME_FIELDS:
+                counts[fields[1]] = int(fields[2])
+                sequences[fields[1]] = int(fields[3])
+            elif fields[0] == M1_TAG and len(fields) == 2:
+                checksum = fields[1]
+            else:
+                raise AssertionError(f"{name}: unexpected line of the candle facts {line!r}")
+        return cls(counts, sequences, checksum)
 
 
 class MarketDataHost:
@@ -151,6 +182,15 @@ class MarketDataHost:
         line = self._facts.text(f"{name}-row.txt").strip()
         assert line.startswith("row|"), f"the row {csv_time} is not stored: {line!r}"
         return Decimal(line.split("|")[1])
+
+    def stored_candles(self, name: str) -> StoredCandles:
+        """Counts and highest sequences per timeframe and the M1 checksum of the stored histdata candles."""
+        self._bridge.perform(CANDLE_FACTS, OPERATION_TIMEOUT_S, {"FACT_NAME": name})
+        return StoredCandles.read(self._facts, name)
+
+    def drop_m3(self) -> None:
+        """Stop market-data and delete every stored M3 candle (a store as iteration 3 left it)."""
+        self._bridge.perform(DROP_M3, OPERATION_TIMEOUT_S)
 
     def replay_reset(self) -> None:
         """Stop market-data, `make replay-reset`, start market-data again."""

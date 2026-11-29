@@ -24,6 +24,7 @@ from pathlib import Path
 
 from acceptance.jsontypes import JsonObject
 from acceptance.oracle import (
+    AGGREGATED_WITH_M3,
     M1,
     MAIN_TIMEFRAME,
     CsvFixture,
@@ -42,7 +43,8 @@ SYNTHETIC = "synthetic"
 HISTDATA = "histdata"
 RUNNING = "running"
 FINISHED = "finished"
-TIMEFRAMES = frozenset((M1, "M5", "M15", "H1"))
+# The timeframes of market-data of iteration 4: M3 first among the aggregates (streams.md rule 6).
+TIMEFRAMES = frozenset((M1, *AGGREGATED_WITH_M3))
 GENERATOR_COPIES = 4
 GENERATOR_HISTORY_COPIES = 3
 GENERATOR_COPY_SHIFT = timedelta(weeks=1)
@@ -67,7 +69,7 @@ class ScenarioData:
 
     def __init__(self, rows: Sequence[OracleCandle], with_versions: bool) -> None:
         """rows in time order; with_versions adds the three in-progress M1 versions of generator mode."""
-        oracle = StreamOracle(rows)
+        oracle = StreamOracle(rows, AGGREGATED_WITH_M3)
         messages = oracle.messages
         starts = [index for index, message in enumerate(messages) if message.candle.timeframe == M1]
         steps: list[FeedStep] = []

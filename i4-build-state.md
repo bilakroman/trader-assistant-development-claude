@@ -4,6 +4,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-09 worker 1 handed back (context 349k): PARTIAL at 52e581a, all checks written; selftest 0; market-data
+  22 earlier PASS / 6 new FAIL (M3 reason); gateway 19 PASS / 3 AC-I4-10 FAIL (M3 reason); run-all stopped after gateway.
+  Fresh worker 2 (Sonnet) started: strategy-execution, strategy-management, strategy-outcomes, web on the 88adb7d
+  services, report, PR. Usage 10 % (new window), 7d 81 %.
+
 - 2026-11-29 T-I4-08 ACCEPTED, PR 58 merged (eca4975, CI 46267729301 green). Worker (Haiku): test-web 278 passed, lint 0,
   web set 23/23 (12:39). Lead review: Timeframe.M3 + all() order, MarkerLayout unchanged (places by candle open),
   tests for M5 10:05 on M3 10:03 and H1. Lead re-run: lint-web 0, test-web 278 passed. AC-I4-12 not yet in the set

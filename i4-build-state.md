@@ -4,6 +4,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-09 ACCEPTED (first part), PR 60 merged (9c142c0, CI 46305511752 green). Management part of AC-I4-11
+  aligned with the owner decision: DEFAULT_STRATEGY_TIMEFRAME=M3 accepted (fails on 88adb7d for the M3 reason), M2
+  refused with a line naming the variable (passes). selftest 0 (42). Paths inside tests/acceptance, plans, reports, CR.
+  Second part (every new check passes after T-I4-06..08) at integration. Waiting for T-I4-06.
+
 - 2026-11-29 OWNER DECISION on CR-T-I4-09-1: strategy-management does NOT check the strategy's main timeframe at its
   start (not its responsibility); the design-i3 sentence meant the check at run start, which strategy-execution does
   (start_rejected). No service change. The management part of AC-I4-11 is aligned with this in T-I4-09 (M3 accepted
@@ -275,7 +280,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-06 | worker (Sonnet) started 2026-11-29 | task/T-I4-06 | after the gate |
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
-| T-I4-09 | worker (Sonnet) started 2026-11-29 | task/T-I4-09 | after the gate; agent that wrote no services |
+| T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | not started | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 

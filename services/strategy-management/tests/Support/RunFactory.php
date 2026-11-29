@@ -18,13 +18,13 @@ final class RunFactory
 {
     public const RUN_ID = '6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11';
 
-    public static function starting(?DateTimeImmutable $at = null, string $id = self::RUN_ID): Run
+    public static function starting(?DateTimeImmutable $at = null, string $id = self::RUN_ID, Timeframe $timeframe = Timeframe::M5): Run
     {
         $run = Run::requestStart(
             RunId::fromString($id),
             StrategyId::fromString('every-fifth-candle'),
             Instrument::fromString('EURUSD'),
-            Timeframe::M5,
+            $timeframe,
             RunMode::Live,
             $at ?? new DateTimeImmutable('2026-11-13T10:00:00Z'),
         );

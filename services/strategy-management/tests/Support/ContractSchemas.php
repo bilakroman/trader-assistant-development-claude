@@ -15,10 +15,12 @@ final class ContractSchemas
     private const OPENAPI_ID = 'https://trader-assistant.local/openapi/strategy-management';
 
     private readonly Validator $validator;
+    private readonly string $directory;
 
     public function __construct()
     {
         $directory = getenv('CONTRACTS_DIR') ?: '/contracts';
+        $this->directory = $directory;
         $this->validator = new Validator();
         foreach (glob($directory.'/schemas/*.schema.json') ?: [] as $file) {
             $this->validator->resolver()?->registerFile(self::SCHEMA_BASE.basename($file), $file);
@@ -29,6 +31,17 @@ final class ContractSchemas
         }
         $document = json_decode((string) json_encode(Yaml::parseFile($openapi)), false, 512, JSON_THROW_ON_ERROR);
         $this->validator->resolver()?->registerRaw($document, self::OPENAPI_ID);
+    }
+
+    /** @return list<string> the timeframe enum of common.schema.json, in contract order */
+    public function timeframes(): array
+    {
+        $schema = json_decode((string) file_get_contents($this->directory.'/schemas/common.schema.json'), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($schema) || !is_array($schema['$defs']['timeframe']['enum'] ?? null)) {
+            throw new RuntimeException('common.schema.json has no timeframe enum');
+        }
+
+        return array_values(array_map(static fn (mixed $code): string => (string) $code, $schema['$defs']['timeframe']['enum']));
     }
 
     /** @return list<string> the validation errors, empty when the data is valid */

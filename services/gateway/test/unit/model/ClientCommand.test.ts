@@ -37,6 +37,14 @@ describe('ClientCommand', () => {
     expect(command.subscription.key()).toBe('candles:GBPUSD:H1');
   });
 
+  it('accepts an M3 subscription', () => {
+    const command = ClientCommand.parse(
+      JSON.stringify({ action: 'subscribe', subscription: { ...SUBSCRIPTION, timeframe: 'M3' } }),
+    );
+
+    expect(command.subscription.key()).toBe('candles:EURUSD:M3');
+  });
+
   it.each([
     ['a runs subscription with an instrument', { channel: 'runs', instrument: 'EURUSD' }],
     ['a runs subscription with a timeframe', { channel: 'runs', timeframe: 'M5' }],

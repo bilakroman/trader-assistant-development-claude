@@ -18,11 +18,18 @@ describe('CandleQuery', () => {
     );
   });
 
+  it('accepts M3', () => {
+    const query = CandleQuery.parse({ instrument: 'EURUSD', timeframe: 'M3' });
+
+    expect(query.toQueryString()).toBe('instrument=EURUSD&timeframe=M3');
+  });
+
   it.each([
     ['missing instrument', { timeframe: 'M1' }],
     ['lowercase instrument', { instrument: 'eurusd', timeframe: 'M1' }],
     ['missing timeframe', { instrument: 'EURUSD' }],
     ['unknown timeframe', { instrument: 'EURUSD', timeframe: 'H4' }],
+    ['timeframe M2, not in the contract', { instrument: 'EURUSD', timeframe: 'M2' }],
     ['repeated instrument', { instrument: ['EURUSD', 'GBPUSD'], timeframe: 'M1' }],
     ['from without Z', { ...VALID, from: '2026-01-05T00:00:00+01:00' }],
     ['impossible date', { ...VALID, to: '2026-02-30T00:00:00Z' }],

@@ -60,11 +60,7 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
   it('M5 run -> M3 chart (not nested): an event at 10:05 sits on the M3 candle of 10:03', () => {
     const series = seriesOf(Timeframe.M3, '2026-01-05T09:57:00Z', 10);
 
-    const placed = layout.place(
-      [eventAt('a', '2026-01-05T10:05:00Z')],
-      series,
-      Timeframe.M3,
-    );
+    const placed = layout.place([eventAt('a', '2026-01-05T10:05:00Z')], series, Timeframe.M3);
 
     expect(placed.map((marker) => marker.candleOpenTime)).toEqual(['2026-01-05T10:03:00Z']);
   });

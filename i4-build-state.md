@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-08 ACCEPTED, PR 58 merged (eca4975, CI 46267729301 green). Worker (Haiku): test-web 278 passed, lint 0,
+  web set 23/23 (12:39). Lead review: Timeframe.M3 + all() order, MarkerLayout unchanged (places by candle open),
+  tests for M5 10:05 on M3 10:03 and H1. Lead re-run: lint-web 0, test-web 278 passed. AC-I4-12 not yet in the set
+  (T-I4-09): web set runs again at integration. Deviation: no separate verifying agent (small change, lead re-ran).
+  T-I4-09 worker over 200k tokens (339k): told to hand back after its current run.
+
 - 2026-11-29 14:20 GATE "Split accepted" PASSED on 36df5db: the six service sets PASS in acceptance-all (above); system
   re-run PASS 31/31, 35 min 7 s (end load 4.05; system peaks accepted by the owner); acceptance-selftest 0 (38, catalog
   complete). Durations: market-data 9:50, strategy-execution 13:14, strategy-management 8:21, strategy-outcomes 2:11,
@@ -231,7 +237,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | Gate "Split accepted" | PASSED 2026-11-29 (system re-run) | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | worker (Sonnet) started 2026-11-29 | task/T-I4-06 | after the gate |
 | T-I4-07 | worker (Sonnet) started 2026-11-29 | task/T-I4-07 | after the gate |
-| T-I4-08 | worker (Haiku) started 2026-11-29 | task/T-I4-08 | after the gate |
+| T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | worker (Sonnet) started 2026-11-29 | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | not started | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |

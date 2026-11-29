@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 PAUSED by the owner. T-I4-06 worker 2 told to stop its run, remove its ta-test* project, commit wip, tick
+  the plan with AC-I3-09 findings and hand back; usage-wait-stop stopped. RESUME: usage-check; `docker ps -a --filter
+  name=ta-test` (remove only a leftover of T-I4-06 via run-set.sh --remove); read plans/T-I4-06.md; fresh worker for
+  AC-I3-09 from the plan (max 3 system runs); then merge PR 61, T-I4-10 integration (acceptance-all incl. T-I4-09 pass
+  part), reports, owner AC-I4-16. At the end: documentation repository open items (section above).
+
 - 2026-11-29 22:15 T-I4-06 worker 1 PARTIAL (PR 61, 46cf0a4, CI 46309974541 green; context 201k). test/lint/compose-check
   0. Sets: market-data 21/22 (AC-I3-07 KeyError M3 in TIMEFRAME_RANK: CR-T-I4-06-1, already fixed by T-I4-09); system
   FAILS AC-I3-09 in all 6 runs (after the market-data restart the page keeps old candles, no full load; passed at the

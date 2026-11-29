@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-07 worker DONE (PR 59, a620b70, CI 46281234389 green): lint/test 0 in four services (gateway 265,
+  strategy-execution 276, strategy-management 296, strategy-outcomes 195); make acceptance 54 PASS (four sets, 30:46).
+  Lead review: one Timeframe type per service + unit test comparing it with the contract enum (runtime images hold no
+  contracts; accepted as "uses the contract enum"); strategy-management gains M3 and H1 (design-i4: contract enum incl.
+  DEFAULT_STRATEGY_TIMEFRAME); strategy-outcomes no longer rejects H1 (iteration 3 defect fixed). Verifier (Haiku)
+  re-running lint/test of the four services.
+
 - 2026-11-29 T-I4-09 worker 1 handed back (context 349k): PARTIAL at 52e581a, all checks written; selftest 0; market-data
   22 earlier PASS / 6 new FAIL (M3 reason); gateway 19 PASS / 3 AC-I4-10 FAIL (M3 reason); run-all stopped after gateway.
   Fresh worker 2 (Sonnet) started: strategy-execution, strategy-management, strategy-outcomes, web on the 88adb7d

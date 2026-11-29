@@ -34,7 +34,7 @@ or `| grep`, which would replace the exit code with the pipe's and hide a failur
 line, also its `refreshInterval` timer, only while the line is on screen; a permission prompt, `/help` or the list of
 slash-command suggestions hides it, and the timer stops until they close. `usage-check` reports stale data with exit 1;
 `usage-wait-stop` prints a warning, keeps waiting and prints "usage data is fresh again" when the file is written again,
-so a hidden status line does not wake the lead (CR-LEAD-I4-3). Stale data also means the stored share may be behind:
+so a hidden status line does not wake the lead (CR-LEAD-I4-4). Stale data also means the stored share may be behind:
 a session's `rate_limits` change only with that session's own API responses.
 
 ## The lead's cycle
@@ -42,7 +42,7 @@ a session's `rate_limits` change only with that session's own API responses.
 The binding text is `AGENTS.md`, section "Usage limits" (D-072); in short:
 
 1. When work starts or resumes: start `make usage-wait-stop` in the background. Exit 3: start it again. Exit 1
-   (no usage file or another error): fix it before going on. Stale data does not end the wait (CR-LEAD-I4-3).
+   (no usage file or another error): fix it before going on. Stale data does not end the wait (CR-LEAD-I4-4).
 2. Before a worker, a verifying agent or another heavy job: `make usage-check`. Exit 3 or 4: do not start it.
    Exit 1: heavy jobs one at a time only, not in parallel, until the status line is fixed.
 3. `usage-wait-stop` ends with 0 (`PAUSE`): stop the workers and the stack, commit and push the plans and the

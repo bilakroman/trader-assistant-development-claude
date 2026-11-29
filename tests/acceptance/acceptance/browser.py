@@ -98,7 +98,12 @@ STATE_SCRIPT = """
     return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
   };
   const list = (id) => (text(id) || "").split(",").map((p) => p.trim()).filter((p) => p !== "");
-  const pressed = ["M1", "M5", "M15", "H1"].filter((n) => attr("timeframe-" + n, "aria-pressed") === "true");
+  const timeframeButtons = Array.from(document.querySelectorAll('[data-testid^="timeframe-"]')).map(
+    (e) => e.getAttribute("data-testid").slice("timeframe-".length)
+  ).filter((n) => /^[MH][0-9]+$/.test(n));
+  const pressed = ["M1", "M3", "M5", "M15", "H1"].filter(
+    (n) => attr("timeframe-" + n, "aria-pressed") === "true"
+  );
   const disabled = (id) => { const e = byId(id); return e ? e.disabled : null; };
   return {
     loginFormVisible: visible("login-form"),
@@ -135,6 +140,7 @@ STATE_SCRIPT = """
     replayCursor: text("replay-cursor"),
     replayCursorTime: attr("replay-cursor", "data-time"),
     replayFinished: visible("replay-finished"),
+    timeframeButtons: timeframeButtons,
   };
 }
 """
@@ -178,6 +184,7 @@ class PageState:
     replay_cursor: str = ""
     replay_cursor_time: str = ""
     replay_finished: bool = False
+    timeframe_buttons: tuple[str, ...] = ()
 
     @classmethod
     def from_page(cls, raw: JsonObject) -> PageState:
@@ -217,6 +224,7 @@ class PageState:
             replay_cursor=raw.get("replayCursor") or "",
             replay_cursor_time=raw.get("replayCursorTime") or "",
             replay_finished=bool(raw.get("replayFinished", False)),
+            timeframe_buttons=tuple(raw.get("timeframeButtons", [])),
         )
 
     @classmethod

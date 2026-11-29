@@ -12,7 +12,7 @@ from acceptance.eventfeed import ExecutorPlayer
 from acceptance.gatewayset import GatewayLogReader, GatewayMetrics, RunPublisher
 from acceptance.hostfacts import HostFacts
 from acceptance.kafka import KafkaCredentials, KafkaPublisher
-from acceptance.oracle import CsvFixture, OracleMessage, StreamOracle
+from acceptance.oracle import AGGREGATED_WITH_M3, CsvFixture, OracleMessage, StreamOracle
 from acceptance.rest import GatewayApi
 from acceptance.setconfig import SetSettings
 
@@ -104,6 +104,28 @@ def candle_feed(
         validator,
         INSTRUMENT,
         oracle_messages,
+    )
+
+
+@pytest.fixture(scope="session")
+def oracle_messages_with_m3(set_settings: SetSettings) -> list[OracleMessage]:
+    """The oracle's stream of the EURUSD fixture as market-data of iteration 4 publishes it (with M3)."""
+    return StreamOracle(CsvFixture(set_settings.fixture_dir / FIXTURE).rows, AGGREGATED_WITH_M3).messages
+
+
+@pytest.fixture
+def m3_candle_feed(
+    set_settings: SetSettings,
+    secret_files: SecretFiles,
+    validator: ContractValidator,
+    oracle_messages_with_m3: list[OracleMessage],
+) -> CandleFeed:
+    """The oracle's candle stream with M3, published with market-data's account (a new feed per check)."""
+    return CandleFeed(
+        ProducerAccounts(set_settings, secret_files).publisher("candles"),
+        validator,
+        INSTRUMENT,
+        oracle_messages_with_m3,
     )
 
 

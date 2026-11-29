@@ -14,12 +14,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from acceptance.jsontypes import JsonObject
-from acceptance.oracle import M1, CsvFixture, OracleCandle, StreamOracle, format_utc, parse_utc
+from acceptance.oracle import (
+    AGGREGATED_WITH_M3,
+    M1,
+    CsvFixture,
+    OracleCandle,
+    StreamOracle,
+    format_utc,
+    parse_utc,
+)
 from acceptance.oracleevents import OracleRunEvents
 
 FIXTURE_NAME = "{instrument}_M1_utc.csv"
 SOURCE = "histdata"
-AGGREGATES = ("M5", "M15", "H1")
+# market-data of iteration 4 serves M3 too (its default MARKET_TIMEFRAMES, docs/design-i4.md, "M3 timeframe").
+AGGREGATES = AGGREGATED_WITH_M3
 RUNNING = "running"
 FINISHED = "finished"
 ACTIVE_STATES = ("created", "starting", "running", "waiting_for_data", "stopping")
@@ -49,7 +58,7 @@ class CandleBook:
         rows = CsvFixture(fixture_dir / FIXTURE_NAME.format(instrument=instrument)).rows
         self._instrument = instrument
         self._rows = rows
-        self._messages = StreamOracle(rows).messages
+        self._messages = StreamOracle(rows, AGGREGATES).messages
         self._all_timeframes = frozenset((M1, *AGGREGATES))
         self._timeframes = self._all_timeframes
         self._state = FINISHED

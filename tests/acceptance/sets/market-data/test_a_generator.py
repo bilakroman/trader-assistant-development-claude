@@ -1,5 +1,6 @@
 """Checks of the market-data set in generator mode (market-data with the stack defaults and T of set.env):
-NC-I1-01, NC-I3-05 (generator), AC-I1-04 (candle stream part), AC-I1-06, AC-I1-11 (service part).
+NC-I1-01, NC-I3-05 (generator), AC-I1-04 (candle stream part), AC-I1-06, AC-I1-11 (service part) and
+AC-I4-09 (a), M3 in generator mode (iteration 4; written from acceptance-i4.md and streams.md rule 6).
 
 Old tests (iteration 3 suite): checks/test_api.py::test_AC_I1_06, test_AC_I1_11 and
 checks/test_i3_import.py::test_NC_I3_05_generator read the gateway through web; here the same conditions are
@@ -15,14 +16,14 @@ from datetime import timedelta
 
 import pytest
 
-from acceptance.candlereader import ImportedReader
+from acceptance.candlereader import CandleComparison, CandleReader, ImportedReader
 from acceptance.config import DeployDefaults
 from acceptance.contracts import ContractKind, ContractValidator
 from acceptance.history import HistoryQuery
 from acceptance.jsontypes import JsonObject
 from acceptance.kafka import ParsedMessage, TopicTap, ValidatedView
 from acceptance.marketset import MarketDataHost
-from acceptance.oracle import parse_utc
+from acceptance.oracle import M3, OracleCandle, StreamOracle, format_utc, parse_utc
 from acceptance.rest import CANDLES_PATH, GatewayApi
 from acceptance.setconfig import SetSettings
 
@@ -48,6 +49,14 @@ PACE_FACTOR_LIMIT = 0.6
 PACE_TIMEOUT_INTERVALS = 20
 MS_PER_S = 1000.0
 FRAME_WAIT_S = 0.2
+# AC-I4-09 (a): the history of an empty store is GENERATOR_HISTORY_CANDLES M1 candles from
+# GENERATOR_START_TIME; the live stream is watched for M3_WINDOW_T x T (four M3 candles take 12 x T).
+M3_MINUTES = 3
+M3_STEP = timedelta(minutes=M3_MINUTES)
+M3_WINDOW_T = 20
+M3_LIVE_CANDLES_NEEDED = 3
+UPDATED_TYPE = "candle.updated"
+CLOSED_TYPE = "candle.closed"
 
 
 class StreamWindow:
@@ -194,3 +203,78 @@ def test_AC_I1_11_other_generator_settings(
         )
     )
     assert identical < RESTART_HISTORY_CANDLES, "the history is identical to the one of seed 42"
+
+
+def test_AC_I4_09_a_m3_in_generator_mode(
+    set_settings: SetSettings,
+    validator: ContractValidator,
+    market_api: GatewayApi,
+    deploy_defaults: DeployDefaults,
+    history: HistoryQuery,
+) -> None:
+    """Generator mode, empty store: one M3 history candle per three M1 candles (6000), contiguous, each the
+    aggregate of its three M1 candles; live M3 candles go through candle.updated, then one candle.closed."""
+    history_candles = int(deploy_defaults.value("GENERATOR_HISTORY_CANDLES"))
+    start = parse_utc(deploy_defaults.value("GENERATOR_START_TIME"))
+    end = format_utc(start + timedelta(minutes=history_candles))
+    reader = CandleReader(market_api, history.instrument)
+    m1 = reader.history("M1", end)
+    assert len(m1) == history_candles, f"{len(m1)} M1 history candles, {history_candles} expected"
+    m3 = reader.history(M3, end)
+    assert len(m3) == history_candles // M3_MINUTES, (
+        f"{len(m3)} M3 history candles, {history_candles // M3_MINUTES} expected"
+    )
+    times = [parse_utc(str(item["open_time"])) for item in m3]
+    assert times[0] == start, f"the first M3 candle opens at {times[0]}, the history at {start}"
+    holes = [earlier for earlier, later in zip(times, times[1:], strict=False) if later - earlier != M3_STEP]
+    assert not holes, f"the M3 history is not contiguous after {[format_utc(t) for t in holes[:5]]}"
+    expected = StreamOracle([OracleCandle.from_json(item) for item in m1], (M3,)).closed(M3)
+    difference = CandleComparison.difference(m3, expected)
+    assert difference is None, f"M3 history against the aggregates of its M1 candles: {difference}"
+    with StreamWindow(set_settings, validator) as window:
+        time.sleep(M3_WINDOW_T * set_settings.candle_interval_s)
+        messages = window.messages()
+    LiveM3.assert_versions(messages)
+
+
+class LiveM3:
+    """The M3 candles of the live stream that were watched from their first minute to their close."""
+
+    @staticmethod
+    def assert_versions(messages: list[ParsedMessage]) -> None:
+        """Each such candle: candle.updated versions, then one candle.closed equal to its M1 candles."""
+        m3 = [m for m in messages if m.payload["timeframe"] == M3]
+        first_m1 = min(
+            (parse_utc(str(m.payload["open_time"])) for m in messages if m.payload["timeframe"] == "M1"),
+            default=None,
+        )
+        assert first_m1 is not None and m3, "no M1 or no M3 message in the window"
+        closed_m1 = [
+            OracleCandle.from_json(m.payload)
+            for m in messages
+            if m.payload["timeframe"] == "M1" and m.payload["is_closed"]
+        ]
+        watched = sorted(
+            {
+                str(m.payload["open_time"])
+                for m in m3
+                if m.payload["is_closed"] and parse_utc(str(m.payload["open_time"])) > first_m1
+            }
+        )
+        assert len(watched) >= M3_LIVE_CANDLES_NEEDED, (
+            f"{len(watched)} M3 candles watched from start to close, {M3_LIVE_CANDLES_NEEDED} needed"
+        )
+        for opened in watched:
+            versions = [m for m in m3 if m.payload["open_time"] == opened]
+            kinds = [str(m.body["type"]) for m in versions]
+            assert kinds.count(CLOSED_TYPE) == 1 and kinds[-1] == CLOSED_TYPE, f"M3 {opened}: {kinds}"
+            assert kinds[:-1] and set(kinds[:-1]) == {UPDATED_TYPE}, f"M3 {opened}: {kinds}"
+            assert [bool(m.payload["is_closed"]) for m in versions[:-1]] == [False] * (len(versions) - 1)
+            start = parse_utc(opened)
+            minutes = [c for c in closed_m1 if start <= c.open_time < start + M3_STEP]
+            expected = StreamOracle(minutes, (M3,)).closed(M3)
+            got = OracleCandle.from_json(versions[-1].payload)
+            assert len(minutes) == M3_MINUTES and [got.as_tuple()] == [c.as_tuple() for c in expected], (
+                f"M3 {opened}: closed {got.as_tuple()}, aggregate of its M1 candles "
+                f"{[c.as_tuple() for c in expected]}"
+            )

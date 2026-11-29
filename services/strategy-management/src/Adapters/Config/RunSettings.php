@@ -32,7 +32,7 @@ final class RunSettings
             return new RunDefaults(
                 StrategyId::fromString($environment->optional('DEFAULT_STRATEGY_ID', self::DEFAULT_STRATEGY)),
                 Timeframe::tryFrom($environment->optional('DEFAULT_STRATEGY_TIMEFRAME', self::DEFAULT_TIMEFRAME))
-                    ?? throw ConfigurationError::because('DEFAULT_STRATEGY_TIMEFRAME must be M1, M5 or M15'),
+                    ?? throw ConfigurationError::because('DEFAULT_STRATEGY_TIMEFRAME must be one of '.Timeframe::describeAll()),
                 $instruments,
             );
         } catch (InvalidRunValue $error) {

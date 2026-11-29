@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use StrategyOutcomes\Domain\EventDetails;
 use StrategyOutcomes\Domain\InvalidStrategyEvent;
+use StrategyOutcomes\Tests\Support\ContractSchemas;
 
 final class EventDetailsTest extends TestCase
 {
@@ -27,6 +28,22 @@ final class EventDetailsTest extends TestCase
         self::assertSame('{"price":"1.5","extra":{"k":1}}', json_encode($details->toObject()));
     }
 
+    #[DataProvider('contractTimeframes')]
+    public function testEveryContractTimeframeIsAccepted(string $timeframe): void
+    {
+        $json = '{"instrument":"EURUSD","timeframe":"'.$timeframe.'"}';
+
+        self::assertSame($json, EventDetails::fromStoredJson($json)->toJson());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function contractTimeframes(): iterable
+    {
+        foreach ((new ContractSchemas())->timeframes() as $timeframe) {
+            yield $timeframe => [$timeframe];
+        }
+    }
+
     #[DataProvider('invalidAttributes')]
     public function testKnownAttributesAreValidated(string $json): void
     {
@@ -40,7 +57,9 @@ final class EventDetailsTest extends TestCase
     {
         yield 'lower case instrument' => ['{"instrument":"eurusd"}'];
         yield 'instrument not a string' => ['{"instrument":5}'];
-        yield 'unknown timeframe' => ['{"timeframe":"H1"}'];
+        yield 'unknown timeframe' => ['{"timeframe":"H4"}'];
+        yield 'timeframe M2, not in the contract' => ['{"timeframe":"M2"}'];
+        yield 'timeframe not a string' => ['{"timeframe":3}'];
         yield 'numeric price' => ['{"price":1.08}'];
         yield 'price with exponent' => ['{"price":"1e3"}'];
         yield 'stop loss not a decimal' => ['{"stop_loss":"abc"}'];

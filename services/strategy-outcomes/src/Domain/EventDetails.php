@@ -15,7 +15,6 @@ final readonly class EventDetails
 {
     private const DECIMAL_PATTERN = '/^-?[0-9]+(\.[0-9]+)?$/D';
     private const INSTRUMENT_PATTERN = '/^[A-Z0-9]{3,12}$/D';
-    private const TIMEFRAMES = ['M1', 'M5', 'M15'];
     private const DECIMAL_ATTRIBUTES = ['price', 'stop_loss', 'take_profit'];
 
     private function __construct(private string $json)
@@ -68,7 +67,7 @@ final readonly class EventDetails
         if (array_key_exists('instrument', $values) && (!is_string($values['instrument']) || 1 !== preg_match(self::INSTRUMENT_PATTERN, $values['instrument']))) {
             throw InvalidStrategyEvent::because('details.instrument is not an instrument code');
         }
-        if (array_key_exists('timeframe', $values) && !in_array($values['timeframe'], self::TIMEFRAMES, true)) {
+        if (array_key_exists('timeframe', $values) && !Timeframe::isCode($values['timeframe'])) {
             throw InvalidStrategyEvent::because('details.timeframe is not a known timeframe');
         }
         foreach (self::DECIMAL_ATTRIBUTES as $name) {

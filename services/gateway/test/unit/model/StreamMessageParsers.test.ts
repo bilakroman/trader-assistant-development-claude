@@ -24,6 +24,18 @@ describe('CandleMessageParser', () => {
     expect(JSON.parse(message.frame)).toEqual({ type: 'candle', payload: CANDLE_PAYLOAD });
   });
 
+  it('routes an M3 candle to the M3 subscription', () => {
+    const message = parser.parse(candleMessage({ payload: { timeframe: 'M3' } }, 'candle.closed'));
+
+    expect(message.subscription?.key()).toBe('candles:EURUSD:M3');
+  });
+
+  it('rejects a candle of a timeframe the contract does not know', () => {
+    expect(() => parser.parse(candleMessage({ payload: { timeframe: 'M2' } }))).toThrow(
+      MalformedMessageError,
+    );
+  });
+
   it('accepts a closed candle', () => {
     expect(() => parser.parse(candleMessage({}, 'candle.closed'))).not.toThrow();
   });
@@ -87,6 +99,14 @@ describe('StrategyEventMessageParser', () => {
     expect(message.frame).toContain('"extra":[1]');
   });
 
+  it('routes an event of an M3 run to the M3 subscription', () => {
+    const message = parser.parse(
+      eventMessage({ details: { ...EVENT_PAYLOAD.details, timeframe: 'M3' } }),
+    );
+
+    expect(message.subscription?.key()).toBe('strategy_events:EURUSD:M3');
+  });
+
   it('keeps an event without details but routes it nowhere', () => {
     expect(parser.parse(eventMessage({ details: undefined })).subscription).toBeUndefined();
   });
@@ -111,6 +131,15 @@ describe('RunMessageParser', () => {
     expect(message.subscription?.key()).toBe('runs');
     expect(message.type).toBe('run');
     expect(JSON.parse(message.frame)).toEqual({ type: 'run', payload: RUN_PAYLOAD });
+  });
+
+  it('accepts a run on M3 and rejects a run on a timeframe the contract does not know', () => {
+    const parser = new RunMessageParser(new RunVersions());
+
+    expect(parser.parse(runMessage({ timeframe: 'M3' })).subscription?.key()).toBe('runs');
+    expect(() => parser.parse(runMessage({ timeframe: 'M2', state_version: 2 }))).toThrow(
+      MalformedMessageError,
+    );
   });
 
   it('drops an older or repeated state_version of the same run and keeps a newer one', () => {

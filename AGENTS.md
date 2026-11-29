@@ -350,8 +350,42 @@ model tokens on it (owner decision D-071).
    a failed subagent and a success whose output shows errors. When the owner
    asks for the status, or before the lead reports a worker as stuck, the
    lead runs it instead of messaging the worker.
-7. **Briefs repeat the rules.** The lead copies rules 1-5 into every brief it
-   gives a worker or a verifying agent.
+7. **Briefs repeat the rules.** The lead copies rules 1-5 and 8-13 into every
+   brief it gives a worker or a verifying agent.
+8. **Every wake-up costs a full turn.** Each notice that reaches an idle
+   agent (a subagent's report or message, the end of a background command, a
+   Monitor event) starts a new model turn that re-reads the agent's whole
+   context. A silent turn costs nearly as much as one that answers. Agents
+   therefore keep the number of notices low, not only the length of replies.
+9. **Workers do not message the lead during a task.** A worker or a verifying
+   agent sends the lead exactly one message: its final report. Progress goes
+   into the plan file (`plans/<task-id>.md`), which the owner reads with
+   `make agent-status`. A worker messages the lead before the end only when it
+   cannot go on: `BLOCKED`, a new change request, a question that only the
+   lead or the owner can answer, or the context hand-back of item 5.
+10. **One wait, one notice.** A wait made of several stages (build, then test,
+    then CI) runs as one background command, or as one make target, that
+    ends once with the combined result. Do not start one background command
+    per stage. Do not start a background command whose notice will be
+    ignored. Use `Monitor` only for a condition that ends the wait, never for
+    progress lines.
+11. **Batch the work of a turn.** When a notice wakes the agent, it does
+    everything that notice allows in the same turn: checks the result, ticks
+    the plan, commits, starts the next background job. Do not end the turn
+    just to wait for a short command; a command shorter than about two
+    minutes runs in the foreground.
+12. **Reports are short.** A final report to the lead holds the status, the
+    exit codes, the pass/fail counts, the failing lines (at most about 20)
+    and the paths of the full logs and of `reports/<task-id>.md`. The report
+    stays in the lead's context and is re-read on every later wake-up.
+13. **No reply without news.** An agent woken by a notice that carries no
+    result (an interim stage, a duplicate, a restart of a wait) does not
+    write a status message to the owner or the documentation session. If
+    nothing else is to be done, it ends the turn with no text.
+14. **Parallel workers are started together.** When the lead starts several
+    workers whose reports it needs together, it starts them in one turn, and
+    handles any reports that arrive while it is busy in its current turn.
+    It does not start them one at a time, each in its own turn.
 
 ## Orchestration
 

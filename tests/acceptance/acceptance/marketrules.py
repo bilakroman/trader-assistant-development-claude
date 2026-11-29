@@ -26,7 +26,8 @@ from acceptance.replaywatch import ReplayRecording, Snapshot
 RATE_TOLERANCE = 0.2
 RATE_WINDOW_S = 2.0
 RATE_WINDOW_START_S = 1.0
-TIMEFRAME_RANK = {"M5": 0, "M15": 1, "H1": 2}
+# The order of the aggregates after an M1 version (streams.md rule 6): M3 first from contract set 1.3.0.
+TIMEFRAME_RANK = {"M3": 0, "M5": 1, "M15": 2, "H1": 3}
 M1 = "M1"
 CLOSED_TYPE = "candle.closed"
 
@@ -124,7 +125,7 @@ class ReplayRules:
 
     @staticmethod
     def _closed_aggregates_equal_oracle(snapshot: Snapshot, oracle: StreamOracle) -> None:
-        for timeframe in AGGREGATED:
+        for timeframe in (timeframe for timeframe in snapshot.with_to if timeframe != M1):
             expected = {c.open_time: c for c in oracle.closed(timeframe)}
             for item in snapshot.with_to[timeframe]:
                 if not item["is_closed"]:
@@ -170,7 +171,7 @@ class StreamRules:
 
     @staticmethod
     def m1_before_aggregates_in_order(messages: list[ParsedMessage]) -> None:
-        """After each M1 message the aggregates of that minute follow in the order M5, M15, H1."""
+        """After each M1 message the aggregates of that minute follow in the order (M3,) M5, M15, H1."""
         rank = -1
         seen_m1 = False
         for message in messages:
@@ -185,9 +186,31 @@ class StreamRules:
             rank = TIMEFRAME_RANK[timeframe]
 
     @staticmethod
-    def closed_candles_equal_oracle(messages: list[ParsedMessage], oracle: StreamOracle) -> None:
+    def every_aggregate_after_each_m1(messages: list[ParsedMessage], order: tuple[str, ...]) -> None:
+        """After each M1 message every aggregate of `order` follows once, in that order (a candle closed by
+        the gap and the version of the next one are two messages of one timeframe in a row)."""
+        groups: list[list[str]] = []
+        for message in messages:
+            timeframe = str(message.payload["timeframe"])
+            if timeframe == M1:
+                groups.append([])
+                continue
+            assert groups, "an aggregate was published before any M1 candle"
+            if not groups[-1] or groups[-1][-1] != timeframe:
+                groups[-1].append(timeframe)
+        assert groups, "no M1 candle was published"
+        for position, group in enumerate(groups):
+            assert tuple(group) == order, (
+                f"after M1 candle number {position + 1} the aggregates follow as {group}, "
+                f"expected {list(order)}"
+            )
+
+    @staticmethod
+    def closed_candles_equal_oracle(
+        messages: list[ParsedMessage], oracle: StreamOracle, timeframes: tuple[str, ...] = AGGREGATED
+    ) -> None:
         """The closed aggregates published are exactly the oracle's."""
-        for timeframe in AGGREGATED:
+        for timeframe in timeframes:
             got = [
                 OracleCandle.from_json(m.payload)
                 for m in messages

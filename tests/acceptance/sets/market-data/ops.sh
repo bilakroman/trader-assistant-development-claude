@@ -217,6 +217,29 @@ md_run() {
   echo "${code}" >"${FACTS}/${name}.exit"
 }
 
+# market-data-candle-facts FACT_NAME=<fact> (AC-I4-09 b): per timeframe the number of stored candles of source histdata
+# and EURUSD and their highest sequence ("tf|<timeframe>|<count>|<max sequence>"), and a checksum of the stored M1
+# candles with their sequences ("m1|<md5>"), in facts/<name>.txt.
+md_candle_facts() {
+  local name password
+  name="$(md_name FACT_NAME "$@")" || return 1
+  password="$(cat "${SECRETS}/db_market_data_password")"
+  set_compose exec -T -e "PGPASSWORD=${password}" postgres "${MD_DATABASE[@]}" \
+    -c "select 'tf', timeframe, count(*), max(sequence) from candles where source = 'histdata' and instrument = 'EURUSD' group by timeframe order by timeframe" \
+    -c "select 'm1', md5(string_agg(open_time::text || '/' || open::text || '/' || high::text || '/' || low::text || '/' || close::text || '/' || sequence::text, ',' order by open_time)) from candles where source = 'histdata' and instrument = 'EURUSD' and timeframe = 'M1'" \
+    >"${FACTS}/${name}.txt" 2>&1
+}
+
+# market-data-drop-m3 (AC-I4-09 b): market-data stopped, then every stored M3 candle deleted, so that the store holds
+# M1, M5, M15 and H1 but no M3, as a store of iteration 3 does. market-data stays stopped.
+md_drop_m3() {
+  local password
+  password="$(cat "${SECRETS}/db_market_data_password")"
+  (md_env && set_compose stop market-data) || return 1
+  set_compose exec -T -e "PGPASSWORD=${password}" postgres "${MD_DATABASE[@]}" \
+    -c "delete from candles where timeframe = 'M3'"
+}
+
 declare -A SET_OPS=(
   [market-data-configure]="md_configure"
   [market-data-start]="md_start"
@@ -228,4 +251,6 @@ declare -A SET_OPS=(
   [market-data-dump]="md_dump"
   [market-data-replay-reset]="md_replay_reset"
   [market-data-run]="md_run"
+  [market-data-candle-facts]="md_candle_facts"
+  [market-data-drop-m3]="md_drop_m3"
 )

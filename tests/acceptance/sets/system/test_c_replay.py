@@ -40,7 +40,7 @@ from acceptance.jsontypes import JsonObject
 from acceptance.kafka import KafkaRecord, TopicTap, TopicWatermark
 from acceptance.markers import MarkerAssertions
 from acceptance.observations import ObservationStore
-from acceptance.oracle import CsvFixture, StreamOracle, format_utc
+from acceptance.oracle import AGGREGATED_WITH_M3, M3, CsvFixture, OracleCandle, StreamOracle, format_utc
 from acceptance.pagesync import ChartSync, EndOfDataWatch
 from acceptance.polling import Poller
 from acceptance.portplan import PortPlan
@@ -65,6 +65,9 @@ HALF_WAY = 0.5
 TIMEFRAMES = ("M1", "M5", "M15", "H1")
 AGGREGATED = ("M5", "M15", "H1")
 PAGE_TIMEFRAMES = ("M5", "H1")
+# AC-I4-13: the page opens on M3, then every other timeframe, then M3 again.
+M3_ROUTE = ("M1", "M5", "M15", "H1", M3)
+CANDLES_PATH = "/api/v1/candles"
 HISTDATA_SOURCE = "histdata"
 HISTDATA_LABEL = "Historical data (histdata)"
 # NC-I1-05: every long-running container of the stack must be among those that stay healthy after the kill.
@@ -266,6 +269,53 @@ def test_AC_I3_11_replay_run_stored_events_and_markers_equal_the_oracle(
             times = [str(c["open_time"]) for c in reader.history(timeframe)]
             MarkerAssertions.equal(page, timeframe, events, times)
         page.traffic.verify()
+
+
+def test_AC_I4_13_m3_end_to_end(
+    replay_stack: None,
+    settings: Settings,
+    validator: ContractValidator,
+    api: GatewayApi,
+    runs: RunApi,
+    reader: CandleReader,
+    eurusd: CsvFixture,
+    oracle: StreamOracle,
+    stack_config: StackConfig,
+    bridge: HostBridge,
+) -> None:
+    """Replay with the run started at the first candle, the page on M3 to the end: its M3 candles equal
+    REST and the oracle, the run's events sit on M3 by the placement rule, the other timeframes as before."""
+    driver = _driver(bridge, api, runs, stack_config.instrument)
+    expected_m3 = StreamOracle(eurusd.rows, AGGREGATED_WITH_M3).closed(M3)
+    with BrowserSession(settings.web_url, validator) as browser:
+        start = driver.start_after_restart()
+        page = _open(browser, M3)
+        driver.wait_finished()
+        served = reader.history(M3)
+        difference = CandleComparison.difference(served, expected_m3)
+        assert difference is None, f"REST M3 against the oracle: {difference}"
+        ChartSync(page, reader, M3).equals_rest(exact=True)
+        matcher = EventMatcher(
+            oracle.messages, stack_config.strategy, CandlePrecision.of(reader), stack_config.instrument
+        )
+        events, match = driver.events_matching(start.run_id, matcher, start)
+        assert events and match.start_index is not None, (
+            f"{stack_config.strategy}: the stored events do not equal the oracle: {match.closest_difference}"
+        )
+        MarkerAssertions.equal(page, M3, events, [str(c["open_time"]) for c in served])
+        for timeframe in M3_ROUTE:
+            MarkerAssertions.select(page, timeframe)
+            ChartSync(page, reader, timeframe).equals_rest(exact=True)
+            history = reader.history(timeframe)
+            MarkerAssertions.equal(page, timeframe, events, [str(c["open_time"]) for c in history])
+        received = page.traffic.last_items(CANDLES_PATH)
+        tail = [c.as_tuple() for c in expected_m3[-len(received) :]]
+        assert [OracleCandle.from_json(item).as_tuple() for item in received] == tail, (
+            "the M3 candles the page loaded differ from the oracle"
+        )
+        assert received == served[-len(received) :], "the M3 candles the page loaded differ from REST"
+        page.traffic.verify()
+    runs.ensure_stopped()
 
 
 def _payload(record: KafkaRecord) -> JsonObject:

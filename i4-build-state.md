@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 13:35 GATE acceptance-all on 36df5db: 93 min 35 s. market-data PASS 9:50, strategy-execution PASS 13:14,
+  strategy-management PASS 8:21, strategy-outcomes PASS 2:11, gateway PASS 9:31, web PASS 14:21, system FAIL 35:45
+  (30/31: AC-I2-14 secrets-history, 1 leak: generic-api-key plans/T-I4-05.md:368 in 636c393, the known false positive,
+  reachable only from the local branch task/T-I4-05-fix; the scan clones the local repository with all its branches).
+  Not in integration/i4. Lead: removed the local worktree and branch task/T-I4-05-fix (clean, b39b2d9 on origin);
+  the remote branch stays (deletion is the owner's call). System set re-run (log acceptance-logs/gate-i4/system-rerun.log).
+
 - 2026-11-29 12:xx Owner: usage-limit monitoring fixed (3ef5652, CR-LEAD-I4-4: usage-wait-stop waits on through stale
   data) and fully usable again; the D-072 fallback (heavy jobs one at a time because of no fresh data) is lifted.
   `make usage-wait-stop` restarted with the new code (usage 16 %). Gate acceptance-all still running.

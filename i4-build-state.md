@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 PAUSE COMPLETE: T-I4-06 worker 2 handed back at 344729a (merged integration/i4). System run 1 PASS 32/32
+  (40:07; AC-I3-09 PASS, AC-I4-13 PASS; one-offs did not recur); market-data set 28/28 (M3 checks pass). AC-I3-09
+  root cause NOT proven (no reproduction on the merged head); hypothesis: timing race after restart. Next on resume:
+  one system run with fix/follow.sh capture, then test/lint of market-data on the final head, report, ci-wait PR 61.
+  No ta-test container, lock free.
+
 - 2026-11-29 PAUSED by the owner. T-I4-06 worker 2 told to stop its run, remove its ta-test* project, commit wip, tick
   the plan with AC-I3-09 findings and hand back; usage-wait-stop stopped. RESUME: usage-check; `docker ps -a --filter
   name=ta-test` (remove only a leftover of T-I4-06 via run-set.sh --remove); read plans/T-I4-06.md; fresh worker for

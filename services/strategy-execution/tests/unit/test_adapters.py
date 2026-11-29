@@ -264,7 +264,9 @@ def test_source_drops_updated_versions_and_other_streams_and_leaves_duplicates_t
 
 def test_source_of_an_m3_strategy_passes_its_m3_and_extra_keys_and_drops_the_others() -> None:
     timeframes = ("M1", "M3", "M5", "M15")
-    records = [FakeRecord(message_bytes("candle.closed", i + 1, timeframe=tf), i) for i, tf in enumerate(timeframes)]
+    records = [
+        FakeRecord(message_bytes("candle.closed", i + 1, timeframe=tf), i) for i, tf in enumerate(timeframes)
+    ]
     consumer = FakeConsumer(records)
     source = KafkaLiveCandleSource(
         consumer,

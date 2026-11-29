@@ -26,7 +26,10 @@ describe('Timeframe', () => {
     expect(Timeframe.of('M3').code).toBe('M3');
   });
 
-  it.each([['M2'], ['H4'], ['m3'], [''], [3], [undefined]])('rejects the unknown value %p', (value) => {
-    expect(() => Timeframe.of(value)).toThrow(ValidationError);
-  });
+  it.each([['M2'], ['H4'], ['m3'], [''], [3], [undefined]])(
+    'rejects the unknown value %p',
+    (value) => {
+      expect(() => Timeframe.of(value)).toThrow(ValidationError);
+    },
+  );
 });

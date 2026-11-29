@@ -451,8 +451,14 @@ def test_m3_as_main_timeframe_calls_the_strategy_once_per_m3_candle_with_the_war
     harness.play()
 
     assert strategy.calls == [
-        (m3(0, 4).open_time, {Timeframe.M3: [m3(-1, 2).open_time, m3(0, 4).open_time], Timeframe.M15: [m15(-1, 3).open_time]}),
-        (m3(1, 6).open_time, {Timeframe.M3: [m3(0, 4).open_time, m3(1, 6).open_time], Timeframe.M15: [m15(0, 5).open_time]}),
+        (
+            m3(0, 4).open_time,
+            {Timeframe.M3: [m3(-1, 2).open_time, m3(0, 4).open_time], Timeframe.M15: [m15(-1, 3).open_time]},
+        ),
+        (
+            m3(1, 6).open_time,
+            {Timeframe.M3: [m3(0, 4).open_time, m3(1, 6).open_time], Timeframe.M15: [m15(0, 5).open_time]},
+        ),
     ]
     assert [(e.sequence, e.details.timeframe) for e in harness.publisher.events] == [(1, "M3"), (2, "M3")]
     assert harness.metrics.candles == [TimeframeRole.MAIN, TimeframeRole.EXTRA, TimeframeRole.MAIN]
@@ -468,14 +474,19 @@ def test_m3_as_extra_timeframe_fills_the_context_but_does_not_call_the_strategy(
 
     assert sorted(harness.history.requests) == [("EURUSD", Timeframe.M3, 2), ("EURUSD", Timeframe.M5, 1)]
     assert strategy.calls == [
-        (m5(0).open_time, {Timeframe.M5: [m5(0).open_time], Timeframe.M3: [m3(0, 3).open_time, m3(1, 4).open_time]}),
+        (
+            m5(0).open_time,
+            {Timeframe.M5: [m5(0).open_time], Timeframe.M3: [m3(0, 3).open_time, m3(1, 4).open_time]},
+        ),
     ]
     assert [e.details.timeframe for e in harness.publisher.events] == ["M5"]
     assert harness.metrics.candles == [TimeframeRole.EXTRA, TimeframeRole.EXTRA, TimeframeRole.MAIN]
 
 
 def test_a_repeated_m3_candle_is_ignored_and_a_rewound_one_fails_the_run() -> None:
-    repeated = RunHarness(m3_main_probe(), [m3(0, 2), m3(0, 2)], {Timeframe.M3: [m3(-1, 1)], Timeframe.M15: []})
+    repeated = RunHarness(
+        m3_main_probe(), [m3(0, 2), m3(0, 2)], {Timeframe.M3: [m3(-1, 1)], Timeframe.M15: []}
+    )
     repeated.play()
     rewound = RunHarness(m3_main_probe(), [m3(1, 3), m3(0, 4)], {Timeframe.M3: [], Timeframe.M15: []})
 

@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from enum import Enum
 
-from usage_limit.model import UsageLimitError, UsageSnapshot
+from usage_limit.model import StaleUsageError, UsageLimitError, UsageSnapshot
 from usage_limit.policy import UsageLevel, UsagePolicy
-from usage_limit.ports import Clock, SnapshotStore
+from usage_limit.ports import Clock, SnapshotStore, WaitLog
 
 # The resume wait sleeps in short steps and looks at the real time after each, so a suspended laptop or a
 # changed clock does not delay it.
@@ -67,24 +67,43 @@ class StopWaitResult(Enum):
 
 
 class StopWatcher:
-    """Waits until the five-hour usage reaches the pause threshold."""
+    """Waits until the five-hour usage reaches the pause threshold.
 
-    def __init__(self, reader: UsageReader, clock: Clock, interval: timedelta, timeout: timedelta) -> None:
-        """Check every `interval`; give up after `timeout`."""
+    Stale data does not end the wait: the status line stops while a dialog hides it, and a session woken for
+    that would only start the wait again. The watcher reports the gap and keeps checking.
+    """
+
+    def __init__(
+        self, reader: UsageReader, clock: Clock, interval: timedelta, timeout: timedelta, log: WaitLog
+    ) -> None:
+        """Check every `interval`; give up after `timeout`; report gaps of fresh data to `log`."""
         self._reader = reader
         self._clock = clock
         self._interval = interval
         self._timeout = timeout
+        self._log = log
 
-    def wait(self) -> tuple[StopWaitResult, UsageReading]:
-        """Return PAUSE with the reading that reached the threshold, or TIMEOUT with the last reading."""
+    def wait(self) -> tuple[StopWaitResult, UsageReading | None]:
+        """Return PAUSE with the reading at the threshold, or TIMEOUT with the last fresh reading."""
         deadline = self._clock.now() + self._timeout
+        last: UsageReading | None = None
+        stale = False
         while True:
-            reading = self._reader.current()
-            if reading.level is UsageLevel.PAUSE:
-                return StopWaitResult.PAUSE, reading
+            try:
+                reading = self._reader.current()
+            except StaleUsageError as error:
+                if not stale:
+                    self._log.write(f"warning: {error}; waiting on")
+                stale = True
+            else:
+                if stale:
+                    self._log.write("usage data is fresh again")
+                stale = False
+                last = reading
+                if reading.level is UsageLevel.PAUSE:
+                    return StopWaitResult.PAUSE, reading
             if self._clock.now() >= deadline:
-                return StopWaitResult.TIMEOUT, reading
+                return StopWaitResult.TIMEOUT, last
             self._clock.sleep(self._interval.total_seconds())
 
 

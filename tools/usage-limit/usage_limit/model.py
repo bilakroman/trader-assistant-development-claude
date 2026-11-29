@@ -14,6 +14,10 @@ class UsageLimitError(Exception):
     """The usage data is missing, stale or invalid, or a wait cannot be done."""
 
 
+class StaleUsageError(UsageLimitError):
+    """The stored usage data is older than allowed: no status line has written it lately."""
+
+
 @dataclass(frozen=True)
 class LimitWindow:
     """The used share of one rate-limit window and the time the window resets."""
@@ -77,7 +81,7 @@ class UsageSnapshot:
         """Fail when the snapshot is older than `max_age`: the status line no longer runs."""
         age = now - self.written_at
         if age > max_age:
-            raise UsageLimitError(
+            raise StaleUsageError(
                 f"usage data is {int(age.total_seconds())} s old (limit {int(max_age.total_seconds())} s): "
                 "is a Claude Code session with the usage status line running?"
             )

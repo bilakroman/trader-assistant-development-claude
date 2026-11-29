@@ -83,6 +83,19 @@ class OptionParser:
         return Path(configured) if configured else ClaudeDirectory.path() / DEFAULT_FILE_NAME
 
 
+class StreamWaitLog:
+    """Writes the reports of a wait to a text stream as soon as they happen."""
+
+    def __init__(self, stream: TextIO) -> None:
+        """Write to `stream`."""
+        self._stream = stream
+
+    def write(self, message: str) -> None:
+        """Write one prefixed line and flush it."""
+        self._stream.write(f"{PREFIX}{message}\n")
+        self._stream.flush()
+
+
 class ClaudeDirectory:
     """The Claude Code configuration directory of the user."""
 
@@ -155,8 +168,10 @@ class Application:
             f"{PREFIX}waiting for {options.pause:.0f}% of the five-hour limit, every {interval}\n"
         )
         self._stdout.flush()
-        result, reading = StopWatcher(reader, self._clock, interval, timeout).wait()
-        self._stdout.write(PREFIX + reading.describe(None) + "\n")
+        watcher = StopWatcher(reader, self._clock, interval, timeout, StreamWaitLog(self._stdout))
+        result, reading = watcher.wait()
+        if reading is not None:
+            self._stdout.write(PREFIX + reading.describe(None) + "\n")
         if result is StopWaitResult.PAUSE:
             self._stdout.write(
                 f"{PREFIX}PAUSE: pause threshold reached; record the state and run wait-resume\n"

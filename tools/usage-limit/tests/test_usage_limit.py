@@ -10,7 +10,7 @@ import pytest
 from usage_limit.cli import Application
 from usage_limit.host import SnapshotCodec, SnapshotFile
 from usage_limit.install import StatusLineInstaller
-from usage_limit.model import LimitWindow, UsageLimitError, UsageSnapshot
+from usage_limit.model import LimitWindow, StaleUsageError, UsageLimitError, UsageSnapshot
 from usage_limit.policy import UsageLevel, UsagePolicy
 from usage_limit.statusline import SessionDataParser, StatusLine, StatusLineRenderer
 from usage_limit.watch import ResumeWatcher, StopWaitResult, StopWatcher, UsageReader
@@ -44,6 +44,14 @@ class MemoryStore:
     def merge(self, snapshot: UsageSnapshot) -> UsageSnapshot:
         self.merged.append(snapshot)
         return snapshot
+
+
+class MemoryLog:
+    def __init__(self) -> None:
+        self.messages: list[str] = []
+
+    def write(self, message: str) -> None:
+        self.messages.append(message)
 
 
 def snapshot(
@@ -112,7 +120,7 @@ def test_snapshot_merge_without_stored_returns_itself() -> None:
 
 
 def test_stale_snapshot_is_refused() -> None:
-    with pytest.raises(UsageLimitError, match="old"):
+    with pytest.raises(StaleUsageError, match="old"):
         snapshot(written_at=NOW - timedelta(seconds=181)).ensure_fresh(NOW, MAX_AGE)
 
 
@@ -259,9 +267,11 @@ def test_stop_watcher_ends_at_the_pause_threshold() -> None:
         ]
     )
     reader = UsageReader(store, UsagePolicy(), clock, MAX_AGE)
-    result, reading = StopWatcher(reader, clock, timedelta(seconds=30), timedelta(hours=1)).wait()
+    result, reading = StopWatcher(
+        reader, clock, timedelta(seconds=30), timedelta(hours=1), MemoryLog()
+    ).wait()
     assert result is StopWaitResult.PAUSE
-    assert reading.used_percentage == 91.0
+    assert reading is not None and reading.used_percentage == 91.0
     assert clock.slept == [30, 30]
 
 
@@ -270,18 +280,48 @@ def test_stop_watcher_times_out() -> None:
     reader = UsageReader(
         MemoryStore([snapshot(10.0, written_at=NOW + timedelta(hours=2))]), UsagePolicy(), clock, MAX_AGE
     )
-    result, _ = StopWatcher(reader, clock, timedelta(seconds=30), timedelta(seconds=60)).wait()
+    result, _ = StopWatcher(reader, clock, timedelta(seconds=30), timedelta(seconds=60), MemoryLog()).wait()
     assert result is StopWaitResult.TIMEOUT
     assert clock.slept == [30, 30]
 
 
-def test_stop_watcher_fails_on_stale_data() -> None:
+def test_stop_watcher_waits_on_through_stale_data() -> None:
     clock = FakeClock(NOW)
+    log = MemoryLog()
+    store = MemoryStore(
+        [
+            snapshot(10.0, written_at=NOW - timedelta(hours=1)),
+            snapshot(10.0, written_at=NOW - timedelta(hours=1)),
+            snapshot(92.0, written_at=NOW + timedelta(seconds=60)),
+        ]
+    )
+    reader = UsageReader(store, UsagePolicy(), clock, MAX_AGE)
+    result, reading = StopWatcher(reader, clock, timedelta(seconds=30), timedelta(hours=1), log).wait()
+    assert result is StopWaitResult.PAUSE
+    assert reading is not None and reading.used_percentage == 92.0
+    assert clock.slept == [30, 30]
+    assert len(log.messages) == 2
+    assert log.messages[0].startswith("warning: usage data is")
+    assert log.messages[1] == "usage data is fresh again"
+
+
+def test_stop_watcher_times_out_without_a_fresh_reading() -> None:
+    clock = FakeClock(NOW)
+    log = MemoryLog()
     reader = UsageReader(
         MemoryStore([snapshot(10.0, written_at=NOW - timedelta(hours=1))]), UsagePolicy(), clock, MAX_AGE
     )
-    with pytest.raises(UsageLimitError, match="old"):
-        StopWatcher(reader, clock, timedelta(seconds=30), timedelta(hours=1)).wait()
+    result, reading = StopWatcher(reader, clock, timedelta(seconds=30), timedelta(seconds=60), log).wait()
+    assert result is StopWaitResult.TIMEOUT
+    assert reading is None
+    assert len(log.messages) == 1
+
+
+def test_stop_watcher_fails_without_usage_data() -> None:
+    clock = FakeClock(NOW)
+    reader = UsageReader(MemoryStore([None]), UsagePolicy(), clock, MAX_AGE)
+    with pytest.raises(UsageLimitError, match="no usage data"):
+        StopWatcher(reader, clock, timedelta(seconds=30), timedelta(hours=1), MemoryLog()).wait()
 
 
 def test_resume_time_is_the_reset_plus_the_margin() -> None:
@@ -392,6 +432,14 @@ def test_wait_stop_reports_the_pause(tmp_path: Path) -> None:
     code, stdout, _ = run_app(tmp_path, ["wait-stop"])
     assert code == 0
     assert "PAUSE" in stdout
+
+
+def test_wait_stop_waits_on_through_stale_data(tmp_path: Path) -> None:
+    run_app(tmp_path, ["statusline"], session_json(93.0), now=NOW - timedelta(hours=1))
+    code, stdout, _ = run_app(tmp_path, ["wait-stop", "--timeout", "60"])
+    assert code == 3
+    assert "warning: usage data is" in stdout
+    assert "TIMEOUT" in stdout
 
 
 def test_wait_resume_reports_the_resume(tmp_path: Path) -> None:

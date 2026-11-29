@@ -30,3 +30,11 @@ class SnapshotStore(Protocol):
     def merge(self, snapshot: UsageSnapshot) -> UsageSnapshot:
         """Combine `snapshot` with the stored one, store the result and return it."""
         ...
+
+
+class WaitLog(Protocol):
+    """Where a long wait reports what happens during it."""
+
+    def write(self, message: str) -> None:
+        """Report `message` at once."""
+        ...

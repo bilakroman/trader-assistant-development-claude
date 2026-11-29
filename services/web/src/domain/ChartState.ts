@@ -94,6 +94,11 @@ export class ChartState {
     return this.freshness.needsSourceCheck();
   }
 
+  /** How often the view must be refreshed for the freshness indicator to keep up. */
+  refreshIntervalMs(): number {
+    return this.freshness.refreshIntervalMs();
+  }
+
   /** The REST history: the series was emptied when the load began, so this is the replacement. */
   applyHistory(history: readonly Candle[]): void {
     this.series.applyAll(history);

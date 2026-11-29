@@ -33,6 +33,12 @@ const marker = (id: string, runId: string, eventTime: string): StrategyEvent =>
   new StrategyEvent(Fixtures.event({ event_id: id, run_id: runId, event_time: eventTime }));
 
 describe('ChartState, which markers are drawn', () => {
+  it('refreshes as often as its freshness asks', () => {
+    const { state } = setup();
+
+    expect(state.refreshIntervalMs()).toBe(250);
+  });
+
   it('draws no marker while no run exists', () => {
     const { state, history } = setup();
     state.applyHistory(history('M5'));

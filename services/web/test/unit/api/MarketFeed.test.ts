@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Timeframe } from '../../../src/domain/Timeframe';
-import { PageHarness } from '../../support/PageHarness';
+import { PageHarness, UPDATE_INTERVAL_MS } from '../../support/PageHarness';
 import { Fixtures } from '../../support/fixtures';
 
 const RUN = '3f2a9c1e-7b4d-4e8a-9a55-1c2d3e4f5a6b';
@@ -19,6 +19,12 @@ const candleFrame = (timeframe: string, openTime: string, sequence: number) => (
 });
 
 describe('MarketFeed loading order', () => {
+  it('asks to be refreshed every half update interval', () => {
+    const { feed } = start();
+
+    expect(feed.refreshIntervalMs()).toBe(UPDATE_INTERVAL_MS / 2);
+  });
+
   it('subscribes to candles, strategy events on M5 and runs once the socket opens', () => {
     const { harness } = start(Timeframe.M15);
 

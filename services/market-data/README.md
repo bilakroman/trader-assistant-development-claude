@@ -44,3 +44,12 @@ end of the data (`Flush`).
 - Exit code 2 of `market-data`: replay mode and nothing imported for the instrument.
 - `dev/integration-stack.sh` runs the integration tests against a private PostgreSQL + Kafka project (`ta-test-<n>`)
   on throwaway secrets, without `make up`.
+
+## Iteration 4 (T-I4-06)
+
+`M3` (aligned to minutes divisible by 3, UTC) is aggregated from M1 by the same `Aggregator`, with the gap, closing
+and end-of-data rules of the other timeframes. `ServedStreams` keeps the timeframes finest first, so the aggregates of
+an M1 version are published as `M3`, `M5`, `M15`, `H1` whatever the order of `MARKET_TIMEFRAMES` (default
+`M1,M3,M5,M15,H1`). The service exits at start when the variable lists a value outside the contract enum or lacks `M1`
+(NC-I4-01). `AggregateBackfill` builds the M3 candles of a database of iteration 3 from its stored M1 candles; the
+timeframe column is plain `text`, so no migration is needed.

@@ -18,7 +18,7 @@ const (
 var ErrImportedDataUnavailable = errors.New("imported candles are not available in generator mode")
 
 // ImportedCandleHistory answers requests for the full imported period regardless of the replay cursor. M1 comes
-// from the imported rows; M5, M15 and H1 are aggregated from them on the fly by the same Aggregator the stream uses.
+// from the imported rows; M3, M5, M15 and H1 are aggregated from them on the fly by the same Aggregator the stream uses.
 // Only closed candles are returned: the end of the range is the end of the data for every interval still pending.
 type ImportedCandleHistory struct {
 	imported ImportedCandles

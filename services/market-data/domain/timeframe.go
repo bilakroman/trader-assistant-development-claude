@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // BaseTimeframeDuration is the length of M1, the timeframe every other one is aggregated from.
 const BaseTimeframeDuration = time.Minute
@@ -11,20 +14,40 @@ type Timeframe struct {
 	duration time.Duration
 }
 
-// NewTimeframe resolves a timeframe code (M1, M5, M15 or H1).
+// timeframeDurations lists every timeframe of the contract enum (common.schema.json), finest first.
+var timeframeDurations = []struct {
+	code     string
+	duration time.Duration
+}{
+	{"M1", BaseTimeframeDuration},
+	{"M3", 3 * time.Minute},
+	{"M5", 5 * time.Minute},
+	{"M15", 15 * time.Minute},
+	{"H1", time.Hour},
+}
+
+// NewTimeframe resolves a timeframe code (M1, M3, M5, M15 or H1).
 func NewTimeframe(code string) (Timeframe, error) {
-	switch code {
-	case "M1":
-		return Timeframe{code: code, duration: BaseTimeframeDuration}, nil
-	case "M5":
-		return Timeframe{code: code, duration: 5 * time.Minute}, nil
-	case "M15":
-		return Timeframe{code: code, duration: 15 * time.Minute}, nil
-	case "H1":
-		return Timeframe{code: code, duration: time.Hour}, nil
-	default:
-		return Timeframe{}, NewValidationError("timeframe", "must be one of M1, M5, M15, H1")
+	for _, known := range timeframeDurations {
+		if known.code == code {
+			return Timeframe{code: known.code, duration: known.duration}, nil
+		}
 	}
+	return Timeframe{}, NewValidationError("timeframe", "must be one of "+strings.Join(TimeframeCodes(), ", "))
+}
+
+// TimeframeCodes returns the code of every known timeframe, finest first.
+func TimeframeCodes() []string {
+	codes := make([]string, 0, len(timeframeDurations))
+	for _, known := range timeframeDurations {
+		codes = append(codes, known.code)
+	}
+	return codes
+}
+
+// Finer tells whether this timeframe is shorter than other.
+func (t Timeframe) Finer(other Timeframe) bool {
+	return t.duration < other.duration
 }
 
 // Duration returns the length of one candle.

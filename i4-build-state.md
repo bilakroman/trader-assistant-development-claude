@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 10:xx Still PAUSED for task work. Owner's request: CR-LEAD-I4-3 (fewer wake-ups of agents) filed in the
+  documentation repository (docs PR 3), accepted as D-073 (merge 5871190); AGENTS.md copied by PR 56 (CI green,
+  merged e2ba9bc): "Context economy and visibility" items 8-14, briefs now repeat rules 1-5 and 8-13. Open: the
+  CR-T-I4-* requests (01-1, 04-1, 10-1 on integration/i4; 05-1, 05-2 only on task/T-I4-05) are not in the docs
+  register; CR-T-I4-05-2 (accepted) still needs NC-I2-07 in docs/acceptance.md. NEXT on resume unchanged.
+
 - 2026-11-28 23:xx PAUSED by the owner. Fix cycle 2 report: PARTIAL, b39b2d9 on task/T-I4-05-fix. Runs: market-data
   22/22 (10:17, load 3.52), strategy-execution 16/16 (13:35, load 4.74), strategy-management 13/13 (8:35, 2.30), web
   23/23 on run 3 (12:34, 1.73), system 30/31 (34:08, 8.51; AC-I2-14 failed on a gitleaks false positive in a plan line

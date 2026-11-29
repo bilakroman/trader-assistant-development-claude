@@ -29,8 +29,8 @@ from application.warm_up import WarmUp
 from domain.candle import Candle
 from domain.candle_windows import CandleWindows
 from domain.demo_message import DemoMessage
-from domain.event_draft import EventContent, EventDetails, EventDraft, EventType
 from domain.errors import StreamRewoundError
+from domain.event_draft import EventContent, EventDetails, EventDraft, EventType
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, StrategyEvent
 from domain.run_status import StatusReason
@@ -195,7 +195,7 @@ def fifth_candle_run(count: int) -> RunHarness:
 
 
 class TimeframeProbe(Strategy):
-    """Test strategy: records every call with the closed candles it saw per declared timeframe, marks each candle."""
+    """Test strategy: records each call with the closed candles seen per timeframe; marks each candle."""
 
     def __init__(
         self, timeframe: Timeframe, extra_timeframes: tuple[Timeframe, ...], history: dict[Timeframe, int]

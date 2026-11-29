@@ -4,6 +4,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 12:00 PR 50 merged (254a4ee, CI 46251126126 green; warm-up 46251720867 green). T-I4-05b DONE: lint-web 0,
+  test-web 268 passed, web set 23/23 three runs (776 s each, peak load 1.92), PR 57 CI 46254434066 green, merged
+  (36df5db). CR-T-I4-05-1 resolved. GATE "Split accepted" started: `make acceptance-all` on 36df5db in
+  ta-worktrees/gate-i4 (detached), log ta-worktrees/acceptance-logs/gate-i4/acceptance-all.log, under the lock.
+
 - 2026-11-29 11:20 RESUMED (usage 5 %, load 0.2, 12 GB free, no ta-test object). `make usage-wait-stop` running in the
   background (log ta-worktrees/acceptance-logs/lead/usage-wait-stop.log). PR 50 had no CI for 212ebd9: CONFLICTING with
   integration/i4 (Makefile: tool targets of PR 52-56 vs removed old runners). Lead merged integration/i4 into
@@ -202,8 +207,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
-| T-I4-05b | lead, running checks | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
-| Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
+| T-I4-05b | DONE, merged (PR 57) | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
+| Gate "Split accepted" | acceptance-all running on 36df5db | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |
 | T-I4-08 | not started | | after the gate |

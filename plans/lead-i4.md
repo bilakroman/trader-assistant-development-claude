@@ -11,7 +11,7 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 - [x] 2. done 2026-11-27, PR 42 merged; (2a done 2026-11-27: T-I4-07a, owner decision on CR-T-I4-01-1, PR 44 merged) T-I4-01 worker (CI cache), verifying agent, CI green, scratch branch with broken build, merge
 - [x] 3. done 2026-11-27 (PR 45, 46; fix T-I4-02a PR 47); T-I4-02 and T-I4-03 workers (02 needs the cache: first real miss on PHP lock files), verify, merge
 - [x] 4. done 2026-11-27 (PR 48; fix T-I4-04a PR 49); T-I4-04 harness + strategy-outcomes set (agent that wrote no services), verify, merge
-- [ ] 5. T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
+- [x] 5. done 2026-11-29 (PR 50; T-I4-05b PR 57, CR-T-I4-05-1); T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
 - [ ] 6. Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
 - [ ] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge
 - [ ] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources

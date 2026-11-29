@@ -12,7 +12,7 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 - [x] 3. done 2026-11-27 (PR 45, 46; fix T-I4-02a PR 47); T-I4-02 and T-I4-03 workers (02 needs the cache: first real miss on PHP lock files), verify, merge
 - [x] 4. done 2026-11-27 (PR 48; fix T-I4-04a PR 49); T-I4-04 harness + strategy-outcomes set (agent that wrote no services), verify, merge
 - [x] 5. done 2026-11-29 (PR 50; T-I4-05b PR 57, CR-T-I4-05-1); T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
-- [ ] 6. Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
+- [x] 6. done 2026-11-29 (acceptance-all 36df5db, system re-run 31/31 after removing the local branch with the gitleaks false positive); Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
 - [ ] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge
 - [ ] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources
 - [ ] 9. Owner AC-I4-16, then merge `integration/i4` into `main`; record results in the documentation repository
@@ -21,3 +21,4 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 2a. T-I4-07a added (Timeframe accepts M3 before the gate): contract set 1.3.0 made the base red; owner decision on CR-T-I4-01-1.
 3a. T-I4-02a (lead fix of deploy/wait-ready.sh): NC-I3-01 race found by the T-I4-02 verifier; T-I4-02 accepted with that failure judged unrelated.
 4a. T-I4-04a (lead fix of tools/stack guard pattern, CR-T-I4-04-1). AC-I4-15: owner decision CR-T-I4-10-1 (acceptance lint stays in set runs, not in make lint or CI).
+6a. Gate: system set re-run alone, not a second acceptance-all: the only failure was AC-I2-14 on a commit outside integration/i4 reachable from a local branch.

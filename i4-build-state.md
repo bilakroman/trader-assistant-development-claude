@@ -4,6 +4,15 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 14:20 GATE "Split accepted" PASSED on 36df5db: the six service sets PASS in acceptance-all (above); system
+  re-run PASS 31/31, 35 min 7 s (end load 4.05; system peaks accepted by the owner); acceptance-selftest 0 (38, catalog
+  complete). Durations: market-data 9:50, strategy-execution 13:14, strategy-management 8:21, strategy-outcomes 2:11,
+  gateway 9:31, web 14:21 (targets 10 min: strategy-execution and web over, record in i4-resources), system 35:07
+  (target 30, over). Gate deviation: system re-run alone after the environment cause (local branch) was removed,
+  not a second full acceptance-all. Next: T-I4-06 (Sonnet), T-I4-07 (Sonnet: four services, PHP/Go/Python), T-I4-08
+  (Haiku: simple, web only), T-I4-09 (Sonnet, agent that wrote no services) started together; heavy jobs through the
+  lock. WORKER-RULES-i4.md: make ci-wait, AGENTS.md context-economy items, usage note updated.
+
 - 2026-11-29 13:35 GATE acceptance-all on 36df5db: 93 min 35 s. market-data PASS 9:50, strategy-execution PASS 13:14,
   strategy-management PASS 8:21, strategy-outcomes PASS 2:11, gateway PASS 9:31, web PASS 14:21, system FAIL 35:45
   (30/31: AC-I2-14 secrets-history, 1 leak: generic-api-key plans/T-I4-05.md:368 in 636c393, the known false positive,
@@ -219,11 +228,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | T-I4-05b | DONE, merged (PR 57) | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
-| Gate "Split accepted" | acceptance-all running on 36df5db | | acceptance-all on i3 services, CATALOG complete, durations |
-| T-I4-06 | not started | | after the gate |
-| T-I4-07 | not started | | after the gate |
-| T-I4-08 | not started | | after the gate |
-| T-I4-09 | not started | | after the gate; agent that wrote no services |
+| Gate "Split accepted" | PASSED 2026-11-29 (system re-run) | | acceptance-all on i3 services, CATALOG complete, durations |
+| T-I4-06 | worker (Sonnet) started 2026-11-29 | task/T-I4-06 | after the gate |
+| T-I4-07 | worker (Sonnet) started 2026-11-29 | task/T-I4-07 | after the gate |
+| T-I4-08 | worker (Haiku) started 2026-11-29 | task/T-I4-08 | after the gate |
+| T-I4-09 | worker (Sonnet) started 2026-11-29 | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | not started | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 

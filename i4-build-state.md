@@ -4,6 +4,9 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-07 ACCEPTED, PR 59 merged. Lead re-run (lock wait loop, no model polling): lint 0 and test 0 in the
+  four services, counts as reported (265 / 276 / 296 / 195). Paths inside the allowed set (verifier).
+
 - 2026-11-29 T-I4-09 worker 2 PARTIAL (PR 60, d11adde, CI 46288276544 green). Against 88adb7d: selftest 0 (42); every
   earlier check PASS in six sets; new checks FAIL for the M3 reason in market-data (6), gateway (3), strategy-outcomes
   (AC-I4-11), web (AC-I4-12). strategy-execution AC-I4-11 PASSES before T-I4-06..08: expected, T-I4-07a (M3 in
@@ -257,7 +260,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-05b | DONE, merged (PR 57) | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
 | Gate "Split accepted" | PASSED 2026-11-29 (system re-run) | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | worker (Sonnet) started 2026-11-29 | task/T-I4-06 | after the gate |
-| T-I4-07 | worker (Sonnet) started 2026-11-29 | task/T-I4-07 | after the gate |
+| T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | worker (Sonnet) started 2026-11-29 | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | not started | | lead |

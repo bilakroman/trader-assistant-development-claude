@@ -4,6 +4,14 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 11:20 RESUMED (usage 5 %, load 0.2, 12 GB free, no ta-test object). `make usage-wait-stop` running in the
+  background (log ta-worktrees/acceptance-logs/lead/usage-wait-stop.log). PR 50 had no CI for 212ebd9: CONFLICTING with
+  integration/i4 (Makefile: tool targets of PR 52-56 vs removed old runners). Lead merged integration/i4 into
+  task/T-I4-05 (a0b2624: tool targets kept, acceptance-i3/regression/run stay removed); `make ci-wait PR=50` running.
+  T-I4-05b (CR-T-I4-05-1 option 1) done by the lead on task/T-I4-05b (ce4a7f6, from a0b2624): web refreshes the
+  freshness reading every min(1 s, update interval / 2). Running under the lock: lint-web, test-web, web set x3
+  (logs ta-worktrees/acceptance-logs/T-I4-05b/). NEXT: merge PR 50 on green CI; PR for T-I4-05b; gate acceptance-all.
+
 - 2026-11-29 10:xx Still PAUSED for task work. Owner's request: CR-LEAD-I4-3 (fewer wake-ups of agents) filed in the
   documentation repository (docs PR 3), accepted as D-073 (merge 5871190); AGENTS.md copied by PR 56 (CI green,
   merged e2ba9bc): "Context economy and visibility" items 8-14, briefs now repeat rules 1-5 and 8-13. Open: the
@@ -194,6 +202,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
 | T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05b | lead, running checks | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

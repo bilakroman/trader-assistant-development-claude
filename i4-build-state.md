@@ -4,6 +4,59 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 10:xx Still PAUSED for task work. Owner's request: CR-LEAD-I4-3 (fewer wake-ups of agents) filed in the
+  documentation repository (docs PR 3), accepted as D-073 (merge 5871190); AGENTS.md copied by PR 56 (CI green,
+  merged e2ba9bc): "Context economy and visibility" items 8-14, briefs now repeat rules 1-5 and 8-13. Open: the
+  CR-T-I4-* requests (01-1, 04-1, 10-1 on integration/i4; 05-1, 05-2 only on task/T-I4-05) are not in the docs
+  register; CR-T-I4-05-2 (accepted) still needs NC-I2-07 in docs/acceptance.md. NEXT on resume unchanged.
+
+- 2026-11-28 23:xx PAUSED by the owner. Fix cycle 2 report: PARTIAL, b39b2d9 on task/T-I4-05-fix. Runs: market-data
+  22/22 (10:17, load 3.52), strategy-execution 16/16 (13:35, load 4.74), strategy-management 13/13 (8:35, 2.30), web
+  23/23 on run 3 (12:34, 1.73), system 30/31 (34:08, 8.51; AC-I2-14 failed on a gitleaks false positive in a plan line
+  of 636c393). Lead: squash-merged the fix branch into task/T-I4-05 (d79e82b) so 636c393 stays out of history; CR
+  CR-T-I4-05-2 (NC-I2-07 10 s reconnection margin, owner accepted) at 212ebd9. CI of PR 50 for d79e82b/212ebd9 not
+  yet confirmed (make ci-wait missing on the task branch's Makefile: run it from integration/i4). Owner on
+  CR-T-I4-05-1 (web freshness timer, AC-I2-21 b flaky): option 1, a web fix task AFTER the pause. NEXT on resume:
+  usage-check; CI of PR 50; web fix task T-I4-05b (CR-T-I4-05-1 option 1) with the web set; then the gate
+  acceptance-all; remind the owner of the refreshInterval problem at the end of T-I4-05.
+
+- 2026-11-28 22:20 usage-wait-stop ended with "no fresh data" (usage file 195 s old): the status line's
+  refreshInterval (60 s) does not fire while sessions wait; the file updates only after answers. Owner: until it is
+  fixed follow D-072 (heavy jobs one at a time, usage-check before each worker). REMIND THE OWNER of this problem at
+  the end of T-I4-05 and in i4-summary. Owner: no messages without substance (lead and subagents; added to
+  WORKER-RULES-i4.md and T-I4-05-BRIEF.md).
+
+- 2026-11-28 17:45 RESUMED after the usage limit (owner added tools/usage-limit, make ci-wait, make agent-status,
+  AGENTS.md D-071/D-072; CR-LEAD-I4-1, CR-LEAD-I4-2). usage-check 39 %; `make usage-wait-stop` running in the
+  background. Fix cycle state: 636c393 (F.1-F.9 done, selftest 38), uncommitted strategy-execution batching; runs:
+  strategy-execution PASS, strategy-management FAIL 12/13 (new NC-I2-07 test at the 60 s boundary: broker restart
+  took ~60 s, run reached running at 61 s, test expected start_timeout; test defect). Fresh worker (fix cycle 2)
+  started: fix NC-I2-07 timing, run market-data, strategy-execution, strategy-management, web, system. Logs:
+  ta-worktrees/acceptance-logs/T-I4-05-fix2/<set>.log.
+
+- 2026-11-28 15:30 GATE REVIEW (read-only agent, catalog vs documents vs old tests): acceptance.md 41 ids: 32 OK, 5
+  stricter, 4 not OK; acceptance-i3.md 28 ids: 23 OK, 2 stricter, 3 not OK. WEAKER THAN THE OLD TEST: AC-I3-11 (four
+  of five demo strategies no longer on the real stream), AC-I2-03 (login_failed audit line not queried in Loki).
+  WEAKER THAN THE DOCUMENT (as in i3): AC-I3-02 (import memory), NC-I2-07 (broker downtime not measured; accepts
+  start_timeout), NC-I1-05 (other containers healthy), AC-I3-08 (fresh 10 s window), AC-I2-15 (measure assertions
+  now a gate step). Catalog: AC-I1-01 wording, NC-I1-05 cite design.md 252-253, ids AC-I1-08/09/10/12, NC-I1-03
+  missing (retired by AC-I2-17). Verdicts: web replay config OK (system runs the real replay config), AC-I3-08 two
+  pages OK in system, overflow log not a pass condition, step 6 deviations OK except AC-I3-11. Lead decision: fix all
+  before the gate (AC-I4-07: earlier pass conditions). Fix worker on task/T-I4-05-fix (own worktree) while
+  acceptance-all runs on the T-I4-05 worktree; then merge into task/T-I4-05 and repeat acceptance-all.
+- 2026-11-28 15:35 Owner: the running acceptance-all was stopped (SIGINT after 8 min 17 s, in market-data; its
+  result would not count for the gate). Project removed by the runner trap, no ta-test object left, lock free.
+
+- 2026-11-28 15:00 T-I4-05 step 6 system DONE, PR 50 (dbd8f35, CI 46148241651 green 7m7s): system set 30/30 first run,
+  29 min 49 s, PEAK LOAD 10.02 (75/179 samples > 3), memory 1599 MiB; selftest 0 (34, catalog complete, marker refused),
+  acceptance lint 0, make lint 0; old runners and checks/ removed. OWNER DECISION: accept the load peaks of the system
+  set (runs only at integration and the gate); record them in i4-resources as a known exception; service sets keep
+  the load < 3 rule. Step 6 deviations for the gate review: AC-I1-11 empty database by DELETE FROM candles instead of
+  make clean && make up; AC-I1-01 judged with AC-I2-01's 300 s; AC-I3-11 system part one strategy (five in the service
+  sets); clean-test only when no foreign ta-test* project exists; AC-I4-02 "one service set" part only in
+  acceptance-all. NEXT: gate "Split accepted": make acceptance-all on the T-I4-05 head (shared runner code changed in
+  step 6) + catalog review against the documents.
+
 - 2026-11-28 13:30 T-I4-05 step 5 web DONE (fb9202a): 23/23 (19 + common), 11 min 12 s (target 10, recorded), peak load
   1.37, memory 663 MiB, first run green; gateway stub extended (feed, scenarios, test controls; contract-validated).
   GATE REVIEW NOTES: (a) replay-mode page checks run with the generator configuration of web (freshness floor 0, i3
@@ -140,7 +193,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-02a | ACCEPTED, merged (CI 46044037994 green) | PR 47 | NC-I3-01 re-checked in the next acceptance run | | after 01, parallel to 02 |
 | T-I4-04a | ACCEPTED, merged (CI 46051550249 green) | PR 49 | CR-T-I4-04-1 |
 | T-I4-04 | ACCEPTED, merged | PR 48 | task/T-I4-04 | agent that wrote no services |
-| T-I4-05 | steps 1-4 done (0c85685); steps 1-5 done (fb9202a); step 6 system running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
+| T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | Gate "Split accepted" | open | | acceptance-all on i3 services, CATALOG complete, durations |
 | T-I4-06 | not started | | after the gate |
 | T-I4-07 | not started | | after the gate |

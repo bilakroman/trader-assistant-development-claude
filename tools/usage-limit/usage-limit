@@ -1,0 +1,5 @@
+#!/bin/sh
+# Five-hour usage limit of the Claude account: status line, checks and waits of the lead; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m usage_limit "$@"

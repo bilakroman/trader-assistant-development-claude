@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -202,6 +202,38 @@ acceptance-measure: acceptance-image ## AC-I2-15 at the gate: make measure of PR
 acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acceptance/CATALOG.md from the code
 	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo -w /repo/tests/acceptance \
 	  $(ACCEPTANCE_IMAGE) python -m acceptance.setcatalog write /repo/docs
+
+agent-status: ## Read-only status of the Claude Code agents: states, background tasks, plans, stuck work (ARGS=--line)
+	@tools/agent-status/agent-status $(ARGS)
+
+# tools/ci-wait/ci-wait.sh waits until the CI run of the pull request's head exists, then watches its checks (D-071).
+# The target carries its own timeout (the watch itself has none), so it is run as is: no outer `timeout`, and no pipe
+# such as `| tail`, which would replace its exit code with the pipe's (D-072). Exit 124: CI_WAIT_TIMEOUT passed.
+CI_WAIT_INTERVAL ?= 5
+CI_WAIT_TIMEOUT ?= 3600
+ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5), give up after CI_WAIT_TIMEOUT s (3600, exit 124); prints the result
+	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) timeout $(CI_WAIT_TIMEOUT) tools/ci-wait/ci-wait.sh $(PR)
+
+# tools/usage-limit: the five-hour usage limit of the account (D-042). The status line of every Claude Code session
+# writes the limits to a shared file; the lead's commands below only read it and use no model tokens while they wait.
+# Each wait carries its own outer timeout, so a hang ends as a failure (D-071); run the targets as they are: no outer
+# `timeout` and no pipe such as `| tail`, which would replace their exit codes (D-072).
+USAGE_LIMIT := tools/usage-limit/usage-limit
+usage-statusline-install: ## Install the usage status line for the current user (refreshed every 60 s); once per machine
+	@$(USAGE_LIMIT) install
+
+usage-check: ## Five-hour usage level; exit 0 normal, 3 hold heavy work (>= 85 %), 4 pause (>= 90 %), 1 no fresh data
+	@$(USAGE_LIMIT) check
+
+usage-wait-stop: ## Run in the background: ends with 0 at >= 90 % of the five-hour limit, 3 after 6 h without it (start again)
+	@timeout 22200 $(USAGE_LIMIT) wait-stop
+
+usage-wait-resume: ## Run in the background after a pause: ends with 0 five minutes after the five-hour window resets
+	@timeout 20400 $(USAGE_LIMIT) wait-resume
+
+AGENT_STATUS_INTERVAL ?= 30
+agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS
+	@watch -n $(AGENT_STATUS_INTERVAL) tools/agent-status/agent-status $(ARGS)
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure

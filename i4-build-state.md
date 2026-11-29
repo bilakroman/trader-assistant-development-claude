@@ -4,6 +4,10 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 12:xx Owner: usage-limit monitoring fixed (3ef5652, CR-LEAD-I4-4: usage-wait-stop waits on through stale
+  data) and fully usable again; the D-072 fallback (heavy jobs one at a time because of no fresh data) is lifted.
+  `make usage-wait-stop` restarted with the new code (usage 16 %). Gate acceptance-all still running.
+
 - 2026-11-29 12:00 PR 50 merged (254a4ee, CI 46251126126 green; warm-up 46251720867 green). T-I4-05b DONE: lint-web 0,
   test-web 268 passed, web set 23/23 three runs (776 s each, peak load 1.92), PR 57 CI 46254434066 green, merged
   (36df5db). CR-T-I4-05-1 resolved. GATE "Split accepted" started: `make acceptance-all` on 36df5db in

@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 22:15 T-I4-06 worker 1 PARTIAL (PR 61, 46cf0a4, CI 46309974541 green; context 201k). test/lint/compose-check
+  0. Sets: market-data 21/22 (AC-I3-07 KeyError M3 in TIMEFRAME_RANK: CR-T-I4-06-1, already fixed by T-I4-09); system
+  FAILS AC-I3-09 in all 6 runs (after the market-data restart the page keeps old candles, no full load; passed at the
+  gate on the base); one-offs AC-I2-14 canary, AC-I2-05, AC-I3-08; one run lost to a DNS timeout to auth.docker.io.
+  The worker ran the system set six times (heavy). Fresh worker 2 (Sonnet): merge integration/i4, diagnose AC-I3-09
+  with logs captured during the run, fix in market-data, at most 3 system runs. Usage 5h 20 %, 7d 88 %.
+
 - 2026-11-29 T-I4-09 ACCEPTED (first part), PR 60 merged (9c142c0, CI 46305511752 green). Management part of AC-I4-11
   aligned with the owner decision: DEFAULT_STRATEGY_TIMEFRAME=M3 accepted (fails on 88adb7d for the M3 reason), M2
   refused with a line naming the variable (passes). selftest 0 (42). Paths inside tests/acceptance, plans, reports, CR.
@@ -277,7 +284,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | T-I4-05b | DONE, merged (PR 57) | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
 | Gate "Split accepted" | PASSED 2026-11-29 (system re-run) | | acceptance-all on i3 services, CATALOG complete, durations |
-| T-I4-06 | worker (Sonnet) started 2026-11-29 | task/T-I4-06 | after the gate |
+| T-I4-06 | worker 2: AC-I3-09 diagnosis | task/T-I4-06, PR 61 | task/T-I4-06 | after the gate |
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |

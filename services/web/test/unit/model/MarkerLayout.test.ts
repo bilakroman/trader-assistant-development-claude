@@ -57,6 +57,30 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
     expect(placedOn(Timeframe.M15, '2026-01-05T00:45:00Z')).toEqual(['2026-01-05T00:45:00Z']);
   });
 
+  it('M5 run -> M3 chart (not nested): an event at 10:05 sits on the M3 candle of 10:03', () => {
+    const series = seriesOf(Timeframe.M3, '2026-01-05T09:57:00Z', 10);
+
+    const placed = layout.place(
+      [eventAt('a', '2026-01-05T10:05:00Z')],
+      series,
+      Timeframe.M3,
+    );
+
+    expect(placed.map((marker) => marker.candleOpenTime)).toEqual(['2026-01-05T10:03:00Z']);
+  });
+
+  it('M1 run -> M3 chart: the candle that contains the run candle', () => {
+    expect(placedOn(Timeframe.M3, '2026-01-05T00:04:00Z')).toEqual(['2026-01-05T00:03:00Z']);
+  });
+
+  it('H1 run -> M3 chart: an event at the hour sits on the M3 candle that starts at the hour', () => {
+    expect(placedOn(Timeframe.M3, '2026-01-05T01:00:00Z')).toEqual(['2026-01-05T01:00:00Z']);
+  });
+
+  it('H1 run -> H1 chart: the run candle itself', () => {
+    expect(placedOn(Timeframe.H1, '2026-01-05T01:00:00Z')).toEqual(['2026-01-05T01:00:00Z']);
+  });
+
   it('draws several markers on one candle, each with its own label', () => {
     const series = seriesOf(Timeframe.M15, '2026-01-05T00:00:00Z', 10);
 

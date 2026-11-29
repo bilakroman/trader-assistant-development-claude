@@ -4,6 +4,8 @@ import { SourceState } from './SourceState';
 
 const DELAY_FACTOR = 3;
 const MILLISECONDS_PER_SECOND = 1000;
+const MAX_REFRESH_INTERVAL_MS = 1000;
+const REFRESH_INTERVALS_PER_UPDATE = 2;
 
 /** What the freshness indicator shows. */
 export class FreshnessReading {
@@ -68,6 +70,15 @@ export class DataFreshness {
   /** True when the stream is silent beyond the threshold in a replay whose state is not known since. */
   needsSourceCheck(): boolean {
     return this.frozenAgeSeconds === null && this.replay && this.silent() && this.unverified();
+  }
+
+  /**
+   * How often the page must take a reading. The label turns `delayed` after three update intervals
+   * of silence and must be shown within four (AC-I2-21 b), so a reading every half interval keeps
+   * the label inside the window; slow streams still refresh the age every second.
+   */
+  refreshIntervalMs(): number {
+    return Math.min(MAX_REFRESH_INTERVAL_MS, this.updateIntervalMs / REFRESH_INTERVALS_PER_UPDATE);
   }
 
   reading(): FreshnessReading {

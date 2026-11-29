@@ -56,6 +56,7 @@ START_MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
     "missing-timeframe": lambda m: m.pop("timeframe"),
     "missing-strategy": lambda m: m.pop("strategy_id"),
     "bad-timeframe": lambda m: m.update(timeframe="H4"),
+    "timeframe-m2-not-in-contract": lambda m: m.update(timeframe="M2"),
     "bad-mode": lambda m: m.update(mode="paper"),
     "bad-instrument": lambda m: m.update(instrument="eurusd"),
     "bad-strategy-id": lambda m: m.update(strategy_id="Every_Fifth"),
@@ -112,6 +113,15 @@ def test_decoder_rejects_a_timestamp_that_is_not_a_date() -> None:
     message = mutated(START_EXAMPLE, lambda m: m.update(issued_at="yesterdayZ"))
 
     assert decodes(json.dumps(message).encode()) is False
+
+
+def test_decoder_accepts_a_start_command_on_m3() -> None:
+    message = mutated(START_EXAMPLE, lambda m: m.update(timeframe="M3"))
+
+    start = RunCommandDecoder().decode(json.dumps(message).encode())
+
+    assert isinstance(start, StartRunCommand)
+    assert start.timeframe == "M3"
 
 
 def test_decoder_builds_the_commands() -> None:

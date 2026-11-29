@@ -1,7 +1,7 @@
 # web
 
 TypeScript, React, Vite; nginx at runtime (`docs/design.md`). Login screen, then one page with a candlestick chart
-(TradingView Lightweight Charts), timeframe switcher (M1, M5, M15, H1), run panel (Start, Stop), live candles
+(TradingView Lightweight Charts), timeframe switcher (M1, M3, M5, M15, H1), run panel (Start, Stop), live candles
 and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`).
 
 ## Layers

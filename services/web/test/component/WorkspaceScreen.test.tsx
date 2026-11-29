@@ -21,6 +21,7 @@ afterEach(cleanup);
 const replayCandles = (screen: ScreenFixture): void => {
   for (const [name, minutes] of [
     ['M1', 1],
+    ['M3', 3],
     ['M5', 5],
     ['M15', 15],
     ['H1', 60],
@@ -41,17 +42,14 @@ const replayCandles = (screen: ScreenFixture): void => {
   }
 };
 
-describe('WorkspaceScreen, timeframe switcher with H1', () => {
-  it('offers M1, M5, M15 and H1 and marks the default M1 as pressed', async () => {
+describe('WorkspaceScreen, timeframe switcher with M3 and H1', () => {
+  it('offers M1, M3, M5, M15 and H1 in this order and marks the default M1 as pressed', async () => {
     const screen = new ScreenFixture();
     await screen.open();
 
-    expect(['M1', 'M5', 'M15', 'H1'].map((name) => screen.visible(`timeframe-${name}`))).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      ['M1', 'M3', 'M5', 'M15', 'H1'].map((name) => screen.visible(`timeframe-${name}`)),
+    ).toEqual([true, true, true, true, true]);
     expect(screen.attribute('timeframe-M1', 'aria-pressed')).toBe('true');
     expect(screen.attribute('timeframe-H1', 'aria-pressed')).toBe('false');
     expect(screen.attribute('chart', 'data-timeframe')).toBe('M1');
@@ -70,6 +68,37 @@ describe('WorkspaceScreen, timeframe switcher with H1', () => {
     expect(screen.harness.gateway.requests.slice(before)).toEqual([
       'GET /api/v1/candles?instrument=EURUSD&timeframe=H1',
     ]);
+  });
+
+  it('shows M3 candles after a click, with one candles request and no events request', async () => {
+    const screen = new ScreenFixture();
+    await screen.open();
+    const before = screen.harness.gateway.requests.length;
+
+    await screen.select(Timeframe.M3);
+
+    expect(screen.attribute('timeframe-M3', 'aria-pressed')).toBe('true');
+    expect(screen.attribute('chart', 'data-timeframe')).toBe('M3');
+    expect(screen.harness.gateway.requests.slice(before)).toEqual([
+      'GET /api/v1/candles?instrument=EURUSD&timeframe=M3',
+    ]);
+  });
+
+  it('remembers M3 for the next page load', async () => {
+    const first = new ScreenFixture();
+    await first.open();
+    await first.select(Timeframe.M3);
+    cleanup();
+
+    const second = new ScreenFixture();
+    second.store.write(
+      'trader-assistant.timeframe',
+      first.store.read('trader-assistant.timeframe') ?? '',
+    );
+    await second.open();
+
+    expect(second.attribute('timeframe-M3', 'aria-pressed')).toBe('true');
+    expect(second.attribute('chart', 'data-timeframe')).toBe('M3');
   });
 
   it('remembers H1 for the next page load', async () => {

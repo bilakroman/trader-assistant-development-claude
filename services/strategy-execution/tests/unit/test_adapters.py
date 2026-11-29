@@ -79,6 +79,7 @@ MUTATIONS: dict[str, Callable[[Message], None]] = {
     "timestamp-without-z": lambda m: m["payload"].update(open_time="2026-01-05T05:00:00+00:00"),
     "bad-instrument": lambda m: m["payload"].update(instrument="eurusd"),
     "bad-timeframe": lambda m: m["payload"].update(timeframe="H4"),
+    "timeframe-m2-not-in-contract": lambda m: m["payload"].update(timeframe="M2"),
     "bad-source": lambda m: m["payload"].update(source="fake"),
     "sequence-zero": lambda m: m["payload"].update(sequence=0),
     "sequence-string": lambda m: m["payload"].update(sequence="7"),
@@ -120,6 +121,19 @@ def test_decoder_builds_candle_with_decimal_prices() -> None:
     assert str(decoded.close) == "1.08355"
     assert decoded.is_closed and decoded.sequence == 1505
     assert decoded.open_time == datetime(2026, 1, 5, 5, 0, tzinfo=UTC)
+
+
+def test_decoder_accepts_an_m3_candle_like_the_schema() -> None:
+    message = mutated(lambda m: m["payload"].update(timeframe="M3"))
+
+    assert SCHEMAS.is_valid(CANDLE_SCHEMA, message) is True
+    assert CandleMessageDecoder().decode(json.dumps(message).encode()).timeframe == Timeframe.M3
+
+
+def test_timeframe_is_the_enum_of_common_schema_in_contract_order() -> None:
+    schema = json.loads((CONTRACTS_DIR / "schemas" / "common.schema.json").read_text())
+
+    assert [timeframe.value for timeframe in Timeframe] == schema["$defs"]["timeframe"]["enum"]
 
 
 class FixedClock(Clock):
@@ -246,6 +260,26 @@ def test_source_drops_updated_versions_and_other_streams_and_leaves_duplicates_t
     delivered = [source.poll(0.0) for _ in records]
 
     assert [c.sequence if c else None for c in delivered] == [None, 2, 2, 1, None, 4]
+
+
+def test_source_of_an_m3_strategy_passes_its_m3_and_extra_keys_and_drops_the_others() -> None:
+    timeframes = ("M1", "M3", "M5", "M15")
+    records = [
+        FakeRecord(message_bytes("candle.closed", i + 1, timeframe=tf), i) for i, tf in enumerate(timeframes)
+    ]
+    consumer = FakeConsumer(records)
+    source = KafkaLiveCandleSource(
+        consumer,
+        "market.candles.v1",
+        "EURUSD",
+        frozenset({Timeframe.M3.value, Timeframe.M15.value}),
+        CandleMessageDecoder(),
+        logging.getLogger("test"),
+    )
+
+    delivered = [source.poll(0.0) for _ in records]
+
+    assert [c.timeframe if c else None for c in delivered] == [None, "M3", None, "M15"]
 
 
 def test_source_commits_after_processing_the_candle() -> None:

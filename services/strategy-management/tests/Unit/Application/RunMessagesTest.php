@@ -13,6 +13,7 @@ use StrategyManagement\Domain\RunId;
 use StrategyManagement\Domain\RunState;
 use StrategyManagement\Domain\RunStateChanged;
 use StrategyManagement\Domain\StateReason;
+use StrategyManagement\Domain\Timeframe;
 use StrategyManagement\Tests\Support\ContractSchemas;
 use StrategyManagement\Tests\Support\FixedClock;
 use StrategyManagement\Tests\Support\RunFactory;
@@ -89,6 +90,22 @@ final class RunMessagesTest extends TestCase
         self::assertSame($message->messageId(), $body['message_id']);
         self::assertSame(2, $body['payload']['state_version']);
         self::assertSame(RunRepresentation::of($change), $body['payload']);
+    }
+
+    public function testARunOnEveryContractTimeframeFollowsTheSchemas(): void
+    {
+        $contracts = new ContractSchemas();
+        foreach (Timeframe::cases() as $timeframe) {
+            $run = RunFactory::starting(timeframe: $timeframe)->snapshot();
+
+            $command = json_decode($this->messages->startCommand($run)->body(), false, 512, JSON_THROW_ON_ERROR);
+            $representation = json_decode((string) json_encode(RunRepresentation::of($run)));
+
+            self::assertSame($timeframe->value, $command->timeframe);
+            self::assertSame([], $contracts->errorsAgainstSchemaFile('run-command.schema.json', $command), $timeframe->value);
+            self::assertSame([], $contracts->errorsAgainstSchemaFile('run.schema.json', $representation), $timeframe->value);
+            self::assertSame([], $contracts->errorsAgainstOpenApi('Run', $representation), $timeframe->value);
+        }
     }
 
     public function testTheRepresentationOmitsWhatIsNotSetAndKeepsReasonAndTimes(): void

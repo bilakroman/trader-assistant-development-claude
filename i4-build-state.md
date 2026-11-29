@@ -4,6 +4,15 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-29 T-I4-09 worker 2 PARTIAL (PR 60, d11adde, CI 46288276544 green). Against 88adb7d: selftest 0 (42); every
+  earlier check PASS in six sets; new checks FAIL for the M3 reason in market-data (6), gateway (3), strategy-outcomes
+  (AC-I4-11), web (AC-I4-12). strategy-execution AC-I4-11 PASSES before T-I4-06..08: expected, T-I4-07a (M3 in
+  Timeframe) is already in the base; the check asserts start_rejected for the main-timeframe mismatch. CR-T-I4-09-1:
+  strategy-management never compares DEFAULT_STRATEGY_TIMEFRAME with the strategy's main timeframe (design-i3 line 95
+  requires it, AC-I4-11 checks it; no document says where management learns the main timeframe). Reference case M15
+  fails. Lead: documentation gap, question to the owner (options: config id:timeframe / drop the rule / known failure).
+  T-I4-07 lead re-verification waiting for the lock (first verifier timed out on the lock after 60 min, nothing ran).
+
 - 2026-11-29 T-I4-07 worker DONE (PR 59, a620b70, CI 46281234389 green): lint/test 0 in four services (gateway 265,
   strategy-execution 276, strategy-management 296, strategy-outcomes 195); make acceptance 54 PASS (four sets, 30:46).
   Lead review: one Timeframe type per service + unit test comparing it with the contract enum (runtime images hold no

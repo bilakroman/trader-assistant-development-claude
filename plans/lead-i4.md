@@ -15,7 +15,7 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 - [x] 6. done 2026-11-29 (acceptance-all 36df5db, system re-run 31/31 after removing the local branch with the gitleaks false positive); Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
 - [x] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge - done 2026-11-30; PR 58..61; T-I4-06 finished by the lead (7d usage 90 %)
 - [x] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources - done 2026-11-30; PR 62, 63; AC-I3-09 deferred (CR-T-I4-10-3)
-- [ ] 9. Owner AC-I4-16, then merge `integration/i4` into `main`; record results in the documentation repository
+- [x] 9. Owner AC-I4-16, then merge `integration/i4` into `main`; record results in the documentation repository - done 2026-11-30; accepted, PR 65 merged; request filed as docs issue #5 (recording by the documentation session)
 
 ## Deviations
 2a. T-I4-07a added (Timeframe accepts M3 before the gate): contract set 1.3.0 made the base red; owner decision on CR-T-I4-01-1.

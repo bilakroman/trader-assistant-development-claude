@@ -4,6 +4,15 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 T-I4-06 ACCEPTED, PR 61 merged (52d8657, CI 46376683407 green). Lead run 3 (fix/system3.log): system
+  PASS 32/32, AC-I3-09 PASS 141 s (restart 07:34:00 UTC, page reload 07:34:21..23); test-market-data 0, lint 0.
+  AC-I3-09 not reproduced on the merged branch (2 complete runs); root cause of the 6 earlier failures not proven
+  (hypothesis: timing race); watched in T-I4-10. Deviation: no separate verifying agent (lead ran the checks itself, 7d
+  usage 90 %).
+  T-I4-10 started (lead): audit + lint under the lock (logs acceptance-logs/T-I4-10/). Proposed to the owner: skip the
+  separate system set (just passed on identical code) and `make acceptance BASE=origin/main` (selects every set = same
+  as acceptance-all); one acceptance-all from a clean state.
+
 - 2026-11-30 08:20 RESUMED (usage 5h 1 %, 7d 90 %; load 0.7; 11 GB free; no ta-test object). usage-wait-stop running.
   Because of the 7d figure the lead finishes T-I4-06 itself instead of a fresh worker: one locked job in
   ta-worktrees/T-I4-06 (fix/sys3.sh: system set with fix/follow.sh, then test and lint of market-data; logs
@@ -302,11 +311,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-05 | steps 1-4 done (0c85685); DONE by workers, PR 50 green; gate verification running | task/T-I4-05 | steps per set, fresh worker per step; brief ta-worktrees/T-I4-05-BRIEF.md |
 | T-I4-05b | DONE, merged (PR 57) | task/T-I4-05b | CR-T-I4-05-1 option 1 (web freshness timer) |
 | Gate "Split accepted" | PASSED 2026-11-29 (system re-run) | | acceptance-all on i3 services, CATALOG complete, durations |
-| T-I4-06 | worker 2: AC-I3-09 diagnosis | task/T-I4-06, PR 61 | task/T-I4-06 | after the gate |
+| T-I4-06 | ACCEPTED, merged (PR 61) | task/T-I4-06, PR 61 | task/T-I4-06 | after the gate |
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
-| T-I4-10 | not started | | lead |
+| T-I4-10 | running: audit + lint | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 
 ## CI failures and manual re-runs (D-069)

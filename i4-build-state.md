@@ -4,6 +4,13 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 ITERATION 4 CLOSED on the development side. Request to the documentation repository filed:
+  bilakroman/trader-assistant-development-docs-claude issue #5 (status for plan.md and i4/results.md, CR register
+  CR-T-I4-01-1 .. 10-4, owner decisions, wording changes, open items). Recording itself is done by the documentation
+  session. Last 3 duplicate images (ta-work-sim-gateway, ta-work-sim-strategy-execution, ta-i3-07/gateway:patched):
+  owner said delete; the lead's `docker rmi` was refused by the permission classifier -> owner runs it by hand.
+  usage-wait-stop no longer needed. Scratch worktree ta-worktrees/i4-16-scratch kept (owner did not ask to delete).
+
 - 2026-11-30 integration/i4 MERGED INTO main (PR 65, CI green). Remaining: the documentation repository records
   (plan.md status, docs/03-iterations/i4/results.md, CR register, owner decisions; list in "Open items" below), then
   a last records commit (state, plans/lead-i4.md step 9) into main. Docs session not running: owner to start it.
@@ -331,6 +338,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Open items for the documentation repository (end of iteration)
 
+FILED as docs issue #5 (2026-11-30).
+
 - CR-T-I4-09-1 + owner decision 2026-11-29: strategy-management does not check the main timeframe at its start; reword
   design-i3.md line 95 and the strategy-management part of AC-I4-11.
 - CR-T-I4-10-4 (selection of contracts/*.md).
@@ -356,7 +365,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
-| T-I4-10 | reports merged (PR 63); waiting for AC-I4-16 | | lead |
+| T-I4-10 | DONE (PR 63, 64; owner accepted) | | lead |
 | AC-I4-16 (owner) | ACCEPTED 2026-11-30 | PR 65 | merged into main |
 
 ## CI failures and manual re-runs (D-069)

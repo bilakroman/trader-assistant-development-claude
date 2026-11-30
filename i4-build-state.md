@@ -4,6 +4,10 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 integration/i4 MERGED INTO main (PR 65, CI green). Remaining: the documentation repository records
+  (plan.md status, docs/03-iterations/i4/results.md, CR register, owner decisions; list in "Open items" below), then
+  a last records commit (state, plans/lead-i4.md step 9) into main. Docs session not running: owner to start it.
+
 - 2026-11-30 OWNER: AC-I4-16 accepted ((a)..(c)); full T-I4-10 sequence not needed; old duplicate images of
   iterations 1..3 deleted by the lead on instruction (16 tags; 3 missed ones left for the owner: ta-work-sim-gateway,
   ta-work-sim-strategy-execution, ta-i3-07/gateway:patched). PR 64 (acceptance in reports) merged. Next: PR
@@ -353,7 +357,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | reports merged (PR 63); waiting for AC-I4-16 | | lead |
-| AC-I4-16 (owner) | ACCEPTED 2026-11-30 | | merge into main next |
+| AC-I4-16 (owner) | ACCEPTED 2026-11-30 | PR 65 | merged into main |
 
 ## CI failures and manual re-runs (D-069)
 

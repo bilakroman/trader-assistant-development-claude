@@ -419,20 +419,34 @@ else.
 
 Usage limits. The lead watches the account's 5-hour usage limit while work
 is running, with the commands of `tools/usage-limit` of the development
-repository (owner decisions D-042 and D-072 of the documentation repository).
-The status line of every Claude Code session writes the limits to a shared
-file every 60 seconds (`make usage-statusline-install`, once per machine);
-the commands only read that file and spend no model tokens while they wait.
+repository (owner decisions D-042, D-072 and D-074 of the documentation
+repository). The status line of every Claude Code session writes the limits
+to a shared file every 60 seconds (`make usage-statusline-install`, once per
+machine); the commands only read that file and spend no model tokens while
+they wait. A status line, and its 60-second timer, runs only while it is on
+screen: a permission prompt (also one raised by a background subagent),
+`/help` or the slash-command suggestion list hides it and stops the timer
+until it closes. The limits it writes come from the session's own last API
+response.
+
+Stale usage data is therefore expected and is not a fault to fix. The
+commands decide whether the data is stale: the age limits are built into
+them. The lead does not check the age of the usage file or the time it was
+written, and does not base any decision on it; it acts only on the exit codes
+and messages of the commands.
 
 1. When work starts or resumes, the lead starts `make usage-wait-stop` in
    the background. Exit 3 (six hours without reaching the limit): start it
-   again. Exit 1 (no fresh data): the status line does not run; fix that
-   before going on.
+   again. Exit 1 (no usage file or another error): the command cannot work;
+   fix the cause before going on. Stale data does not end the wait: the
+   command prints a warning and waits on, and nothing is to be done.
 2. Before it starts a worker, a verifying agent or another heavy job, the
    lead runs `make usage-check`. Exit 3 (85 % or more) or 4 (90 % or more):
    the job is not started; light work of the lead may go on below 90 %.
-   Exit 1 (no fresh data): heavy jobs are not started in parallel, one at
-   a time only, until the status line is fixed (step 1).
+   Exit 1 with the message that the usage data is old (stale data): nothing
+   is to be fixed; heavy jobs are not started in parallel, one at a time
+   only, until a later `make usage-check` ends with 0. Exit 1 with any other
+   error: fix the cause as in step 1.
 3. `make usage-wait-stop` ends with 0 (`PAUSE`, 90 % or more): the lead
    stops the workers and the stack, commits and pushes the plans and the
    state file, notifies the owner and starts `make usage-wait-resume` in

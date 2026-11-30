@@ -39,12 +39,14 @@ a session's `rate_limits` change only with that session's own API responses.
 
 ## The lead's cycle
 
-The binding text is `AGENTS.md`, section "Usage limits" (D-072); in short:
+The binding text is `AGENTS.md`, section "Usage limits" (D-072, D-074); in short:
 
 1. When work starts or resumes: start `make usage-wait-stop` in the background. Exit 3: start it again. Exit 1
    (no usage file or another error): fix it before going on. Stale data does not end the wait (CR-LEAD-I4-4).
 2. Before a worker, a verifying agent or another heavy job: `make usage-check`. Exit 3 or 4: do not start it.
-   Exit 1: heavy jobs one at a time only, not in parallel, until the status line is fixed.
+   Exit 1 with the stale-data message: nothing to fix; heavy jobs one at a time only, not in parallel, until a later
+   `make usage-check` ends with 0. Exit 1 with any other error: fix it as in step 1. The lead does not check the
+   age of the usage file itself: the commands decide whether the data is stale.
 3. `usage-wait-stop` ends with 0 (`PAUSE`): stop the workers and the stack, commit and push the plans and the
    state file, notify the owner, start `make usage-wait-resume` in the background.
 4. `usage-wait-resume` ends with 0 (`RESUME`): resume the work, notify the owner, go to step 1.

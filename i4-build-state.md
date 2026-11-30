@@ -4,6 +4,19 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 T-I4-10 acceptance-all on 52d8657 (log acceptance-logs/T-I4-10/acceptance-all.log, exit 2): market-data
+  PASS 9:07, strategy-execution PASS 8:36, strategy-management PASS 8:46, strategy-outcomes PASS 1:29, gateway PASS 5:55,
+  web FAIL 13:15 (22/23), system FAIL 37:35 (31/32).
+  1. AC-I4-12 (web, new check of T-I4-09; first run on the full code): TEST DEFECT. The reload part passes (M3
+     remembered); the last part opens `new_chart_page()`, which is a fresh browser context (empty localStorage), and
+     waits for "the remembered M3"; the page correctly shows the default M1 (design.md: remembered in local storage).
+     Fix belongs to tests/acceptance (T-I4-09 follow-up): select M3 after opening instead of expecting it remembered.
+  2. AC-I3-09 (system): fails again (81 s), 1 of 3 complete runs on the merged code. Last page state: run
+     failed/data_rewound, last_open_time 2025-03-10T19:55 while replay cursor 19:05 -> the page never reloaded
+     (missed rewind, not the reload race). web: rewind = live candle with open_time < latest drawn AND sequence >
+     highest drawn (CandleSeries.isRewoundBy) -> MarketFeed.restartAfterRewind; gateway has no sequence filter. Cause
+     not found; needs browser console + gateway WS logs of a failing run. Questions to the owner (7d usage 90 %).
+
 - 2026-11-30 09:00 T-I4-10: make audit exit 0 (composer audit: no advisories), make lint exit 0 (logs
   acceptance-logs/T-I4-10/audit.log, lint.log). Warm-up of 52d8657 green. acceptance-all started on 52d8657 in
   ta-worktrees/gate-i4 (detached), log acceptance-logs/T-I4-10/acceptance-all.log; image list before it in
@@ -321,7 +334,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
-| T-I4-10 | audit 0, lint 0; acceptance-all running | | lead |
+| T-I4-10 | audit 0, lint 0; acceptance-all 2 FAIL (AC-I4-12 test defect, AC-I3-09); waiting for the owner | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 
 ## CI failures and manual re-runs (D-069)

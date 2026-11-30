@@ -146,3 +146,24 @@ func TestRule9FlushClosesEveryOpenTimeframeInOrder(t *testing.T) {
 		t.Error("nothing is owed after the flush")
 	}
 }
+
+func TestRule6PublicationOrderWithM3IsM3ThenM5ThenM15ThenH1WhateverTheConfiguredOrder(t *testing.T) {
+	aggregation, err := NewCandleAggregation(testServed(t, "H1", "M15", "M5", "M3").Aggregated())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	versions, err := aggregation.Add(testCandle(t, 2, true))
+
+	if err != nil || len(versions) != 4 {
+		t.Fatalf("%v %d", err, len(versions))
+	}
+	for position, want := range []string{"M3", "M5", "M15", "H1"} {
+		if versions[position].Timeframe().String() != want {
+			t.Errorf("position %d is %s, want %s", position, versions[position].Timeframe(), want)
+		}
+	}
+	if !versions[0].IsClosed() || versions[1].IsClosed() {
+		t.Error("minute 2 is the last slot of the first M3 interval but not of M5")
+	}
+}

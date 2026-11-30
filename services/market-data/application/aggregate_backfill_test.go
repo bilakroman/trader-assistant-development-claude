@@ -104,3 +104,35 @@ func TestBackfillNumbersTheCandlesAfterTheRestoredCounters(t *testing.T) {
 		t.Errorf("sequence %d", got)
 	}
 }
+
+func TestBackfillBuildsM3AfterTheUpgradeAndLeavesTheOtherTimeframesAlone(t *testing.T) {
+	store := newFakeStore()
+	storeMinutes(t, store, 0, 13)
+	counters := NewSequenceCounters()
+	if err := newBackfill(t, store, counters, "M5", "M15", "H1").Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	m5Before := store.stored(testKey(t, "M5"))
+
+	if err := newBackfill(t, store, counters, "M3", "M5", "M15", "H1").Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	m3 := store.stored(testKey(t, "M3"))
+	if len(m3) != 5 || m3[4].IsClosed() {
+		t.Fatalf("M3 candles %d: four closed ones for minutes 0 .. 11 and an open one at minute 12", len(m3))
+	}
+	for position, candle := range m3 {
+		if candle.OpenTime().Minute() != position*3 || candle.Sequence() != uint64(position+1) {
+			t.Errorf("M3 candle %d opens at minute %d with sequence %d", position, candle.OpenTime().Minute(), candle.Sequence())
+		}
+	}
+	if first := m3[0]; !first.IsClosed() || first.Open().Points() != histdataMinute(t, 0).Open().Points() ||
+		first.Close().Points() != histdataMinute(t, 2).Close().Points() {
+		t.Errorf("the first M3 candle is the aggregate of minutes 0 .. 2")
+	}
+	m5After := store.stored(testKey(t, "M5"))
+	if len(m5After) != len(m5Before) || m5After[len(m5After)-1].Sequence() != m5Before[len(m5Before)-1].Sequence() {
+		t.Error("the M5 candles must stay as they were")
+	}
+}

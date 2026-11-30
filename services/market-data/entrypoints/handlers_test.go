@@ -249,3 +249,32 @@ func mustRouter(t *testing.T, loaded bool, err error) http.Handler {
 func testStart() time.Time { return time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC) }
 
 const candlesTarget = "/api/v1/candles?instrument=EURUSD&timeframe=M1"
+
+func TestCandlesServeAStoredM3Stream(t *testing.T) {
+	store := adapters.NewMemoryCandleStore()
+	instrument, _ := domain.NewInstrument("EURUSD")
+	m3, _ := domain.NewTimeframe("M3")
+	price, _ := domain.NewPrice(108000)
+	candle, err := domain.NewCandle(domain.CandleParts{
+		Instrument: instrument, Timeframe: m3, OpenTime: testStart().Add(3 * time.Minute),
+		Open: price, High: price, Low: price, Close: price, Closed: true, Source: domain.SourceSynthetic,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sequenced, _ := candle.WithSequence(1)
+	_ = store.Save(context.Background(), sequenced)
+	served, _ := domain.NewServedStreams(instrument, []domain.Timeframe{m3})
+	problems := NewProblemWriter()
+	source, imported := newReplayHandlers(t, "generator", problems, nil)
+	router := NewRouter(NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, imported,
+		NewHealthHandler(application.NewReadiness(state(true), ping{nil}, ping{nil})), http.NotFoundHandler(), problems,
+		NewCorrelationMiddleware(fixedIDs{}, slog.New(slog.NewTextHandler(io.Discard, nil))), NewRequestMetricsMiddleware(&recordingObserver{}))
+
+	response := get(router, "/api/v1/candles?instrument=EURUSD&timeframe=M3", nil)
+
+	items := decodeItems(t, response.Body)
+	if response.Code != 200 || len(items) != 1 || items[0]["timeframe"] != "M3" || items[0]["open_time"] != "2026-01-05T00:03:00Z" {
+		t.Errorf("%d %s", response.Code, response.Body)
+	}
+}

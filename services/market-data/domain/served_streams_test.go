@@ -16,18 +16,30 @@ func newServed(t *testing.T, codes ...string) ServedStreams {
 	return served
 }
 
-func TestServedStreamsAlwaysIncludeM1(t *testing.T) {
+func TestServedStreamsAlwaysIncludeM1AndKeepTheFinestFirst(t *testing.T) {
 	served := newServed(t, "M15", "M5", "M15")
 
 	codes := ""
 	for _, timeframe := range served.Timeframes() {
 		codes += timeframe.String() + " "
 	}
-	if codes != "M1 M15 M5 " {
+	if codes != "M1 M5 M15 " {
 		t.Errorf("timeframes %q", codes)
 	}
 	if len(served.Aggregated()) != 2 || served.Instrument().String() != "EURUSD" || len(served.Keys()) != 3 {
 		t.Errorf("aggregated %d keys %d", len(served.Aggregated()), len(served.Keys()))
+	}
+}
+
+func TestServedStreamsAggregateInThePublicationOrderOfRuleSix(t *testing.T) {
+	served := newServed(t, "H1", "M15", "M1", "M5", "M3")
+
+	codes := ""
+	for _, timeframe := range served.Aggregated() {
+		codes += timeframe.String() + " "
+	}
+	if codes != "M3 M5 M15 H1 " {
+		t.Errorf("aggregated %q", codes)
 	}
 }
 

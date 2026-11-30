@@ -1,12 +1,13 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
 
 func TestNewTimeframe(t *testing.T) {
-	cases := map[string]time.Duration{"M1": time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute, "H1": time.Hour}
+	cases := map[string]time.Duration{"M1": time.Minute, "M3": 3 * time.Minute, "M5": 5 * time.Minute, "M15": 15 * time.Minute, "H1": time.Hour}
 	for code, want := range cases {
 		timeframe, err := NewTimeframe(code)
 		if err != nil {
@@ -16,8 +17,42 @@ func TestNewTimeframe(t *testing.T) {
 			t.Errorf("%s: got %v %s", code, timeframe.Duration(), timeframe)
 		}
 	}
-	if _, err := NewTimeframe("H4"); err == nil {
-		t.Error("H4 must be rejected")
+	for _, code := range []string{"H4", "M2", "m3", ""} {
+		if _, err := NewTimeframe(code); err == nil {
+			t.Errorf("%q must be rejected", code)
+		}
+	}
+}
+
+func TestTimeframeCodesListTheContractEnumFinestFirst(t *testing.T) {
+	if got := strings.Join(TimeframeCodes(), ","); got != "M1,M3,M5,M15,H1" {
+		t.Errorf("codes %s", got)
+	}
+}
+
+func TestTimeframeFiner(t *testing.T) {
+	m1, m3, m5 := mustTimeframe(t, "M1"), mustTimeframe(t, "M3"), mustTimeframe(t, "M5")
+	if !m1.Finer(m3) || !m3.Finer(m5) || m5.Finer(m3) || m3.Finer(m3) {
+		t.Error("M1 < M3 < M5 by duration")
+	}
+}
+
+func TestM3AlignsToMinutesDivisibleByThree(t *testing.T) {
+	m3 := mustTimeframe(t, "M3")
+	cases := map[time.Time]time.Time{
+		time.Date(2026, 1, 5, 10, 5, 30, 0, time.UTC):   time.Date(2026, 1, 5, 10, 3, 0, 0, time.UTC),
+		time.Date(2026, 1, 5, 10, 59, 0, 0, time.UTC):   time.Date(2026, 1, 5, 10, 57, 0, 0, time.UTC),
+		time.Date(2026, 1, 5, 11, 0, 0, 0, time.UTC):    time.Date(2026, 1, 5, 11, 0, 0, 0, time.UTC),
+		time.Date(2026, 3, 1, 0, 1, 0, 0, time.UTC):     time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 31, 23, 58, 0, 0, time.UTC): time.Date(2026, 12, 31, 23, 57, 0, 0, time.UTC),
+	}
+	for instant, want := range cases {
+		if got := m3.AlignDown(instant); !got.Equal(want) {
+			t.Errorf("M3 interval of %s starts at %s, want %s", instant, got, want)
+		}
+	}
+	if m3.CandleCount() != 3 || !m3.Aligned(time.Date(2026, 1, 5, 10, 3, 0, 0, time.UTC)) || m3.Aligned(time.Date(2026, 1, 5, 10, 4, 0, 0, time.UTC)) {
+		t.Error("M3 holds three M1 candles and starts at minutes divisible by 3")
 	}
 }
 

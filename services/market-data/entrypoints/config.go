@@ -15,6 +15,9 @@ const ListenAddress = ":8080"
 
 const hourLength = time.Hour
 
+// requiredTimeframe is the timeframe every other one is aggregated from, so it must always be served.
+const requiredTimeframe = "M1"
+
 // Config is the validated configuration, read from environment variables.
 type Config struct {
 	Mode                 domain.MarketMode
@@ -54,7 +57,7 @@ func NewConfig(lookup func(string) (string, bool)) (Config, error) {
 		CandleInterval:       time.Duration(reader.unsigned("GENERATOR_CANDLE_INTERVAL_MS", 2000)) * time.Millisecond,
 		UpdatesPerCandle:     int(reader.unsigned("GENERATOR_UPDATES_PER_CANDLE", 4)),
 		HistoryCandles:       reader.unsigned("GENERATOR_HISTORY_CANDLES", 18000),
-		Timeframes:           strings.Split(reader.text("MARKET_TIMEFRAMES", "M1,M5,M15,H1"), ","),
+		Timeframes:           reader.timeframes("MARKET_TIMEFRAMES", "M1,M3,M5,M15,H1"),
 		DatabaseHost:         reader.text("DATABASE_HOST", "postgres"),
 		DatabaseName:         reader.text("DATABASE_NAME", "market_data"),
 		DatabaseUser:         reader.text("DATABASE_USER", "market_data"),
@@ -119,6 +122,33 @@ func (r *envReader) optionalTimestamp(name string) time.Time {
 		r.err = fmt.Errorf("config: %s must be an RFC 3339 timestamp: %w", name, err)
 	}
 	return value.UTC()
+}
+
+// timeframes reads a comma-separated list of timeframe codes of the contract enum that includes M1 (NC-I4-01).
+func (r *envReader) timeframes(name, fallback string) []string {
+	raw := r.text(name, fallback)
+	codes := strings.Split(raw, ",")
+	includesBase := false
+	for position, code := range codes {
+		codes[position] = strings.TrimSpace(code)
+		if _, err := domain.NewTimeframe(codes[position]); err != nil {
+			r.rejectTimeframes(name, raw)
+			return nil
+		}
+		includesBase = includesBase || codes[position] == requiredTimeframe
+	}
+	if !includesBase {
+		r.rejectTimeframes(name, raw)
+		return nil
+	}
+	return codes
+}
+
+func (r *envReader) rejectTimeframes(name, raw string) {
+	if r.err == nil {
+		r.err = fmt.Errorf("config: %s must list only the timeframes %s and include %s, got %q",
+			name, strings.Join(domain.TimeframeCodes(), ", "), requiredTimeframe, raw)
+	}
 }
 
 func (r *envReader) mode(name, fallback string) domain.MarketMode {

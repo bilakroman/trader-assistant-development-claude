@@ -176,3 +176,19 @@ func TestImportedCandlesReturnAtMostTheLimitOldestFirst(t *testing.T) {
 		t.Errorf("%v", items)
 	}
 }
+
+func TestImportedCandlesServeM3AggregatedFromTheImportedM1Candles(t *testing.T) {
+	router, _ := newReplayRouter(t, "replay", importedMinutes(t, 8))
+
+	response := get(router, "/internal/v1/imported-candles?instrument=EURUSD&timeframe=M3&from=2026-01-05T00:00:00Z&to=2026-01-05T01:00:00Z", nil)
+
+	items := decodeItems(t, response.Body)
+	if response.Code != 200 || len(items) != 3 {
+		t.Fatalf("%d %s", response.Code, response.Body)
+	}
+	for position, want := range []string{"2026-01-05T00:00:00Z", "2026-01-05T00:03:00Z", "2026-01-05T00:06:00Z"} {
+		if items[position]["open_time"] != want || items[position]["timeframe"] != "M3" || items[position]["is_closed"] != true {
+			t.Errorf("item %d: %v", position, items[position])
+		}
+	}
+}

@@ -12,6 +12,18 @@ const setup = () => {
 };
 
 describe('DataFreshness', () => {
+  it('asks for a reading every half update interval on a fast stream', () => {
+    const { freshness } = setup();
+
+    expect(freshness.refreshIntervalMs()).toBe(INTERVAL_MS / 2);
+  });
+
+  it('asks for a reading at least every second on a slow stream', () => {
+    const freshness = new DataFreshness(5_000, 0, new FakeClock());
+
+    expect(freshness.refreshIntervalMs()).toBe(1_000);
+  });
+
   it('is fresh right after the stream started', () => {
     const { freshness } = setup();
 

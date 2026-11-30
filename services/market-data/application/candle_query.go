@@ -53,7 +53,7 @@ func NewCandleQuery(raw RawCandleQuery) (CandleQuery, error) {
 		violations = append(violations, "instrument: required, must match ^[A-Z0-9]{3,12}$")
 	}
 	if query.timeframe, err = domain.NewTimeframe(raw.Timeframe); err != nil {
-		violations = append(violations, "timeframe: required, must be one of M1, M5, M15, H1")
+		violations = append(violations, "timeframe: required, must be one of "+strings.Join(domain.TimeframeCodes(), ", "))
 	}
 	var violation string
 	if query.from, violation = parseBound("from", raw.From); violation != "" {

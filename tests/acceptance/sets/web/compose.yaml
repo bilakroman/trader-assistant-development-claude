@@ -1,0 +1,15 @@
+# Service set web: web alone; the gateway stub answers REST and /ws under the alias gateway on the frontend network.
+# Applied after sets/common/compose.service-set.yaml.
+# The stub gateway plays the market, the runs and the stored events (stubs/feed.py) and reports the idle timeout of
+# AC-I2-04 (60 s); it publishes candle frames at the pace of the checks, so it gets half a core.
+services:
+  web:
+    depends_on: !override
+      stub-gateway:
+        condition: service_healthy
+  stub-gateway:
+    cpus: 0.5
+    environment:
+      STUB_IDLE_TIMEOUT_SECONDS: "60"
+  acceptance:
+    networks: [frontend]

@@ -30,10 +30,12 @@ from domain.candle import Candle
 from domain.candle_windows import CandleWindows
 from domain.demo_message import DemoMessage
 from domain.errors import StreamRewoundError
+from domain.event_draft import EventContent, EventDetails, EventDraft, EventType
 from domain.every_fifth_candle import EveryFifthCandle
 from domain.run import Run, StrategyEvent
 from domain.run_status import StatusReason
 from domain.strategy import Strategy
+from domain.strategy_context import StrategyContext
 from domain.stream_progress import StreamProgress
 from domain.timeframe import Timeframe
 from tests.fakes import RecordingMetrics
@@ -41,7 +43,9 @@ from tests.support import bar
 
 RUN_ID = uuid.UUID("3fa85f64-5717-4562-b3fc-2c963f66afa6")
 FIRST_HOUR = datetime(2025, 1, 2, 9, 0, tzinfo=UTC)
+M3_STEP = timedelta(minutes=3)
 M5_STEP = timedelta(minutes=5)
+M15_STEP = timedelta(minutes=15)
 H1_STEP = timedelta(hours=1)
 
 
@@ -188,6 +192,44 @@ def fifth_candle_run(count: int) -> RunHarness:
     harness = RunHarness(EveryFifthCandle(), [m5(i) for i in range(count)], {Timeframe.M5: []})
     harness.play()
     return harness
+
+
+class TimeframeProbe(Strategy):
+    """Test strategy: records each call with the closed candles seen per timeframe; marks each candle."""
+
+    def __init__(
+        self, timeframe: Timeframe, extra_timeframes: tuple[Timeframe, ...], history: dict[Timeframe, int]
+    ) -> None:
+        super().__init__("timeframe-probe", timeframe, extra_timeframes, history)
+        self.calls: list[tuple[datetime, dict[Timeframe, list[datetime]]]] = []
+
+    def on_candle(self, candle: Candle, context: StrategyContext) -> list[EventDraft]:
+        seen = {tf: [c.open_time for c in context.closed(tf, depth)] for tf, depth in self.history.items()}
+        self.calls.append((candle.open_time, seen))
+        return [
+            EventDraft(
+                EventType.MARKER,
+                candle.open_time,
+                EventContent(candle.timeframe),
+                EventDetails(candle.instrument, candle.timeframe),
+            )
+        ]
+
+
+def m3(index: int, sequence: int) -> Candle:
+    return bar("M3", FIRST_HOUR + M3_STEP * index, sequence=sequence)
+
+
+def m15(index: int, sequence: int) -> Candle:
+    return bar("M15", FIRST_HOUR + M15_STEP * index, sequence=sequence)
+
+
+def m3_main_probe() -> TimeframeProbe:
+    return TimeframeProbe(Timeframe.M3, (Timeframe.M15,), {Timeframe.M3: 2, Timeframe.M15: 1})
+
+
+def m3_extra_probe() -> TimeframeProbe:
+    return TimeframeProbe(Timeframe.M5, (Timeframe.M3,), {Timeframe.M5: 1, Timeframe.M3: 2})
 
 
 # --- run loop ---
@@ -385,6 +427,90 @@ def test_a_timeframe_that_market_data_does_not_serve_rejects_the_start() -> None
     assert harness.readiness.calls == 0
     assert harness.publisher.events == []
     assert harness.source.closed and harness.publisher.closed
+
+
+# --- a test strategy on M3, as main and as extra timeframe ---
+
+
+def test_m3_as_main_timeframe_warms_up_m3_and_its_extra_with_their_depths() -> None:
+    harness = RunHarness(m3_main_probe(), [], {Timeframe.M3: [m3(-1, 1)], Timeframe.M15: []})
+
+    harness.play()
+
+    assert sorted(harness.history.requests) == [("EURUSD", Timeframe.M15, 1), ("EURUSD", Timeframe.M3, 2)]
+    assert harness.run.timeframe == "M3"
+    assert harness.readiness.calls == 1
+
+
+def test_m3_as_main_timeframe_calls_the_strategy_once_per_m3_candle_with_the_warm_up_in_the_window() -> None:
+    strategy = m3_main_probe()
+    history = {Timeframe.M3: [m3(-2, 1), m3(-1, 2)], Timeframe.M15: [m15(-1, 3)]}
+    script = [m3(0, 4), m15(0, 5), m3(1, 6)]
+    harness = RunHarness(strategy, script, history)
+
+    harness.play()
+
+    assert strategy.calls == [
+        (
+            m3(0, 4).open_time,
+            {Timeframe.M3: [m3(-1, 2).open_time, m3(0, 4).open_time], Timeframe.M15: [m15(-1, 3).open_time]},
+        ),
+        (
+            m3(1, 6).open_time,
+            {Timeframe.M3: [m3(0, 4).open_time, m3(1, 6).open_time], Timeframe.M15: [m15(0, 5).open_time]},
+        ),
+    ]
+    assert [(e.sequence, e.details.timeframe) for e in harness.publisher.events] == [(1, "M3"), (2, "M3")]
+    assert harness.metrics.candles == [TimeframeRole.MAIN, TimeframeRole.EXTRA, TimeframeRole.MAIN]
+
+
+def test_m3_as_extra_timeframe_fills_the_context_but_does_not_call_the_strategy() -> None:
+    strategy = m3_extra_probe()
+    history = {Timeframe.M5: [m5(-1, 1)], Timeframe.M3: [m3(-1, 2)]}
+    script = [m3(0, 3), m3(1, 4), m5(0, 5)]
+    harness = RunHarness(strategy, script, history)
+
+    harness.play()
+
+    assert sorted(harness.history.requests) == [("EURUSD", Timeframe.M3, 2), ("EURUSD", Timeframe.M5, 1)]
+    assert strategy.calls == [
+        (
+            m5(0).open_time,
+            {Timeframe.M5: [m5(0).open_time], Timeframe.M3: [m3(0, 3).open_time, m3(1, 4).open_time]},
+        ),
+    ]
+    assert [e.details.timeframe for e in harness.publisher.events] == ["M5"]
+    assert harness.metrics.candles == [TimeframeRole.EXTRA, TimeframeRole.EXTRA, TimeframeRole.MAIN]
+
+
+def test_a_repeated_m3_candle_is_ignored_and_a_rewound_one_fails_the_run() -> None:
+    repeated = RunHarness(
+        m3_main_probe(), [m3(0, 2), m3(0, 2)], {Timeframe.M3: [m3(-1, 1)], Timeframe.M15: []}
+    )
+    repeated.play()
+    rewound = RunHarness(m3_main_probe(), [m3(1, 3), m3(0, 4)], {Timeframe.M3: [], Timeframe.M15: []})
+
+    assert len(repeated.publisher.events) == 1
+    with pytest.raises(DataRewoundError):
+        rewound.play()
+
+
+def test_an_m3_strategy_whose_m3_history_is_not_served_rejects_the_start() -> None:
+    harness = RunHarness(m3_main_probe(), [m3(0, 1)], {Timeframe.M15: []})
+
+    with pytest.raises(StartRejectedError):
+        harness.play()
+
+    assert harness.publisher.events == []
+
+
+def test_catalog_accepts_m3_for_a_strategy_on_m3_and_rejects_its_other_timeframes() -> None:
+    catalog = StrategyCatalog({"timeframe-probe": lambda parameters: m3_main_probe()})
+
+    catalog.require_timeframe("timeframe-probe", "M3")
+    for other in ("M1", "M5", "M15"):
+        with pytest.raises(TimeframeMismatchError):
+            catalog.require_timeframe("timeframe-probe", other)
 
 
 # --- warm-up on its own and the progress of the streams ---

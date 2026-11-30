@@ -40,7 +40,7 @@ class FixtureSet {
 
   /** `count` consecutive candles of the timeframe starting at `start`, all closed, sequences 1..count. */
   candles(timeframe: string, start: string, count: number): CandleRecord[] {
-    const minutes = { M1: 1, M5: 5, M15: 15, H1: 60 }[timeframe] ?? 1;
+    const minutes = { M1: 1, M3: 3, M5: 5, M15: 15, H1: 60 }[timeframe] ?? 1;
     const first = Date.parse(start);
     return Array.from({ length: count }, (_, index) =>
       this.candle({

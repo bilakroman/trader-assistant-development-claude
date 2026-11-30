@@ -7,8 +7,8 @@ import (
 )
 
 // CandleAggregation runs one Aggregator per served timeframe and yields the aggregated versions of each M1 version
-// in the order of rule 6 of streams.md: every version of M5, then of M15, then of H1 (the configured order, finest
-// first). It holds no sequence numbers.
+// in the order of rule 6 of streams.md: every version of M3, then of M5, then of M15, then of H1 (finest first, as
+// ServedStreams orders them). It holds no sequence numbers.
 type CandleAggregation struct {
 	aggregators []*domain.Aggregator
 }

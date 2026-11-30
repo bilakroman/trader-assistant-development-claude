@@ -98,6 +98,11 @@ export class MarketFeed implements SocketListener, RunSink {
     return this.state.view();
   }
 
+  /** How often refresh() must be called for the freshness indicator to keep up. */
+  refreshIntervalMs(): number {
+    return this.state.refreshIntervalMs();
+  }
+
   /** Publishes the view again; the freshness indicator changes with time alone. */
   refresh(): void {
     if (this.state.needsSourceCheck() && !this.sourceCheckRunning) {

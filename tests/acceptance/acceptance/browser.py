@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
@@ -30,6 +29,7 @@ from acceptance.polling import Poller, PollTimeoutError
 from acceptance.restroutes import RestRoutes
 
 API_PATH_PREFIX = "/api/"
+HTTP_OK = 200
 PROXY_ERROR_STATUSES = (502, 503, 504)
 FLOOD_FRAME_PREFIX = "not json "
 PAGE_POLL_INTERVAL_S = 0.25
@@ -98,7 +98,12 @@ STATE_SCRIPT = """
     return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
   };
   const list = (id) => (text(id) || "").split(",").map((p) => p.trim()).filter((p) => p !== "");
-  const pressed = ["M1", "M5", "M15", "H1"].filter((n) => attr("timeframe-" + n, "aria-pressed") === "true");
+  const timeframeButtons = Array.from(document.querySelectorAll('[data-testid^="timeframe-"]')).map(
+    (e) => e.getAttribute("data-testid").slice("timeframe-".length)
+  ).filter((n) => /^[MH][0-9]+$/.test(n));
+  const pressed = ["M1", "M3", "M5", "M15", "H1"].filter(
+    (n) => attr("timeframe-" + n, "aria-pressed") === "true"
+  );
   const disabled = (id) => { const e = byId(id); return e ? e.disabled : null; };
   return {
     loginFormVisible: visible("login-form"),
@@ -135,6 +140,7 @@ STATE_SCRIPT = """
     replayCursor: text("replay-cursor"),
     replayCursorTime: attr("replay-cursor", "data-time"),
     replayFinished: visible("replay-finished"),
+    timeframeButtons: timeframeButtons,
   };
 }
 """
@@ -178,6 +184,7 @@ class PageState:
     replay_cursor: str = ""
     replay_cursor_time: str = ""
     replay_finished: bool = False
+    timeframe_buttons: tuple[str, ...] = ()
 
     @classmethod
     def from_page(cls, raw: JsonObject) -> PageState:
@@ -217,6 +224,7 @@ class PageState:
             replay_cursor=raw.get("replayCursor") or "",
             replay_cursor_time=raw.get("replayCursorTime") or "",
             replay_finished=bool(raw.get("replayFinished", False)),
+            timeframe_buttons=tuple(raw.get("timeframeButtons", [])),
         )
 
     @classmethod
@@ -300,7 +308,6 @@ class TrafficObserver:
         self._api_bodies: list[tuple[str, str, int, str]] = []
         self._main_frame_navigations = 0
         self._requests: list[tuple[str, str]] = []
-        self._response_times: list[tuple[str, float]] = []
         page.on("request", self._on_request)
         page.on("websocket", self._on_websocket)
         page.on("response", self._on_response)
@@ -328,12 +335,19 @@ class TrafficObserver:
         """(method, url) of the API requests the page made after the mark."""
         return self._requests[mark:]
 
-    def last_response_time(self, fragment: str) -> float:
-        """Monotonic time of the latest API response whose URL contains the fragment."""
-        times = [moment for url, moment in self._response_times if fragment in url]
-        if not times:
-            raise AssertionError(f"the page received no response of {fragment}")
-        return times[-1]
+    def last_items(self, fragment: str) -> list[JsonObject]:
+        """The `items` of the latest successful API response whose URL contains the fragment."""
+        bodies = [
+            text
+            for _, url, status, text in self._api_bodies
+            if fragment in url and status == HTTP_OK and text
+        ]
+        if not bodies:
+            raise AssertionError(f"the page received no successful response of {fragment}")
+        items = json.loads(bodies[-1]).get("items")
+        if not isinstance(items, list):
+            raise AssertionError(f"the response of {fragment} has no items: {bodies[-1][:200]}")
+        return items
 
     def request_mark(self) -> int:
         """A position in the request log."""
@@ -371,7 +385,6 @@ class TrafficObserver:
             # web's own error page while the gateway is down: not a gateway response, so no gateway contract.
             return
         method = response.request.method
-        self._response_times.append((response.url, time.monotonic()))
         try:
             self._api_bodies.append((method, response.url, response.status, response.text()))
         except Error:
@@ -502,10 +515,13 @@ class ChartPage:
 class BrowserSession:
     """Starts Chromium for the duration of a check and always closes it again."""
 
-    def __init__(self, base_url: str, validator: ContractValidator) -> None:
-        """Prepare a session against base_url."""
+    def __init__(
+        self, base_url: str, validator: ContractValidator, account: ThrowawayAccount | None = None
+    ) -> None:
+        """Prepare a session against base_url; the harness logs in with account (None: the run's account)."""
         self._base_url = base_url
         self._validator = validator
+        self._account = account
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
 
@@ -558,7 +574,7 @@ class BrowserSession:
                 ]
             )
         if logged_in:
-            account = ThrowawayAccount.from_environment()
+            account = self._account or ThrowawayAccount.from_environment()
             reply = context.request.post(
                 self._base_url + "/api/v1/session",
                 data={"username": account.username, "password": account.password},

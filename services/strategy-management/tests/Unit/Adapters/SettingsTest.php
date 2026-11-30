@@ -167,6 +167,20 @@ final class SettingsTest extends TestCase
         self::assertSame(5, RunSettings::startTimeout($environment)->seconds());
     }
 
+    public function testTheDefaultTimeframeAcceptsM3AndH1(): void
+    {
+        self::assertSame(Timeframe::M3, RunSettings::defaults(new Environment(['DEFAULT_STRATEGY_TIMEFRAME' => 'M3']))->timeframe());
+        self::assertSame(Timeframe::H1, RunSettings::defaults(new Environment(['DEFAULT_STRATEGY_TIMEFRAME' => 'H1']))->timeframe());
+    }
+
+    public function testAnUnknownDefaultTimeframeFailsWithTheAllowedValues(): void
+    {
+        $this->expectException(ConfigurationError::class);
+        $this->expectExceptionMessage('DEFAULT_STRATEGY_TIMEFRAME must be one of M1, M3, M5, M15, H1');
+
+        RunSettings::defaults(new Environment(['DEFAULT_STRATEGY_TIMEFRAME' => 'M2']));
+    }
+
     public function testKnownStrategiesDefaultToTheFiveDemoStrategies(): void
     {
         $known = RunSettings::knownStrategies(new Environment([]));

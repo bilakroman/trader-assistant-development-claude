@@ -38,7 +38,7 @@ DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 define RUN_DEV
 	@if [ -f $(dir_of_$(1))/dev/Dockerfile ] && [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
 	  echo "== $(1): $(2)"; \
-	  docker build -q -f $(dir_of_$(1))/dev/Dockerfile -t trader-assistant-dev-$(1):local $(dir_of_$(1)) >/dev/null && \
+	  $(call ENSURE_IMAGE,dev-$(1)) && \
 	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -v $(CURDIR)/contracts:/contracts:ro -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
 	else echo "== $(1): nothing to do ($(2))"; fi
 endef
@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-run acceptance-regression acceptance-regression-run secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -85,10 +85,8 @@ replay-reset: ## Delete the replayed candles (source histdata, MARKET_INSTRUMENT
 	  $(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U market_data -d market_data -v instrument=$(MARKET_INSTRUMENT) -f -
 
 contracts: ## Validate the contract set (contracts/validate.py)
-	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -v $(CURDIR)/tools/contracts:/req:ro \
-	  -e PYTHONDONTWRITEBYTECODE=1 -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
-	  -w /contracts $(PYTHON_IMAGE) \
-	  sh -c 'pip install -q --require-hashes -r /req/requirements.txt && python validate.py'
+	@$(call ENSURE_IMAGE,contracts)
+	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -w /contracts $(CONTRACTS_IMAGE) python validate.py
 
 boundaries: ## Run tools/check-boundaries on all services
 	docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
@@ -157,18 +155,85 @@ outage-run:
 	$(COMPOSE) stop rabbitmq; sleep 5; $(COMPOSE) start rabbitmq; \
 	$(MAKE) --no-print-directory integration-strategy-execution OUTAGE_FLAGS="-e OUTAGE_PHASE=verify -e OUTAGE_DIR=/outage -v $$state:/outage"
 
-# The acceptance suites bring up and rebuild their own stack in the ta-test project on their own throwaway secrets.
-acceptance: ## Run the acceptance suite in the ta-test project on throwaway secrets (takes about 50 minutes)
-	$(call TEST_RUN,acceptance-run)
+# --- Acceptance sets (docs/design-i4.md, "Acceptance suite: sets") -------------------------------------------------------
+# Every set runs in its own project (ta-test-<set>, the system set in ta-test) on throwaway secrets and removes it on exit.
+# The selection compares with BASE (default origin/main; on a task branch the branch it was cut from).
+BASE ?= origin/main
+SET ?=
+ACCEPTANCE_IMAGE := trader-assistant/acceptance:local
+ALL_ACCEPTANCE_SETS := market-data strategy-execution strategy-management strategy-outcomes gateway web system
+# A container of the acceptance image without network and without a stack; the repository is mounted read-only.
+ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs \
+  -v $(CURDIR):/repo:ro -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
+# The changed paths of the working copy against BASE: committed since the merge base, uncommitted, untracked.
+ACCEPTANCE_CHANGES = { git diff --name-only $(BASE)...HEAD && git diff --name-only HEAD && git ls-files --others --exclude-standard; }
 
-acceptance-regression: ## Run the (R) checks and the iteration 1 and 2 acceptance checks (generator mode) in the ta-test project
-	$(call TEST_RUN,acceptance-regression-run)
+acceptance-image:
+	@docker build -q -t $(ACCEPTANCE_IMAGE) tests/acceptance >/dev/null
 
-acceptance-run:
-	PROJECT=$(PROJECT) tests/acceptance/run.sh
+acceptance: acceptance-image ## Run the acceptance sets the selection gives for the change against BASE (default origin/main)
+	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \
+	printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py plan --base $(BASE) --changed-from - || exit 2; \
+	sets="$$(printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py sets --base $(BASE) --changed-from -)" || exit 2; \
+	if [ -z "$$sets" ]; then exit 0; fi; \
+	tests/acceptance/run-sets.sh $$sets
 
-acceptance-regression-run:
-	PROJECT=$(PROJECT) tests/acceptance/run.sh regression
+acceptance-plan: acceptance-image ## Print the acceptance sets the change against BASE needs and why; runs nothing
+	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \
+	printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py plan --base $(BASE) --changed-from -
+
+acceptance-set: ## Run one acceptance set: make acceptance-set SET=<market-data|...|web|system>
+	@tests/acceptance/run-set.sh $(SET)
+
+acceptance-system: ## Run the system set (the whole stack in ta-test on the test ports)
+	@tests/acceptance/run-set.sh system
+
+acceptance-all: ## Run every service set, then the system set; report all, with their durations
+	@tests/acceptance/run-sets.sh $(ALL_ACCEPTANCE_SETS)
+
+acceptance-selftest: acceptance-image ## Selection and catalog self-check (no stack), then the plan of the working copy
+	@$(ACCEPTANCE_TOOL) sh -c 'python -m pytest -p no:cacheprovider --confcutdir=selftest -o addopts= -q selftest && python -m acceptance.setcatalog check'
+	@echo "== selection of the working copy (as make acceptance-plan BASE=$(BASE))"
+	@$(MAKE) --no-print-directory acceptance-plan BASE=$(BASE)
+
+acceptance-measure: acceptance-image ## AC-I2-15 at the gate: make measure of PROJECT's stack (a run active >= 10 min), judged
+	@PROJECT=$(PROJECT) tests/acceptance/measure-check.sh
+
+acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acceptance/CATALOG.md from the code
+	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo -w /repo/tests/acceptance \
+	  $(ACCEPTANCE_IMAGE) python -m acceptance.setcatalog write /repo/docs
+
+agent-status: ## Read-only status of the Claude Code agents: states, background tasks, plans, stuck work (ARGS=--line)
+	@tools/agent-status/agent-status $(ARGS)
+
+# tools/ci-wait/ci-wait.sh waits until the CI run of the pull request's head exists, then watches its checks (D-071).
+# The target carries its own timeout (the watch itself has none), so it is run as is: no outer `timeout`, and no pipe
+# such as `| tail`, which would replace its exit code with the pipe's (D-072). Exit 124: CI_WAIT_TIMEOUT passed.
+CI_WAIT_INTERVAL ?= 5
+CI_WAIT_TIMEOUT ?= 3600
+ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5), give up after CI_WAIT_TIMEOUT s (3600, exit 124); prints the result
+	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) timeout $(CI_WAIT_TIMEOUT) tools/ci-wait/ci-wait.sh $(PR)
+
+# tools/usage-limit: the five-hour usage limit of the account (D-042). The status line of every Claude Code session
+# writes the limits to a shared file; the lead's commands below only read it and use no model tokens while they wait.
+# Each wait carries its own outer timeout, so a hang ends as a failure (D-071); run the targets as they are: no outer
+# `timeout` and no pipe such as `| tail`, which would replace their exit codes (D-072).
+USAGE_LIMIT := tools/usage-limit/usage-limit
+usage-statusline-install: ## Install the usage status line for the current user (refreshed every 60 s); once per machine
+	@$(USAGE_LIMIT) install
+
+usage-check: ## Five-hour usage level; exit 0 normal, 3 hold heavy work (>= 85 %), 4 pause (>= 90 %), 1 no fresh data
+	@$(USAGE_LIMIT) check
+
+usage-wait-stop: ## Run in the background: ends with 0 at >= 90 % of the five-hour limit, 3 after 6 h without it (start again)
+	@timeout 22200 $(USAGE_LIMIT) wait-stop
+
+usage-wait-resume: ## Run in the background after a pause: ends with 0 five minutes after the five-hour window resets
+	@timeout 20400 $(USAGE_LIMIT) wait-resume
+
+AGENT_STATUS_INTERVAL ?= 30
+agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS
+	@watch -n $(AGENT_STATUS_INTERVAL) tools/agent-status/agent-status $(ARGS)
 
 measure: ## Sample memory and CPU of the running containers and print a table
 	tools/measure/sample.sh | docker run --rm -i -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR)/tools/measure:/app:ro -w /app $(PYTHON_IMAGE) python -m measure
@@ -179,7 +244,9 @@ SECRETS_IMAGE := trader-assistant-secrets:local
 SECRETS_DIR := deploy/secrets
 GOVULNCHECK_VERSION := v1.1.4
 GOVULNCHECK_IMAGE := trader-assistant-govulncheck:local
-PIP_AUDIT_VERSION := 2.9.0
+# pip-audit itself is pinned, with hashes, in tools/pip-audit/requirements.txt (the helper image of the audit).
+PIP_AUDIT_LOCK_FILES := services/strategy-execution/requirements.txt tools/secrets/requirements.txt \
+  tools/contracts/requirements.txt tools/pip-audit/requirements.txt
 NODE_IMAGE := node:22.23.5-bookworm-slim
 GO_IMAGE := golang:1.26.11-bookworm
 COMPOSER_IMAGE := composer:2.8.12
@@ -188,7 +255,7 @@ AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPU
 TTY_FLAG := $(shell [ -t 0 ] && echo -t)
 
 secrets-image:
-	@docker build -q -t $(SECRETS_IMAGE) tools/secrets >/dev/null
+	@$(call ENSURE_IMAGE,secrets)
 
 secrets: secrets-image ## Create every missing file in deploy/secrets/ with a random value (never overwrites)
 	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
@@ -224,12 +291,12 @@ admin-tools-down: ## Stop and remove the admin-tools profile
 	$(COMPOSE) --profile admin-tools rm --force kafka-ui
 
 audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm audit, composer audit); fails on findings
-	docker build -q -t $(GOVULNCHECK_IMAGE) --build-arg GO_IMAGE=$(GO_IMAGE) --build-arg GOVULNCHECK_VERSION=$(GOVULNCHECK_VERSION) tools/govulncheck >/dev/null
+	$(call ENSURE_IMAGE,govulncheck)
 	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GOVULNCHECK_IMAGE) govulncheck ./...
-	docker run --rm $(AUDIT_USER) -e PIP_ROOT_USER_ACTION=ignore -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v $(CURDIR):/repo:ro -w /repo $(PYTHON_IMAGE) \
-	  sh -c 'python -m venv /tmp/venv && /tmp/venv/bin/pip install -q pip-audit==$(PIP_AUDIT_VERSION) && \
-	  for f in services/strategy-execution/requirements.txt tools/secrets/requirements.txt tools/contracts/requirements.txt; do \
-	    echo "== pip-audit $$f"; /tmp/venv/bin/pip-audit -r $$f --disable-pip --no-deps --progress-spinner off || exit 1; done'
+	$(call ENSURE_IMAGE,pip-audit)
+	docker run --rm $(AUDIT_USER) -v $(CURDIR):/repo:ro -w /repo $(PIP_AUDIT_IMAGE) \
+	  sh -c 'for f in $(PIP_AUDIT_LOCK_FILES); do \
+	    echo "== pip-audit $$f"; pip-audit -r $$f --disable-pip --no-deps --progress-spinner off || exit 1; done'
 	for unit in gateway web; do \
 	  echo "== npm audit services/$$unit"; \
 	  docker run --rm $(AUDIT_USER) -v $(CURDIR)/services/$$unit:/src:ro -w /src $(NODE_IMAGE) npm audit --omit=dev --audit-level=high || exit 1; \
@@ -240,3 +307,59 @@ audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm aud
 	    docker run --rm $(AUDIT_USER) -v $(CURDIR)/$$dir:/app:ro -w /app $(COMPOSER_IMAGE) composer audit --locked || exit 1; \
 	  done; \
 	else echo "== composer audit: no composer.lock yet"; fi
+
+# --- Iteration 4: toolchain images and the CI build cache (design-i4 "CI builds", D-069) -------------------------------
+
+# Every image a check builds, by name; the name is also the scope of the image's build cache in CI.
+# A check builds its image itself (`docker build`, a hit of the host's layer cache when nothing changed). With
+# TOOLCHAIN_PREBUILT=1 it builds nothing and only requires the image to exist: CI sets it after its step
+# `Build toolchain images` has built every image with buildx from the GitHub Actions cache and loaded it under the tag
+# below. The engine's own builder does not see that cache, so a `docker build` there would download the toolchain again.
+CONTRACTS_IMAGE := trader-assistant-contracts:local
+PIP_AUDIT_IMAGE := trader-assistant-pip-audit:local
+TOOLCHAIN_IMAGES := $(addprefix dev-,$(DEV_UNITS)) secrets govulncheck contracts pip-audit
+$(foreach u,$(DEV_UNITS),$(eval IMAGE_TAG_dev-$(u) := trader-assistant-dev-$(u):local)$(eval IMAGE_CONTEXT_dev-$(u) := $(dir_of_$(u))))
+IMAGE_TAG_secrets := $(SECRETS_IMAGE)
+IMAGE_CONTEXT_secrets := tools/secrets
+IMAGE_TAG_govulncheck := $(GOVULNCHECK_IMAGE)
+IMAGE_CONTEXT_govulncheck := tools/govulncheck
+IMAGE_ARGS_govulncheck := --build-arg GO_IMAGE=$(GO_IMAGE) --build-arg GOVULNCHECK_VERSION=$(GOVULNCHECK_VERSION)
+IMAGE_TAG_contracts := $(CONTRACTS_IMAGE)
+IMAGE_CONTEXT_contracts := tools/contracts
+IMAGE_TAG_pip-audit := $(PIP_AUDIT_IMAGE)
+IMAGE_CONTEXT_pip-audit := tools/pip-audit
+# The toolchains keep their Dockerfile in <unit>/dev/, the helper images at the root of their context.
+IMAGE_DOCKERFILE = $(if $(filter dev-%,$(1)),$(IMAGE_CONTEXT_$(1))/dev/Dockerfile,$(IMAGE_CONTEXT_$(1))/Dockerfile)
+IMAGE_BUILD_ARGS = $(IMAGE_ARGS_$(1)) -f $(call IMAGE_DOCKERFILE,$(1)) -t $(IMAGE_TAG_$(1)) $(IMAGE_CONTEXT_$(1))
+ENSURE_IMAGE = $(if $(filter 1,$(TOOLCHAIN_PREBUILT)),docker image inspect $(IMAGE_TAG_$(1)) >/dev/null,docker build -q $(call IMAGE_BUILD_ARGS,$(1)) >/dev/null)
+
+# Images the checks only run (`docker run`); the CI build step pulls them, so that no check downloads anything.
+RUN_IMAGES := python node composer
+IMAGE_TAG_python := $(PYTHON_IMAGE)
+IMAGE_TAG_node := $(NODE_IMAGE)
+IMAGE_TAG_composer := $(COMPOSER_IMAGE)
+
+# CI only (step `Build toolchain images`; needs a buildx builder of the docker-container driver and the Actions runtime
+# variables). One target per image, so that the step can name the image that failed. No retry (D-069).
+ci-image-names:
+	@echo $(TOOLCHAIN_IMAGES) $(RUN_IMAGES)
+
+$(addprefix ci-image-,$(TOOLCHAIN_IMAGES)): ci-image-%:
+	docker buildx build --load --progress plain --cache-from type=gha,scope=$* --cache-to type=gha,scope=$*,mode=max \
+	  $(call IMAGE_BUILD_ARGS,$*)
+
+$(addprefix ci-image-,$(RUN_IMAGES)): ci-image-%:
+	docker pull -q $(IMAGE_TAG_$*)
+
+# tools/ci-cache/ci-cache.sh reads the repository's Actions caches through `gh` on the host; the report and the selection
+# run in a container without network or token.
+export CI_CACHE_MAX_AGE_DAYS ?= 3
+export CI_CACHE_FORMAT ?= text
+export CI_CACHE_IMAGE := $(PYTHON_IMAGE)
+export SCOPE CONFIRM
+
+ci-cache-report: ## Print the Actions cache usage, by ref and by scope, and the ten largest entries (CI_CACHE_FORMAT=text|github)
+	@tools/ci-cache/ci-cache.sh report
+
+ci-cache-clean: ## List Actions cache entries to delete (closed pull requests, unused CI_CACHE_MAX_AGE_DAYS, SCOPE=); CONFIRM=1 deletes them
+	@tools/ci-cache/ci-cache.sh clean

@@ -16,11 +16,11 @@ const (
 	storeTimeout   = 5 * time.Second
 	// primeLimit is the number of M1 candles of the longest served interval (H1).
 	primeLimit = 60
-	// maxBatchCandles bounds the candles stored and published together: with the versions they cause (about four
+	// maxBatchCandles bounds the candles stored and published together: with the versions they cause (about five
 	// each) a batch stays within one implicit transaction of the store.
 	maxBatchCandles = 50
-	// versionsPerCandle is the usual number of versions one M1 version causes: itself, M5, M15 and H1.
-	versionsPerCandle = 4
+	// versionsPerCandle is the usual number of versions one M1 version causes: itself, M3, M5, M15 and H1.
+	versionsPerCandle = 5
 )
 
 // ErrNotPrepared is returned when Run is called before Prepare.
@@ -172,7 +172,7 @@ func (i *CandleIngestor) collect(first domain.Candle, candles <-chan domain.Cand
 }
 
 // ingest handles M1 versions together with the aggregated versions they cause: all of them are numbered in the order
-// of rule 6 of streams.md (each M1 version, then its M5, M15, H1 versions), stored in one transaction and published
+// of rule 6 of streams.md (each M1 version, then its M3, M5, M15, H1 versions), stored in one transaction and published
 // in one request. One store and one publish per batch instead of one per version is what lets a replay keep up with
 // 100 candles a second (measured on the target laptop: a store takes about 3 ms and a publish about 4.5 ms when the
 // system clock is slow). A graceful stop finishes the batch in hand, so the store never lags the stream.

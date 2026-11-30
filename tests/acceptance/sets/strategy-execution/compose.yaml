@@ -1,0 +1,18 @@
+# Service set strategy-execution: strategy-execution with Kafka and RabbitMQ; the market-data stub answers under the
+# alias market-data (history for the warm-up). Applied after sets/common/compose.service-set.yaml.
+services:
+  # RabbitMQ of deploy/compose.yaml waits for PostgreSQL, which is not part of this set.
+  rabbitmq:
+    depends_on: !reset {}
+  strategy-execution:
+    depends_on: !override
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      stub-market-data:
+        condition: service_healthy

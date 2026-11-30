@@ -27,10 +27,11 @@
       ]
     },
     "timeframe": {
-      "description": "Candle duration. M1 comes from the data source (generated or imported); M5, M15 (from iteration 2) and H1 (from iteration 3) are aggregated from M1 by market-data.",
+      "description": "Candle duration. M1 comes from the data source (generated or imported); M5, M15 (from iteration 2), H1 (from iteration 3) and M3 (from iteration 4) are aggregated from M1 by market-data.",
       "type": "string",
       "enum": [
         "M1",
+        "M3",
         "M5",
         "M15",
         "H1"

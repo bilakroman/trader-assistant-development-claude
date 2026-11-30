@@ -1,0 +1,19 @@
+{
+  "message_id": "a7d2f4e8-1c3b-4e6a-8f50-9d2b7c4e1a36",
+  "type": "candle.closed",
+  "schema_version": 1,
+  "produced_at": "2026-11-27T10:12:00.012Z",
+  "producer": "market-data",
+  "payload": {
+    "instrument": "EURUSD",
+    "timeframe": "M3",
+    "open_time": "2026-11-27T10:09:00Z",
+    "open": "1.08410",
+    "high": "1.08455",
+    "low": "1.08390",
+    "close": "1.08447",
+    "is_closed": true,
+    "source": "synthetic",
+    "sequence": 77
+  }
+}

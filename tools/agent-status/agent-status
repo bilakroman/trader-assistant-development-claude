@@ -1,0 +1,5 @@
+#!/bin/sh
+# Read-only status of the Claude Code agents of this repository; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m agent_status "$@"

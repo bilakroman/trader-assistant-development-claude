@@ -34,6 +34,14 @@ describe('TimeframeMemory', () => {
     expect(memory.restore()).toBe(Timeframe.M15);
   });
 
+  it('restores M3 when it was remembered', () => {
+    const memory = new TimeframeMemory(new MemoryStore());
+
+    memory.remember(Timeframe.M3);
+
+    expect(memory.restore()).toBe(Timeframe.M3);
+  });
+
   it('falls back to M1 when the stored value is no timeframe', () => {
     const store = new MemoryStore();
     store.write('trader-assistant.timeframe', 'H4');

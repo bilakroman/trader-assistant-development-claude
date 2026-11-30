@@ -3,6 +3,7 @@ package application
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"trader-assistant/market-data/domain"
@@ -42,7 +43,7 @@ func NewImportedCandleQuery(raw RawImportedCandleQuery) (ImportedCandleQuery, er
 		violations = append(violations, "instrument: required, must match ^[A-Z0-9]{3,12}$")
 	}
 	if query.timeframe, err = domain.NewTimeframe(raw.Timeframe); err != nil {
-		violations = append(violations, "timeframe: required, must be one of M1, M5, M15, H1")
+		violations = append(violations, "timeframe: required, must be one of "+strings.Join(domain.TimeframeCodes(), ", "))
 	}
 	for _, bound := range []struct {
 		name  string

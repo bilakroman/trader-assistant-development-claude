@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 09:00 T-I4-10: make audit exit 0 (composer audit: no advisories), make lint exit 0 (logs
+  acceptance-logs/T-I4-10/audit.log, lint.log). Warm-up of 52d8657 green. acceptance-all started on 52d8657 in
+  ta-worktrees/gate-i4 (detached), log acceptance-logs/T-I4-10/acceptance-all.log; image list before it in
+  images-before-acceptance-all.txt (69). No answer from the owner on the shortened sequence yet: acceptance-all is
+  needed in either case; the separate system set and acceptance BASE=origin/main are not run unless the owner asks.
+
 - 2026-11-30 T-I4-06 ACCEPTED, PR 61 merged (52d8657, CI 46376683407 green). Lead run 3 (fix/system3.log): system
   PASS 32/32, AC-I3-09 PASS 141 s (restart 07:34:00 UTC, page reload 07:34:21..23); test-market-data 0, lint 0.
   AC-I3-09 not reproduced on the merged branch (2 complete runs); root cause of the 6 earlier failures not proven
@@ -315,7 +321,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
-| T-I4-10 | running: audit + lint | | lead |
+| T-I4-10 | audit 0, lint 0; acceptance-all running | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 
 ## CI failures and manual re-runs (D-069)

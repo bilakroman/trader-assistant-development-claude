@@ -116,10 +116,9 @@ def test_AC_I4_12_m3_on_the_page(browser: BrowserSession, gateway: StubGateway) 
     gateway.replay()
     buys = gateway.stored_events(gateway.finished_run(DEMO_BUY))
     page = _open(browser)
-    on_m3 = page.wait_for(
-        lambda s: s.chart_timeframe == M3, PAGE_LOAD_BUDGET_S, "the page on the remembered M3"
-    )
-    assert on_m3.pressed_timeframes == (M3,), on_m3.pressed_timeframes
+    # A new page opens in a fresh browser context with empty local storage, so it starts on the default
+    # timeframe; remembering M3 is checked by the reload above (CR-T-I4-10-2).
+    MarkerAssertions.select(page, M3)
     times = [str(c["open_time"]) for c in gateway.candles.history(M3)]
     state = MarkerAssertions.equal(page, M3, buys, times)
     M3Placement.assert_not_nested_case(state, buys)

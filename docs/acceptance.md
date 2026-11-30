@@ -83,7 +83,7 @@ now has the texts `connected`, `reconnecting`, `disconnected`. New:
 | NC-I2-04 | Kill the run process inside `strategy-execution` | The run becomes `failed` with reason `process_exited` within 10 s; the UI shows it and keeps its markers; `strategy-execution` stays healthy; a new start works |
 | NC-I2-05 | Stop `strategy-outcomes-worker` during an active run for 10 x T, then start it | Live markers keep appearing meanwhile; after the restart every event of the run is stored exactly once (count and sequences 1..n) |
 | NC-I2-06 | Publish a malformed message to `strategy-execution.commands` | It lands in `run.dead-letter`; `strategy-execution` logs it and processes the next valid command |
-| NC-I2-07 | Stop `rabbitmq` right after pressing `run-start`, start it again after 5 s | The run reaches `running` after the broker returns, or `failed` with `start_timeout` if it returned after 60 s; it never stays `starting` |
+| NC-I2-07 | Stop `rabbitmq` right after pressing `run-start`, start it again after 5 s | If the broker is reachable again at least 10 s before the 60 s start timeout (at most 50 s after `run-start`), the run reaches `running`. If it returns later, the run reaches `running`, or `failed` with `start_timeout` not earlier than 60 s after `run-start`. The run never stays `starting`. The 10 s margin covers the reconnection of `strategy-management` and `strategy-execution` (owner decision D-077) |
 | NC-I2-08 | Send an invalid frame to `/ws` | `error` frame; the connection stays open |
 
 ## Iteration report

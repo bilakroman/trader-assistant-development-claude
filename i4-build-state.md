@@ -4,6 +4,10 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 OWNER DECISIONS: AC-I4-12 -> the lead fixes the test (T-I4-09b, CR-T-I4-10-2, branch task/T-I4-09b,
+  259bcbe; selftest + web set running, logs acceptance-logs/T-I4-09b/). AC-I3-09 -> recorded as a defect and handed to
+  later iterations (CR-T-I4-10-3), no diagnosis in iteration 4.
+
 - 2026-11-30 T-I4-10 acceptance-all on 52d8657 (log acceptance-logs/T-I4-10/acceptance-all.log, exit 2): market-data
   PASS 9:07, strategy-execution PASS 8:36, strategy-management PASS 8:46, strategy-outcomes PASS 1:29, gateway PASS 5:55,
   web FAIL 13:15 (22/23), system FAIL 37:35 (31/32).
@@ -314,6 +318,8 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 - CR-T-I4-09-1 + owner decision 2026-11-29: strategy-management does not check the main timeframe at its start; reword
   design-i3.md line 95 and the strategy-management part of AC-I4-11.
+- CR-T-I4-10-2 (AC-I4-12 test fixed by the lead) and CR-T-I4-10-3 (AC-I3-09 known intermittent defect, for the
+  next iteration).
 - CR-T-I4-* not yet in the register: 01-1, 04-1, 05-1, 05-2, 10-1, 09-1; CR-T-I4-05-2 needs NC-I2-07 in acceptance.md.
 
 ## Task status
@@ -334,7 +340,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-07 | ACCEPTED, merged (PR 59) | task/T-I4-07 | after the gate |
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
-| T-I4-10 | audit 0, lint 0; acceptance-all 2 FAIL (AC-I4-12 test defect, AC-I3-09); waiting for the owner | | lead |
+| T-I4-10 | audit 0, lint 0; acceptance-all 2 FAIL; T-I4-09b fix running; AC-I3-09 deferred (CR-T-I4-10-3) | | lead |
 | AC-I4-16 (owner) | open | | then merge into main |
 
 ## CI failures and manual re-runs (D-069)

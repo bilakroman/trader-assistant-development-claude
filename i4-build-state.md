@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 08:20 RESUMED (usage 5h 1 %, 7d 90 %; load 0.7; 11 GB free; no ta-test object). usage-wait-stop running.
+  Because of the 7d figure the lead finishes T-I4-06 itself instead of a fresh worker: one locked job in
+  ta-worktrees/T-I4-06 (fix/sys3.sh: system set with fix/follow.sh, then test and lint of market-data; logs
+  acceptance-logs/T-I4-06/fix/system3.log, follow-*.log, test.log, lint.log, sys3.status). This is the 2nd of the 3
+  allowed system runs (run 2 stopped by the pause, its follow logs moved to fix/run2-stopped/).
+
 - 2026-11-29 PAUSE COMPLETE: T-I4-06 worker 2 handed back at 344729a (merged integration/i4). System run 1 PASS 32/32
   (40:07; AC-I3-09 PASS, AC-I4-13 PASS; one-offs did not recur); market-data set 28/28 (M3 checks pass). AC-I3-09
   root cause NOT proven (no reproduction on the merged head); hypothesis: timing race after restart. Next on resume:

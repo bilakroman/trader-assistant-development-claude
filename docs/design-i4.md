@@ -324,7 +324,9 @@ Rules:
 3. The output on the console is the result per check and the failures; full
    logs go to files (D-053, rule 7).
 4. `make lint` is not part of any set (it runs in CI and at the iteration
-   gate). The acceptance image's own lint stays in the image build.
+   gate). The lint of the acceptance code (`tests/acceptance/lint.sh`) runs in
+   the acceptance image at the start of every set run, over the whole
+   acceptance code; it is not part of `make lint` and not of CI (D-076).
 5. Every runner prints the duration of the set; `make acceptance-all` prints a
    table of all durations, which the lead copies into `reports/i4-summary.md`.
 

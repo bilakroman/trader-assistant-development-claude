@@ -93,8 +93,10 @@ Iteration 1 and 2 variables keep their meaning. New (defaults in `.env.example`)
 
 `DEFAULT_STRATEGY_ID` (management) selects the strategy of the stack (D-058);
 `DEFAULT_STRATEGY_TIMEFRAME` stays `M5` and must equal the strategy's main
-timeframe, which `strategy-management` checks at start (the stack does not
-become ready otherwise). `UPDATE_INTERVAL_MS` (web, set by Compose): in
+timeframe. `strategy-management` checks only that the value is a known
+timeframe; a run whose timeframe differs from the strategy's main timeframe is
+rejected by `strategy-execution` at run start with `start_rejected` (owner
+decision D-075). `UPDATE_INTERVAL_MS` (web, set by Compose): in
 generator mode `GENERATOR_CANDLE_INTERVAL_MS / GENERATOR_UPDATES_PER_CANDLE`,
 in replay mode `1000 / REPLAY_CANDLES_PER_SECOND`; `FRESHNESS_FLOOR_MS` (web):
 `0` in generator mode, `5000` in replay mode.
@@ -300,8 +302,8 @@ acceptance suite checks them.
 | `id` | Extra | Event | Rule |
 | --- | --- | --- | --- |
 | `every-fifth-candle` | - | `MARKER` | Unchanged from iteration 2: when `n` is divisible by 5; text and details as in iteration 2 (the text is `n`) |
-| `demo-buy` | - | `BUY` | When `n` is divisible by 12: text `BUY n/12`; `price` = `close`; `stop_loss` = `close` x 0.998; `take_profit` = `close` x 1.004 |
-| `demo-sell` | - | `SELL` | When `n` is divisible by 12: text `SELL n/12`; `price` = `close`; `stop_loss` = `close` x 1.002; `take_profit` = `close` x 0.996 |
+| `demo-buy` | - | `BUY` | When `n` is divisible by 12: text `BUY k`, where `k` = `n` / 12 as an integer (`BUY 1`, `BUY 2`, ...); `price` = `close`; `stop_loss` = `close` x 0.998; `take_profit` = `close` x 1.004 |
+| `demo-sell` | - | `SELL` | When `n` is divisible by 12: text `SELL k`, where `k` = `n` / 12 as an integer (`SELL 1`, `SELL 2`, ...); `price` = `close`; `stop_loss` = `close` x 1.002; `take_profit` = `close` x 0.996 |
 | `demo-message` | `H1` | `MESSAGE` | When `latest_closed(H1)` is a different candle than at the previous call: text `H1 closed: O <open> H <high> L <low> C <close>` of that H1 candle. The first call only remembers the H1 candle that is already in the window (nothing is emitted for it) |
 | `demo-h1-direction` | `H1` | `BUY` or `SELL` | Same trigger as `demo-message`. If the new H1 candle has `close > open` emit `BUY`, if `close < open` emit `SELL`, if equal nothing; text `BUY: H1 up` or `SELL: H1 down`; `price` = `close` of the main candle; no stop or take-profit |
 

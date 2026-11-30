@@ -4,6 +4,11 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 OWNER: AC-I4-16 accepted ((a)..(c)); full T-I4-10 sequence not needed; old duplicate images of
+  iterations 1..3 deleted by the lead on instruction (16 tags; 3 missed ones left for the owner: ta-work-sim-gateway,
+  ta-work-sim-strategy-execution, ta-i3-07/gateway:patched). PR 64 (acceptance in reports) merged. Next: PR
+  integration/i4 -> main, then the documentation repository records (docs session not running).
+
 - 2026-11-30 T-I4-09b merged (PR 62, CI 46396010329 green, 0 Node.js 20 warnings); web set 23/23, selftest 0.
   T-I4-10 reports merged (PR 63, CI 46396931080 green, 440940f): i4-summary, i4-resources, T-I4-10 plan/report,
   CR-T-I4-10-4 (selection: contracts/*.md selects no set). AC-I4-16 prepared: local scratch branches
@@ -348,7 +353,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 | T-I4-08 | ACCEPTED, merged (PR 58) | task/T-I4-08 | after the gate |
 | T-I4-09 | ACCEPTED first part, merged (PR 60); pass part at integration | task/T-I4-09 | after the gate; agent that wrote no services |
 | T-I4-10 | reports merged (PR 63); waiting for AC-I4-16 | | lead |
-| AC-I4-16 (owner) | open | | then merge into main |
+| AC-I4-16 (owner) | ACCEPTED 2026-11-30 | | merge into main next |
 
 ## CI failures and manual re-runs (D-069)
 

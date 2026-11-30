@@ -13,8 +13,8 @@ design.md, acceptance.md, tasks T-I4-01..10 read. `main` of the development repo
 - [x] 4. done 2026-11-27 (PR 48; fix T-I4-04a PR 49); T-I4-04 harness + strategy-outcomes set (agent that wrote no services), verify, merge
 - [x] 5. done 2026-11-29 (PR 50; T-I4-05b PR 57, CR-T-I4-05-1); T-I4-05 move of the remaining checks, one step per set, fresh worker per cycle, verify, merge
 - [x] 6. done 2026-11-29 (acceptance-all 36df5db, system re-run 31/31 after removing the local branch with the gitleaks false positive); Gate "Split accepted": `make acceptance-all` on i3 services, CATALOG complete, durations recorded
-- [ ] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge
-- [ ] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources
+- [x] 7. T-I4-06..09 (06+09 parallel to 07+08 under the lock), verify, merge - done 2026-11-30; PR 58..61; T-I4-06 finished by the lead (7d usage 90 %)
+- [x] 8. T-I4-10 integration, complete run, reports i4-summary / i4-resources - done 2026-11-30; PR 62, 63; AC-I3-09 deferred (CR-T-I4-10-3)
 - [ ] 9. Owner AC-I4-16, then merge `integration/i4` into `main`; record results in the documentation repository
 
 ## Deviations

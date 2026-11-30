@@ -4,6 +4,12 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Log
 
+- 2026-11-30 Docs issue #5 deleted on the owner's instruction: as in iterations 2 and 3, the documentation session
+  collects the results itself from `main` (reports/i4-summary.md, i4-resources.md, change-requests/CR-T-I4-*.md,
+  "Open items" below); the owner instructs it. Also done: 3 remaining duplicate images deleted by the owner; 16
+  worktrees and 24 local branches removed, 1012 orphaned anonymous volumes pruned (free disk 13 GB); integration/i2's
+  last commit carried into main (PR 67) and the branch deleted. Remote branches kept (owner).
+
 - 2026-11-30 ITERATION 4 CLOSED on the development side. Request to the documentation repository filed:
   bilakroman/trader-assistant-development-docs-claude issue #5 (status for plan.md and i4/results.md, CR register
   CR-T-I4-01-1 .. 10-4, owner decisions, wording changes, open items). Recording itself is done by the documentation
@@ -338,7 +344,7 @@ Lead state file (D-053). Newest entry first. Package 1.3.0, docs commit 88443fb.
 
 ## Open items for the documentation repository (end of iteration)
 
-FILED as docs issue #5 (2026-11-30).
+Handed over by the owner to the documentation session (2026-11-30); docs issue #5 was deleted.
 
 - CR-T-I4-09-1 + owner decision 2026-11-29: strategy-management does not check the main timeframe at its start; reword
   design-i3.md line 95 and the strategy-management part of AC-I4-11.

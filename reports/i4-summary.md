@@ -1,8 +1,8 @@
 # Iteration 4: summary
 
 Package 1.3.0 (documentation commit 88443fb). Branch `integration/i4`; final run on 52d8657 plus the test fix of
-T-I4-09b (PR 62). Lead: Claude (Opus, then Sonnet 5.5). 2026-11-27 .. 2026-11-30. Status: waiting for the owner's
-AC-I4-16; not merged into `main`.
+T-I4-09b (PR 62). Lead: Claude (Opus, then Sonnet 5.5). 2026-11-27 .. 2026-11-30. Status: accepted by the owner
+(AC-I4-16, 2026-11-30).
 
 ## Results
 
@@ -110,6 +110,9 @@ part of AC-I4-11), 10-1 (AC-I4-15 wording), 10-2 (AC-I4-12 test, fixed), 10-3 (A
   fixed for `usage-wait-stop` by CR-LEAD-I4-4, the root cause stays.
 
 ## AC-I4-16 (owner)
+
+Owner acceptance 2026-11-30: (a), (b), (c) accepted; old duplicate images of iterations 1 .. 3 deleted on the owner's
+instruction (reports/i4-resources.md); the full T-I4-10 sequence not needed (covered by acceptance-all).
 
 (a) Working stack in replay mode on the real files: chart, switch to M3 and back, `demo-h1-direction` events on M3.
 (b) Two example changes on local scratch branches (worktree `ta-worktrees/i4-16-scratch`, never pushed or merged),

@@ -47,6 +47,12 @@ present before this iteration, for the owner's decision on deletion (AC-I4-16 c)
 | trader-assistant-gateway:latest | 412 MB |
 | trader-assistant-strategy-execution:latest | 221 MB |
 
+Owner decision 2026-11-30 (AC-I4-16 c): the 16 tags above deleted by the lead (`docker rmi`, no container used them;
+16 untagged and deleted, 53 tags left). Disk freed is small: their layers are shared with the `trader-assistant/*:local`
+images. Missed in the list above and left for the owner's decision: `ta-work-sim-gateway:latest`,
+`ta-work-sim-strategy-execution:latest` (present before iteration 4; the latter rebuilt 2026-11-28 by a project named
+`ta-work-sim`) and `ta-i3-07/gateway:patched` (iteration 3).
+
 The `trader-assistant-dev-*:local`, `trader-assistant-contracts:local`, `-secrets`, `-pip-audit`, `-govulncheck`
 images are the toolchain images of `make lint`/`test`/`audit` (T-I4-01), not duplicates.
 

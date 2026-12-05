@@ -20,7 +20,7 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-01-2 | DONE, lead reviewed (8d82e51): four Dockerfiles, base holds image (+go mod download / venv / npm env); AC-I5-03, NC-I5-01 pass; differences only timestamps/env order | task/T-I5-01 | |
 | T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); verifier running | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
 | T-I5-01-V | running (sonnet) | | logs /tmp/ta-i5/T-I5-01-V/ |
-| T-I5-03-2 | running (sonnet) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-2/ |
+| T-I5-03-2 | DONE except CATALOG rows (head 37c96bc); selection.yaml removed (vocabulary in elements.toml), select.py/selection.py read the list; CR-T-I5-03-1 resolved by the owner (option 1): worker adds AC-I5/NC-I5 rows to CATALOG.md; documentation session to be told | task/T-I5-03 | |
 | T-I5-03-3 | not started | | |
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |

@@ -9,6 +9,8 @@
   after `CI_WAIT_TIMEOUT` seconds, default 3600, exit 124). Run it as it is: no outer `timeout`, no pipe.
 - `usage-limit/` - the five-hour usage limit of the account: a status line that records it, `make usage-check`,
   `make usage-wait-stop`, `make usage-wait-resume` (see its README; D-072).
+- `load-monitor/` - host load of the development machine: `make load-collector-start|stop|status` record it to CSV,
+  `make load-wait-critical` ends once on the critical load of D-082 (see its README).
 - `contracts/requirements.txt` - hash-locked dependencies of `make contracts`
   (`requirements.in` is the source; regenerate with `pip-compile --generate-hashes`).
 - `requirements-dev.txt` - hash-locked Python tooling (ruff, mypy, pytest) of the dev image.

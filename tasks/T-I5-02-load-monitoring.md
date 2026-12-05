@@ -11,7 +11,7 @@ of D-082 breaks. Source: TD-4 of `plan.md`, D-082, D-072 and D-074 (the model fo
 ## Allowed paths
 
 `tools/load-monitor/**` (new: code, tests, `README.md`); `Makefile` (the new targets and `.PHONY` only);
-`tools/README.md` (one line); `plans/<brief ids>.md`, `reports/T-I5-02.md`. Not allowed: `services/**`,
+`tools/README.md` (one line); `tools/dev/lint.sh` and `tools/dev/test.sh` (only to add `load-monitor` to the list; owner, CR-T-I5-00-1); `plans/<brief ids>.md`, `reports/T-I5-02.md`. Not allowed: `services/**`,
 `deploy/**`, `tests/acceptance/**`, `.github/**`.
 
 ## Contracts

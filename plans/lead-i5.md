@@ -19,7 +19,7 @@ time allowances), enforced by the monitor once TD-4 exists.
 
 | # | Fact | Effect |
 | --- | --- | --- |
-| F1 | `tools/dev/lint.sh` / `test.sh` run a fixed list of tools; neither is in the Allowed paths of T-I5-02 or T-I5-03 | **CR-T-I5-00-1** (recommended: option 1, add one name each). Workers do not edit the scripts until it is answered |
+| F1 (RESOLVED by the owner 2026-12-05: the two scripts are in the Allowed paths) | `tools/dev/lint.sh` / `test.sh` run a fixed list of tools; neither is in the Allowed paths of T-I5-02 or T-I5-03 | **CR-T-I5-00-1** (recommended: option 1, add one name each). Workers do not edit the scripts until it is answered |
 | F2 | Makefile `RUN_DEV` (line 39) tests `[ -f <unit>/dev/Dockerfile ]` before running a check | Must change in T-I5-01 (part of "what the image rules need"): the test becomes "the unit has `dev/<script>.sh`" and the build goes through `IMAGE_BUILD_ARGS`. `tools` keeps `tools/dev/Dockerfile` |
 | F3 | `IMAGE_DOCKERFILE` (line 332) maps every `dev-*` to `<context>/dev/Dockerfile` | Services -> `<context>/Dockerfile --target dev`; `dev-tools` -> `tools/dev/Dockerfile`, no target |
 | F4 | `services/market-data/dev/integration-stack.sh:56` and `services/strategy-execution/dev/integration-demo.sh:40` run `docker build -f .../dev/Dockerfile` | Listed in Allowed paths ("scripts that name the old Dockerfile path"); must add `--target dev` |

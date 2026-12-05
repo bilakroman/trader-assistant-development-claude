@@ -38,7 +38,7 @@ jobs:
       # green. A push to a base branch builds every image to warm the cache (D-069) and runs no check. Every output is
       # always written; the next step fails the job when one is missing (NC-I5-04).
       - name: Plan checks
-        id: plan
+        id: planned
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

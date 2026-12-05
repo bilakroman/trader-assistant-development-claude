@@ -40,7 +40,8 @@ Both containers apply the pending migrations (`migrations/*.sql`, advisory lock)
 ## Toolchain convention
 
 - `composer.json` / `composer.lock`: runtime and dev dependencies, locked.
-- `dev/Dockerfile`: toolchain image on the same base and PHP extensions as the runtime image; it holds the locked
+- `Dockerfile` target `dev` (`docker build -f services/strategy-outcomes/Dockerfile --target dev services/strategy-outcomes`):
+  toolchain image on the stage `base` it shares with the runtime image (target `prod`); it holds the locked
   vendor directory, `dev/prepare.sh` copies it into `/work/vendor` (git-ignored) without network access.
 - `make lint-strategy-outcomes`: PHP-CS-Fixer, PHPStan level 8 with the Symfony, Doctrine and PHPUnit extensions,
   domain isolation check.

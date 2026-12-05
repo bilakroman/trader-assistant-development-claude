@@ -26,6 +26,15 @@ Outputs: `text` (each path with its element, then the checks, images and sets wi
 document: `paths`, `checks`, `images`, `sets` with reasons, `unmapped`, `nothing`), `github` (`checks=`, `images=`,
 `sets=`, `unmapped=`, `nothing=`; names separated by spaces). Exit code 0; 2 when the list or the changed paths cannot be read.
 
+## Push mode
+
+`tools/elements/elements --push BEFORE AFTER --format github` plans the warm-up of a push to a base branch (T-I5-06): the
+toolchain images of the elements the push changed, no check and no set. Output, in every format, `key=value` lines:
+`warmup=` (`full`, `changed` or `none`), `images=`, `reason=`, `paths=` (number of changed paths). `full` (every image of
+`[vocabulary] images`) when `BEFORE` is all zeros (a new branch), when `BEFORE` is not an ancestor of `AFTER` (a forced
+push, an unknown commit) or when a changed path is unmapped; `none` when no changed path needs an image. The CI rules that
+use it are in `CI-RULES.md`.
+
 ## Patterns and names
 
 `**` any directories (also none), `*` anything except `/`, `{set}` one path segment that is the name of an acceptance set

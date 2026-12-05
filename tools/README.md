@@ -13,6 +13,7 @@
   `make usage-wait-stop`, `make usage-wait-resume` (see its README; D-072).
 - `load-monitor/` - host load of the development machine: `make load-collector-start|stop|status` record it to CSV,
   `make load-wait-critical` ends once on the critical load of D-082 (see its README).
+- `wait/` - `make wait-for WAIT="pid N|file P|ci-run ID|container NAME|probe -- CMD"` and `make wait-sweep DIR=<dir>`: one wait, one result line, no-progress detection; the rules for agents are in `wait/AGENT-RULES.md` (see its README).
 - `contracts/requirements.txt` - hash-locked dependencies of `make contracts`
   (`requirements.in` is the source; regenerate with `pip-compile --generate-hashes`).
 - `requirements-dev.txt` - hash-locked Python tooling (ruff, mypy, pytest) of the dev image.

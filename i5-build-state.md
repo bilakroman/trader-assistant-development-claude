@@ -25,6 +25,8 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |
 
+Findings for the iteration results: `reports/i5-findings.md` (add every case of this kind there; the documentation repository takes them from the results).
+
 ## Next step
 Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
 

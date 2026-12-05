@@ -48,7 +48,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -266,6 +266,16 @@ load-collector-status: ## Show whether the load collector runs, its newest file 
 
 load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
 	@timeout 22200 $(LOAD_MONITOR) wait-critical
+
+# tools/wait: one wait, one result line, detection of a wait without progress (T-I5-05; tools/wait/AGENT-RULES.md).
+# Run the targets as they are: no outer `timeout` (WAIT_MAX_S is the tool's own safety time) and no pipe (D-072).
+# make turns a non-zero exit into its own exit 2 ("Error N"): the result line is the authoritative result.
+WAIT_FOR := tools/wait/wait-for
+wait-for: ## One wait, one result: WAIT="pid N|file P|ci-run ID|container NAME|probe -- CMD" [RESULT_FILE=]; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout
+	@$(if $(WAIT),,$(error WAIT="<subcommand> <arguments>" is required; see tools/wait/README.md))$(WAIT_FOR) $(if $(RESULT_FILE),--result-file $(RESULT_FILE)) $(WAIT)
+
+wait-sweep: ## Processes whose working directory is under DIR (never this tool or its ancestors); exit 6 when some; KILL=1 ends them by pid
+	@$(if $(DIR),,$(error DIR=<directory> is required))$(WAIT_FOR) sweep $(DIR) $(if $(KILL),--kill)
 
 AGENT_STATUS_INTERVAL ?= 30
 agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS

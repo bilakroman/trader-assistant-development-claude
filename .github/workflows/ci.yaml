@@ -61,7 +61,6 @@ jobs:
               echo "boundaries=$5"
               echo "contracts=$6"
               echo "compose_check=$7"
-              echo "warmup=$8"
             } >> "$GITHUB_OUTPUT"
           }
           value() { sed -n "s/^$1=//p" "$RUNNER_TEMP/plan.txt"; }

@@ -12,15 +12,15 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | Brief | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
 | T-I5-00 | DONE (plan, briefs, state, CR) | integration/i5 | owner reads `plans/lead-i5.md` |
-| CR-T-I5-00-1 | OPEN, to the owner/documentation session | | lint/test tool lists; recommended option 1 |
-| T-I5-02-1 | not started | | |
-| T-I5-03-1 | not started | | |
-| T-I5-02-V | not started | | |
-| T-I5-01-1 | not started | | |
-| T-I5-01-2 | not started | | |
-| T-I5-01-3 | not started | | |
-| T-I5-01-V | not started | | |
-| T-I5-03-2 | not started | | |
+| CR-T-I5-00-1 | RESOLVED by the owner 2026-12-05 (option 1); task files and briefs updated; documentation session to be told | | lint/test tool lists |
+| T-I5-02-1 | MERGED (PR 71, CI green after the self-listing fix 869b06d) | task/T-I5-02 | collector started 2026-12-05 (pid 18575, file load-2026-12-05-i5.csv); monitor `make load-wait-critical` in background; make exits 2 for any failure, real code in `Error N` |
+| T-I5-03-1 | DONE by worker (e4a9ccd, 47 passed); lead review pending | task/T-I5-03 (no PR yet) | deviations: cli.py of check-boundaries gets `composer.json` marker (+test); package `plan_elements`; contracts/deploy before documentation in elements.toml; git test skipped in dev-tools image (no git) |
+| T-I5-02-V | PASSED | | |
+| T-I5-01-1 | DONE, lead reviewed (cee619b): stages base/composer/dev/vendor/prod; baselines in ~/.claude/dev-monitoring/i5-baseline/ | task/T-I5-01 | AC-I5-01 id equality needs `--provenance=false` (containerd store adds attestation naming the target) - verifier and T-I5-01-3 compare that way; dev file list differs in 6 apk/openssl/zstd paths (fresh --no-cache apk add), not a Dockerfile effect |
+| T-I5-01-2 | DONE, lead reviewed (8d82e51): four Dockerfiles, base holds image (+go mod download / venv / npm env); AC-I5-03, NC-I5-01 pass; differences only timestamps/env order | task/T-I5-01 | |
+| T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); verifier running | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
+| T-I5-01-V | running (sonnet) | | logs /tmp/ta-i5/T-I5-01-V/ |
+| T-I5-03-2 | running (sonnet) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-2/ |
 | T-I5-03-3 | not started | | |
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |
@@ -29,9 +29,13 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
 
 ## CI failures and manual re-runs (D-069)
-none yet
+| Date | PR | Run id | Failed step | Cause | Action |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | PR 72 (87ebe05) | 47538260714 | none (green) | manual re-run of the unchanged commit prescribed by AC-I5-04 / AC-I4-17 | `gh run rerun` by the worker; attempt 2 green, nothing downloaded |
 
 ## Disk log
 | When | Free | Event |
 | --- | --- | --- |
 | 2026-12-05 15:20 | 13 GB | start of i5 (load 0.45, usage 17 %) |
+| 2026-12-05 ~16:00 | 11 GB | after T-I5-01-1 (ta-i5-new/* images kept for the verifier) |
+| 2026-12-05 ~16:45 | 8.6 GB | after T-I5-01-2 (its ta-i5 images removed; the verifier rebuilds from cache) |

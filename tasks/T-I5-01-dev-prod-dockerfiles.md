@@ -12,8 +12,8 @@ not change; CI builds `dev` only; Compose builds `prod`. Source: TD-3 of `plan.m
 ## Allowed paths
 
 `services/*/Dockerfile`; `services/*/dev/Dockerfile` (removed); scripts and READMEs under `services/*/` that name
-the old Dockerfile path (the toolchain sections only); `Makefile` (the image rules: `IMAGE_DOCKERFILE`,
-`IMAGE_BUILD_ARGS`, `ci-image-*`, and what they need); `deploy/compose.yaml` (only `build.target: prod` on the six
+the old Dockerfile path (the toolchain sections only; also `services/market-data/dev/integration-stack.sh` and `services/strategy-execution/dev/integration-demo.sh`); `Makefile` (the image rules: `IMAGE_DOCKERFILE`,
+`IMAGE_BUILD_ARGS`, `ci-image-*`, and what they need, including the `RUN_DEV` condition); `deploy/compose.yaml` (only `build.target: prod` on the six
 services); `.github/workflows/ci.yaml` only if the build step needs it; `plans/<brief ids>.md`, `reports/T-I5-01.md`.
 
 ## Contracts

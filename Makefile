@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -88,9 +88,25 @@ contracts: ## Validate the contract set (contracts/validate.py)
 	@$(call ENSURE_IMAGE,contracts)
 	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -w /contracts $(CONTRACTS_IMAGE) python validate.py
 
-boundaries: ## Run tools/check-boundaries on all services
-	docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
-	  -e PYTHONPATH=tools/check-boundaries $(PYTHON_IMAGE) python -m boundaries services
+BOUNDARIES_RUN = docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
+  -e PYTHONPATH=tools/check-boundaries $(PYTHON_IMAGE) python -m boundaries
+
+$(addprefix boundaries-,$(SERVICES)): boundaries-%:
+	@$(BOUNDARIES_RUN) services/$*
+
+# Any other name is an error: the services are listed and the exit code is 2.
+boundaries-%:
+	@echo "unknown service '$*'; services: $(SERVICES)" >&2; exit 2
+
+boundaries: ## Run tools/check-boundaries on all services (the per-service targets in turn, one total)
+	@total=0; violations=0; \
+	for service in $(SERVICES); do \
+	  line="$$($(MAKE) --no-print-directory boundaries-$$service)" || { echo "$$line"; exit 1; }; \
+	  echo "$$line"; \
+	  total=$$((total + $$(echo "$$line" | sed -E 's/.*: ([0-9]+) service.*/\1/'))); \
+	  violations=$$((violations + $$(echo "$$line" | sed -E 's/.*, ([0-9]+) violation.*/\1/'))); \
+	done; \
+	echo "check-boundaries: $$total service(s), $$violations violation(s)"
 
 lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of all services and tools, plus check-boundaries
 
@@ -177,6 +193,9 @@ acceptance: acceptance-image ## Run the acceptance sets the selection gives for 
 	sets="$$(printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py sets --base $(BASE) --changed-from -)" || exit 2; \
 	if [ -z "$$sets" ]; then exit 0; fi; \
 	tests/acceptance/run-sets.sh $$sets
+
+elements-plan: ## Print the checks, images and sets the change against BASE needs, from tools/elements/elements.toml; runs nothing
+	@tools/elements/elements --base $(BASE)
 
 acceptance-plan: acceptance-image ## Print the acceptance sets the change against BASE needs and why; runs nothing
 	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \

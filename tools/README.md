@@ -7,6 +7,8 @@
 - `ci-wait/` - `make ci-wait PR=<n>`: waits until the CI run of the pull request's head exists, then for its
   checks, and prints the final table and result (check every `CI_WAIT_INTERVAL` seconds, default 5; gives up
   after `CI_WAIT_TIMEOUT` seconds, default 3600, exit 124). Run it as it is: no outer `timeout`, no pipe.
+- `elements/` - the one list of project elements (paths, checks, images, sets) and its reader: `make elements-plan
+  BASE=<ref>` (see its README).
 - `usage-limit/` - the five-hour usage limit of the account: a status line that records it, `make usage-check`,
   `make usage-wait-stop`, `make usage-wait-resume` (see its README; D-072).
 - `contracts/requirements.txt` - hash-locked dependencies of `make contracts`

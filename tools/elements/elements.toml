@@ -1,0 +1,197 @@
+# The list of project elements (docs/design-i5.md, TD-5): the one place that says which checks, toolchain images and
+# acceptance sets a changed path needs. CI and the acceptance selection read it through tools/elements (`make elements-plan`).
+#
+# PRECEDENCE: a changed path belongs to the FIRST element, in the order of this file, that has a matching pattern. The order
+# of the elements below is the precedence; put a narrower element before a wider one. A path that no element covers is the
+# `unknown` element: every unit's checks, every image, every acceptance set, reason `unmapped path` (fail safe). `unknown`
+# is applied by the reader and has no entry here.
+#
+# Patterns: `**` any number of directories (also none), `*` any characters except `/`, `{set}` one path segment that must
+# be the name of an acceptance set (`{set}` in `sets` and `reason` repeats the matched name).
+#
+# Fields of an element: `name`; `paths` (patterns); `checks`; `images`; `sets`; `reason`.
+#   checks  names of the vocabulary below; `unit-checks` = lint, test and (services) boundaries of every unit.
+#   images  names of the vocabulary below; `unit-images` = dev-<unit> of every unit; `all` = every image.
+#   sets    names of acceptance sets; `all` = every service set and the system set; an empty list = no set.
+
+[vocabulary]
+services = ["market-data", "strategy-execution", "gateway", "web", "strategy-outcomes", "strategy-management"]
+tools_unit = "tools"
+service_sets = ["market-data", "strategy-execution", "strategy-management", "strategy-outcomes", "gateway", "web"]
+system_set = "system"
+extra_checks = ["contracts", "compose-check", "acceptance-selftest", "acceptance-lint"]
+# `make ci-image-names`
+images = ["dev-market-data", "dev-strategy-execution", "dev-gateway", "dev-web", "dev-strategy-outcomes",
+          "dev-strategy-management", "dev-tools", "secrets", "govulncheck", "contracts", "pip-audit", "python", "node",
+          "composer"]
+
+# D-064: no code check, no image, no set.
+# contracts/** and deploy/** come before documentation: a Markdown file there (contracts/streams.md) changes a contract.
+[[element]]
+name = "contracts"
+paths = ["contracts/**"]
+checks = ["unit-checks", "contracts"]
+images = ["unit-images", "contracts"]
+sets = ["all"]
+reason = "contracts changed"
+
+# D-083 item 6: the checks of every unit, compose-check and every set.
+[[element]]
+name = "deploy"
+paths = ["deploy/**"]
+checks = ["unit-checks", "compose-check"]
+images = ["unit-images"]
+sets = ["all"]
+reason = "deployment changed"
+
+# D-083 item 6: its targets are checked in the work on them.
+[[element]]
+name = "documentation"
+paths = ["**/*.md", "docs/**", "reports/**", "plans/**", "change-requests/**", "tasks/**"]
+checks = []
+images = []
+sets = []
+reason = "documentation only"
+
+# The workflow validates itself: every unit's checks and every image; no acceptance set.
+[[element]]
+name = "ci"
+paths = [".github/**"]
+checks = ["unit-checks"]
+images = ["all"]
+sets = []
+reason = "CI files changed"
+
+# Tools a set runs (secrets of the test stacks, project guard and clean-up, compose-check, measure, contracts,
+# infrastructure checks): lint-tools, test-tools, dev-tools and the tool's own image, every acceptance set.
+[[element]]
+name = "tool-secrets"
+paths = ["tools/secrets/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools", "secrets"]
+sets = ["all"]
+reason = "tool used by the sets changed (secrets)"
+
+[[element]]
+name = "tool-contracts"
+paths = ["tools/contracts/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools", "contracts"]
+sets = ["all"]
+reason = "tool used by the sets changed (contracts)"
+
+[[element]]
+name = "tools-used-by-sets"
+paths = ["tools/stack/**", "tools/compose-check/**", "tools/measure/**", "tools/infra-check/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools"]
+sets = ["all"]
+reason = "tool used by the sets changed"
+
+# Other tools: their own checks and the dev-tools image, no acceptance set. govulncheck and pip-audit also build their own image.
+[[element]]
+name = "tool-govulncheck"
+paths = ["tools/govulncheck/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools", "govulncheck"]
+sets = []
+reason = "tool not used by a set (govulncheck)"
+
+[[element]]
+name = "tool-pip-audit"
+paths = ["tools/pip-audit/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools", "pip-audit"]
+sets = []
+reason = "tool not used by a set (pip-audit)"
+
+[[element]]
+name = "tools-other"
+paths = ["tools/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools"]
+sets = []
+reason = "tool not used by a set"
+
+[[element]]
+name = "service-market-data"
+paths = ["services/market-data/**"]
+checks = ["lint-market-data", "test-market-data", "boundaries-market-data", "compose-check"]
+images = ["dev-market-data"]
+sets = ["market-data"]
+reason = "service market-data changed"
+
+[[element]]
+name = "service-strategy-execution"
+paths = ["services/strategy-execution/**"]
+checks = ["lint-strategy-execution", "test-strategy-execution", "boundaries-strategy-execution", "compose-check"]
+images = ["dev-strategy-execution"]
+sets = ["strategy-execution"]
+reason = "service strategy-execution changed"
+
+[[element]]
+name = "service-gateway"
+paths = ["services/gateway/**"]
+checks = ["lint-gateway", "test-gateway", "boundaries-gateway", "compose-check"]
+images = ["dev-gateway"]
+sets = ["gateway"]
+reason = "service gateway changed"
+
+[[element]]
+name = "service-web"
+paths = ["services/web/**"]
+checks = ["lint-web", "test-web", "boundaries-web", "compose-check"]
+images = ["dev-web"]
+sets = ["web"]
+reason = "service web changed"
+
+[[element]]
+name = "service-strategy-outcomes"
+paths = ["services/strategy-outcomes/**"]
+checks = ["lint-strategy-outcomes", "test-strategy-outcomes", "boundaries-strategy-outcomes", "compose-check"]
+images = ["dev-strategy-outcomes"]
+sets = ["strategy-outcomes"]
+reason = "service strategy-outcomes changed"
+
+[[element]]
+name = "service-strategy-management"
+paths = ["services/strategy-management/**"]
+checks = ["lint-strategy-management", "test-strategy-management", "boundaries-strategy-management", "compose-check"]
+images = ["dev-strategy-management"]
+sets = ["strategy-management"]
+reason = "service strategy-management changed"
+
+# The checks of one set run that set only (the shared code of sets/common is the acceptance code below).
+[[element]]
+name = "checks-of-a-set"
+paths = ["tests/acceptance/sets/{set}/**"]
+checks = []
+images = []
+sets = ["{set}"]
+reason = "checks of set {set} changed"
+
+# D-083 item 6: the checks of every unit, the contract check and every set.
+[[element]]
+name = "makefile"
+paths = ["Makefile"]
+checks = []
+images = []
+sets = []
+reason = "Makefile changed: no check required"
+
+# The library, the stubs, the runner, the selection and the image: the self-test and the lint (D-076); no set.
+[[element]]
+name = "acceptance-code"
+paths = ["tests/acceptance/**"]
+checks = ["acceptance-selftest", "acceptance-lint"]
+images = []
+sets = []
+reason = "acceptance code changed: its own checks only"
+
+[[element]]
+name = "fixtures"
+paths = ["tests/fixtures/**"]
+checks = []
+images = []
+sets = ["all"]
+reason = "fixtures changed"

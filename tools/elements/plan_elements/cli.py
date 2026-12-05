@@ -1,4 +1,7 @@
-"""Command line: `elements [--changed-from FILE|-] [--base REF] [--list FILE] [--format text|json|github]`."""
+"""Command line: `elements [--changed-from FILE|-] [--base REF] [--list FILE] [--format text|json|github]`.
+
+Push mode: `elements --push BEFORE AFTER [--list FILE]` prints a push's warm-up: key=value lines, no check.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ from plan_elements.element_list import ElementListLoader
 from plan_elements.errors import ChangedPathsError, ElementListError
 from plan_elements.git import CommandRunner, GitPaths, StreamPaths
 from plan_elements.plan import Plan
+from plan_elements.push import PushPlanner, WarmUpRenderer
 from plan_elements.render import GithubRenderer, JsonRenderer, PlanRenderer, TextRenderer
 
 EXIT_OK = 0
@@ -42,12 +46,18 @@ class Application:
         }
         try:
             element_list = ElementListLoader().load(Path(options.list))
+            if options.push is not None:
+                warm_up = PushPlanner(self._runner, element_list).plan(*options.push)
+                return self._write(WarmUpRenderer().render(warm_up))
             paths = self._source(options).collect()
         except (ElementListError, ChangedPathsError, OSError) as error:
             self._err.write(f"elements: {error}\n")
             return EXIT_ERROR
         plan = Plan(element_list.vocabulary, tuple(element_list.assign(path) for path in paths))
-        for line in renderers[options.format].render(plan):
+        return self._write(renderers[options.format].render(plan))
+
+    def _write(self, lines: list[str]) -> int:
+        for line in lines:
             self._out.write(f"{line}\n")
         return EXIT_OK
 
@@ -62,7 +72,14 @@ class Application:
     def _parser() -> argparse.ArgumentParser:
         parser = argparse.ArgumentParser(prog="elements", description="Plan the checks of a change.")
         parser.add_argument("--base", default=DEFAULT_BASE, help="git base reference (default %(default)s)")
-        parser.add_argument("--changed-from", help="file with changed paths, one per line; - is stdin")
+        source = parser.add_mutually_exclusive_group()
+        source.add_argument("--changed-from", help="file with changed paths, one per line; - is stdin")
+        source.add_argument(
+            "--push",
+            nargs=2,
+            metavar=("BEFORE", "AFTER"),
+            help="plan the warm-up of a push: images only, key=value lines (--format is not used)",
+        )
         parser.add_argument("--list", default=str(DEFAULT_LIST), help="the list of elements")
         parser.add_argument("--format", choices=FORMATS, default="text")
         return parser

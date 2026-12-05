@@ -8,11 +8,23 @@ from typing import Any, Protocol, TextIO
 from plan_elements.errors import ChangedPathsError
 
 
+class CompletedCommand(Protocol):
+    """The part of subprocess.CompletedProcess the runner reads."""
+
+    returncode: int
+    stdout: str
+    stderr: str
+
+
 class CommandRunner(Protocol):
     """Runs a command and returns its standard output lines."""
 
     def run(self, command: Sequence[str]) -> list[str]:
         """Run the command; a failure is a ChangedPathsError."""
+        ...
+
+    def succeeds(self, command: Sequence[str]) -> bool:
+        """Run the command for its exit code only: whether it exited 0."""
         ...
 
 
@@ -25,13 +37,21 @@ class SubprocessRunner:
 
     def run(self, command: Sequence[str]) -> list[str]:
         """Run the command and return the non-empty output lines."""
-        try:
-            result = self._run(list(command), capture_output=True, text=True, check=False)
-        except OSError as error:
-            raise ChangedPathsError(f"cannot run {command[0]}: {error}") from error
+        result = self._execute(command)
         if result.returncode != 0:
             raise ChangedPathsError(f"{' '.join(command)} failed: {result.stderr.strip()}")
         return [line for line in result.stdout.splitlines() if line]
+
+    def succeeds(self, command: Sequence[str]) -> bool:
+        """Run the command and return whether it exited 0; one that cannot start is a ChangedPathsError."""
+        return self._execute(command).returncode == 0
+
+    def _execute(self, command: Sequence[str]) -> CompletedCommand:
+        try:
+            result: CompletedCommand = self._run(list(command), capture_output=True, text=True, check=False)
+        except OSError as error:
+            raise ChangedPathsError(f"cannot run {command[0]}: {error}") from error
+        return result
 
 
 class StreamPaths:

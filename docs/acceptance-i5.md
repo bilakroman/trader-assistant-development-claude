@@ -47,3 +47,5 @@ The lead writes `reports/i5-summary.md` and `reports/i5-resources.md` as in the 
 - for each pull request of the iteration, the images CI built and the steps it ran;
 - every CI failure and every manual re-run, with the run id, the step and the cause (D-069);
 - the open items and the change requests.
+
+<!-- Scratch change of T-I5-03 (AC-I5-12 c); never merged. -->

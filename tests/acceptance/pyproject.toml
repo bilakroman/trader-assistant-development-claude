@@ -20,3 +20,9 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "C4", "ANN", "D100", "D101", "D1
 strict = true
 python_version = "3.12"
 explicit_package_bases = true
+
+# The reader of the list of project elements (tools/elements) is outside the directory the lint mounts as /acceptance
+# (run-set.sh, run-sets.sh); the Makefile puts it on PYTHONPATH where the selection runs.
+[[tool.mypy.overrides]]
+module = ["plan_elements", "plan_elements.*"]
+ignore_missing_imports = true

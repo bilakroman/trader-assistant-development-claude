@@ -179,7 +179,7 @@ SET ?=
 ACCEPTANCE_IMAGE := trader-assistant/acceptance:local
 ALL_ACCEPTANCE_SETS := market-data strategy-execution strategy-management strategy-outcomes gateway web system
 # A container of the acceptance image without network and without a stack; the repository is mounted read-only.
-ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs \
+ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs -e PYTHONPATH=/repo/tools/elements \
   -v $(CURDIR):/repo:ro -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
 # The changed paths of the working copy against BASE: committed since the merge base, uncommitted, untracked.
 ACCEPTANCE_CHANGES = { git diff --name-only $(BASE)...HEAD && git diff --name-only HEAD && git ls-files --others --exclude-standard; }

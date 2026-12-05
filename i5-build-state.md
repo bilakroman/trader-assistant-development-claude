@@ -17,8 +17,8 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-03-1 | DONE by worker (e4a9ccd, 47 passed); lead review pending | task/T-I5-03 (no PR yet) | deviations: cli.py of check-boundaries gets `composer.json` marker (+test); package `plan_elements`; contracts/deploy before documentation in elements.toml; git test skipped in dev-tools image (no git) |
 | T-I5-02-V | PASSED | | |
 | T-I5-01-1 | DONE, lead reviewed (cee619b): stages base/composer/dev/vendor/prod; baselines in ~/.claude/dev-monitoring/i5-baseline/ | task/T-I5-01 | AC-I5-01 id equality needs `--provenance=false` (containerd store adds attestation naming the target) - verifier and T-I5-01-3 compare that way; dev file list differs in 6 apk/openssl/zstd paths (fresh --no-cache apk add), not a Dockerfile effect |
-| T-I5-01-2 | running (sonnet) | task/T-I5-01 | logs /tmp/ta-i5/T-I5-01-2/ |
-| T-I5-01-3 | not started | | |
+| T-I5-01-2 | DONE, lead reviewed (8d82e51): four Dockerfiles, base holds image (+go mod download / venv / npm env); AC-I5-03, NC-I5-01 pass; differences only timestamps/env order | task/T-I5-01 | |
+| T-I5-01-3 | running (opus) | task/T-I5-01 | logs /tmp/ta-i5/T-I5-01-3/ |
 | T-I5-01-V | not started | | |
 | T-I5-03-2 | not started | | |
 | T-I5-03-3 | not started | | |
@@ -36,3 +36,4 @@ none yet
 | --- | --- | --- |
 | 2026-12-05 15:20 | 13 GB | start of i5 (load 0.45, usage 17 %) |
 | 2026-12-05 ~16:00 | 11 GB | after T-I5-01-1 (ta-i5-new/* images kept for the verifier) |
+| 2026-12-05 ~16:45 | 8.6 GB | after T-I5-01-2 (its ta-i5 images removed; the verifier rebuilds from cache) |

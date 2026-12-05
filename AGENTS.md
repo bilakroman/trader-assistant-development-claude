@@ -16,12 +16,13 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i4.md` - what iteration 4 changes; where it differs from
-   `/docs/design-i3.md` (iteration 3) or `/docs/design.md` (iterations 1 and 2),
-   it wins; the earlier files still hold for everything it does not change.
-4. `/docs/acceptance-i4.md` - how iteration 4 is accepted; `/docs/acceptance.md`
-   and `/docs/acceptance-i3.md` keep the checks of iterations 1 .. 3, which now
-   run in the acceptance sets (`/tests/acceptance/CATALOG.md` says where).
+3. `/docs/design-i5.md` - what iteration 5 changes; where it differs from
+   `/docs/design-i4.md`, `/docs/design-i3.md` or `/docs/design.md`, it wins;
+   the earlier files still hold for everything it does not change.
+4. `/docs/acceptance-i5.md` - how iteration 5 is accepted; `/docs/acceptance.md`,
+   `/docs/acceptance-i3.md` and `/docs/acceptance-i4.md` keep the checks of
+   iterations 1 .. 4, which run in the acceptance sets
+   (`/tests/acceptance/CATALOG.md` says where).
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -33,7 +34,9 @@ guess: file a change request (below).
    "Allowed paths". Do not refactor, rename or reformat anything else.
 2. **Never edit protected paths:** `/contracts/**`, `/tests/acceptance/**`,
    `/docs/**`, `AGENTS.md`, `CLAUDE.md`. They change only through the
-   documentation repository.
+   documentation repository, except a path that the task lists by name in its
+   "Allowed paths" (the harness tasks of iterations 4 and 5 do): then only
+   that path, only for that task.
 3. **Never weaken a check to make it pass.** Do not delete, skip, loosen or
    rewrite a failing test, lint rule, schema or limit. Fix the code. If the
    check itself is wrong, file a change request.
@@ -102,12 +105,11 @@ guess: file a change request (below).
    behaviour; otherwise alongside the code.
 6. Keep changes small. One task is one branch named `task/<task-id>` and one
    pull request.
-7. Before reporting completion, run every command of the task's "Verification"
-   section and make them pass. Unless the task says otherwise this includes
-   the acceptance sets its change needs: `make acceptance BASE=<the branch the
-   task was cut from>` (`design-i4.md`, "Selection"). Do not run sets the
-   selection did not choose unless the task asks for them; do not skip a set
-   it chose.
+7. Before reporting completion, run every command of the task's or brief's
+   "Verification" section and make them pass, and the checks of "Checks of
+   code, contracts and host load" below for the units you changed. Run the
+   acceptance sets only where the task or the brief names them; do not run a
+   set it does not name, and do not skip one it names.
 8. Write the completion report (below). A task without a report is not done.
 
 The lead follows the same rule for its own work (`plans/lead-<iteration>.md`),
@@ -246,6 +248,128 @@ service-specific counters named in `/docs/design.md`. Metric names are
 snake_case with a unit suffix; labels never carry identifiers such as run or
 event ids.
 
+## Checks of code, contracts and host load
+
+Owner decisions D-082, D-083 and D-084 of the documentation repository.
+
+1. **Checks by service.** An agent that changed the code of a service runs,
+   before the report and before each commit, `make lint-<service>` and
+   `make test-<service>` of that service (every service it changed), and
+   `make boundaries-<service>` once that target exists (task T-I5-03; until
+   then `make boundaries`). It does not run the general `make lint` and
+   `make test`. A change of `tools` is checked by `make lint-tools` and
+   `make test-tools`. If a command for the service or the mode does not exist
+   yet, the general one is used: a missing tool never stops the work. A
+   verifying agent repeats the same commands for the task's service.
+2. **Nothing on dev at integration and at the iteration gate.** The lead
+   does not run `make lint`, `make test`, `make audit`, the general
+   `make compose-check` or `make contracts` there: the service checks passed
+   in the work on the service and the code has not changed since; the audit
+   runs in CI, and the rules of `compose-check` belong to the acceptance of
+   each service.
+3. **Global settings.** `contracts/**` and `deploy/**` are not changed during
+   an iteration without the owner's agreement; when they are, the lead runs the
+   checks of every unit. Development tools and intermediate code (`tools`,
+   `Makefile`, the shared acceptance code and the like) are not global
+   settings: only their own checks run (`lint-tools`, `test-tools`, the style
+   check of the acceptance code, D-076); `Makefile` has no checks of its own,
+   its targets are checked in the work on them; no full run.
+4. **Contracts.** They are formed and checked in the documentation repository
+   before an iteration starts. A change in the middle of an iteration goes
+   through the documentation repository and the owner; after the copy the lead
+   runs `make contracts` before work goes on. CI keeps the contract check on
+   pull requests.
+5. **Memory limits.** An agent that changed the memory limit of a container
+   checks the total limit against the table of containers and the memory
+   budget in `design.md`, and tells the owner if the total exceeds the budget.
+6. **Host load (D-082).** The one-minute load average is at most 5. Above 5
+   is allowed up to 10 minutes in a row, above 7 up to 5 minutes in a row; for
+   longer the lead lowers the load by pausing what gives the greatest effect
+   (for example the second or third heaviest agent, keeping the first and the
+   lighter ones); the lead decides, by the load of the agents' processes and
+   containers when the monitor gives it, otherwise by the complexity and
+   duration of the agents' tasks. Memory is a limit: critical when it is fully
+   used for more than 5 minutes in a row. Peaks and averages are data for the
+   reports, not deviations. An agent reacts only to the critical signal of the
+   monitor (`make load-wait-critical`, task T-I5-02). Until the collector and
+   the monitor exist, the rules that need them do not apply and their absence
+   stops nothing; image builds go one at a time.
+
+## Briefs for workers
+
+The lead's way of giving work to a worker or a verifying agent. The aim is
+that the agent has what it needs for good work and nothing that makes its
+context grow (owner request for iteration 5).
+
+1. **One brief, one concern.** A brief goes to one agent, is saved as
+   `plans/briefs/<task-id>-<n>.md` and is the first thing the agent reads
+   after the sections of this file that the brief names. The agent's plan
+   file (`plans/<task-id>-<n>.md`) starts from it.
+2. **Template.**
+
+   ```
+   # Brief <task-id>-<n>: <title>
+   Agent: <role, model>   Branch: <branch>   Base: <branch>
+   Depends on: <brief ids or none>   Runs in parallel with: <brief ids or none>
+
+   ## Why
+   2-5 lines: the debt or requirement in the lead's words, with its source
+   (task file section, decision id).
+
+   ## Read
+   The exact files and sections or line ranges, in reading order, and the
+   sections of AGENTS.md that apply (for example: Hard rules, Working method,
+   Checks of code, Completion report, Code standards for one language).
+   Nothing else. Facts the lead already extracted (what a file does today,
+   which target calls what) are written into the brief so the agent does not
+   have to read five files to learn them.
+
+   ## Change
+   Numbered. Each item: the path, and what changes in it, in the words of the
+   requirement. Quote a requirement where its exact wording matters.
+
+   ## Do not touch
+   Paths and behaviours, including the ones that look related and belong to a
+   parallel brief or to another debt.
+
+   ## Result
+   What exists and what the commands print when the work is done.
+
+   ## Verify
+   The exact commands in order, the line or exit code that means success, the
+   log path of each long command, which are heavy, which the verifying agent
+   repeats.
+
+   ## Report back
+   One message to the lead (AGENTS.md, "Context economy", item 12) and the
+   report file path.
+   ```
+3. **Completeness first, then economy.** A brief contains everything the
+   worker needs to do the work well; there is no limit on its length, on the
+   number of files it names or on the number of deliverables, and nothing
+   needed is cut to fit one. What keeps the context small is the choice of
+   content: the worker reads documents and code by section or line range, the
+   brief carries the facts the lead already extracted, and it gives the
+   deliverables of the task file that the worker needs, not the whole file.
+   The worker's own limit is the one of "Context economy", item 5: it hands
+   back at about 200 thousand tokens. When the lead sees that the work will
+   not fit in one agent's context, it splits the work along a natural border
+   (a service, a deliverable, a step) into briefs with their own write sets;
+   it does not shorten the information.
+4. **Reference, do not copy.** The brief points to a decision or a design
+   section by id and heading; it copies text only where the wording is the
+   requirement. The worker reads documents by section.
+5. **Write sets.** A brief lists the paths its worker may change. Two briefs
+   that run at the same time have write sets that do not overlap; shared files
+   (`Makefile`, `.github/workflows/ci.yaml`) are changed by one brief at a
+   time, and their pull requests are merged one at a time.
+6. **Verifying agent.** Its brief is shorter: the task's verification
+   commands that it repeats, the log paths, the success lines, nothing about
+   how the work was done.
+7. **What the lead keeps for itself.** The decisions the sources do not make,
+   changes of order, any change request, the review of the substance of a
+   result.
+
 ## Change requests
 
 When a contract, a design rule or an acceptance check is wrong, ambiguous or
@@ -284,11 +408,11 @@ or skipped, with the output.
 
 ## Limits on effort
 
-- Heavy jobs (image builds, the full stack, test suites) run one at a time
-  under the shared host lock; a stack under the lock runs no longer than about
-  10 minutes except for an acceptance run. The host load target is an average
-  of at most 4 over a minute, short peaks up to 5 are acceptable (owner
-  decision D-057). Stop the stack before running `make lint` on all services.
+- Heavy jobs (image builds, the full stack, test suites, acceptance sets) run
+  one at a time: image builds are never started in parallel while their memory
+  cost is unknown (D-082). The host load rule is in "Host load" below. The
+  general lock "heavy jobs one at a time" and the 10-minute limit of a stack
+  under the lock of earlier iterations no longer apply (D-082 item 7).
 - Test runs use their own Compose project (`ta-test` for the system set and
   other whole-stack runs, `ta-test-<set>` for a service set), temporary secrets
   and, for whole stacks, offset ports, and never touch the working stack or its
@@ -350,8 +474,9 @@ model tokens on it (owner decision D-071).
    a failed subagent and a success whose output shows errors. When the owner
    asks for the status, or before the lead reports a worker as stuck, the
    lead runs it instead of messaging the worker.
-7. **Briefs repeat the rules.** The lead copies rules 1-5 and 8-13 into every
-   brief it gives a worker or a verifying agent.
+7. **Briefs point to the rules, they do not copy them.** A brief names the
+   sections of this file the worker must read ("Briefs for workers" below)
+   and quotes by number only the rule the work is most likely to break.
 8. **Every wake-up costs a full turn.** Each notice that reaches an idle
    agent (a subagent's report or message, the end of a background command, a
    Monitor event) starts a new model turn that re-reads the agent's whole
@@ -417,6 +542,26 @@ runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
+Planning. Before it delegates anything the lead plans (`design-i5.md`,
+"Planning duty of the lead"): `plans/lead-i<n>.md` with the plan of each work
+item, the order and the parallel sets, and `plans/briefs/` with one brief per
+agent ("Briefs for workers"). A worker is never started from a task file
+alone.
+
+Host load. Once the tools of task T-I5-02 exist, the lead (1) starts the
+collector when work starts (`make load-collector-start`; a second start does
+nothing) and tells the owner if `make load-collector-status` shows a cleanup
+request for old files; it never deletes them; (2) starts `make
+load-wait-critical` in the background, as it does `make usage-wait-stop`: run
+as it is, no outer `timeout`, no pipe. Exit 3 (six hours without a critical
+signal): start it again. Exit 4 (the collector stopped): start the collector,
+then the monitor. Exit 1: fix the cause. Exit 0 (critical): the message names
+the rule and the heaviest agent processes and containers; the lead pauses what
+gives the greatest effect (rule 6 of "Checks of code, contracts and host
+load"), notes the pause in its state file, starts the monitor again and
+resumes the paused work when the load is back to normal. The lead reads the
+CSV file only to write the reports.
+
 Usage limits. The lead watches the account's 5-hour usage limit while work
 is running, with the commands of `tools/usage-limit` of the development
 repository (owner decisions D-042, D-072 and D-074 of the documentation
@@ -460,7 +605,7 @@ The 7-day limit is shown in the status line only; no command acts on it.
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i4-build-state.md`. At milestones
+1. The lead keeps the development state in `i5-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.
@@ -494,8 +639,10 @@ repository; the lead applies it, workers follow the parts that concern them):
    a summary of failures, not the whole history.
 7. Tests, builds and runs print the result and the failures only; full logs go
    to files and are read selectively.
-8. For intermediate checks run only the acceptance sets the selection gives
-   (`make acceptance`); the system set runs at integration, and
-   `make acceptance-all` once at the iteration gate (owner decision D-067).
+8. This iteration runs no acceptance set of the services and no system set:
+   its acceptance is the checks of the tools and of the images in
+   `design-i5.md`, "Which checks run when" (owner decisions D-067, D-080 and
+   the decision of 2026-12-05). Later iterations return to the selection of
+   sets by changed files.
 9. Before the first heavy job: free disk with a margin, free cores, no planned
    reboots; a planned stop only at a milestone.

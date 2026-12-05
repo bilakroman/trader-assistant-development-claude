@@ -1,8 +1,9 @@
-# Contracts, iteration 4
+# Contracts, iteration 5
 
 Contract set version: `1.3.0`. This directory is the single source of truth for
 every interface between services. Copy it unchanged to `/contracts` of the
-development repository, replacing the iteration 3 set (`1.2.0`).
+development repository. Iteration 5 changes no contract: every file except this heading is the `1.3.0` set of
+iteration 4, so copying it changes nothing in `/contracts`.
 
 **Protected.** An implementing agent must not edit anything in this directory.
 If a contract looks wrong or insufficient, stop and file a change request

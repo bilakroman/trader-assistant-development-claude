@@ -1,4 +1,5 @@
 name: ci
+# Scratch change of T-I5-03 (AC-I5-12 d); never merged.
 
 # Pull requests run the build step and the checks. A push to a base branch runs only the build step, so that every new
 # pull request finds a warm build cache: a pull request reads the caches of its own ref and of its base branch

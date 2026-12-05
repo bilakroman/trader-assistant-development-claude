@@ -1,0 +1,37 @@
+# Iteration 5 build state
+Lead: Claude Sonnet 5.5   Branch: integration/i5   Updated: 2026-12-05
+
+## Order
+Set A (light, together): T-I5-02-1 (sonnet), T-I5-03-1 (sonnet) -> verifier T-I5-02-V -> merge PR task/T-I5-02 -> start collector (`make load-collector-start`, `LOAD_TAG=i5`) and `make load-wait-critical` (background).
+Set B (heavy, one at a time): T-I5-01-1 (opus) -> T-I5-01-2 (sonnet) -> T-I5-01-3 (opus) -> T-I5-01-V -> merge PR task/T-I5-01. T-I5-03-2 (sonnet, light) may run beside them.
+Set C: T-I5-03-3 (opus, after T-I5-01 merged) -> T-I5-03-V -> merge PR task/T-I5-03. Then T-I5-04 (lead).
+Merge order of pull requests: task/T-I5-02, task/T-I5-01, task/T-I5-03; each after green CI.
+Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (the lead creates the directory when it starts the worker). Baseline of AC-I5-05: `~/.claude/dev-monitoring/i5-baseline/`.
+
+## Status
+| Brief | Status | Branch / PR | Notes |
+| --- | --- | --- | --- |
+| T-I5-00 | DONE (plan, briefs, state, CR) | integration/i5 | owner reads `plans/lead-i5.md` |
+| CR-T-I5-00-1 | OPEN, to the owner/documentation session | | lint/test tool lists; recommended option 1 |
+| T-I5-02-1 | not started | | |
+| T-I5-03-1 | not started | | |
+| T-I5-02-V | not started | | |
+| T-I5-01-1 | not started | | |
+| T-I5-01-2 | not started | | |
+| T-I5-01-3 | not started | | |
+| T-I5-01-V | not started | | |
+| T-I5-03-2 | not started | | |
+| T-I5-03-3 | not started | | |
+| T-I5-03-V | not started | | |
+| T-I5-04 | not started | | lead |
+
+## Next step
+Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
+
+## CI failures and manual re-runs (D-069)
+none yet
+
+## Disk log
+| When | Free | Event |
+| --- | --- | --- |
+| 2026-12-05 15:20 | 13 GB | start of i5 (load 0.45, usage 17 %) |

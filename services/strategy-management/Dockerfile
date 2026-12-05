@@ -47,3 +47,4 @@ USER 10001
 EXPOSE 8080
 ENTRYPOINT ["/app/bin/entrypoint.sh"]
 CMD ["http"]
+# Scratch T-I5-06 case c: a push of this Dockerfile warms dev-strategy-management only.

@@ -37,7 +37,7 @@ for _ in $(seq 1 60); do
   sleep 5
 done
 
-docker build -q -f "${ROOT}/services/strategy-execution/dev/Dockerfile" -t trader-assistant-dev-strategy-execution:local \
+docker build -q -f "${ROOT}/services/strategy-execution/Dockerfile" --target dev -t trader-assistant-dev-strategy-execution:local \
   "${ROOT}/services/strategy-execution" > /dev/null
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --cpus 1 --network "${PROJECT}_backend" \
   -e KAFKA_BOOTSTRAP=kafka:9092 -e SECRETS_DIR=/run/secrets \

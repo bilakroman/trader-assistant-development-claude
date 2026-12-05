@@ -14,7 +14,7 @@ Source: TD-5 of `plan.md`, D-083, D-064, D-069, D-076.
 `tools/elements/**` (new: the list, the reader, tests, `README.md`); `tools/dev/lint.sh` and `tools/dev/test.sh` (only to add `elements` to the list; owner, CR-T-I5-00-1); `tools/check-boundaries/**` only if per-service
 use needs it; `Makefile` (`boundaries-*`, `elements-plan`, what CI and the selection call); `.github/workflows/ci.yaml`;
 `tests/acceptance/selection.yaml`, `tests/acceptance/select.py`, `tests/acceptance/selftest/**`,
-`tests/acceptance/Dockerfile` (only to make the reader reachable) - these paths are protected by default and are
+`tests/acceptance/Dockerfile` (only to make the reader reachable), `tests/acceptance/CATALOG.md` (only to add the rows of the ids of `docs/acceptance-i5.md`; owner, CR-T-I5-03-1) - these paths are protected by default and are
 listed here on purpose (`AGENTS.md`, rule 2); `plans/<brief ids>.md`, `reports/T-I5-03.md`. Not allowed:
 `tests/acceptance/sets/**`, the stubs, the oracle, `services/**`, `deploy/**`.
 

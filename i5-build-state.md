@@ -18,12 +18,14 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-02-V | PASSED | | |
 | T-I5-01-1 | DONE, lead reviewed (cee619b): stages base/composer/dev/vendor/prod; baselines in ~/.claude/dev-monitoring/i5-baseline/ | task/T-I5-01 | AC-I5-01 id equality needs `--provenance=false` (containerd store adds attestation naming the target) - verifier and T-I5-01-3 compare that way; dev file list differs in 6 apk/openssl/zstd paths (fresh --no-cache apk add), not a Dockerfile effect |
 | T-I5-01-2 | DONE, lead reviewed (8d82e51): four Dockerfiles, base holds image (+go mod download / venv / npm env); AC-I5-03, NC-I5-01 pass; differences only timestamps/env order | task/T-I5-01 | |
-| T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); verifier running | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
-| T-I5-01-V | running (sonnet) | | logs /tmp/ta-i5/T-I5-01-V/ |
-| T-I5-03-2 | running (sonnet) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-2/ |
-| T-I5-03-3 | not started | | |
+| T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); MERGED (PR 72, ebaf4d8) | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
+| T-I5-01-V | PASSED (six items; CI run 47538260714 att. 2 and 47544759457 green) | | |
+| T-I5-03-2 | DONE (cd207ed): selection.yaml removed; select.py reads elements.toml; CATALOG.md +17 rows (all `gate`); `make acceptance-selftest` 46 passed, lint-tools/test-tools 0; acceptance lint.sh not re-run after the CATALOG rows (lead to re-check at verification) | task/T-I5-03 | CR-T-I5-03-1 resolved |
+| T-I5-03-3 | running (opus) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-3/; usage 82 % at start (reset 19:10), `make usage-wait-stop` running |
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |
+
+Findings for the iteration results: `reports/i5-findings.md` (add every case of this kind there; the documentation repository takes them from the results).
 
 ## Next step
 Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.

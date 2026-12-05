@@ -44,7 +44,7 @@ starts before the gateway exists), adds the security headers and logs JSON lines
 
 ## Toolchain (`make lint-web`, `make test-web`)
 
-- `dev/Dockerfile`: toolchain image, locked dependencies in `/node_modules`.
+- `Dockerfile`, target `dev`: toolchain image, locked dependencies in `/node_modules`.
 - `dev/lint.sh`: `tsc --noEmit`, ESLint (typescript-eslint strict), Prettier.
 - `dev/test.sh`: Vitest. Unit tests in `test/unit/`, component test in `test/component/`. Message shapes
   are validated against the authoritative schemas mounted at `/contracts/schemas`.

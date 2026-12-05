@@ -27,6 +27,11 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 
 Findings for the iteration results: `reports/i5-findings.md` (add every case of this kind there; the documentation repository takes them from the results).
 
+| T-I5-05 | running (opus): `tools/wait` and `AGENT-RULES.md` | task/T-I5-05 | logs /tmp/ta-i5/T-I5-05/ |
+| T-I5-06 | running (opus): push warms only changed images, `CI-RULES.md` | task/T-I5-06 | logs /tmp/ta-i5/T-I5-06/; scratch branches `integration/scratch-T-I5-06-*` kept |
+
+Records of the lead are pushed to `records/i5` (no CI), not to `integration/i5` (owner discussion 2026-12-05, finding 17); merged into `integration/i5` at the end.
+
 ## Next step
 Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
 

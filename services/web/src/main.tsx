@@ -63,3 +63,4 @@ new RuntimeConfigClient(fetcher).load().then(
     page.render(<ConfigurationError reason={error instanceof Error ? error.message : 'unknown'} />);
   },
 );
+// Scratch T-I5-06 case b: a push of one service warms its toolchain image only.

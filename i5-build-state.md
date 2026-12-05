@@ -21,7 +21,7 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); MERGED (PR 72, ebaf4d8) | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
 | T-I5-01-V | PASSED (six items; CI run 47538260714 att. 2 and 47544759457 green) | | |
 | T-I5-03-2 | DONE (cd207ed): selection.yaml removed; select.py reads elements.toml; CATALOG.md +17 rows (all `gate`); `make acceptance-selftest` 46 passed, lint-tools/test-tools 0; acceptance lint.sh not re-run after the CATALOG rows (lead to re-check at verification) | task/T-I5-03 | CR-T-I5-03-1 resolved |
-| T-I5-03-3 | running (opus) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-3/; usage 82 % at start (reset 19:10), `make usage-wait-stop` running |
+| T-I5-03-3 | running (opus) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-3/; usage 82 % at start (reset 19:10), `make usage-wait-stop` ended 18:48 with PAUSE (90 %): worker told to commit and stop; `make usage-wait-resume` started; resume T-I5-03-3 by message after RESUME |
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |
 

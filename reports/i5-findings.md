@@ -17,5 +17,6 @@ takes them from the results; no separate message is sent for each (owner, 2026-1
 | 11 | `selection.yaml` removed | T-I5-03-2 | Vocabulary moved to `elements.toml [vocabulary]` | Report of T-I5-03 | AC-I5-11 wording "holds no path rule" is met by removal |
 | 12 | mypy of the acceptance lint cannot see `tools/elements` | T-I5-03-2 | `run-set.sh` mounts only `tests/acceptance` for `lint.sh` | `ignore_missing_imports` for `plan_elements` in `tests/acceptance/pyproject.toml` | Decide whether the runners should mount the reader |
 | 13 | `dev` image file lists differ in 6 apk paths | T-I5-01-1 | fresh `--no-cache` build took newer Alpine packages | Explained, no effect on running | none |
+| 14 | Self-matching wait loops left by a verifier | T-I5-01-V | Two background loops `until ! pgrep -f layers.sh` never ended: `pgrep -f` matches the loop's own command line; they ran ~30 min after the report and the agent showed "waiting on its own background work" | Killed by pid by the lead | Rule 1 of "Context economy": a wait must not poll for a process by a pattern that its own command line contains; a worker ends its own background commands before its final report |
 
 Time lost: about one hour of a worker waiting (item 8). CI failures and manual re-runs: see `i5-build-state.md`.

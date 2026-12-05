@@ -18,9 +18,9 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-02-V | PASSED | | |
 | T-I5-01-1 | DONE, lead reviewed (cee619b): stages base/composer/dev/vendor/prod; baselines in ~/.claude/dev-monitoring/i5-baseline/ | task/T-I5-01 | AC-I5-01 id equality needs `--provenance=false` (containerd store adds attestation naming the target) - verifier and T-I5-01-3 compare that way; dev file list differs in 6 apk/openssl/zstd paths (fresh --no-cache apk add), not a Dockerfile effect |
 | T-I5-01-2 | DONE, lead reviewed (8d82e51): four Dockerfiles, base holds image (+go mod download / venv / npm env); AC-I5-03, NC-I5-01 pass; differences only timestamps/env order | task/T-I5-01 | |
-| T-I5-01-3 | running (opus) | task/T-I5-01 | logs /tmp/ta-i5/T-I5-01-3/ |
-| T-I5-01-V | not started | | |
-| T-I5-03-2 | not started | | |
+| T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); verifier running | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
+| T-I5-01-V | running (sonnet) | | logs /tmp/ta-i5/T-I5-01-V/ |
+| T-I5-03-2 | running (sonnet) | task/T-I5-03 | logs /tmp/ta-i5/T-I5-03-2/ |
 | T-I5-03-3 | not started | | |
 | T-I5-03-V | not started | | |
 | T-I5-04 | not started | | lead |
@@ -29,7 +29,9 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
 
 ## CI failures and manual re-runs (D-069)
-none yet
+| Date | PR | Run id | Failed step | Cause | Action |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | PR 72 (87ebe05) | 47538260714 | none (green) | manual re-run of the unchanged commit prescribed by AC-I5-04 / AC-I4-17 | `gh run rerun` by the worker; attempt 2 green, nothing downloaded |
 
 ## Disk log
 | When | Free | Event |

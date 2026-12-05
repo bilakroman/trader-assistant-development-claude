@@ -185,4 +185,5 @@ wait on a critical load; the usage commands run before each worker start.
 - CR-T-I5-00-1 and CR-T-I5-03-1 resolved by the owner; paths added to the tasks (see `reports/i5-summary.md`).
 - A fix round for T-I5-02 (monitor listed itself) before the merge.
 - T-I5-01-3 and T-I5-01-V lost time on wait loops that could not end (`reports/i5-findings.md`, 8 and 14).
-- Status: all steps of the plan are done; the owner's acceptance and the merge of the records into `main` remain.
+- Two additions by the owner during the iteration: T-I5-05 (`tools/wait`) and T-I5-06 (a push warms only the changed images), each with its task file, brief, worker, verifier and pull request.
+- Status: all steps of the plan are done; the owner accepted the iteration on 2026-12-05; the code and the records are merged into `main` by a pull request.

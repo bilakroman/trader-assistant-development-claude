@@ -1,7 +1,7 @@
 # Iteration 5: summary
 
 Package 1.3.0 (documentation commit c287d39). Branch `integration/i5` (the three debts and the two additions T-I5-05 and T-I5-06, all merged by pull requests 71, 72, 78, 79, 80; the records of the lead come from `records/i5`). Lead: Claude Sonnet 5.5.
-2026-12-05. Status: finished by the lead; waiting for the owner's acceptance (records are merged into `main` after it).
+2026-12-05. Status: accepted by the owner (2026-12-05); the records and the code of `integration/i5` are merged into `main` by a pull request.
 
 No service behaviour, contract or permanent container changed. No acceptance set and no system set ran (D-080 item 4; owner decision of 2026-12-05): the evidence is the
 checks of the tools and of the images (`docs/acceptance-i5.md`).
@@ -118,14 +118,14 @@ loops that waited on an invalid field or on their own command line (about one an
 
 ## Deviations and substitutions
 
-Collected from the reports: `check-boundaries` knows `composer.json` as a service marker (needed by the PHP services); `contracts/**` and `deploy/**` before `documentation` in the list; the mypy override for
+`reports/T-I5-04.md` (integration, AC-I5-13) and its logs `reports/T-I5-04-logs/`. Collected from the reports: `check-boundaries` knows `composer.json` as a service marker (needed by the PHP services); `contracts/**` and `deploy/**` before `documentation` in the list; the mypy override for
 `plan_elements` in `tests/acceptance/pyproject.toml`; `--no-cache` instead of `docker builder prune` for "a clean builder"; image ids compared with `--provenance=false`.
 
 ## Open items
 
 - Copy `tools/wait/AGENT-RULES.md` (W-1 .. W-9) into `AGENTS.md` ("Context economy") and `tools/elements/CI-RULES.md` into the CI part of the design; the next briefs reference the rules by number. Decide whether `AGENTS.md` item 6 (`make agent-status`) should call `wait-for sweep` for the agents it has seen report.
 
-- The owner's acceptance of the iteration; then the records (`reports/i5-*`, state file, plans) are merged into `main`.
 - The AC-I5 rows of `CATALOG.md` and the finding list go to the documentation repository with the results.
 - Decide whether the acceptance runners should mount `tools/elements` (finding 12) and whether AC-I5-12 should name the warm cache (finding 15).
-- Disk: 7.9 GB free after the builds; the images of both targets of the six services stay (not deleted without the owner's consent).
+- Disk: 7.9 GB free after the builds, 8.3 GB after the owner's decision to remove the six `prod` images of the services and two temporary `ta-i5-new/*` images (and the old tag `web:t-i2-08`); the seven `dev` images and the helper images stay.
+- The collector was stopped at the acceptance (its file `~/.claude/dev-monitoring/load-2026-12-05-i5.csv` stays, outside git); `make load-wait-critical` ended after 6 hours with code 3 (no critical signal).

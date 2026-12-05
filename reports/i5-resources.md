@@ -5,14 +5,14 @@ of 2026-12-05). The memory budget of the permanent stack is unchanged (3376 MiB)
 
 ## Host load (collector, `~/.claude/dev-monitoring/load-2026-12-05-i5.csv`)
 
-Collector started 2026-12-05 15:43 CET (T-I5-02 merged); the figures cover the work of T-I5-01 .. T-I5-03 and the integration checks, to 19:47 CET
-(980 samples, every 15 s). The machine has 4 cores and 5.9 GiB of RAM.
+Collector started 2026-12-05 15:43 CET (T-I5-02 merged) and stopped at the acceptance, 22:02 CET; the figures cover the whole iteration, including T-I5-05 and T-I5-06
+(1516 samples, every 15 s). The machine has 4 cores and 5.9 GiB of RAM.
 
 | Value | Result |
 | --- | --- |
-| Mean load (1 min) | 1.71 |
+| Mean load (1 min) | 1.18 |
 | Peak load | 10.00 at 16:12 CET (during the builds of T-I5-01-2, the Go `-race` standard library and the lint of `market-data`) |
-| 95th percentile | 6.93 |
+| 95th percentile | 5.28 |
 | Time above 5 (all intervals) | 1200 s; longest in a row 330 s (D-082: up to 600 s allowed) |
 | Time above 7 (all intervals) | 705 s; longest in a row 255 s (D-082: up to 300 s allowed) |
 | Memory available (share of total) | minimum 65.2 %, mean 76.7 %; far from the 2 % "fully used" line |

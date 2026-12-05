@@ -1,0 +1,10 @@
+< 47801 lib/apk/db/installed
+> 47809 lib/apk/db/installed
+< 4993808 usr/lib/libcrypto.so.3
+> 4997904 usr/lib/libcrypto.so.3
+< 843640 usr/lib/libssl.so.3
+> 851832 usr/lib/libssl.so.3
+< 714432 usr/lib/libzstd.so.1.5.7
+> 665280 usr/lib/libzstd.so.1.6.0
+< 21089 var/log/apk.log
+> 21341 var/log/apk.log

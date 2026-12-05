@@ -1,0 +1,52 @@
+ci-image-names rc=0: dev-market-data dev-strategy-execution dev-gateway dev-web dev-strategy-outcomes dev-strategy-management dev-tools secrets govulncheck contracts pip-audit python node composer
+df before strategy-management: 8.0G
+strategy-management compose build rc=0
+strategy-management dev build (Makefile) rc=0
+strategy-management dev config diff lines: 0
+strategy-management dev files diff lines: 1413 (base 8709 new 8709)
+strategy-management prod config diff lines: 4
+strategy-management prod files diff lines: 1397 (base 4739 new 4739)
+strategy-management tools diff lines: 905
+df before strategy-outcomes: 8.0G
+strategy-outcomes compose build rc=0
+strategy-outcomes dev build (Makefile) rc=0
+strategy-outcomes dev config diff lines: 0
+strategy-outcomes dev files diff lines: 1395 (base 8486 new 8486)
+strategy-outcomes prod config diff lines: 4
+strategy-outcomes prod files diff lines: 1393 (base 4473 new 4473)
+strategy-outcomes tools diff lines: 905
+df before market-data: 8.0G
+market-data compose build rc=0
+market-data dev build (Makefile) rc=0
+market-data dev config diff lines: 0
+market-data dev files diff lines: 14 (base 42546 new 42546)
+market-data prod config diff lines: 8
+market-data prod files diff lines: 0 (base 530 new 530)
+market-data tools diff lines: 0
+df before strategy-execution: 7.9G
+strategy-execution compose build rc=0
+strategy-execution dev build (Makefile) rc=0
+strategy-execution dev config diff lines: 0
+strategy-execution dev files diff lines: 0 (base 10464 new 10464)
+strategy-execution prod config diff lines: 14
+strategy-execution prod files diff lines: 0 (base 7136 new 7136)
+strategy-execution tools diff lines: 0
+df before gateway: 7.9G
+gateway compose build rc=0
+gateway dev build (Makefile) rc=0
+gateway dev config diff lines: 0
+gateway dev files diff lines: 0 (base 25304 new 25304)
+gateway prod config diff lines: 8
+gateway prod files diff lines: 0 (base 14087 new 14087)
+gateway tools diff lines: 0
+df before web: 7.9G
+web compose build rc=0
+web dev build (Makefile) rc=0
+web dev config diff lines: 0
+web dev files diff lines: 0 (base 14795 new 14795)
+web prod config diff lines: 4
+web prod files diff lines: 0 (base 2136 new 2136)
+web tools diff lines: 0
+elements-plan rc=0
+AC13 DONE
+exit=0

@@ -1,0 +1,4 @@
+39a40,42
+>   "com.docker.compose.project": "trader-assistant",
+>   "com.docker.compose.service": "strategy-management",
+>   "com.docker.compose.version": "5.7.0",

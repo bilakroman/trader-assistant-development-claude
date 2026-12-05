@@ -23,7 +23,7 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-03-2 | DONE (cd207ed): selection.yaml removed; select.py reads elements.toml; CATALOG.md +17 rows (all `gate`); `make acceptance-selftest` 46 passed, lint-tools/test-tools 0; acceptance lint.sh not re-run after the CATALOG rows (lead to re-check at verification) | task/T-I5-03 | CR-T-I5-03-1 resolved |
 | T-I5-03-3 | DONE (dc18bbe), PR 78 MERGED (334f55e); (e) run 47554045610 green; scratch PRs 73-77 closed, branches kept | task/T-I5-03, PR 78 | |
 | T-I5-03-V | PASSED (7 items) | | |
-| T-I5-04 | AC-I5-13 PASSED (ac13.log); reports/i5-summary.md and i5-resources.md written; waiting for the owner's acceptance, then merge of records into main and the documentation repository | integration/i5 | |
+| T-I5-04 | DONE: AC-I5-13 passed, `reports/T-I5-04.md`, summary and resources final; owner accepted 2026-12-05; PR integration/i5 -> main | integration/i5 | |
 
 Findings for the iteration results: `reports/i5-findings.md` (add every case of this kind there; the documentation repository takes them from the results).
 
@@ -32,8 +32,11 @@ Findings for the iteration results: `reports/i5-findings.md` (add every case of 
 
 Records of the lead are pushed to `records/i5` (no CI), not to `integration/i5` (owner discussion 2026-12-05, finding 17); merged into `integration/i5` at the end.
 
+## Final (2026-12-05)
+Owner's acceptance given. Background processes ended (collector stopped, usage and load monitors ended, `sweep` of 14 agent worktrees: clean). Records and code merged into `main` by the pull request of `integration/i5`.
+
 ## Next step
-Fresh session from this file, the plan and the briefs (D-053 rule 1): `make usage-check`, start `make usage-wait-stop` in the background, create `/tmp/ta-i5/`, start Set A in one turn.
+None: the iteration is closed. Iteration 6 starts from `main` with the briefs referencing `tools/wait/AGENT-RULES.md` and `tools/elements/CI-RULES.md`.
 
 ## CI failures and manual re-runs (D-069)
 | Date | PR | Run id | Failed step | Cause | Action |

@@ -1,0 +1,14 @@
+15,16c15,16
+<   "PYTHONUNBUFFERED=1",
+<   "PIP_DISABLE_PIP_VERSION_CHECK=1"
+---
+>   "PIP_DISABLE_PIP_VERSION_CHECK=1",
+>   "PYTHONUNBUFFERED=1"
+22c22,26
+<  "Labels": null,
+---
+>  "Labels": {
+>   "com.docker.compose.project": "trader-assistant",
+>   "com.docker.compose.service": "strategy-execution",
+>   "com.docker.compose.version": "5.7.0"
+>  },

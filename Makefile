@@ -47,7 +47,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -230,6 +230,22 @@ usage-wait-stop: ## Run in the background: ends with 0 at >= 90 % of the five-ho
 
 usage-wait-resume: ## Run in the background after a pause: ends with 0 five minutes after the five-hour window resets
 	@timeout 20400 $(USAGE_LIMIT) wait-resume
+
+# tools/load-monitor: host load of the development machine (D-082). The collector runs detached in the user session (not a
+# system service) and appends a row every 15 s to a CSV file in LOAD_MONITOR_DIR; the monitor ends once, with the first
+# critical signal. Run load-wait-critical as it is, like usage-wait-stop: no outer `timeout`, no pipe (D-072).
+LOAD_MONITOR := tools/load-monitor/load-monitor
+load-collector-start: ## Start the load collector detached (one instance; a second start does nothing); prints a cleanup request for old files
+	@$(LOAD_MONITOR) start
+
+load-collector-stop: ## Stop the load collector
+	@$(LOAD_MONITOR) stop
+
+load-collector-status: ## Show whether the load collector runs, its newest file and any cleanup request
+	@$(LOAD_MONITOR) status
+
+load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
+	@timeout 22200 $(LOAD_MONITOR) wait-critical
 
 AGENT_STATUS_INTERVAL ?= 30
 agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS

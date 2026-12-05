@@ -53,7 +53,7 @@ for _ in $(seq 1 60); do
 done
 df -h / | tail -1
 
-docker build -q -f "${ROOT}/services/market-data/dev/Dockerfile" -t trader-assistant-dev-market-data:local \
+docker build -q -f "${ROOT}/services/market-data/Dockerfile" --target dev -t trader-assistant-dev-market-data:local \
   "${ROOT}/services/market-data" > /dev/null
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp --cpus 2 -e GOMAXPROCS=2 --network "${PROJECT}_backend" \
   -e KAFKA_BOOTSTRAP=kafka:9092 -e DATABASE_HOST=postgres \

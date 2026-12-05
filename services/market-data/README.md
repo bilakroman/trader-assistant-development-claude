@@ -8,7 +8,7 @@ smoke test (`integration/`, franz-go).
 ## Toolchain convention
 
 - `go.mod` / `go.sum`: the lock. Go 1.26 (`golang:1.26.11-bookworm`), franz-go.
-- `dev/Dockerfile`: toolchain image (Go, golangci-lint v2.15.0, pre-downloaded modules); the Makefile
+- `Dockerfile`, target `dev`: toolchain image (Go, golangci-lint v2.15.0, pre-downloaded modules); the Makefile
   builds it with this directory as context and mounts the directory at `/work`.
 - `make lint-market-data` runs `dev/lint.sh`: `gofmt`, `go vet`, `golangci-lint` (`.golangci.yml`).
 - `make test-market-data` runs `dev/test.sh`: `go test -race ./...`, no broker.

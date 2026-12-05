@@ -26,5 +26,5 @@ def docs_dir() -> Path:
 
 @pytest.fixture(scope="session")
 def policy(suite_dir: Path) -> SelectionPolicy:
-    """The rules of selection.yaml."""
-    return SelectionPolicy.from_file(suite_dir / "selection.yaml")
+    """The list of project elements."""
+    return SelectionPolicy.from_file(suite_dir.parents[1] / "tools" / "elements" / "elements.toml")

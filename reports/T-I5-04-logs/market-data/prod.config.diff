@@ -1,0 +1,8 @@
+13c13,17
+<  "Labels": null,
+---
+>  "Labels": {
+>   "com.docker.compose.project": "trader-assistant",
+>   "com.docker.compose.service": "market-data",
+>   "com.docker.compose.version": "5.7.0"
+>  },

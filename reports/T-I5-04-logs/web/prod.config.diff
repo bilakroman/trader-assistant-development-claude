@@ -1,0 +1,4 @@
+22a23,25
+>   "com.docker.compose.project": "trader-assistant",
+>   "com.docker.compose.service": "web",
+>   "com.docker.compose.version": "5.7.0",

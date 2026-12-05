@@ -1,0 +1,14 @@
+5918c5918
+< 172 go/pkg/mod/github.com/santhosh-tekuri/jsonschema/v6@v6.0.3/testdata/examples/sample
+---
+> 172 go/pkg/mod/github.com/santhosh-tekuri/jsonschema/v6@v6.0.3/testdata/examples/sample schema.json
+8294,8297c8294,8297
+< 16384 root/.config/go/telemetry/local/asm@go1.26.11-go1.26.11-linux-amd64-2026-11-17.v1.count
+< 16384 root/.config/go/telemetry/local/cgo@go1.26.11-go1.26.11-linux-amd64-2026-11-17.v1.count
+< 16384 root/.config/go/telemetry/local/compile@go1.26.11-go1.26.11-linux-amd64-2026-11-17.v1.count
+< 16384 root/.config/go/telemetry/local/go@go1.26.11-go1.26.11-linux-amd64-2026-11-17.v1.count
+---
+> 16384 root/.config/go/telemetry/local/asm@go1.26.11-go1.26.11-linux-amd64-2026-12-05.v1.count
+> 16384 root/.config/go/telemetry/local/cgo@go1.26.11-go1.26.11-linux-amd64-2026-12-05.v1.count
+> 16384 root/.config/go/telemetry/local/compile@go1.26.11-go1.26.11-linux-amd64-2026-12-05.v1.count
+> 16384 root/.config/go/telemetry/local/go@go1.26.11-go1.26.11-linux-amd64-2026-12-05.v1.count

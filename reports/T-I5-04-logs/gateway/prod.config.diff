@@ -1,0 +1,8 @@
+19c19,23
+<  "Labels": null,
+---
+>  "Labels": {
+>   "com.docker.compose.project": "trader-assistant",
+>   "com.docker.compose.service": "gateway",
+>   "com.docker.compose.version": "5.7.0"
+>  },

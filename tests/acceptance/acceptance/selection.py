@@ -1,66 +1,19 @@
-"""Which acceptance sets a change needs (docs/design-i4.md, "Acceptance suite: sets", "Selection")."""
+"""Which acceptance sets a change needs: the sets of the list of project elements (design-i5.md, TD-5)."""
 
 from __future__ import annotations
 
 import argparse
-import re
 import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
+from plan_elements.element_list import ElementList, ElementListLoader
 
-ALL_SETS_KEYWORD = "all"
-NO_SETS_KEYWORD = "none"
-UNMAPPED_REASON = "unmapped path"
 NOTHING_SELECTED = "no acceptance set needed"
-SET_PLACEHOLDER = "{set}"
 SHOWN_PATHS_PER_REASON = 3
 DEFAULT_BASE = "origin/main"
-
-
-class SelectionConfigError(ValueError):
-    """selection.yaml is not well formed."""
-
-
-@dataclass(frozen=True)
-class PathPattern:
-    """A path pattern of selection.yaml: `**` any directories, `*` within one segment, `{set}` a set name."""
-
-    text: str
-    regex: re.Pattern[str]
-
-    @classmethod
-    def compile(cls, text: str) -> PathPattern:
-        """Translate the pattern into an anchored regular expression."""
-        parts: list[str] = []
-        position = 0
-        while position < len(text):
-            if text.startswith("**/", position):
-                parts.append("(?:.*/)?")
-                position += 3
-            elif text.startswith("**", position):
-                parts.append(".*")
-                position += 2
-            elif text.startswith(SET_PLACEHOLDER, position):
-                parts.append("(?P<set>[^/]+)")
-                position += len(SET_PLACEHOLDER)
-            elif text[position] == "*":
-                parts.append("[^/]*")
-                position += 1
-            else:
-                parts.append(re.escape(text[position]))
-                position += 1
-        return cls(text, re.compile("".join(parts) + r"\Z"))
-
-    def captured_set(self, path: str) -> str | None:
-        """The matched path's `{set}` segment ("" when the pattern has none); None when it does not match."""
-        match = self.regex.match(path)
-        if match is None:
-            return None
-        return match.groupdict().get("set") or ""
 
 
 @dataclass(frozen=True)
@@ -70,25 +23,6 @@ class PathDecision:
     path: str
     sets: tuple[str, ...]
     reason: str
-
-
-@dataclass(frozen=True)
-class SelectionRule:
-    """One rule: patterns, the sets they select and the reason printed for them."""
-
-    patterns: tuple[PathPattern, ...]
-    sets: tuple[str, ...]
-    reason: str
-
-    def decide(self, path: str, known_sets: Sequence[str]) -> PathDecision | None:
-        """The decision for path when one of the patterns matches it (with a known set for `{set}`)."""
-        for pattern in self.patterns:
-            captured = pattern.captured_set(path)
-            if captured is None or (captured and captured not in known_sets):
-                continue
-            chosen = tuple(name.replace(SET_PLACEHOLDER, captured) for name in self.sets)
-            return PathDecision(path, chosen, self.reason.replace(SET_PLACEHOLDER, captured))
-        return None
 
 
 @dataclass
@@ -147,14 +81,12 @@ class Selection:
 
 
 class SelectionPolicy:
-    """The rules of selection.yaml applied to a list of changed paths."""
+    """The sets of the list of project elements applied to a list of changed paths."""
 
-    def __init__(self, service_sets: Sequence[str], system_set: str, rules: Sequence[SelectionRule]) -> None:
-        """Use the given sets and rules (first matching rule wins)."""
-        if not service_sets or not system_set:
-            raise SelectionConfigError("selection.yaml needs service_sets and system_set")
-        self._known = (*service_sets, system_set)
-        self._rules = tuple(rules)
+    def __init__(self, element_list: ElementList) -> None:
+        """Decide with the given list (the only source of path rules)."""
+        self._list = element_list
+        self._known: tuple[str, ...] = element_list.vocabulary.sets
 
     @property
     def known_sets(self) -> tuple[str, ...]:
@@ -163,46 +95,16 @@ class SelectionPolicy:
 
     @classmethod
     def from_file(cls, path: Path) -> SelectionPolicy:
-        """Read selection.yaml."""
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-        if not isinstance(document, dict):
-            raise SelectionConfigError(f"{path}: not a mapping")
-        service_sets = tuple(str(name) for name in document.get("service_sets", ()))
-        system_set = str(document.get("system_set", ""))
-        known = (*service_sets, system_set)
-        rules = [cls._rule(raw, known) for raw in document.get("rules", ())]
-        return cls(service_sets, system_set, rules)
+        """Read the list of project elements (elements.toml)."""
+        return cls(ElementListLoader().load(path))
 
     def select(self, paths: Iterable[str]) -> Selection:
         """The selection for the changed paths (empty lines and duplicates are ignored)."""
         selection = Selection(self._known)
         for path in sorted({p.strip() for p in paths if p.strip()}):
-            selection.add(self._decide(path))
+            assignment = self._list.assign(path)
+            selection.add(PathDecision(path, tuple(sorted(assignment.sets)), assignment.reason))
         return selection
-
-    def _decide(self, path: str) -> PathDecision:
-        for rule in self._rules:
-            decision = rule.decide(path, self._known)
-            if decision is not None:
-                return decision
-        return PathDecision(path, self._known, UNMAPPED_REASON)
-
-    @staticmethod
-    def _rule(raw: object, known: Sequence[str]) -> SelectionRule:
-        if not isinstance(raw, dict) or "paths" not in raw or "sets" not in raw or "reason" not in raw:
-            raise SelectionConfigError(f"a rule needs paths, sets and reason: {raw}")
-        sets_value = raw["sets"]
-        if sets_value == ALL_SETS_KEYWORD:
-            sets: tuple[str, ...] = tuple(known)
-        elif sets_value == NO_SETS_KEYWORD:
-            sets = ()
-        else:
-            sets = tuple(str(name) for name in sets_value)
-            unknown = [name for name in sets if name != SET_PLACEHOLDER and name not in known]
-            if unknown:
-                raise SelectionConfigError(f"unknown sets {unknown} in rule {raw}")
-        patterns = tuple(PathPattern.compile(str(text)) for text in raw["paths"])
-        return SelectionRule(patterns, sets, str(raw["reason"]))
 
 
 class GitChanges:

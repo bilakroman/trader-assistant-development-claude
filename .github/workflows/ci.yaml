@@ -2,13 +2,15 @@ name: ci
 
 # Pull requests run the build step and the checks. A push to a base branch runs only the build step, so that every new
 # pull request finds a warm build cache: a pull request reads the caches of its own ref and of its base branch
-# (design-i4 "CI builds", rule 4).
+# (design-i4 "CI builds", rule 4). A push builds only the images of the elements it changed; a new branch, a forced push,
+# an unmapped path and a run started by hand build every image (T-I5-06, tools/elements/CI-RULES.md).
 on:
   pull_request:
   push:
     branches:
       - main
       - 'integration/**'
+  workflow_dispatch:
 
 # actions: read lets the cache report read the cache usage and entries; the build cache itself is written with the
 # Actions runtime token, not with this token.
@@ -32,31 +34,172 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # A pull request that changes documentation only (Markdown files, docs/, reports/, plans/, change-requests/, tasks/)
-      # skips the build and the code checks; the job still finishes green, so the merge rule (green CI) holds for it
-      # (owner, D-064).
-      - name: Classify changes
-        id: changes
-        if: github.event_name == 'pull_request'
+      # The list of project elements (tools/elements/elements.toml, TD-5, D-083) plans a pull request: from the paths it
+      # changes against its base, the checks of the units it touches and the images those checks need. A pull request
+      # that needs none of them (documentation only, D-064) skips the build and the code checks and still finishes
+      # green. A push to a base branch runs no check and warms the cache (D-069) with the images of the elements it
+      # changed (`elements --push`): none for documentation, every image for a new branch, a forced push or an unmapped
+      # path; a run started by hand (workflow_dispatch) builds every image. Every output is always written; the next
+      # step fails the job when one is missing (NC-I5-04).
+      - name: Plan checks
+        id: plan
         env:
+          EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          # Images the dependency audit runs; it runs whenever the code checks run (reported, not blocking, D-064).
+          AUDIT_IMAGES: govulncheck pip-audit node composer
         run: |
-          code_files=$(git diff --name-only "$BASE_SHA" HEAD \
-            | grep -vE '(^|/)[^/]+\.md$|^(docs|reports|plans|change-requests|tasks)/' || true)
-          if [ -n "$code_files" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "Code changes found; running all checks."
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "Documentation-only change; code checks skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+          all_images=$(make -s ci-image-names)
+          write_plan() {
+            {
+              echo "code=$1"
+              echo "images=$2"
+              echo "lint=$3"
+              echo "test=$4"
+              echo "boundaries=$5"
+              echo "contracts=$6"
+              echo "compose_check=$7"
+              echo "warmup=$8"
+            } >> "$GITHUB_OUTPUT"
+          }
+          value() { sed -n "s/^$1=//p" "$RUNNER_TEMP/plan.txt"; }
+          if [ "$EVENT" != pull_request ]; then
+            warmup=full reason="started by hand ($EVENT)" images=$all_images
+            if [ "$EVENT" = push ]; then
+              tools/elements/elements --push "$BEFORE" "$AFTER" --format github > "$RUNNER_TEMP/plan.txt"
+              cat "$RUNNER_TEMP/plan.txt"
+              warmup=$(value warmup) reason=$(value reason) images=""
+              case "$warmup" in
+                full) images=$all_images ;;
+                none) ;;
+                changed)
+                  for image in $(value images); do
+                    case " $all_images " in
+                      *" $image "*) images="$images $image" ;;
+                      *) echo "::error title=Plan checks::The image $image is not in make ci-image-names."; exit 1 ;;
+                    esac
+                  done
+                  ;;
+                *) echo "::error title=Plan checks::elements --push planned an unknown warm-up '$warmup'."; exit 1 ;;
+              esac
+            fi
+            write_plan false "$images" "" "" "" false false "$warmup"
+            if [ "$warmup" = none ]; then
+              echo "Push changes need no image; warm-up skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Warm-up $warmup ($reason): ${images# }; no check runs." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
           fi
+          git diff --name-only "$BASE_SHA" HEAD > "$RUNNER_TEMP/changed-paths.txt"
+          tools/elements/elements --changed-from "$RUNNER_TEMP/changed-paths.txt" --format github > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+          lint="" test="" boundaries="" contracts=false compose_check=false not_in_ci=""
+          for check in $(value checks); do
+            case "$check" in
+              lint-*) lint="$lint $check" ;;
+              test-*) test="$test $check" ;;
+              boundaries-*) boundaries="$boundaries $check" ;;
+              contracts) contracts=true ;;
+              compose-check) compose_check=true ;;
+              *) not_in_ci="$not_in_ci $check" ;;
+            esac
+          done
+          if [ -z "$lint$test$boundaries" ] && [ "$contracts" = false ] && [ "$compose_check" = false ]; then
+            write_plan false "" "" "" "" false false pull-request
+            if [ "$(value nothing)" = true ]; then
+              echo "Documentation-only change; code checks skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "No check of this change runs in CI (planned outside CI:${not_in_ci:- none}); code checks skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+          needed="$(value images) $AUDIT_IMAGES"
+          if [ -n "$boundaries" ] || [ "$compose_check" = true ]; then
+            needed="$needed python"
+          fi
+          for image in $needed; do
+            case " $all_images " in
+              *" $image "*) ;;
+              *) echo "::error title=Plan checks::The image $image is not in make ci-image-names."; exit 1 ;;
+            esac
+          done
+          images=""
+          for image in $all_images; do
+            case " $needed " in *" $image "*) images="$images $image" ;; esac
+          done
+          write_plan true "$images" "$lint" "$test" "$boundaries" "$contracts" "$compose_check" pull-request
+          {
+            echo "## Plan checks"
+            echo
+            echo "| item | planned |"
+            echo "| --- | --- |"
+            echo "| changed paths | $(wc -l < "$RUNNER_TEMP/changed-paths.txt") |"
+            echo "| unmapped paths (every check) | $(value unmapped) |"
+            echo "| images |$images |"
+            echo "| lint |${lint:- none} |"
+            echo "| unit tests |${test:- none} |"
+            echo "| boundaries |${boundaries:- none} |"
+            echo "| contracts | $contracts |"
+            echo "| compose check | $compose_check |"
+            echo "| dependency audit | true |"
+            echo "| planned outside CI |${not_in_ci:- none} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # The guard of the selection (NC-I5-04): the steps below run on the outputs of `Plan checks`. When that step or one
+      # of its outputs is missing (a renamed id, a removed step), their conditions would be silently false and every
+      # check would be skipped; this step fails the job instead.
+      - name: Check the plan
+        env:
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ steps.plan.outputs.code }}
+          IMAGES: ${{ steps.plan.outputs.images }}
+          LINT: ${{ steps.plan.outputs.lint }}
+          TEST: ${{ steps.plan.outputs.test }}
+          BOUNDARIES: ${{ steps.plan.outputs.boundaries }}
+          CONTRACTS: ${{ steps.plan.outputs.contracts }}
+          COMPOSE_CHECK: ${{ steps.plan.outputs.compose_check }}
+          WARMUP: ${{ steps.plan.outputs.warmup }}
+        run: |
+          fail() {
+            echo "::error title=Check the plan::$1 The selection of the checks is broken; no check is skipped silently (NC-I5-04)."
+            echo "**CI failed: $1** The selection of the checks is broken (NC-I5-04)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          for flag in "code=$CODE" "contracts=$CONTRACTS" "compose_check=$COMPOSE_CHECK"; do
+            case "${flag#*=}" in
+              true | false) ;;
+              *) fail "The output ${flag%%=*} of the step 'Plan checks' (id plan) is missing or invalid: '${flag#*=}'." ;;
+            esac
+          done
+          # warmup: `pull-request` on a pull request; on a push or a run by hand `full` or `changed` (images planned) or
+          # `none` (no image, the push changed nothing that needs one).
+          case "$EVENT:$WARMUP" in
+            pull_request:pull-request) ;;
+            *:pull-request | pull_request:full | pull_request:changed | pull_request:none)
+              fail "The output warmup '$WARMUP' of the step 'Plan checks' does not fit the event $EVENT." ;;
+            *:full | *:changed) [ -n "$IMAGES" ] || fail "The warm-up '$WARMUP' plans no image." ;;
+            *:none) [ -z "$IMAGES" ] || fail "The warm-up 'none' plans images: '$IMAGES'." ;;
+            *) fail "The output warmup of the step 'Plan checks' (id plan) is missing or invalid: '$WARMUP'." ;;
+          esac
+          if [ "$EVENT" != pull_request ] && [ "$CODE" != false ]; then
+            fail "A push or a run by hand plans code checks."
+          fi
+          if [ "$CODE" = true ] && [ -z "$IMAGES" ]; then
+            fail "Code checks are planned without images."
+          fi
+          if [ "$CODE" = true ] && [ -z "$LINT$TEST$BOUNDARIES" ] && [ "$CONTRACTS$COMPOSE_CHECK" = falsefalse ]; then
+            fail "Code checks are planned without a check."
+          fi
+          echo "Plan: warmup=$WARMUP code=$CODE images=[$IMAGES] lint=[$LINT] test=[$TEST] boundaries=[$BOUNDARIES] contracts=$CONTRACTS compose_check=$COMPOSE_CHECK"
       - name: Set up buildx
-        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.images != ''
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # buildx reads the cache service address and token from ACTIONS_* variables, which the runner gives to actions
       # only; this exports them to the following steps.
       - name: Expose the Actions cache service
-        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.images != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -65,11 +208,13 @@ jobs:
                 core.exportVariable(name, value);
               }
             }
-      # Every toolchain and helper image, from the gha cache of its own scope, loaded under the Makefile's tag; the images
-      # the checks only run are pulled. No retry (owner, D-069): a failure stops the job here, names the image and is
-      # re-run by hand when its cause is outside the code.
+      # The planned toolchain and helper images, each from the gha cache of its own scope, loaded under the Makefile's
+      # tag; the images the checks only run are pulled. No retry (owner, D-069): a failure stops the job here, names the
+      # image and is re-run by hand when its cause is outside the code.
       - name: Build toolchain images
-        if: github.event_name == 'push' || steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.images != ''
+        env:
+          IMAGES: ${{ steps.plan.outputs.images }}
         run: |
           {
             echo "## Build toolchain images"
@@ -77,7 +222,7 @@ jobs:
             echo "| image | seconds |"
             echo "| --- | ---: |"
           } >> "$GITHUB_STEP_SUMMARY"
-          for image in $(make -s ci-image-names); do
+          for image in $IMAGES; do
             echo "::group::$image"
             started=$SECONDS
             if make --no-print-directory "ci-image-$image"; then
@@ -100,22 +245,32 @@ jobs:
           # layer, which left 2.7 GB free on the runner (run 46011540582). The checks do not need it.
           docker buildx prune --all --force > /dev/null
           df -h /
+      # The checks of the planned units only, one Make target each (D-083).
       - name: Validate contracts
-        if: steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.contracts == 'true'
         run: make contracts
       - name: Lint
-        if: steps.changes.outputs.code == 'true'
-        run: make lint
+        if: steps.plan.outputs.lint != ''
+        env:
+          TARGETS: ${{ steps.plan.outputs.lint }}
+        run: for target in $TARGETS; do make "$target"; done
       - name: Unit tests
-        if: steps.changes.outputs.code == 'true'
-        run: make test
+        if: steps.plan.outputs.test != ''
+        env:
+          TARGETS: ${{ steps.plan.outputs.test }}
+        run: for target in $TARGETS; do make "$target"; done
+      - name: Boundaries
+        if: steps.plan.outputs.boundaries != ''
+        env:
+          TARGETS: ${{ steps.plan.outputs.boundaries }}
+        run: for target in $TARGETS; do make "$target"; done
       - name: Compose check
-        if: steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.compose_check == 'true'
         run: make compose-check
       # Reported, not blocking (owner, D-064): findings appear as a warning and in the job summary; they are fixed in a
       # separate pull request.
       - name: Dependency audit
-        if: steps.changes.outputs.code == 'true'
+        if: steps.plan.outputs.code == 'true'
         run: |
           if make audit > audit.log 2>&1; then
             cat audit.log

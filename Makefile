@@ -31,12 +31,13 @@ DEV_UNITS := $(SERVICES) tools
 DEV_CPUS ?= 2
 DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 
-# Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
-# with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
+# Per-unit toolchain convention (see the "Toolchain convention" section of each service README): the target `dev` of
+# services/<service>/Dockerfile (tools: tools/dev/Dockerfile) builds the toolchain image with <unit>/ as build context;
+# <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work. A unit without the script has nothing to do.
 # The contract set is mounted read-only at /contracts so tests can validate against the authoritative schemas.
 # $(1) unit, $(2) script (lint|test|integration), $(3) extra `docker run` flags.
 define RUN_DEV
-	@if [ -f $(dir_of_$(1))/dev/Dockerfile ] && [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
+	@if [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
 	  echo "== $(1): $(2)"; \
 	  $(call ENSURE_IMAGE,dev-$(1)) && \
 	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -v $(CURDIR)/contracts:/contracts:ro -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
@@ -47,7 +48,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait usage-statusline-install usage-check usage-wait-stop usage-wait-resume ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -88,9 +89,25 @@ contracts: ## Validate the contract set (contracts/validate.py)
 	@$(call ENSURE_IMAGE,contracts)
 	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -w /contracts $(CONTRACTS_IMAGE) python validate.py
 
-boundaries: ## Run tools/check-boundaries on all services
-	docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
-	  -e PYTHONPATH=tools/check-boundaries $(PYTHON_IMAGE) python -m boundaries services
+BOUNDARIES_RUN = docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
+  -e PYTHONPATH=tools/check-boundaries $(PYTHON_IMAGE) python -m boundaries
+
+$(addprefix boundaries-,$(SERVICES)): boundaries-%:
+	@$(BOUNDARIES_RUN) services/$*
+
+# Any other name is an error: the services are listed and the exit code is 2.
+boundaries-%:
+	@echo "unknown service '$*'; services: $(SERVICES)" >&2; exit 2
+
+boundaries: ## Run tools/check-boundaries on all services (the per-service targets in turn, one total)
+	@total=0; violations=0; \
+	for service in $(SERVICES); do \
+	  line="$$($(MAKE) --no-print-directory boundaries-$$service)" || { echo "$$line"; exit 1; }; \
+	  echo "$$line"; \
+	  total=$$((total + $$(echo "$$line" | sed -E 's/.*: ([0-9]+) service.*/\1/'))); \
+	  violations=$$((violations + $$(echo "$$line" | sed -E 's/.*, ([0-9]+) violation.*/\1/'))); \
+	done; \
+	echo "check-boundaries: $$total service(s), $$violations violation(s)"
 
 lint: $(addprefix lint-,$(DEV_UNITS)) boundaries ## Formatters and linters of all services and tools, plus check-boundaries
 
@@ -163,7 +180,7 @@ SET ?=
 ACCEPTANCE_IMAGE := trader-assistant/acceptance:local
 ALL_ACCEPTANCE_SETS := market-data strategy-execution strategy-management strategy-outcomes gateway web system
 # A container of the acceptance image without network and without a stack; the repository is mounted read-only.
-ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs \
+ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs -e PYTHONPATH=/repo/tools/elements \
   -v $(CURDIR):/repo:ro -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
 # The changed paths of the working copy against BASE: committed since the merge base, uncommitted, untracked.
 ACCEPTANCE_CHANGES = { git diff --name-only $(BASE)...HEAD && git diff --name-only HEAD && git ls-files --others --exclude-standard; }
@@ -177,6 +194,9 @@ acceptance: acceptance-image ## Run the acceptance sets the selection gives for 
 	sets="$$(printf '%s\n' "$$changes" | $(ACCEPTANCE_TOOL) python select.py sets --base $(BASE) --changed-from -)" || exit 2; \
 	if [ -z "$$sets" ]; then exit 0; fi; \
 	tests/acceptance/run-sets.sh $$sets
+
+elements-plan: ## Print the checks, images and sets the change against BASE needs, from tools/elements/elements.toml; runs nothing
+	@tools/elements/elements --base $(BASE)
 
 acceptance-plan: acceptance-image ## Print the acceptance sets the change against BASE needs and why; runs nothing
 	@changes="$$($(ACCEPTANCE_CHANGES))" || { echo "cannot compare with $(BASE)" >&2; exit 2; }; \
@@ -230,6 +250,32 @@ usage-wait-stop: ## Run in the background: ends with 0 at >= 90 % of the five-ho
 
 usage-wait-resume: ## Run in the background after a pause: ends with 0 five minutes after the five-hour window resets
 	@timeout 20400 $(USAGE_LIMIT) wait-resume
+
+# tools/load-monitor: host load of the development machine (D-082). The collector runs detached in the user session (not a
+# system service) and appends a row every 15 s to a CSV file in LOAD_MONITOR_DIR; the monitor ends once, with the first
+# critical signal. Run load-wait-critical as it is, like usage-wait-stop: no outer `timeout`, no pipe (D-072).
+LOAD_MONITOR := tools/load-monitor/load-monitor
+load-collector-start: ## Start the load collector detached (one instance; a second start does nothing); prints a cleanup request for old files
+	@$(LOAD_MONITOR) start
+
+load-collector-stop: ## Stop the load collector
+	@$(LOAD_MONITOR) stop
+
+load-collector-status: ## Show whether the load collector runs, its newest file and any cleanup request
+	@$(LOAD_MONITOR) status
+
+load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
+	@timeout 22200 $(LOAD_MONITOR) wait-critical
+
+# tools/wait: one wait, one result line, detection of a wait without progress (T-I5-05; tools/wait/AGENT-RULES.md).
+# Run the targets as they are: no outer `timeout` (WAIT_MAX_S is the tool's own safety time) and no pipe (D-072).
+# make turns a non-zero exit into its own exit 2 ("Error N"): the result line is the authoritative result.
+WAIT_FOR := tools/wait/wait-for
+wait-for: ## One wait, one result: WAIT="pid N|file P|ci-run ID|container NAME|probe -- CMD" [RESULT_FILE=]; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout
+	@$(if $(WAIT),,$(error WAIT="<subcommand> <arguments>" is required; see tools/wait/README.md))$(WAIT_FOR) $(if $(RESULT_FILE),--result-file $(RESULT_FILE)) $(WAIT)
+
+wait-sweep: ## Processes whose working directory is under DIR (never this tool or its ancestors); exit 6 when some; KILL=1 ends them by pid
+	@$(if $(DIR),,$(error DIR=<directory> is required))$(WAIT_FOR) sweep $(DIR) $(if $(KILL),--kill)
 
 AGENT_STATUS_INTERVAL ?= 30
 agent-status-watch: ## agent-status refreshed every AGENT_STATUS_INTERVAL seconds (30) until Ctrl+C; same ARGS
@@ -328,8 +374,11 @@ IMAGE_TAG_contracts := $(CONTRACTS_IMAGE)
 IMAGE_CONTEXT_contracts := tools/contracts
 IMAGE_TAG_pip-audit := $(PIP_AUDIT_IMAGE)
 IMAGE_CONTEXT_pip-audit := tools/pip-audit
-# The toolchains keep their Dockerfile in <unit>/dev/, the helper images at the root of their context.
-IMAGE_DOCKERFILE = $(if $(filter dev-%,$(1)),$(IMAGE_CONTEXT_$(1))/dev/Dockerfile,$(IMAGE_CONTEXT_$(1))/Dockerfile)
+# A service builds its toolchain as the target `dev` of its one Dockerfile (TD-3; the runtime is the target `prod`,
+# built by Compose only); tools keeps its toolchain in tools/dev/Dockerfile; the helper images have theirs at the root
+# of their context.
+$(foreach s,$(SERVICES),$(eval IMAGE_ARGS_dev-$(s) := --target dev))
+IMAGE_DOCKERFILE = $(if $(filter dev-tools,$(1)),$(IMAGE_CONTEXT_$(1))/dev/Dockerfile,$(IMAGE_CONTEXT_$(1))/Dockerfile)
 IMAGE_BUILD_ARGS = $(IMAGE_ARGS_$(1)) -f $(call IMAGE_DOCKERFILE,$(1)) -t $(IMAGE_TAG_$(1)) $(IMAGE_CONTEXT_$(1))
 ENSURE_IMAGE = $(if $(filter 1,$(TOOLCHAIN_PREBUILT)),docker image inspect $(IMAGE_TAG_$(1)) >/dev/null,docker build -q $(call IMAGE_BUILD_ARGS,$(1)) >/dev/null)
 

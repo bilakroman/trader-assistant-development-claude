@@ -1,0 +1,133 @@
+elements plan: 100 changed path(s)
+  .github/workflows/ci.yaml -> ci (CI files changed)
+  AGENTS.md -> documentation (documentation only)
+  Makefile -> makefile (Makefile changed: no check required)
+  change-requests/CR-T-I5-00-1.md -> documentation (documentation only)
+  change-requests/CR-T-I5-03-1.md -> documentation (documentation only)
+  contracts/README.md -> contracts (contracts changed)
+  deploy/compose.yaml -> deploy (deployment changed)
+  docs/acceptance-i5.md -> documentation (documentation only)
+  docs/design-i5.md -> documentation (documentation only)
+  i5-build-state.md -> documentation (documentation only)
+  plans/T-I5-01-1.md -> documentation (documentation only)
+  plans/T-I5-01-2.md -> documentation (documentation only)
+  plans/T-I5-01-3.md -> documentation (documentation only)
+  plans/T-I5-02-1.md -> documentation (documentation only)
+  plans/T-I5-03-1.md -> documentation (documentation only)
+  plans/T-I5-03-2.md -> documentation (documentation only)
+  plans/T-I5-03-3.md -> documentation (documentation only)
+  plans/briefs/T-I5-01-1.md -> documentation (documentation only)
+  plans/briefs/T-I5-01-2.md -> documentation (documentation only)
+  plans/briefs/T-I5-01-3.md -> documentation (documentation only)
+  plans/briefs/T-I5-01-V.md -> documentation (documentation only)
+  plans/briefs/T-I5-01-recipes.md -> documentation (documentation only)
+  plans/briefs/T-I5-02-1.md -> documentation (documentation only)
+  plans/briefs/T-I5-02-V.md -> documentation (documentation only)
+  plans/briefs/T-I5-03-1.md -> documentation (documentation only)
+  plans/briefs/T-I5-03-2.md -> documentation (documentation only)
+  plans/briefs/T-I5-03-3.md -> documentation (documentation only)
+  plans/briefs/T-I5-03-V.md -> documentation (documentation only)
+  plans/lead-i5.md -> documentation (documentation only)
+  reports/T-I5-00.md -> documentation (documentation only)
+  reports/T-I5-01.md -> documentation (documentation only)
+  reports/T-I5-02.md -> documentation (documentation only)
+  reports/T-I5-03.md -> documentation (documentation only)
+  reports/i5-findings.md -> documentation (documentation only)
+  services/gateway/Dockerfile -> service-gateway (service gateway changed)
+  services/gateway/README.md -> documentation (documentation only)
+  services/gateway/dev/Dockerfile -> service-gateway (service gateway changed)
+  services/market-data/Dockerfile -> service-market-data (service market-data changed)
+  services/market-data/README.md -> documentation (documentation only)
+  services/market-data/dev/Dockerfile -> service-market-data (service market-data changed)
+  services/market-data/dev/integration-stack.sh -> service-market-data (service market-data changed)
+  services/strategy-execution/Dockerfile -> service-strategy-execution (service strategy-execution changed)
+  services/strategy-execution/README.md -> documentation (documentation only)
+  services/strategy-execution/dev/Dockerfile -> service-strategy-execution (service strategy-execution changed)
+  services/strategy-execution/dev/integration-demo.sh -> service-strategy-execution (service strategy-execution changed)
+  services/strategy-management/Dockerfile -> service-strategy-management (service strategy-management changed)
+  services/strategy-management/dev/Dockerfile -> service-strategy-management (service strategy-management changed)
+  services/strategy-outcomes/Dockerfile -> service-strategy-outcomes (service strategy-outcomes changed)
+  services/strategy-outcomes/README.md -> documentation (documentation only)
+  services/strategy-outcomes/dev/Dockerfile -> service-strategy-outcomes (service strategy-outcomes changed)
+  services/web/Dockerfile -> service-web (service web changed)
+  services/web/README.md -> documentation (documentation only)
+  services/web/dev/Dockerfile -> service-web (service web changed)
+  tasks/T-I5-00-lead-plan.md -> documentation (documentation only)
+  tasks/T-I5-01-dev-prod-dockerfiles.md -> documentation (documentation only)
+  tasks/T-I5-02-load-monitoring.md -> documentation (documentation only)
+  tasks/T-I5-03-checks-by-service.md -> documentation (documentation only)
+  tasks/T-I5-04-integration-and-report.md -> documentation (documentation only)
+  tests/acceptance/CATALOG.md -> documentation (documentation only)
+  tests/acceptance/acceptance/selection.py -> acceptance-code (acceptance code changed: its own checks only)
+  tests/acceptance/pyproject.toml -> acceptance-code (acceptance code changed: its own checks only)
+  tests/acceptance/select.py -> acceptance-code (acceptance code changed: its own checks only)
+  tests/acceptance/selection.yaml -> acceptance-code (acceptance code changed: its own checks only)
+  tests/acceptance/selftest/conftest.py -> acceptance-code (acceptance code changed: its own checks only)
+  tests/acceptance/selftest/test_selection.py -> acceptance-code (acceptance code changed: its own checks only)
+  tools/README.md -> documentation (documentation only)
+  tools/check-boundaries/boundaries/cli.py -> tools-other (tool not used by a set)
+  tools/check-boundaries/tests/test_service_roots.py -> tools-other (tool not used by a set)
+  tools/dev/lint.sh -> tools-other (tool not used by a set)
+  tools/dev/test.sh -> tools-other (tool not used by a set)
+  tools/elements/README.md -> documentation (documentation only)
+  tools/elements/elements -> tools-other (tool not used by a set)
+  tools/elements/elements.toml -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/__init__.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/__main__.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/cli.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/element_list.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/errors.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/git.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/model.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/pattern.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/plan.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/render.py -> tools-other (tool not used by a set)
+  tools/elements/plan_elements/vocabulary.py -> tools-other (tool not used by a set)
+  tools/elements/pyproject.toml -> tools-other (tool not used by a set)
+  tools/elements/tests/test_elements.py -> tools-other (tool not used by a set)
+  tools/load-monitor/README.md -> documentation (documentation only)
+  tools/load-monitor/load-monitor -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/__init__.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/__main__.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/attribution.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/cli.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/collector.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/host.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/model.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/monitor.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/ports.py -> tools-other (tool not used by a set)
+  tools/load-monitor/load_monitor/storage.py -> tools-other (tool not used by a set)
+  tools/load-monitor/pyproject.toml -> tools-other (tool not used by a set)
+  tools/load-monitor/tests/test_load_monitor.py -> tools-other (tool not used by a set)
+checks: lint-market-data lint-strategy-execution lint-gateway lint-web lint-strategy-outcomes lint-strategy-management lint-tools test-market-data test-strategy-execution test-gateway test-web test-strategy-outcomes test-strategy-management test-tools boundaries-market-data boundaries-strategy-execution boundaries-gateway boundaries-web boundaries-strategy-outcomes boundaries-strategy-management contracts compose-check acceptance-selftest acceptance-lint
+    - CI files changed: .github/workflows/ci.yaml
+    - contracts changed: contracts/README.md
+    - deployment changed: deploy/compose.yaml
+    - service gateway changed: services/gateway/Dockerfile, services/gateway/dev/Dockerfile
+    - service market-data changed: services/market-data/Dockerfile, services/market-data/dev/Dockerfile, services/market-data/dev/integration-stack.sh
+    - service strategy-execution changed: services/strategy-execution/Dockerfile, services/strategy-execution/dev/Dockerfile, services/strategy-execution/dev/integration-demo.sh
+    - service strategy-management changed: services/strategy-management/Dockerfile, services/strategy-management/dev/Dockerfile
+    - service strategy-outcomes changed: services/strategy-outcomes/Dockerfile, services/strategy-outcomes/dev/Dockerfile
+    - service web changed: services/web/Dockerfile, services/web/dev/Dockerfile
+    - acceptance code changed: its own checks only: tests/acceptance/acceptance/selection.py, tests/acceptance/pyproject.toml, tests/acceptance/select.py (+3 more)
+    - tool not used by a set: tools/check-boundaries/boundaries/cli.py, tools/check-boundaries/tests/test_service_roots.py, tools/dev/lint.sh (+29 more)
+images: dev-market-data dev-strategy-execution dev-gateway dev-web dev-strategy-outcomes dev-strategy-management dev-tools secrets govulncheck contracts pip-audit python node composer
+    - CI files changed: .github/workflows/ci.yaml
+    - contracts changed: contracts/README.md
+    - deployment changed: deploy/compose.yaml
+    - service gateway changed: services/gateway/Dockerfile, services/gateway/dev/Dockerfile
+    - service market-data changed: services/market-data/Dockerfile, services/market-data/dev/Dockerfile, services/market-data/dev/integration-stack.sh
+    - service strategy-execution changed: services/strategy-execution/Dockerfile, services/strategy-execution/dev/Dockerfile, services/strategy-execution/dev/integration-demo.sh
+    - service strategy-management changed: services/strategy-management/Dockerfile, services/strategy-management/dev/Dockerfile
+    - service strategy-outcomes changed: services/strategy-outcomes/Dockerfile, services/strategy-outcomes/dev/Dockerfile
+    - service web changed: services/web/Dockerfile, services/web/dev/Dockerfile
+    - tool not used by a set: tools/check-boundaries/boundaries/cli.py, tools/check-boundaries/tests/test_service_roots.py, tools/dev/lint.sh (+29 more)
+sets: market-data strategy-execution strategy-management strategy-outcomes gateway web system
+    - contracts changed: contracts/README.md
+    - deployment changed: deploy/compose.yaml
+    - service gateway changed: services/gateway/Dockerfile, services/gateway/dev/Dockerfile
+    - service market-data changed: services/market-data/Dockerfile, services/market-data/dev/Dockerfile, services/market-data/dev/integration-stack.sh
+    - service strategy-execution changed: services/strategy-execution/Dockerfile, services/strategy-execution/dev/Dockerfile, services/strategy-execution/dev/integration-demo.sh
+    - service strategy-management changed: services/strategy-management/Dockerfile, services/strategy-management/dev/Dockerfile
+    - service strategy-outcomes changed: services/strategy-outcomes/Dockerfile, services/strategy-outcomes/dev/Dockerfile
+    - service web changed: services/web/Dockerfile, services/web/dev/Dockerfile

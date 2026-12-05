@@ -13,9 +13,9 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | --- | --- | --- | --- |
 | T-I5-00 | DONE (plan, briefs, state, CR) | integration/i5 | owner reads `plans/lead-i5.md` |
 | CR-T-I5-00-1 | RESOLVED by the owner 2026-12-05 (option 1); task files and briefs updated; documentation session to be told | | lint/test tool lists |
-| T-I5-02-1 | not started | | |
-| T-I5-03-1 | not started | | |
-| T-I5-02-V | not started | | |
+| T-I5-02-1 | DONE by worker (49 tests); verifier T-I5-02-V and CI of PR 71 running | task/T-I5-02, PR 71 | make shows exit 2 for a failing recipe, as usage targets; CI log /tmp/ta-i5/ci-pr71.log |
+| T-I5-03-1 | DONE by worker (e4a9ccd, 47 passed); lead review pending | task/T-I5-03 (no PR yet) | deviations: cli.py of check-boundaries gets `composer.json` marker (+test); package `plan_elements`; contracts/deploy before documentation in elements.toml; git test skipped in dev-tools image (no git) |
+| T-I5-02-V | running | verify/T-I5-02 | |
 | T-I5-01-1 | not started | | |
 | T-I5-01-2 | not started | | |
 | T-I5-01-3 | not started | | |

@@ -48,6 +48,7 @@ Disk free: 13 GB at the start, 7.9 GB after AC-I5-13 (the images of the six serv
 | push to `integration/i5` after PR 79 | 47561599377 | planned from the changed paths (full list before PR 80) | no check | success, 180 s |
 | 80 (T-I5-06) | 47562512554, 47563331542 | as PR 78 for `tools` (14 images planned, the list of the changes) | checks of the changed units | success |
 | push after PR 80 (`ci.yaml`, `tools/elements`) | 47564263797 | planned by the new push planner | no check | success, 219 s |
+| push of the lead's records (documents only, 6309c6d) | 47567669894 | none (`Build toolchain images` skipped, summary line `Push changes need no image; warm-up skipped.`) | planning and guard only | success, 12 s |
 
 Push runs of the day on `integration/i5`: 23 (17 green, 6 cancelled by the next push), 3120 s of runner time in the green ones; most were started by the lead's own record commits (finding 17). After T-I5-06 a push builds only the images of
 the changed elements: scratch runs on `integration/scratch-T-I5-06-<case>`: docs only 19 s (no image), `services/web/src` 34 s (`dev-web`), a service Dockerfile 42 s (one image), a new branch 313 s and a manual run 338 s (all 14 images, cold cache).

@@ -18,7 +18,7 @@ from boundaries.scanner import ServiceScanner
 EXIT_OK = 0
 EXIT_VIOLATIONS = 1
 EXIT_USAGE = 2
-SERVICE_MARKERS = ("go.mod", "pyproject.toml", "package.json", "README.md")
+SERVICE_MARKERS = ("go.mod", "pyproject.toml", "package.json", "composer.json", "README.md")
 
 
 class Application:

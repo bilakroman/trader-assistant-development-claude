@@ -7,8 +7,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from plan_elements.model import UNMAPPED_REASON
 
-from acceptance.selection import NOTHING_SELECTED, UNMAPPED_REASON, SelectionPolicy
+from acceptance.selection import NOTHING_SELECTED, SelectionPolicy
 
 ALL = (
     "market-data",
@@ -29,16 +30,19 @@ EXAMPLES = [
     ),
     ("contracts", ["contracts/schemas/candle.schema.json"], ALL),
     ("deploy/compose.yaml", ["deploy/compose.yaml"], ALL),
-    ("Makefile", ["Makefile"], ALL),
-    ("shared library", ["tests/acceptance/acceptance/oracle.py"], ALL),
-    ("stubs", ["tests/acceptance/stubs/server.py"], ALL),
-    ("runner", ["tests/acceptance/run-set.sh"], ALL),
-    ("selection", ["tests/acceptance/selection.yaml"], ALL),
-    ("image", ["tests/acceptance/Dockerfile"], ALL),
+    ("contract documentation", ["contracts/streams.md"], ALL),
+    # D-083 item 6: the Makefile and the code shared by the acceptance sets select no set (their checks are
+    # the self-test, the lint of the acceptance code and the target itself). Every set before.
+    ("Makefile", ["Makefile"], ()),
+    ("shared library", ["tests/acceptance/acceptance/oracle.py"], ()),
+    ("stubs", ["tests/acceptance/stubs/server.py"], ()),
+    ("runner", ["tests/acceptance/run-set.sh"], ()),
+    ("selection", ["tests/acceptance/select.py"], ()),
+    ("image", ["tests/acceptance/Dockerfile"], ()),
     (
         "code shared by the sets",
         ["tests/acceptance/sets/conftest.py", "tests/acceptance/sets/common/test_x.py"],
-        ALL,
+        (),
     ),
     ("fixtures", ["tests/fixtures/histdata/EURUSD_M1_utc.csv"], ALL),
     ("a test of one set", ["tests/acceptance/sets/strategy-outcomes/test_events.py"], ("strategy-outcomes",)),
@@ -57,9 +61,12 @@ EXAMPLES = [
         ],
         (),
     ),
-    ("CI files", [".github/workflows/ci.yml"], ()),
+    ("CI files", [".github/workflows/ci.yaml"], ()),
     ("a tool no set uses", ["tools/ci-cache/report.sh", "tools/check-boundaries/check.py"], ()),
     ("a tool the sets use", ["tools/secrets/secrets/cli.py"], ALL),
+    ("the tools of the dev scripts", ["tools/dev/lint.sh"], ()),
+    ("the list of elements itself", ["tools/elements/elements.toml"], ()),
+    ("a test of the gateway set", ["tests/acceptance/sets/gateway/x.py"], ("gateway",)),
     ("one service and documentation", ["services/gateway/src/a.ts", "docs/x.md"], ("gateway",)),
     ("unmapped path", ["somewhere/else.txt"], ALL),
     ("a service directory that is no set", ["services/unknown-service/x.txt"], ALL),
@@ -91,7 +98,7 @@ def test_AC_I4_04_documentation_only_needs_no_set(policy: SelectionPolicy) -> No
 
 def test_AC_I4_04_every_set_says_why(policy: SelectionPolicy) -> None:
     """Every selected set is printed with at least one reason and one path."""
-    selection = policy.select(["services/web/src/a.tsx", "contracts/README-not.txt"])
+    selection = policy.select(["services/web/src/a.tsx", "contracts/streams.md"])
     lines = selection.render("origin/integration/i4")
     for set_name in selection.sets():
         reasons = selection.reasons_of(set_name)

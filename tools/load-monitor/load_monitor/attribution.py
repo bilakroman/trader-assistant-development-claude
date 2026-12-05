@@ -43,8 +43,15 @@ class AgentScope:
 class HeavyReport:
     """Text that lists the agents' heaviest processes and containers, with a stated fallback."""
 
-    def __init__(self, processes: ProcessSource, containers: ContainerSource, scope: AgentScope) -> None:
-        """Read through the two sources; `scope` picks the agents' share."""
+    def __init__(
+        self,
+        processes: ProcessSource,
+        containers: ContainerSource,
+        scope: AgentScope,
+        excluded_pids: frozenset[int] = frozenset(),
+    ) -> None:
+        """Read through the two sources; `scope` picks the agents' share; `excluded_pids` are never listed."""
+        self._excluded_pids = excluded_pids
         self._processes = processes
         self._containers = containers
         self._scope = scope
@@ -60,7 +67,14 @@ class HeavyReport:
             return [f"agent processes: {FALLBACK} ({error})"]
         if processes and all(item.working_directory is None for item in processes):
             return [f"agent processes: {FALLBACK} (working directories are not readable)"]
-        mine = sorted((item for item in processes if self._scope.owns_process(item)), key=self._process_cpu)
+        mine = sorted(
+            (
+                item
+                for item in processes
+                if item.pid not in self._excluded_pids and self._scope.owns_process(item)
+            ),
+            key=self._process_cpu,
+        )
         if not mine:
             return ["agent processes: none found under the agents' roots"]
         return ["agent processes by CPU:"] + [

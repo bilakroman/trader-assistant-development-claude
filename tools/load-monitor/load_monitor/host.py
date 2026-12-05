@@ -136,6 +136,32 @@ class PsProcessSource:
             return None
 
 
+class ProcessLineage:
+    """The pids of a process and of its ancestors (the shell, make and timeout that started it)."""
+
+    def __init__(self, pid: int) -> None:
+        """Start from `pid`."""
+        self._pid = pid
+
+    def pids(self) -> frozenset[int]:
+        """Return `pid` and all its ancestors that /proc shows."""
+        found: set[int] = set()
+        current = self._pid
+        while current > 1 and current not in found:
+            found.add(current)
+            current = self._parent(current)
+        return frozenset(found)
+
+    def _parent(self, pid: int) -> int:
+        try:
+            stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii", errors="replace")
+        except OSError:
+            return 0
+        # The command name may hold spaces and parentheses; the fields start after the last ")".
+        fields = stat.rpartition(")")[2].split()
+        return int(fields[1]) if len(fields) > 1 and fields[1].isdecimal() else 0
+
+
 class DockerParser:
     """Parses the tab-separated output of `docker ps` and `docker stats`."""
 

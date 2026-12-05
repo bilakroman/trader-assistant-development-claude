@@ -34,6 +34,10 @@ It never appends to a file of another tag or day. At a start, files older than o
 | 3 | `LOAD_WAIT_MAX_S` without a critical signal: start it again |
 | 4 | Newest row older than four sampling intervals: the collector stopped; the message gives `make load-collector-start` |
 
+`make load-wait-critical` exits 2 for any failing recipe (GNU make); the real code is in the line `Error N` and in
+the message, same as the usage targets. The monitor never lists itself or its ancestors (shell, make, timeout)
+as agent load.
+
 A single peak is not critical. The monitor prints one start line, then nothing until the result.
 
 ## Variables

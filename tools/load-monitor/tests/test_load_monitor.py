@@ -10,7 +10,7 @@ import pytest
 from load_monitor.attribution import AgentScope, HeavyReport
 from load_monitor.cli import Application
 from load_monitor.collector import Collector, ProcParser, Sampler
-from load_monitor.host import DockerParser, PsParser
+from load_monitor.host import DockerParser, ProcessLineage, PsParser
 from load_monitor.model import CSV_HEADER, LoadMonitorError, LoadSample, Settings, SettingsReader
 from load_monitor.monitor import Monitor
 from load_monitor.ports import ContainerInfo, ProcessInfo
@@ -452,6 +452,27 @@ class TestAttribution:
         container_lines = [line for line in lines if "ta-c" in line]
         assert [line.split()[1] for line in process_lines] == ["8", "7", "6", "5", "4"]
         assert [line.split()[0] for line in container_lines] == ["ta-c8", "ta-c7", "ta-c6", "ta-c5", "ta-c4"]
+
+    def test_own_pid_and_ancestors_are_never_listed(self) -> None:
+        processes = [
+            ProcessInfo(10, 89.0, "python3 -m load_monitor wait-critical", Path("/repo")),
+            ProcessInfo(9, 1.0, "make load-wait-critical", Path("/repo")),
+            ProcessInfo(2, 50.0, "pytest", Path("/repo/x")),
+        ]
+        report = HeavyReport(FakeProcesses(processes), FakeContainers(), self.scope, frozenset({10, 9}))
+
+        text = "\n".join(report.lines())
+
+        assert "pytest" in text
+        assert "wait-critical" not in text and "make load" not in text
+
+    def test_lineage_contains_own_pid_and_parent(self) -> None:
+        import os
+
+        pids = ProcessLineage(os.getpid()).pids()
+
+        assert os.getpid() in pids
+        assert os.getppid() in pids or os.getppid() == 1
 
     def test_scope_rules_for_containers(self) -> None:
         owns = self.scope.owns_container

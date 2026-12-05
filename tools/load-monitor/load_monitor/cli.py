@@ -18,6 +18,7 @@ from load_monitor.host import (
     EventStop,
     LiveProcessTable,
     LiveProcFiles,
+    ProcessLineage,
     PsParser,
     PsProcessSource,
     SubprocessRunner,
@@ -166,6 +167,7 @@ class Application:
             PsProcessSource(runner, PsParser()),
             DockerContainerSource(runner, DockerParser()),
             AgentScope(settings.agent_roots, settings.compose_project),
+            ProcessLineage(os.getpid()).pids(),
         )
         result = Monitor(settings, files, self._clock, heavy, self._stdout).wait()
         for line in result.message:

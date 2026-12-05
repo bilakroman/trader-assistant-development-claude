@@ -17,6 +17,7 @@ from plan_elements.errors import ChangedPathsError, ElementListError
 from plan_elements.git import GitPaths, StreamPaths, SubprocessRunner
 from plan_elements.pattern import PathPattern
 from plan_elements.plan import Plan
+from plan_elements.push import CHANGED, FULL, NONE, PushPlanner, WarmUp
 
 SERVICES = ["market-data", "strategy-execution", "gateway", "web", "strategy-outcomes", "strategy-management"]
 SERVICE_SETS = [
@@ -227,6 +228,10 @@ class RecordingRunner:
         self.commands.append(list(command))
         return self.answers.pop(0)
 
+    def succeeds(self, command: Sequence[str]) -> bool:
+        self.commands.append(list(command))
+        return True
+
 
 def test_git_paths_join_committed_uncommitted_and_untracked_without_repeats() -> None:
     runner = RecordingRunner([["a", "b"], ["b", "c"], ["d", "a"]])
@@ -341,3 +346,189 @@ def test_cli_reads_changed_paths_from_a_file(tmp_path: Path) -> None:
 
     assert code == EXIT_OK
     assert "nothing=true" in out.getvalue().splitlines()
+
+
+ZEROS = "0" * 40
+
+
+class PushRunner:
+    """CommandRunner double of a push: whether `before` is an ancestor of `after`, and the changed paths."""
+
+    def __init__(self, paths: list[str], ancestor: bool = True) -> None:
+        self.paths = paths
+        self.ancestor = ancestor
+        self.commands: list[list[str]] = []
+
+    def run(self, command: Sequence[str]) -> list[str]:
+        self.commands.append(list(command))
+        return self.paths
+
+    def succeeds(self, command: Sequence[str]) -> bool:
+        self.commands.append(list(command))
+        return self.ancestor
+
+
+def push_of(element_list: ElementList, *paths: str) -> WarmUp:
+    return PushPlanner(PushRunner(list(paths)), element_list).plan("b" * 40, "a" * 40)
+
+
+PUSH_TABLE: list[tuple[str, list[str], str, tuple[str, ...]]] = [
+    (
+        "documentation only",
+        ["docs/design-i5.md", "reports/x.md", "plans/y.md", "services/web/README.md"],
+        NONE,
+        (),
+    ),
+    ("Makefile only", ["Makefile"], NONE, ()),
+    ("one service", ["services/web/src/main.tsx"], CHANGED, ("dev-web",)),
+    (
+        "Dockerfile of one service",
+        ["services/strategy-management/Dockerfile"],
+        CHANGED,
+        ("dev-strategy-management",),
+    ),
+    (
+        "two services",
+        ["services/gateway/internal/x.go", "services/market-data/y.py"],
+        CHANGED,
+        ("dev-market-data", "dev-gateway"),
+    ),
+    ("tools", ["tools/elements/plan_elements/push.py"], CHANGED, ("dev-tools",)),
+    ("tool with its own image", ["tools/secrets/ta_secrets/x.py"], CHANGED, ("dev-tools", "secrets")),
+]
+
+
+@pytest.mark.parametrize(
+    ("paths", "kind", "images"), [row[1:] for row in PUSH_TABLE], ids=[row[0] for row in PUSH_TABLE]
+)
+def test_push_warms_the_images_of_the_changed_elements(
+    element_list: ElementList, paths: list[str], kind: str, images: tuple[str, ...]
+) -> None:
+    warm_up = push_of(element_list, *paths)
+
+    assert (warm_up.kind, warm_up.images, warm_up.paths) == (kind, images, len(paths))
+
+
+def test_push_diffs_before_against_after(element_list: ElementList) -> None:
+    runner = PushRunner(["docs/x.md"])
+
+    PushPlanner(runner, element_list).plan("b" * 40, "a" * 40)
+
+    assert runner.commands == [
+        ["git", "merge-base", "--is-ancestor", "b" * 40, "a" * 40],
+        ["git", "diff", "--name-only", "b" * 40, "a" * 40],
+    ]
+
+
+def test_push_of_documentation_needs_no_image(element_list: ElementList) -> None:
+    warm_up = push_of(element_list, "docs/x.md")
+
+    assert warm_up.reason == "push changes need no image"
+
+
+def test_push_with_an_unmapped_path_warms_every_image(element_list: ElementList) -> None:
+    warm_up = push_of(element_list, "services/web/src/a.ts", "scripts/new.sh")
+
+    assert (warm_up.kind, set(warm_up.images), warm_up.reason) == (FULL, ALL_IMAGES, "unmapped path")
+
+
+def test_push_of_a_new_branch_warms_every_image_without_git(element_list: ElementList) -> None:
+    runner = PushRunner(["docs/x.md"])
+
+    warm_up = PushPlanner(runner, element_list).plan(ZEROS, "a" * 40)
+
+    assert (warm_up.kind, set(warm_up.images)) == (FULL, ALL_IMAGES)
+    assert warm_up.images == element_list.vocabulary.images
+    assert "new branch" in warm_up.reason
+    assert runner.commands == []
+
+
+def test_push_with_an_unreachable_before_warms_every_image(element_list: ElementList) -> None:
+    runner = PushRunner(["docs/x.md"], ancestor=False)
+
+    warm_up = PushPlanner(runner, element_list).plan("b" * 40, "a" * 40)
+
+    assert (warm_up.kind, set(warm_up.images)) == (FULL, ALL_IMAGES)
+    assert "not an ancestor" in warm_up.reason
+    assert len(runner.commands) == 1
+
+
+def run_push_cli(runner: PushRunner, *options: str) -> tuple[int, list[str], str]:
+    out = io.StringIO()
+    err = io.StringIO()
+    code = Application(io.StringIO(""), out, err, runner).run(
+        ["--push", "b" * 40, "a" * 40, "--format", "github", *options]
+    )
+    return code, out.getvalue().splitlines(), err.getvalue()
+
+
+def test_cli_push_mode_prints_images_and_no_check() -> None:
+    code, lines, _ = run_push_cli(PushRunner(["services/web/src/a.ts"]))
+
+    assert code == EXIT_OK
+    assert lines == ["warmup=changed", "images=dev-web", "reason=images of the changed elements", "paths=1"]
+
+
+def test_cli_push_mode_of_documentation_plans_no_image() -> None:
+    code, lines, _ = run_push_cli(PushRunner(["docs/x.md"]))
+
+    assert code == EXIT_OK
+    assert lines[:2] == ["warmup=none", "images="]
+
+
+def test_cli_push_mode_reports_a_git_failure() -> None:
+    class FailingRunner(PushRunner):
+        def run(self, command: Sequence[str]) -> list[str]:
+            raise ChangedPathsError("git diff failed")
+
+    code, lines, err = run_push_cli(FailingRunner([]))
+
+    assert (code, lines) == (EXIT_ERROR, [])
+    assert "git diff failed" in err
+
+
+def test_cli_push_and_changed_from_exclude_each_other() -> None:
+    with pytest.raises(SystemExit):
+        Application(io.StringIO(""), io.StringIO(), io.StringIO(), PushRunner([])).run(
+            ["--push", "b", "a", "--changed-from", "-"]
+        )
+
+
+def test_subprocess_runner_succeeds_by_exit_code() -> None:
+    class Result:
+        def __init__(self, returncode: int) -> None:
+            self.returncode = returncode
+
+    assert SubprocessRunner(lambda *_, **__: Result(0)).succeeds(["git", "x"]) is True
+    assert SubprocessRunner(lambda *_, **__: Result(1)).succeeds(["git", "x"]) is False
+
+
+def git_head(repo: Path) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not in the toolchain image")
+def test_push_on_a_temporary_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, element_list: ElementList
+) -> None:
+    run_git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_text("1")
+    run_git(tmp_path, "add", ".")
+    run_git(tmp_path, "commit", "-qm", "base")
+    before = git_head(tmp_path)
+    (tmp_path / "Makefile").write_text("1")
+    run_git(tmp_path, "add", ".")
+    run_git(tmp_path, "commit", "-qm", "work")
+    after = git_head(tmp_path)
+    run_git(tmp_path, "checkout", "-q", "-b", "rewritten", before)
+    run_git(tmp_path, "commit", "-q", "--allow-empty", "-m", "forced")
+    forced = git_head(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    planner = PushPlanner(SubprocessRunner(subprocess.run), element_list)
+
+    assert planner.plan(before, after).kind == NONE
+    assert planner.plan(forced, after).kind == FULL
+    assert planner.plan("f" * 40, after).kind == FULL

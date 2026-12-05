@@ -11,7 +11,7 @@ Source: TD-5 of `plan.md`, D-083, D-064, D-069, D-076.
 
 ## Allowed paths
 
-`tools/elements/**` (new: the list, the reader, tests, `README.md`); `tools/check-boundaries/**` only if per-service
+`tools/elements/**` (new: the list, the reader, tests, `README.md`); `tools/dev/lint.sh` and `tools/dev/test.sh` (only to add `elements` to the list; owner, CR-T-I5-00-1); `tools/check-boundaries/**` only if per-service
 use needs it; `Makefile` (`boundaries-*`, `elements-plan`, what CI and the selection call); `.github/workflows/ci.yaml`;
 `tests/acceptance/selection.yaml`, `tests/acceptance/select.py`, `tests/acceptance/selftest/**`,
 `tests/acceptance/Dockerfile` (only to make the reader reachable) - these paths are protected by default and are

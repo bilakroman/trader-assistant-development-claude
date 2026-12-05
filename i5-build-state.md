@@ -12,7 +12,7 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | Brief | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
 | T-I5-00 | DONE (plan, briefs, state, CR) | integration/i5 | owner reads `plans/lead-i5.md` |
-| CR-T-I5-00-1 | OPEN, to the owner/documentation session | | lint/test tool lists; recommended option 1 |
+| CR-T-I5-00-1 | RESOLVED by the owner 2026-12-05 (option 1); task files and briefs updated; documentation session to be told | | lint/test tool lists |
 | T-I5-02-1 | not started | | |
 | T-I5-03-1 | not started | | |
 | T-I5-02-V | not started | | |

@@ -43,7 +43,7 @@ metrics) by T-I2-07.
 
 - `package.json` / `package-lock.json`: dependencies and the lock; Node 22 (`node:22.23.5-bookworm-slim`).
   Add dependencies with `npm install --save-exact` so that the lock stays authoritative.
-- `dev/Dockerfile`: toolchain image (`npm ci` into `/node_modules`); the Makefile builds it with this
+- `Dockerfile`, target `dev`: toolchain image (`npm ci` into `/node_modules`); the Makefile builds it with this
   directory as context and mounts the directory at `/work`.
 - `make lint-gateway` runs `dev/lint.sh`: strict `tsc --noEmit`, ESLint (`typescript-eslint`
   strict type-checked, no `any`, no non-null assertions), Prettier `--check`.

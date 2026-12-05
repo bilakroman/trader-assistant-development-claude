@@ -31,12 +31,13 @@ DEV_UNITS := $(SERVICES) tools
 DEV_CPUS ?= 2
 DEV_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 
-# Per-unit toolchain convention (see the "Toolchain convention" section of each service README): <unit>/dev/Dockerfile builds the toolchain image
-# with <unit>/ as build context; <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work.
+# Per-unit toolchain convention (see the "Toolchain convention" section of each service README): the target `dev` of
+# services/<service>/Dockerfile (tools: tools/dev/Dockerfile) builds the toolchain image with <unit>/ as build context;
+# <unit>/dev/<script>.sh runs inside it with <unit>/ mounted at /work. A unit without the script has nothing to do.
 # The contract set is mounted read-only at /contracts so tests can validate against the authoritative schemas.
 # $(1) unit, $(2) script (lint|test|integration), $(3) extra `docker run` flags.
 define RUN_DEV
-	@if [ -f $(dir_of_$(1))/dev/Dockerfile ] && [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
+	@if [ -f $(dir_of_$(1))/dev/$(2).sh ]; then \
 	  echo "== $(1): $(2)"; \
 	  $(call ENSURE_IMAGE,dev-$(1)) && \
 	  docker run --rm $(DEV_USER) -v $(CURDIR)/$(dir_of_$(1)):/work -v $(CURDIR)/contracts:/contracts:ro -w /work $(3) trader-assistant-dev-$(1):local sh dev/$(2).sh; \
@@ -344,8 +345,11 @@ IMAGE_TAG_contracts := $(CONTRACTS_IMAGE)
 IMAGE_CONTEXT_contracts := tools/contracts
 IMAGE_TAG_pip-audit := $(PIP_AUDIT_IMAGE)
 IMAGE_CONTEXT_pip-audit := tools/pip-audit
-# The toolchains keep their Dockerfile in <unit>/dev/, the helper images at the root of their context.
-IMAGE_DOCKERFILE = $(if $(filter dev-%,$(1)),$(IMAGE_CONTEXT_$(1))/dev/Dockerfile,$(IMAGE_CONTEXT_$(1))/Dockerfile)
+# A service builds its toolchain as the target `dev` of its one Dockerfile (TD-3; the runtime is the target `prod`,
+# built by Compose only); tools keeps its toolchain in tools/dev/Dockerfile; the helper images have theirs at the root
+# of their context.
+$(foreach s,$(SERVICES),$(eval IMAGE_ARGS_dev-$(s) := --target dev))
+IMAGE_DOCKERFILE = $(if $(filter dev-tools,$(1)),$(IMAGE_CONTEXT_$(1))/dev/Dockerfile,$(IMAGE_CONTEXT_$(1))/Dockerfile)
 IMAGE_BUILD_ARGS = $(IMAGE_ARGS_$(1)) -f $(call IMAGE_DOCKERFILE,$(1)) -t $(IMAGE_TAG_$(1)) $(IMAGE_CONTEXT_$(1))
 ENSURE_IMAGE = $(if $(filter 1,$(TOOLCHAIN_PREBUILT)),docker image inspect $(IMAGE_TAG_$(1)) >/dev/null,docker build -q $(call IMAGE_BUILD_ARGS,$(1)) >/dev/null)
 

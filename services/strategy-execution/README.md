@@ -29,7 +29,7 @@ Python service: runs strategies, one OS process per run, started and stopped by 
 
 - `requirements.in` / `requirements.txt`: runtime dependencies and their hash lock
   (`pip-compile --generate-hashes`); `requirements-dev.in` / `requirements-dev.txt`: ruff, mypy, pytest.
-- `dev/Dockerfile`: toolchain image (Python 3.12.16, locked dependencies); the Makefile builds it
+- `Dockerfile`, target `dev`: toolchain image (Python 3.12.16, locked dependencies); the Makefile builds it
   with this directory as context and mounts the directory at `/work`.
 - `make lint-strategy-execution` runs `dev/lint.sh` (ruff format and lint, `mypy --strict`).
 - `make test-strategy-execution` runs `dev/test.sh` (pytest, unit tests, no broker).

@@ -21,9 +21,9 @@ Plan: `plans/lead-i5.md`. Briefs: `plans/briefs/`. Logs: `/tmp/ta-i5/<brief>/` (
 | T-I5-01-3 | DONE (130afb9), PR 72, CI green cold + manual re-run (run 47538260714, attempt 2, nothing downloaded); MERGED (PR 72, ebaf4d8) | task/T-I5-01, PR 72 | ci.yaml unchanged; lost ~1 h on an invalid `gh run view --json attempt` wait loop (brief of T-I5-03-3 corrected) |
 | T-I5-01-V | PASSED (six items; CI run 47538260714 att. 2 and 47544759457 green) | | |
 | T-I5-03-2 | DONE (cd207ed): selection.yaml removed; select.py reads elements.toml; CATALOG.md +17 rows (all `gate`); `make acceptance-selftest` 46 passed, lint-tools/test-tools 0; acceptance lint.sh not re-run after the CATALOG rows (lead to re-check at verification) | task/T-I5-03 | CR-T-I5-03-1 resolved |
-| T-I5-03-3 | DONE (dc18bbe), PR 78 CI green (run 47552933528); scratch PRs 73-77 closed, branches scratch/T-I5-03-* kept; (e) run id of the push to integration/i5 to be added at merge; report head commit and plan step 8 to be filled at merge; verifier running | task/T-I5-03, PR 78 | logs /tmp/ta-i5/T-I5-03-3/ |
-| T-I5-03-V | running (sonnet) | | logs /tmp/ta-i5/T-I5-03-V/ |
-| T-I5-04 | not started | | lead |
+| T-I5-03-3 | DONE (dc18bbe), PR 78 MERGED (334f55e); (e) run 47554045610 green; scratch PRs 73-77 closed, branches kept | task/T-I5-03, PR 78 | |
+| T-I5-03-V | PASSED (7 items) | | |
+| T-I5-04 | AC-I5-13 PASSED (ac13.log); reports/i5-summary.md and i5-resources.md written; waiting for the owner's acceptance, then merge of records into main and the documentation repository | integration/i5 | |
 
 Findings for the iteration results: `reports/i5-findings.md` (add every case of this kind there; the documentation repository takes them from the results).
 

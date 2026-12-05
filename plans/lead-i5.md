@@ -181,4 +181,8 @@ wait on a critical load; the usage commands run before each worker start.
 
 ## Deviations
 
-none yet
+- TD-3 and TD-5 sub-briefs ran on one branch each (`task/T-I5-01`, `task/T-I5-03`) because one task is one branch and one pull request.
+- CR-T-I5-00-1 and CR-T-I5-03-1 resolved by the owner; paths added to the tasks (see `reports/i5-summary.md`).
+- A fix round for T-I5-02 (monitor listed itself) before the merge.
+- T-I5-01-3 and T-I5-01-V lost time on wait loops that could not end (`reports/i5-findings.md`, 8 and 14).
+- Status: all steps of the plan are done; the owner's acceptance and the merge of the records into `main` remain.

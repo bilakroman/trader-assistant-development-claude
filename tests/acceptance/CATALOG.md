@@ -124,3 +124,20 @@ its id, and how it runs, which step of the iteration gate covers it, or why it i
 | NC-I4-02 | market-data | `sets/market-data/test_e_configuration.py::test_NC_I4_02_m3_not_served_without_m3` | market-data with `MARKET_TIMEFRAMES=M1,M5,M15,H1` (generator): `GET /api/v1/candles` M3 is 404 `NOT_FOUND`; during 12 x T M1 candles are published and nothing on `EURUSD:M3` | - |
 | NC-I4-03 | selftest | `selftest/test_runner.py::test_NC_I4_03_unknown_set_starts_nothing` | `make acceptance-set SET=unknown`: the runner exits before Docker is touched; tested with a Docker stand-in | - |
 | NC-I4-04 | each service set | `sets/common/test_set_end.py::test_NC_I4_04_stub_refuses_violation_and_fails_the_check` | every stub of a set refuses a violating request and records it, and a probe check that sends one fails with it; a set without a stub container proves it on a stub process in the acceptance container | the guard: autouse fixture `stub_contract_guard` of `sets/conftest.py` |
+| AC-I5-01 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: one Dockerfile per service, both targets build | - |
+| AC-I5-02 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: image names and targets, `docker compose config` | - |
+| AC-I5-03 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: shared stage and layer order, builds on a clean builder | - |
+| AC-I5-04 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: CI builds `dev` only, the workflow and the CI log | - |
+| AC-I5-05 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: the service images equal the baseline, `lint` and `test` in the new `dev` image | - |
+| AC-I5-06 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: load collector, `make load-collector-*` | - |
+| AC-I5-07 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: collector files and history, unit tests and one manual run | - |
+| AC-I5-08 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: monitor on synthetic files, `make load-wait-critical` | - |
+| AC-I5-09 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: the monitor message names the agents' load only | - |
+| AC-I5-10 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: `make boundaries-<service>`, the unit tests of the checker | - |
+| AC-I5-11 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: the list of project elements, `make elements-plan`, the reader's unit tests and the example table of `make acceptance-selftest` | - |
+| AC-I5-12 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: CI by changed elements, scratch pull requests | - |
+| AC-I5-13 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-04: the images on the integrated code | - |
+| NC-I5-01 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-01: a Dockerfile with the dependency install moved after the sources | - |
+| NC-I5-02 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: `make load-wait-critical` with an empty `LOAD_MONITOR_DIR` | - |
+| NC-I5-03 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: an unmapped path, the reader's unit tests | - |
+| NC-I5-04 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: a CI step name used by the selection removed from the workflow | - |

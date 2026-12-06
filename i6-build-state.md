@@ -22,7 +22,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-V | PASS (lint-tools, test-tools 77, selftest 59, sets diff empty, no ta-test*). PR #82 MERGED as 87e431e; push CI 47656041198 green | task/T-I6-01 | next: TD-6 wave 1 after push CI is green |
 | T-I6-02-1 | running (opus), worktree ../ta-worktrees/T-I6-02-1 | task/T-I6-02-1 | wave 1 |
 | T-I6-02-2 .. -V | not started | | |
-| T-I6-03-1 | running (opus), worktree ../ta-worktrees/T-I6-03-1 | task/T-I6-03-1 | wave 1 |
+| T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |
 | T-I6-03-2 .. -V | not started | | |
 | T-I6-04 | not started | | |
 

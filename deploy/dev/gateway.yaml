@@ -1,0 +1,29 @@
+# Dev run of gateway (docs/design-i6.md, TD-6 (a)): the toolchain stage `dev` holds node_modules (in /) and the
+# compiler; the build of the working copy (`dist/`, git-ignored) is made by tools/stack/dev-apply/node.sh in a
+# one-off container (tsc does not fit the 192 MiB of this container) and mounted read-only; the directory must exist
+# (Compose does not create it), so the apply script runs once before `dev-up`. No mem_limit, no cpus.
+services:
+  gateway:
+    build:
+      context: ${DEV_SRC_GATEWAY}/services/gateway
+      target: dev
+    image: trader-assistant/gateway:dev
+    working_dir: /work
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f dist/entrypoints/main.js ]; then
+          echo "dev: no build of the working copy yet; run: tools/stack/dev-apply/node.sh gateway" >&2
+          exec sleep infinity
+        fi
+        exec node dist/entrypoints/main.js
+    environment:
+      NODE_ENV: production
+    volumes:
+      - type: bind
+        source: ${DEV_SRC_GATEWAY}/services/gateway/dist
+        target: /work/dist
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,0 +1,46 @@
+{
+ "service": "demo",
+ "inspect": {
+  "Config": {
+   "Labels": {
+    "com.docker.compose.service": "demo"
+   },
+   "User": "10001:10001",
+   "Env": [
+    "PATH=/usr/bin",
+    "POSTGRES_PASSWORD_FILE=/run/secrets/pg"
+   ]
+  },
+  "State": {
+   "Running": true,
+   "Pid": 4242
+  },
+  "HostConfig": {
+   "Binds": [
+    "/var/run/docker.sock:/var/run/docker.sock"
+   ],
+   "Memory": 0,
+   "NanoCpus": 0,
+   "PortBindings": {}
+  },
+  "Mounts": [
+   {
+    "Type": "bind",
+    "Source": "/var/run/docker.sock",
+    "Destination": "/var/run/docker.sock"
+   }
+  ],
+  "NetworkSettings": {
+   "Ports": {}
+  }
+ },
+ "top": "UID PID COMMAND\n10001 4242 python\n10001 4300 python\n",
+ "image": {
+  "Config": {
+   "Env": [
+    "PATH=/usr/bin"
+   ]
+  }
+ },
+ "history": "/bin/sh -c #(nop) USER 10001"
+}

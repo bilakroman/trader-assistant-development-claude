@@ -328,12 +328,12 @@ check-secrets: secrets-image
 	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
 
 # Rendered twice: with the default ports and with every host port shifted by the test offset, which proves that the ports come from the variables.
-compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md and design-i3.md
+compose-check: ## Check the rendered Compose configuration against the containers table; SERVICE=<name> checks one service only
 	@shifted=$$(mktemp) && trap 'rm -f "$$shifted"' EXIT && \
 	$(TEST_PORT_ENV) $(COMPOSE) config --format json >"$$shifted" && \
 	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
 	  -v $(CURDIR)/tools/compose-check:/app:ro -v "$$shifted":/shifted.json:ro -w /app $(PYTHON_IMAGE) \
-	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET)
+	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET) $(if $(SERVICE),--service $(SERVICE))
 
 infra-check: ## Negative access checks against the running stack (run `make up` first)
 	PROJECT=$(PROJECT) tools/infra-check/run.sh

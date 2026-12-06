@@ -1,0 +1,33 @@
+# Overlay of the developer's permanent project ta-dev (docs/design-i6.md, TD-6 (a)). Started only through
+# `make dev-up` (tools/stack/dev-stack.mk), which gives the project name on the command line (-p ta-dev): the file
+# carries no `name:`, so it can never start or change another project. Host ports (working port + 7500) and the
+# secrets directory come from the variables the make layer sets.
+#
+# This file holds the project-wide dev settings only: debug on. It never sets `mem_limit` or `cpus` (AC-I6-11); the
+# per-service files deploy/dev/<service>.yaml add the dev image and the working copy of each service.
+
+services:
+  market-data:
+    environment:
+      LOG_LEVEL: debug
+  market-data-import:
+    environment:
+      LOG_LEVEL: debug
+  strategy-execution:
+    environment:
+      LOG_LEVEL: debug
+  strategy-management:
+    environment:
+      LOG_LEVEL: debug
+  strategy-management-worker:
+    environment:
+      LOG_LEVEL: debug
+  gateway:
+    environment:
+      LOG_LEVEL: debug
+  strategy-outcomes:
+    environment:
+      LOG_LEVEL: debug
+  strategy-outcomes-worker:
+    environment:
+      LOG_LEVEL: debug

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.jsontypes import JsonObject
 from acceptance.markers import ExpectedMarkers, MarkerAssertions
@@ -54,6 +56,7 @@ def _markers_equal(page: ChartPage, gateway: StubGateway, run_id: str, descripti
     )
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_06_run_start_on_the_page_shows_the_run_and_its_markers(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -84,6 +87,7 @@ def test_AC_I2_06_run_start_on_the_page_shows_the_run_and_its_markers(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_07_run_stop_keeps_the_markers_and_the_next_run_starts_clean(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:
@@ -145,6 +149,7 @@ def _active_run_page(browser: BrowserSession, gateway: StubGateway) -> tuple[Cha
     return page, run_id
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I1_05_reload_restores_the_markers_of_the_active_run(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -154,6 +159,7 @@ def test_AC_I1_05_reload_restores_the_markers_of_the_active_run(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_08_reload_restores_the_markers_of_the_active_and_the_stopped_run(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -176,6 +182,7 @@ def test_AC_I2_08_reload_restores_the_markers_of_the_active_and_the_stopped_run(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_20_markers_across_timeframes_one_candles_request_per_switch(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:
@@ -224,6 +231,7 @@ def test_AC_I2_20_markers_across_timeframes_one_candles_request_per_switch(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_04_failed_run_is_shown_with_its_markers_and_a_new_start_works(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:

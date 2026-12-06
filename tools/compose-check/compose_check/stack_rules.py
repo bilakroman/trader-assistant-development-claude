@@ -1,11 +1,11 @@
-"""Stack-wide rules of docs/design-i3.md and design-i4.md: names, ports, memory sum and image names."""
+"""Stack-wide rules of docs/design-i3.md and design-i4.md: names, ports and image names."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
 
-from compose_check.table import MIB, ContainersTable
+from compose_check.table import ContainersTable
 
 GELF_DRIVER = "gelf"
 GELF_ADDRESS_OPTION = "gelf-address"
@@ -85,23 +85,3 @@ class PortVariablesRule:
             if address != expected:
                 problems.append(f"{name}: gelf-address must be {expected} (GELF_PORT), found {address}")
         return problems
-
-
-class MemorySumRule:
-    """The long-running containers of the permanent stack add up to the documented total."""
-
-    def __init__(self, table: ContainersTable) -> None:
-        self._table = table
-
-    def check(self, config: dict[str, Any]) -> list[str]:
-        """A violation when the sum of the limits differs from the documented total."""
-        total = 0
-        for name, service in config.get("services", {}).items():
-            spec = self._table.spec_for(name)
-            if spec is None or spec.one_shot or service.get("profiles"):
-                continue
-            total += int(service.get("mem_limit", 0))
-        expected_mib = self._table.PERMANENT_STACK_MEMORY_MIB
-        if total != expected_mib * MIB:
-            return [f"sum of memory limits must be {expected_mib} MiB, found {total // MIB} MiB"]
-        return []

@@ -47,8 +47,9 @@ $(foreach s,$(SERVICES),$(eval dir_of_$(s) := services/$(s)))
 dir_of_tools := tools
 
 include tools/stack/test-stack.mk
+include tools/stack/dev-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: dev-up dev-apply dev-status dev-down dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -205,6 +206,9 @@ acceptance-plan: acceptance-image ## Print the acceptance sets the change agains
 acceptance-set: ## Run one acceptance set: make acceptance-set SET=<market-data|...|web|system>
 	@tests/acceptance/run-set.sh $(SET)
 
+acceptance-dev: ## Dev run of one service on its permanent dev image (kinds behaviour, dev): make acceptance-dev SERVICE=<service>
+	@tests/acceptance/run-set.sh --dev $(SERVICE)
+
 acceptance-system: ## Run the system set (the whole stack in ta-test on the test ports)
 	@tests/acceptance/run-set.sh system
 
@@ -267,6 +271,17 @@ load-collector-status: ## Show whether the load collector runs, its newest file 
 load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
 	@timeout 22200 $(LOAD_MONITOR) wait-critical
 
+# tools/run-times: the time of runs by named blocks (TD-7). RUN is a run id, a path, latest, <set>:latest or list;
+# COMPARE is a space-separated list of runs to compare with; LOAD=1 adds the host load and memory per block.
+RUN_TIMES := tools/run-times/run-times
+run-times: ## Time of a run by blocks: make run-times RUN=<id|path|latest|list> [COMPARE="<id> <id>"] [LOAD=1]
+	@$(RUN_TIMES) $(RUN) $(if $(COMPARE),--compare $(COMPARE)) $(if $(LOAD),--load)
+
+# The steps of a CI run as journal CSV (read-only query of GitHub); OUT=<dir> also writes <dir>/ci-<id>.csv without overwriting
+# (the history of CI runs is ${RUN_HISTORY_DIR:-~/.claude/run-history}/ci/).
+ci-times: ## Steps of a CI run as CSV: make ci-times RUN=<run id> [OUT=<dir>] [FROM_FILE=<json>]
+	@$(if $(RUN),,$(error RUN=<CI run id> is required))$(RUN_TIMES) ci $(RUN) $(if $(OUT),--out $(OUT)) $(if $(FROM_FILE),--from-file $(FROM_FILE))
+
 # tools/wait: one wait, one result line, detection of a wait without progress (T-I5-05; tools/wait/AGENT-RULES.md).
 # Run the targets as they are: no outer `timeout` (WAIT_MAX_S is the tool's own safety time) and no pipe (D-072).
 # make turns a non-zero exit into its own exit 2 ("Error N"): the result line is the authoritative result.
@@ -316,12 +331,12 @@ check-secrets: secrets-image
 	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
 
 # Rendered twice: with the default ports and with every host port shifted by the test offset, which proves that the ports come from the variables.
-compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md and design-i3.md
+compose-check: ## Check the rendered Compose configuration against the containers table; SERVICE=<name> checks one service only
 	@shifted=$$(mktemp) && trap 'rm -f "$$shifted"' EXIT && \
 	$(TEST_PORT_ENV) $(COMPOSE) config --format json >"$$shifted" && \
 	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
 	  -v $(CURDIR)/tools/compose-check:/app:ro -v "$$shifted":/shifted.json:ro -w /app $(PYTHON_IMAGE) \
-	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET)
+	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET) $(if $(SERVICE),--service $(SERVICE))
 
 infra-check: ## Negative access checks against the running stack (run `make up` first)
 	PROJECT=$(PROJECT) tools/infra-check/run.sh

@@ -129,6 +129,7 @@ def observed_stack(settings: Settings) -> Iterator[Stages]:
     yield stages
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_14_ports_users_secrets_and_isolation(
     host_facts: HostFacts, settings: Settings, secret_files: SecretFiles, bridge: HostBridge
 ) -> None:
@@ -198,6 +199,7 @@ def test_AC_I2_14_ports_users_secrets_and_isolation(
     assert not execution.can_read(STATUS_QUEUE), "strategy-execution can read strategy-management.status"
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_15_generator_mode_end_to_end(
     settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi
 ) -> None:
@@ -232,6 +234,7 @@ def test_AC_I3_15_generator_mode_end_to_end(
     runs.ensure_stopped()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_05_closed_aggregates_equal_their_m1_candles(api: GatewayApi) -> None:
     """For 3 closed M5 and 3 closed M15 candles from REST, OHLC equal the aggregation of their M1 candles."""
     m1 = _candles(api, "M1", REST_LIMIT)
@@ -251,6 +254,7 @@ def test_AC_I2_05_closed_aggregates_equal_their_m1_candles(api: GatewayApi) -> N
             )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_12_grafana_prometheus_and_loki(
     settings: Settings,
     validator: ContractValidator,
@@ -313,6 +317,7 @@ def test_AC_I2_12_grafana_prometheus_and_loki(
     )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_03_login_failed_audit_line_in_loki(
     settings: Settings, validator: ContractValidator, account: ThrowawayAccount, grafana: GrafanaClient
 ) -> None:
@@ -333,6 +338,7 @@ def test_AC_I2_03_login_failed_audit_line_in_loki(
     assert not audit.mentions(account.password, LOG_WINDOW_S), "the password was logged"
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_08_reload_restores_the_markers_of_a_real_run(
     settings: Settings, validator: ContractValidator, runs: RunApi
 ) -> None:
@@ -390,6 +396,7 @@ def _reconnect_cycle(page: ChartPage, trigger: threading.Thread) -> set[str]:
     raise AssertionError(f"the page did not reconnect; statuses seen: {sorted(seen)}")
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_10_gateway_restart_with_an_active_run(
     settings: Settings, validator: ContractValidator, api: GatewayApi, runs: RunApi, bridge: HostBridge
 ) -> None:
@@ -425,6 +432,7 @@ def test_AC_I2_10_gateway_restart_with_an_active_run(
         page.traffic.verify()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_11_market_data_stopped_shows_data_unavailable(
     settings: Settings, validator: ContractValidator, bridge: HostBridge
 ) -> None:
@@ -455,6 +463,7 @@ def test_AC_I2_11_market_data_stopped_shows_data_unavailable(
         assert page.is_same_document() and page.traffic.main_frame_navigations == 1, "the page was reloaded"
 
 
+@pytest.mark.kind("prod")
 def test_NC_I2_05_live_markers_while_the_worker_is_down(
     settings: Settings, validator: ContractValidator, runs: RunApi, bridge: HostBridge
 ) -> None:
@@ -500,6 +509,7 @@ def test_NC_I2_05_live_markers_while_the_worker_is_down(
         tap.stop()
 
 
+@pytest.mark.kind("prod")
 def test_NC_I2_07_broker_down_after_the_start_never_leaves_the_run_starting(
     settings: Settings, validator: ContractValidator, runs: RunApi, bridge: HostBridge
 ) -> None:
@@ -541,6 +551,7 @@ def test_NC_I2_07_broker_down_after_the_start_never_leaves_the_run_starting(
     runs.ensure_stopped()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_09_make_down_and_up_with_an_active_run(
     settings: Settings,
     validator: ContractValidator,
@@ -613,6 +624,7 @@ def test_AC_I2_09_make_down_and_up_with_an_active_run(
     )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_13_everything_observed_validates(
     host_facts: HostFacts,
     ledger: ValidationLedger,
@@ -640,6 +652,7 @@ def _prices(items: list[JsonObject]) -> list[tuple[str, ...]]:
     return [tuple(str(item[field]) for field in PRICE_FIELDS) for item in items]
 
 
+@pytest.mark.kind("prod")
 def test_AC_I1_11_page_shows_the_history_of_other_generator_settings(
     settings: Settings,
     validator: ContractValidator,

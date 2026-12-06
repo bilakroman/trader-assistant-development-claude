@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 import httpx
+import pytest
 from confluent_kafka import KafkaException
 from confluent_kafka.admin import AdminClient
 
@@ -107,6 +108,7 @@ class KafkaUiProbe:
             assert "strategy.events.v1" in topics.text, topics.text[:200]
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_19_administrator_access_with_and_without_the_password(
     host_facts: HostFacts, settings: Settings, secret_files: SecretFiles, bridge: HostBridge
 ) -> None:

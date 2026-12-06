@@ -2,6 +2,8 @@
 testpaths = ["selftest"]
 pythonpath = ["."]
 addopts = "-p no:cacheprovider -q"
+# The kind of every test (docs/design-i6.md item 9; acceptance/kinds.py lists the kinds, CATALOG.md explains them).
+markers = ["kind(name): the kind of the check: behaviour, prod, dev, tool, manual or inactive"]
 
 [tool.ruff]
 line-length = 110

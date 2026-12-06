@@ -1,8 +1,9 @@
-"""CATALOG.md: every check id of the acceptance documents -> set, tests, mode or gate step (AC-I4-06).
+"""CATALOG.md: every check id of the documents -> set, tests, kind, mode or gate step (AC-I4-06, AC-I6-14).
 
-The `Tests` column is generated from the code (`python -m acceptance.setcatalog write`); everything else is
-written by hand. The self-check (`python -m acceptance.setcatalog check`, part of `make acceptance-selftest`)
-fails when
+The `Tests` column is generated from the code (`python -m acceptance.setcatalog write`), and so is the
+`Kind` column of a row with tests (from the kind markers of its tests, acceptance/kinds.py, AC-I6-14);
+everything else, the `Kind` of a row without a test included, is written by hand. The self-check
+(`python -m acceptance.setcatalog check`, part of `make acceptance-selftest`) fails when
 - an id of the documents has no row, or a row has an unknown id. The documents are every file of docs/ (the
   acceptance documents and the designs, also an id inside a range such as `AC-I3-04 .. 07`) and the check list
   of iteration 1, whose document is no longer in docs/ (`ITERATION_1_IDS`);
@@ -11,7 +12,10 @@ fails when
 - a row names a set but has no test and no marker; `not written yet` marks the checks of iteration 4 that a
   later task writes;
 - a row carries the marker `not moved yet`: T-I4-05 moved every check of iterations 1 .. 3 and removed the
-  iteration 3 suite, so the marker is never accepted any more.
+  iteration 3 suite, so the marker is never accepted any more;
+- a test has no kind marker, more than one, or a kind outside the list; a row has no kind or a kind outside
+  the list; the `Kind` of a row with tests differs from the kinds of its tests (NC-I6-05).
+`check` also prints the number of tests and of rows of each kind (AC-I6-14).
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from acceptance.kinds import KINDS, KindList, KindMarkerReader, KindScan
 
 ID_PATTERN = re.compile(r"\b(AC|NC)-I(\d)-(\d{2})\b")
 # "AC-I3-04 .. 07", "AC-I1-01..11", "NC-I3-01 .. NC-I3-03": every id of the range is meant.
@@ -52,19 +58,35 @@ GATE = "gate"
 COMMON_DIR = "sets/common/"
 SELFTEST_DIR = "selftest/"
 GATE_DIR = "gate/"
-COLUMNS = 5
+COLUMNS = 6
 TESTS_COLUMN = 2
+KIND_COLUMN = 3
+MODE_COLUMN = 4
+NOTES_COLUMN = 5
+NO_KIND = "-"
+# A row whose tests have several kinds: "behaviour: gateway, web<br>prod: system" (the places of its tests).
+KIND_PLACES_SEPARATOR = ": "
+SETS_PREFIX = "sets/"
 
 
 @dataclass(frozen=True)
 class CatalogRow:
-    """One row: | ID | Set | Tests | Mode | Notes |."""
+    """One row: | ID | Set | Tests | Kind | Mode | Notes |."""
 
     check_id: str
     sets: str
     tests: tuple[str, ...]
+    kind: str
     mode: str
     notes: str
+
+    def kinds(self) -> tuple[str, ...]:
+        """The kinds the Kind column names (empty: the row has no kind)."""
+        return tuple(
+            part.split(KIND_PLACES_SEPARATOR, 1)[0].strip()
+            for part in self.kind.split(TEST_SEPARATOR)
+            if part.strip() not in ("", NO_KIND)
+        )
 
     def named_sets(self) -> set[str]:
         """The set names the Set column mentions."""
@@ -97,10 +119,11 @@ class AcceptanceIds:
 
 
 class CheckTestScan:
-    """Test functions of the sets and of the selftest whose names carry a check id."""
+    """Test functions of the sets and of the selftest whose names carry a check id; the kind of every test."""
 
     def __init__(self, root: Path, directories: Sequence[str]) -> None:
         """Scan root/<directory>/**/test_*.py (text only, nothing is imported)."""
+        self._kinds = KindScan(root, directories, KindMarkerReader())
         self._by_id: dict[str, list[str]] = {}
         self._unknown_names: list[str] = []
         for directory in directories:
@@ -118,6 +141,37 @@ class CheckTestScan:
         """id -> tests (`path::function`)."""
         return self._by_id
 
+    @property
+    def kinds(self) -> KindScan:
+        """The kind of every test of the scanned directories."""
+        return self._kinds
+
+    def kind_cell(self, check_id: str) -> str:
+        """The generated Kind of the row of check_id: one kind, or each kind with the places of its tests."""
+        places: dict[str, set[str]] = {}
+        for test in self._by_id.get(check_id, []):
+            kind = self._kinds.kind_of(test)
+            if kind is not None:
+                places.setdefault(kind, set()).add(self._place(test))
+        if not places:
+            return NO_KIND
+        if len(places) == 1:
+            return next(iter(places))
+        return TEST_SEPARATOR.join(
+            f"{kind}{KIND_PLACES_SEPARATOR}{', '.join(sorted(places[kind]))}"
+            for kind in KINDS
+            if kind in places
+        )
+
+    @staticmethod
+    def _place(test: str) -> str:
+        """sets/<name>/... -> <name>; sets/common/... -> each service set; selftest/...; gate/..."""
+        if test.startswith(COMMON_DIR):
+            return EVERY_SERVICE_SET
+        if test.startswith(SETS_PREFIX):
+            return test.split("/")[1]
+        return test.split("/")[0]
+
 
 class CatalogFile:
     """The Markdown file: text around the table and the table rows."""
@@ -132,7 +186,7 @@ class CatalogFile:
         return [self._row(line) for line in self._lines if ROW_PATTERN.match(line)]
 
     def regenerated(self, scan: CheckTestScan) -> str:
-        """The file with the Tests column taken from scan."""
+        """The file with the Tests column and the Kind of the rows with tests taken from scan."""
         lines = []
         for line in self._lines:
             match = ROW_PATTERN.match(line)
@@ -142,6 +196,8 @@ class CatalogFile:
             cells = self._cells(line)
             tests = scan.by_id.get(match.group(1), [])
             cells[TESTS_COLUMN] = TEST_SEPARATOR.join(f"`{test}`" for test in tests) if tests else NO_TESTS
+            if tests:
+                cells[KIND_COLUMN] = scan.kind_cell(match.group(1))
             lines.append("| " + " | ".join(cells) + " |")
         return "\n".join(lines) + "\n"
 
@@ -156,7 +212,9 @@ class CatalogFile:
             for test in cells[TESTS_COLUMN].split(TEST_SEPARATOR)
             if test.strip() != NO_TESTS
         )
-        return CatalogRow(cells[0], cells[1], tests, cells[3], cells[4])
+        return CatalogRow(
+            cells[0], cells[1], tests, cells[KIND_COLUMN], cells[MODE_COLUMN], cells[NOTES_COLUMN]
+        )
 
     def _cells(self, line: str) -> list[str]:
         cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
@@ -193,8 +251,9 @@ class CatalogCheck:
             if check_id not in self._known
             for test in tests
         ]
+        problems += self._scan.kinds.problems()
         if self._catalog.text() != self._catalog.regenerated(self._scan):
-            problems.append("the Tests column is not current: run `make acceptance-catalog`")
+            problems.append("the Tests or the Kind column is not current: run `make acceptance-catalog`")
         for row in rows:
             problems += self._row_problems(row)
         return problems
@@ -208,7 +267,30 @@ class CatalogCheck:
             problems.append(f"{row.check_id}: marked '{NOT_MOVED_MARKER}' but the iteration 3 suite is gone")
         if row.named_sets() and not row.tests and not row.has_marker():
             problems.append(f"{row.check_id}: mapped to {row.sets} but no test carries the id")
+        return problems + self._kind_problems(row)
+
+    def _kind_problems(self, row: CatalogRow) -> list[str]:
+        kinds = row.kinds()
+        if not kinds:
+            return [f"{row.check_id}: the row has no kind (one of {KindList.described()})"]
+        problems = [
+            f"{row.check_id}: the kind '{kind}' is not one of {KindList.described()}"
+            for kind in kinds
+            if not KindList.contains(kind)
+        ]
+        if self._scan.by_id.get(row.check_id):
+            generated = self._scan.kind_cell(row.check_id)
+            if row.kind != generated:
+                problems.append(
+                    f"{row.check_id}: the Kind '{row.kind}' differs from the kinds of its tests '{generated}'"
+                )
         return problems
+
+    def kind_counts(self) -> dict[str, tuple[int, int]]:
+        """Kind -> (tests of that kind, rows that name it), every kind listed (AC-I6-14)."""
+        tests = self._scan.kinds.counts()
+        rows = self._catalog.rows()
+        return {kind: (tests[kind], sum(1 for row in rows if kind in row.kinds())) for kind in KINDS}
 
     @staticmethod
     def _test_in_named_set(row: CatalogRow, test: str) -> bool:
@@ -246,9 +328,12 @@ class CatalogCli:
             scan = CheckTestScan(self._suite_dir, self.TEST_DIRECTORIES)
             (self._suite_dir / "CATALOG.md").write_text(catalog.regenerated(scan), encoding="utf-8")
             return 0
-        problems = self.check().problems()
+        check = self.check()
+        problems = check.problems()
         for problem in problems:
             print(f"catalog: {problem}")
+        for kind, (tests, rows) in check.kind_counts().items():
+            print(f"catalog: kind {kind}: {tests} tests, {rows} rows")
         print("catalog: complete" if not problems else f"catalog: {len(problems)} problem(s)")
         return 1 if problems else 0
 

@@ -16,13 +16,15 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i5.md` - what iteration 5 changes; where it differs from
-   `/docs/design-i4.md`, `/docs/design-i3.md` or `/docs/design.md`, it wins;
-   the earlier files still hold for everything it does not change.
-4. `/docs/acceptance-i5.md` - how iteration 5 is accepted; `/docs/acceptance.md`,
-   `/docs/acceptance-i3.md` and `/docs/acceptance-i4.md` keep the checks of
-   iterations 1 .. 4, which run in the acceptance sets
-   (`/tests/acceptance/CATALOG.md` says where).
+3. `/docs/design-i6.md` - what iteration 6 changes; where it differs from
+   `/docs/design-i5.md`, `/docs/design-i4.md`, `/docs/design-i3.md` or
+   `/docs/design.md`, it wins; the earlier files still hold for everything it
+   does not change.
+4. `/docs/acceptance-i6.md` - how iteration 6 is accepted; `/docs/acceptance.md`,
+   `/docs/acceptance-i3.md`, `/docs/acceptance-i4.md` and
+   `/docs/acceptance-i5.md` keep the checks of iterations 1 .. 5, which run in
+   the acceptance sets or are checks of tools (`/tests/acceptance/CATALOG.md`
+   says where).
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -30,13 +32,18 @@ guess: file a change request (below).
 
 ## Hard rules
 
-1. **Stay inside your task.** Change only the paths listed in the task's
-   "Allowed paths". Do not refactor, rename or reformat anything else.
+1. **Stay inside your task.** Change only the paths of your brief's "Write
+   set" (the lead sets it when it plans, owner decision D-090: the task files
+   describe the result and the constraints that matter, not paths). A change
+   that the result needs but the write set does not cover is not made: ask the
+   lead, who widens the set or files a change request. Do not refactor, rename
+   or reformat anything else.
 2. **Never edit protected paths:** `/contracts/**`, `/tests/acceptance/**`,
    `/docs/**`, `AGENTS.md`, `CLAUDE.md`. They change only through the
-   documentation repository, except a path that the task lists by name in its
-   "Allowed paths" (the harness tasks of iterations 4 and 5 do): then only
-   that path, only for that task.
+   documentation repository, except a path that the brief names in its "Write
+   set" because the task's result needs it (for example `AGENTS.md` for a rule
+   of a tool, or the shared acceptance code for a runner): then only that path,
+   only for that brief.
 3. **Never weaken a check to make it pass.** Do not delete, skip, loosen or
    rewrite a failing test, lint rule, schema or limit. Fix the code. If the
    check itself is wrong, file a change request.
@@ -117,8 +124,7 @@ and a verifying agent writes a short plan before it starts too.
 
 ### Plan file
 
-`plans/<task-id>.md` is allowed for every task in addition to its allowed
-paths.
+`plans/<task-id>.md` is allowed for every brief in addition to its write set.
 
 ```
 # Plan <task-id>
@@ -255,8 +261,7 @@ Owner decisions D-082, D-083 and D-084 of the documentation repository.
 1. **Checks by service.** An agent that changed the code of a service runs,
    before the report and before each commit, `make lint-<service>` and
    `make test-<service>` of that service (every service it changed), and
-   `make boundaries-<service>` once that target exists (task T-I5-03; until
-   then `make boundaries`). It does not run the general `make lint` and
+   `make boundaries-<service>`. It does not run the general `make lint` and
    `make test`. A change of `tools` is checked by `make lint-tools` and
    `make test-tools`. If a command for the service or the mode does not exist
    yet, the general one is used: a missing tool never stops the work. A
@@ -291,9 +296,9 @@ Owner decisions D-082, D-083 and D-084 of the documentation repository.
    duration of the agents' tasks. Memory is a limit: critical when it is fully
    used for more than 5 minutes in a row. Peaks and averages are data for the
    reports, not deviations. An agent reacts only to the critical signal of the
-   monitor (`make load-wait-critical`, task T-I5-02). Until the collector and
-   the monitor exist, the rules that need them do not apply and their absence
-   stops nothing; image builds go one at a time.
+   monitor (`make load-wait-critical`). Image builds go one at a time (D-082
+   item 5) until the measurements of the time blocks (D-081) are used to
+   decide otherwise.
 
 ## Briefs for workers
 
@@ -359,10 +364,16 @@ context grow (owner request for iteration 5).
 4. **Reference, do not copy.** The brief points to a decision or a design
    section by id and heading; it copies text only where the wording is the
    requirement. The worker reads documents by section.
-5. **Write sets.** A brief lists the paths its worker may change. Two briefs
-   that run at the same time have write sets that do not overlap; shared files
-   (`Makefile`, `.github/workflows/ci.yaml`) are changed by one brief at a
-   time, and their pull requests are merged one at a time.
+5. **Write sets.** A brief lists the paths its worker may change; the lead
+   sets them from the code, and checks that each requirement of the task can be
+   met inside them (for example that a new tool is added to the scripts that
+   list the tools, and that every new check id gets its row in
+   `tests/acceptance/CATALOG.md`, D-089 and D-090). Two briefs that run at the
+   same time have write sets that do not overlap; shared files (`Makefile`,
+   `.github/workflows/ci.yaml`, the acceptance runner) are changed by one brief
+   at a time, and their pull requests are merged one at a time.
+   A brief starts with the line `Read first: tools/wait/AGENT-RULES.md`
+   (see "Rules of the tools" below).
 6. **Verifying agent.** Its brief is shorter: the task's verification
    commands that it repeats, the log paths, the success lines, nothing about
    how the work was done.
@@ -406,6 +417,44 @@ Base commit: <sha>   Head commit: <sha>
 Report what actually happened. A failed or skipped check is reported as failed
 or skipped, with the output.
 
+## Rules of the tools
+
+The rules of two tools of the development repository are kept in their own
+files and are not copied here (owner decision D-089). Read the file when its
+condition holds; the file is the rule, this list is only the pointer.
+
+| Read | When |
+| --- | --- |
+| `tools/wait/AGENT-RULES.md` (W-1 .. W-9) | Before any wait: for CI, a process, a container, a file, a probe. A brief of a worker starts with a link to it |
+| `tools/elements/CI-RULES.md` | Before a push to `main` or to `integration/**`, and before writing working files (plans, reports, state files, logs) to a branch |
+
+Consequences that the lead and the workers apply:
+
+1. **Background commands do not outlive the report.** A worker ends its
+   background commands before it reports and runs `make wait-sweep`. The lead
+   runs `make wait-sweep` after each report as a step of accepting it.
+   Leftovers, and any result `stuck`, `timeout` or `error` of a wait, are a
+   finding with its cause (item 4).
+2. **Working records go to `records/<iteration>`.** T-I6-00 creates the branch
+   `records/i6`. Plans, state files, reports, findings and push logs are
+   written there, not to `integration/i6` or `main` (a push of them would run
+   CI for nothing). The records are merged into `main` after the owner accepts
+   the iteration. Nothing is pushed to a base branch while its own push run of
+   CI is going (`wait-for ci-run`). Once, by hand, before the acceptance, the
+   cache of every image is warmed by one full run.
+3. **The lead keeps a push log** `reports/i6-pushes.md`: time, branch, commit,
+   reason, the CI run, what it built, the result. The iteration report
+   judges the effect of the rule from it.
+4. **A findings file from the first day:** `reports/i6-findings.md`, one row per
+   case with the columns: case, where found, what happened, decision, for the
+   documentation repository, **consequences** (time lost or other). The
+   iteration report is built from three files: summary, resources, findings.
+5. **`make` reports a failed recipe with exit code 2.** The real code of the
+   command (3, 4, 1 and so on) is in the line `Error N` and in the message;
+   read them before judging the result.
+6. **The load collector starts in T-I6-00**, at the start of the iteration
+   (`make load-collector-start`), and the monitor with it ("Host load" below).
+
 ## Limits on effort
 
 - Heavy jobs (image builds, the full stack, test suites, acceptance sets) run
@@ -444,10 +493,12 @@ model tokens on it (owner decision D-071).
    `timeout 900 sh -c 'until <check>; do sleep 15; done'`: the model makes no
    calls while it runs and is woken once by the notice. To wait for a line in
    a log, use one `Monitor` call with a condition and a timeout. The wait
-   targets of the development repository (`make ci-wait`,
-   `make usage-wait-stop`, `make usage-wait-resume`) carry their own timeout
-   and print only their result: they run as they are, without an outer
-   `timeout` and without a pipe (D-072).
+   targets of the development repository (`make ci-wait`, `wait-for`,
+   `make usage-wait-stop`, `make usage-wait-resume`,
+   `make load-wait-critical`) carry their own timeout and print only their
+   result: they run as they are, without an outer `timeout` and without a pipe
+   (D-072). Before any wait, read `tools/wait/AGENT-RULES.md` ("Rules of the
+   tools" below).
 2. **Output goes to a file, the context gets the result.** A command prints
    only its result: exit code, counts and the failing lines (`grep`,
    `tail -n 20`). Never `cat` a whole log, document, Makefile or contract;
@@ -473,7 +524,10 @@ model tokens on it (owner decision D-071).
    commands, agents waiting for a dead process, a model that does not answer,
    a failed subagent and a success whose output shows errors. When the owner
    asks for the status, or before the lead reports a worker as stuck, the
-   lead runs it instead of messaging the worker.
+   lead runs it instead of messaging the worker. `make agent-status` (an
+   overview for the owner) and `wait-for sweep` (a search for leftover
+   processes) are different tools and are not mixed: `agent-status` does not
+   call `sweep` (D-089 item 8).
 7. **Briefs point to the rules, they do not copy them.** A brief names the
    sections of this file the worker must read ("Briefs for workers" below)
    and quotes by number only the rule the work is most likely to break.
@@ -529,8 +583,9 @@ the iteration report.
 
 Completing an iteration. Recording the results is a mandatory step: an
 iteration is not done, and is not reported as done, until the lead has
-(1) written `reports/i<n>-summary.md` and `reports/i<n>-resources.md` with the
-final checks, the owner's acceptance and the open items; (2) updated its state
+(1) written `reports/i<n>-summary.md`, `reports/i<n>-resources.md` and
+`reports/i<n>-findings.md` with the final checks, the owner's acceptance and the
+open items; (2) updated its state
 file and `plans/lead-i<n>.md` (every step ticked or explained); (3) merged these
 records into `main`; and (4) had the documentation repository record the
 result: the iteration's status in `plan.md`, `docs/03-iterations/i<n>/results.md`,
@@ -542,14 +597,14 @@ runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
-Planning. Before it delegates anything the lead plans (`design-i5.md`,
+Planning. Before it delegates anything the lead plans (`design-i6.md`,
 "Planning duty of the lead"): `plans/lead-i<n>.md` with the plan of each work
 item, the order and the parallel sets, and `plans/briefs/` with one brief per
-agent ("Briefs for workers"). A worker is never started from a task file
-alone.
+agent ("Briefs for workers"). The paths and the files of every brief are the
+lead's decision (D-090). A worker is never started from a task file alone.
 
-Host load. Once the tools of task T-I5-02 exist, the lead (1) starts the
-collector when work starts (`make load-collector-start`; a second start does
+Host load. The lead (1) starts the collector when the iteration starts, in
+T-I6-00 (`make load-collector-start`; a second start does
 nothing) and tells the owner if `make load-collector-status` shows a cleanup
 request for old files; it never deletes them; (2) starts `make
 load-wait-critical` in the background, as it does `make usage-wait-stop`: run
@@ -605,26 +660,17 @@ The 7-day limit is shown in the status line only; no command acts on it.
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i5-build-state.md`. At milestones
+1. The lead keeps the development state in `i6-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.
 2. No polling by a model. Long commands (acceptance runs, builds, full tests)
    run in the background with a completion notice and write one summary file.
    CI of a pull request is awaited the same way: one background command
-   `make ci-wait PR=<number>` of the development repository, run as it is (no
-   outer `timeout`, no pipe), whose completion notice wakes the agent. It
-   takes the pushed commit (the local HEAD on the pull request's branch, full
-   SHA), waits with a shell loop and a timeout until the CI run of that commit
-   exists, then watches that run by its id
-   (`gh run watch <id> --exit-status`), checking every `CI_WAIT_INTERVAL`
-   seconds (5 by default), and gives up after `CI_WAIT_TIMEOUT` seconds (3600
-   by default, exit 124). It prints only its stage lines and the result, and
-   exits non-zero on failure. `gh pr checks --watch` alone is not enough right
-   after a push: the run may not exist yet, or not be listed as a check yet,
-   and the command stops at once. The output goes to a directory that exists
-   (`/tmp` may be empty after a reboot). No loops of status commands with
-   `sleep` run by the model (owner, D-065, D-071).
+   (`make ci-wait PR=<number>` or `wait-for ci-run`, as `tools/wait/AGENT-RULES.md`
+   says), run as it is (no outer `timeout`, no pipe), whose completion notice
+   wakes the agent. No loops of status commands with `sleep` run by the model
+   (owner, D-065, D-071).
 3. The usage limit is checked by the commands of `tools/usage-limit`
    (section "Usage limits" above), not by a model polling it (D-072).
 4. The lead sends messages to the documentation session only at milestones:
@@ -639,10 +685,11 @@ repository; the lead applies it, workers follow the parts that concern them):
    a summary of failures, not the whole history.
 7. Tests, builds and runs print the result and the failures only; full logs go
    to files and are read selectively.
-8. This iteration runs no acceptance set of the services and no system set:
-   its acceptance is the checks of the tools and of the images in
-   `design-i5.md`, "Which checks run when" (owner decisions D-067, D-080 and
-   the decision of 2026-12-05). Later iterations return to the selection of
-   sets by changed files.
+8. This iteration runs the checks of its own tools and of the runner, and
+   the real runs that `acceptance-i6.md` names: no system set, no `make
+   acceptance-all`, no prod acceptance and no full run of any other set (owner
+   decisions D-067, D-080 and the decision of 2026-12-06 on the composition of
+   iteration 6). The run of one service set that the acceptance names is the
+   only run of a set that the lead makes itself.
 9. Before the first heavy job: free disk with a margin, free cores, no planned
    reboots; a planned stop only at a milestone.

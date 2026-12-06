@@ -21,6 +21,8 @@ from __future__ import annotations
 import time
 from datetime import datetime
 
+import pytest
+
 from acceptance.bridge import HostBridge
 from acceptance.managementset import RUN_START, RUN_STOP, ExecutorRabbitPlayer, ManagementRuns, RunDriver
 from acceptance.polling import Poller
@@ -43,6 +45,7 @@ def _seconds_between(earlier: str, later: str) -> float:
     return (datetime.fromisoformat(later) - datetime.fromisoformat(earlier)).total_seconds()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_07_broker_back_within_the_start_timeout_the_run_reaches_running(
     runs: ManagementRuns, executor: ExecutorRabbitPlayer, driver: RunDriver, bridge: HostBridge
 ) -> None:
@@ -74,6 +77,7 @@ def test_NC_I2_07_broker_back_within_the_start_timeout_the_run_reaches_running(
     driver.finish_active()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_07_no_answer_fails_the_run_with_start_timeout_after_the_timeout(
     runs: ManagementRuns, executor: ExecutorRabbitPlayer, driver: RunDriver
 ) -> None:

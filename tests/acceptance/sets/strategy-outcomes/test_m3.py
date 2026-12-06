@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
+
 from acceptance.eventfeed import ExecutorPlayer, StoredEventReader
 from acceptance.i3runs import EventMatcher
 from acceptance.jsontypes import JsonObject
@@ -52,6 +54,7 @@ class M3Run:
         return {**payload, "event_time": event_time, "details": details}
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_11_events_on_m3_are_stored_and_returned(
     executor: ExecutorPlayer, stored: StoredEventReader, oracle_messages: list[OracleMessage]
 ) -> None:

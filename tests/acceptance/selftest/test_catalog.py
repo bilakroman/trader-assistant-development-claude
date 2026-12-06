@@ -6,6 +6,8 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
+
 from acceptance.setcatalog import AcceptanceIds, CatalogCheck, CatalogCli, CatalogFile, CheckTestScan
 
 
@@ -13,12 +15,14 @@ def _known(docs_dir: Path) -> set[str]:
     return AcceptanceIds.of(sorted(docs_dir.glob("*.md")))
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_06_catalog_is_complete(suite_dir: Path, docs_dir: Path) -> None:
     """CATALOG.md lists every id of the acceptance documents with its set and tests or gate step."""
     problems = CatalogCli(suite_dir, docs_dir).check().problems()
     assert problems == [], "\n".join(problems)
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_06_missing_id_fails(suite_dir: Path, docs_dir: Path, tmp_path: Path) -> None:
     """A temporary copy of the catalog with one id removed fails the self-check."""
     copy = tmp_path / "CATALOG.md"
@@ -34,6 +38,7 @@ def test_AC_I4_06_missing_id_fails(suite_dir: Path, docs_dir: Path, tmp_path: Pa
     assert "id NC-I2-05 has no row in CATALOG.md" in check.problems()
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_06_test_with_unknown_id_fails(suite_dir: Path, docs_dir: Path, tmp_path: Path) -> None:
     """A test that names an id the documents do not have fails the self-check."""
     shutil.copytree(suite_dir / "sets", tmp_path / "sets")
@@ -49,6 +54,7 @@ def test_AC_I4_06_test_with_unknown_id_fails(suite_dir: Path, docs_dir: Path, tm
     assert any("names the unknown id AC-I9-99" in problem for problem in problems), problems
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_06_not_moved_marker_is_refused(suite_dir: Path, docs_dir: Path, tmp_path: Path) -> None:
     """The iteration 3 suite is gone: a row marked `not moved yet` fails the self-check."""
     copy = tmp_path / "CATALOG.md"
@@ -71,6 +77,7 @@ def test_AC_I4_06_not_moved_marker_is_refused(suite_dir: Path, docs_dir: Path, t
     assert "AC-I3-17: marked 'not moved yet' but the iteration 3 suite is gone" in check.problems()
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_06_ids_of_a_range_and_of_iteration_1_are_known(
     suite_dir: Path, docs_dir: Path, tmp_path: Path
 ) -> None:

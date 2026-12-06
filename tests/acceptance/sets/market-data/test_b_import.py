@@ -126,6 +126,7 @@ def scenario(set_settings: SetSettings, market_host: MarketDataHost) -> ImportSc
     )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_02_import_idempotent_and_replace(set_settings: SetSettings, scenario: ImportScenario) -> None:
     """Import twice, change one price, then --replace: counts, idempotence, import_files, memory."""
     eur = FixtureFile(set_settings.fixture_dir / EURUSD_FILE)
@@ -210,6 +211,7 @@ def refusing_replay(market_host: MarketDataHost) -> MarketDataHost:
     return market_host
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_03_import_failures(
     set_settings: SetSettings, scenario: ImportScenario, refusing_replay: MarketDataHost
 ) -> None:

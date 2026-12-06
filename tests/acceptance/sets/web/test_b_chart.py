@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.markers import MarkerAssertions
 from acceptance.pagesync import ChartSync, ReloadedHistory
@@ -66,6 +68,7 @@ def _times(events: list[dict[str, object]]) -> list[str]:
     return [str(event["event_time"]) for event in events]
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I1_02_chart_with_history_synthetic_label_connected(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:
@@ -86,6 +89,7 @@ def test_AC_I1_02_chart_with_history_synthetic_label_connected(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I1_03_live_updates_without_reload(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:
@@ -127,6 +131,7 @@ def test_AC_I1_03_live_updates_without_reload(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_05_every_timeframe_shows_its_history_and_m5_is_live(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:
@@ -167,6 +172,7 @@ def _equals_rest_and_events(page: ChartPage, gateway: StubGateway, run_id: str) 
     assert len(set(shown.marker_times)) == len(shown.marker_times), f"duplicates: {shown.marker_times}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_10_page_reconnects_without_reload_after_a_restart_and_an_overflow(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -185,6 +191,7 @@ def test_AC_I2_10_page_reconnects_without_reload_after_a_restart_and_an_overflow
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_21_sections_freshness_remembered_timeframe_and_time_zone(
     browser: BrowserSession, gateway: StubGateway, set_settings: SetSettings
 ) -> None:

@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from acceptance.hostfacts import HostFacts
 from acceptance.jsontypes import JsonObject
 from acceptance.portplan import PortPlan
@@ -73,6 +75,7 @@ class BuiltServices:
         }
 
 
+@pytest.mark.kind("prod")
 def test_AC_I4_02_image_names_shared_by_the_projects(host_facts: HostFacts) -> None:
     """Built services name trader-assistant/<service>:local in both projects; no project-named image."""
     working = BuiltServices(host_facts.json("config-working.json"))
@@ -94,6 +97,7 @@ def test_AC_I4_02_image_names_shared_by_the_projects(host_facts: HostFacts) -> N
     )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_01_test_project_never_touches_the_working_project(host_facts: HostFacts) -> None:
     """A test project never touches the working project; test ports are working ports + 10000; clean-test."""
     init = json.loads(host_facts.text("test-init-exit.json"))

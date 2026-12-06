@@ -22,6 +22,8 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+import pytest
+
 from acceptance.account import ThrowawayAccount
 from acceptance.contracts import ContractValidator
 from acceptance.gatewayset import GatewayLogReader, GatewayOperations
@@ -71,6 +73,7 @@ class CookieAttributes:
         return self.name == SESSION_COOKIE and self.value != "" and self.flags.get("max-age") != "0"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_02_without_a_session_every_operation_and_the_upgrade_are_refused(
     set_settings: SetSettings, anonymous: GatewayApi, stubs: dict[str, StubClient]
 ) -> None:
@@ -96,6 +99,7 @@ def test_AC_I2_02_without_a_session_every_operation_and_the_upgrade_are_refused(
     assert not any(forwarded.values()), f"requests without a session reached the services: {forwarded}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_03_login_sets_a_hardened_cookie_and_a_wrong_password_none(
     validator: ContractValidator,
     anonymous: GatewayApi,
@@ -126,6 +130,7 @@ def test_AC_I2_03_login_sets_a_hardened_cookie_and_a_wrong_password_none(
     assert not log.mentions(account.wrong_password), "the wrong password was logged"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_04_idle_timeout_open_connection_expiry_and_logout(
     validator: ContractValidator,
     anonymous: GatewayApi,

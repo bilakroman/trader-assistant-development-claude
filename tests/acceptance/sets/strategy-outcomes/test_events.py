@@ -17,6 +17,8 @@ from __future__ import annotations
 import time
 import uuid
 
+import pytest
+
 from acceptance.bridge import HostBridge
 from acceptance.eventfeed import ExecutorPlayer, StoredEventReader
 from acceptance.i3runs import EventMatcher, StoredEventChecks
@@ -33,6 +35,7 @@ EVENTS_BEFORE_STOP = 10
 EVENTS_WHILE_STOPPED = 10
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_11_stored_events_equal_the_oracle(
     executor: ExecutorPlayer, stored: StoredEventReader, oracle_messages: list[OracleMessage]
 ) -> None:
@@ -56,6 +59,7 @@ def test_AC_I3_11_stored_events_equal_the_oracle(
     assert seen_types >= EVENT_TYPES, f"event types never stored: {sorted(EVENT_TYPES - seen_types)}"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_05_worker_stopped_every_event_stored_once(
     set_settings: SetSettings,
     executor: ExecutorPlayer,

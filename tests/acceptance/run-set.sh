@@ -3,6 +3,9 @@
 #
 # Usage: run-set.sh <set>            build, start the set's project, run its checks, stop and remove the project
 #        run-set.sh --remove <set>   remove a project kept with ACCEPTANCE_KEEP_STACK=1
+#        run-set.sh --dev <service>  the dev run of one service (docs/design-i6.md, item 12; DEV-RUN.md): the set of
+#                                    the service in ta-test-<set>, the service on its permanent dev image (not built),
+#                                    the checks of the kinds behaviour and dev only, `compose-check --service`
 #
 # A service set runs in its own Compose project ta-test-<set>: deploy/compose.yaml, sets/common/compose.service-set.yaml
 # (no host port, local logs, the stubs) and sets/<set>/compose.yaml, on throwaway secrets in the run directory. The
@@ -21,7 +24,9 @@
 # `set_finish` in a container without network, on the facts only).
 #
 # Output: per-check results and failures on the console; tests/acceptance/.runs/<set>/summary.txt and the full logs
-# next to it (logs/, facts/, results.jsonl, checks.txt, failures.txt, load.log).
+# next to it (logs/, facts/, results.jsonl, checks.txt, failures.txt, load.log), the journal of named blocks journal.csv
+# and the time of every check durations.txt (JOURNAL.md); a copy of the journal, the durations and the summary goes to
+# the history ${RUN_HISTORY_DIR:-~/.claude/run-history}/<set>/<run id>/, which no tool removes.
 # Environment: ACCEPTANCE_KEEP_STACK=1 keeps the project for debugging; ACCEPTANCE_FORCE_FAIL=1 makes the check
 # AC-I4-05 fail on purpose; ACCEPTANCE_LINT_DONE=1 skips the lint of the acceptance code (run-sets.sh lints once).
 set -uo pipefail
@@ -31,6 +36,10 @@ set -uo pipefail
 if [[ -z "${RUN_SET_SIGNALS_RESET:-}" ]] && env --default-signal=INT true 2>/dev/null; then
   RUN_SET_SIGNALS_RESET=1 exec env --default-signal=INT,TERM bash "${BASH_SOURCE[0]}" "$@"
 fi
+
+# The run's own output: a signal handled while a step runs would otherwise write the lines of interrupt and on_exit
+# into that step's log (the redirection of the `step` call).
+exec {RUN_OUT}>&1 {RUN_ERR}>&2
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ACCEPTANCE_DIR="${ROOT}/tests/acceptance"
@@ -42,6 +51,8 @@ TEST_PORT_OFFSET=10000
 PROJECT_LABEL="com.docker.compose.project"
 SERVICE_LABEL="com.docker.compose.service"
 WAIT_READY_S=300
+STEP_STOP_S=10
+STEP_STOP_POLL_S=0.2
 CHECK_TIMEOUT_S=2400
 SAMPLE_INTERVAL_S=15
 BRIDGE_POLL_S=0.5
@@ -64,10 +75,71 @@ is_known() {
 
 # --- arguments: nothing touches Docker before the set name is known (NC-I4-03) --------------------------------------
 REMOVE_ONLY=0
-if [[ "${1:-}" == "--remove" ]]; then
-  REMOVE_ONLY=1
-  shift
-fi
+DEV_SERVICE=""
+# The dev run (item 12 of docs/design-i6.md): the kinds it runs, the host load above which it does not start (D-082),
+# the overlay that puts the permanent dev image in place of the prod image without a build.
+DEV_KINDS="behaviour,dev"
+DEV_LOAD_MAX=5
+DEV_LOAD_FILE="${ACCEPTANCE_LOADAVG_FILE:-/proc/loadavg}"
+DEV_OVERLAY_DIR="${ROOT}/deploy/dev"
+DEV_RUN_OVERLAY="${SETS_DIR}/common/compose.dev-run.yaml"
+
+# The sets whose SET_SERVICES name the service as a word (a stub is stub-<service>, another word).
+sets_of_service() {
+  local file
+  for file in "${SETS_DIR}"/*/set.env; do
+    (
+      # shellcheck source=sets/strategy-outcomes/set.env
+      source "${file}"
+      [[ "${SET_MODE}" == service && " ${SET_SERVICES} " == *" $1 "* ]] && basename "$(dirname "${file}")"
+    )
+  done
+  return 0
+}
+
+# The services that have a dev overlay (deploy/dev/<service>.yaml) and one service set: the services of the dev run.
+dev_services() {
+  local file service
+  for file in "${DEV_OVERLAY_DIR}"/*.yaml; do
+    service="$(basename "${file}" .yaml)"
+    [[ "$(sets_of_service "${service}" | wc -l)" -eq 1 ]] && echo "${service}"
+  done
+  return 0
+}
+
+# The host load rule (D-082): the dev run does not start above load 5.
+dev_load_allows() {
+  local load
+  read -r load _ <"${DEV_LOAD_FILE}" || { echo "cannot read the host load from ${DEV_LOAD_FILE}" >&2; return 1; }
+  if awk -v load="${load}" -v max="${DEV_LOAD_MAX}" 'BEGIN { exit !(load > max) }'; then
+    echo "refused: the host load is ${load} (1-minute average), above ${DEV_LOAD_MAX} (D-082); start again when it is lower" >&2
+    return 1
+  fi
+  return 0
+}
+
+case "${1:-}" in
+  --remove)
+    REMOVE_ONLY=1
+    shift
+    ;;
+  --dev)
+    DEV_SERVICE="${2:-}"
+    if [[ -z "${DEV_SERVICE}" || -z "$(dev_services | grep -Fx -- "${DEV_SERVICE}")" ]]; then
+      echo "usage: run-set.sh --dev <service>; unknown service '${DEV_SERVICE}'" >&2
+      echo "services of the dev run: $(dev_services | tr '\n' ' ')" >&2
+      exit "${EXIT_USAGE}"
+    fi
+    dev_load_allows || exit 1
+    DEV_IMAGE="trader-assistant/${DEV_SERVICE}:dev"
+    if ! DEV_IMAGE_ID="$(docker image inspect -f '{{.Id}}' "${DEV_IMAGE}" 2>/dev/null)"; then
+      echo "the permanent dev image ${DEV_IMAGE} does not exist; the dev run does not build it." >&2
+      echo "build it with the dev stack first: make dev-up SERVICES=${DEV_SERVICE} (then make dev-down)" >&2
+      exit 1
+    fi
+    set -- "$(sets_of_service "${DEV_SERVICE}")"
+    ;;
+esac
 SET="${1:-}"
 if [[ -z "${SET}" ]]; then
   echo "usage: run-set.sh [--remove] <set>" >&2
@@ -89,6 +161,8 @@ if [[ -f "${SET_DIR}/ops.sh" ]]; then
   # shellcheck source=sets/strategy-outcomes/ops.sh
   source "${SET_DIR}/ops.sh"
 fi
+# shellcheck source=sets/common/ops.sh
+source "${SETS_DIR}/common/ops.sh"
 
 if [[ "${SET_MODE}" == system ]]; then PROJECT="${SYSTEM_PROJECT}"; else PROJECT="ta-test-${SET}"; fi
 # The guard of the set runner: only test projects (tools/stack/guard.sh does not know ta-test-<set> names, CR-T-I4-04-1).
@@ -97,12 +171,25 @@ if [[ ! "${PROJECT}" =~ ${TEST_PROJECT_PATTERN} || "${PROJECT}" == trader-assist
   exit "${EXIT_USAGE}"
 fi
 
-RUN_DIR="${ACCEPTANCE_DIR}/.runs/${SET}"
+# The name of the run: the set, or dev-<service> for the dev run (its run directory and its history).
+RUN_NAME="${SET}"
+[[ -n "${DEV_SERVICE}" ]] && RUN_NAME="dev-${DEV_SERVICE}"
+RUN_DIR="${ACCEPTANCE_DIR}/.runs/${RUN_NAME}"
 LOGS="${RUN_DIR}/logs"
 FACTS="${RUN_DIR}/facts"
 SECRETS="${RUN_DIR}/secrets"
 BRIDGE="${RUN_DIR}/bridge"
 SUMMARY="${RUN_DIR}/summary.txt"
+JOURNAL="${RUN_DIR}/journal.csv"
+DURATIONS="${RUN_DIR}/durations.txt"
+# shellcheck source=journal.sh
+source "${ACCEPTANCE_DIR}/journal.sh"
+# The block of the journal of each stage of `step` (journal-blocks.txt).
+declare -A JOURNAL_STAGE_BLOCKS=(
+  [leftover]=leftover-removal [build]=image-build [lint]=acceptance-lint [secrets]=secrets [prepare]=prepare
+  [start]=start [ready]=wait-ready [compose-check]=compose-check [checks]=checks:main [host-checks]=checks:host [finish]=finish
+  [final-checks]=checks:final
+)
 
 # --- the Compose command line of the project ---------------------------------------------------------------------------
 # The checks run against the configuration of deploy/.env.example plus the set's own; nothing comes from the shell.
@@ -138,6 +225,13 @@ else
   PROFILES+=(--profile stubs)
 fi
 COMPOSE_FILES+=(-f "${SET_DIR}/compose.yaml")
+if [[ -n "${DEV_SERVICE}" ]]; then
+  # The dev overlay of the service with the working copy of this runner mounted where the dev image needs it, then
+  # the overlay of the dev run that takes the build away: the permanent dev image is used as it is.
+  dev_source_variable="DEV_SRC_$(tr 'a-z-' 'A-Z_' <<<"${DEV_SERVICE}")"
+  export "${dev_source_variable}=${ROOT}"
+  COMPOSE_FILES+=(-f "${DEV_OVERLAY_DIR}/${DEV_SERVICE}.yaml" -f "${DEV_RUN_OVERLAY}")
+fi
 COMPOSE_CMD=(docker compose -p "${PROJECT}" --project-directory "${ROOT}/deploy" "${COMPOSE_FILES[@]}"
   --env-file "${ROOT}/deploy/.env.example" "${PROFILES[@]}")
 CHECK_CMD=("${COMPOSE_CMD[@]}" --profile acceptance)
@@ -178,6 +272,8 @@ fi
 
 # --- state of the run ------------------------------------------------------------------------------------------------
 STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+RUN_ID="$(date -u -d "${STARTED_AT}" +%Y%m%dT%H%M%SZ)-${RUN_NAME}"
+HISTORY_DIR="${RUN_HISTORY_DIR:-${HOME:-}/.claude/run-history}/${RUN_NAME}/${RUN_ID}"
 STARTED_S="${SECONDS}"
 STAGE="prepare"
 STATUS=1
@@ -188,19 +284,94 @@ BACKGROUND=()
 rm -rf "${RUN_DIR}"
 mkdir -p "${LOGS}" "${FACTS}" "${SECRETS}" "${BRIDGE}" "${RUN_DIR}/data" "${RUN_DIR}/stubs" "${RUN_DIR}/account"
 chmod 700 "${SECRETS}" "${RUN_DIR}/account"
+journal_init "${JOURNAL}" "${RUN_ID}" "${SET}" "${LOGS}/journal.log"
 
 # step NAME COMMAND...: a long step in the background, so that SIGINT and SIGTERM are handled at once (bash runs a trap
-# only after a foreground command ends, but `wait` returns as soon as a trapped signal arrives).
+# only after a foreground command ends, but `wait` returns as soon as a trapped signal arrives). The step is a block of
+# the journal; a signal leaves it open and on_exit closes it. The step runs in its own process group (job control only
+# for its start), so that on_exit stops every process of it - also the `docker compose` under a shell function - before
+# the project is removed (NC-I6-01); its stdin is /dev/null, as for any background command without job control.
 step() {
-  local code
+  local code block
   STAGE="$1"
   shift
-  "$@" &
+  block="${JOURNAL_STAGE_BLOCKS[${STAGE}]:-${STAGE}}"
+  journal_begin "${block}"
+  set -m
+  "$@" </dev/null {RUN_OUT}>&- {RUN_ERR}>&- &
   CHILD=$!
+  set +m
   wait "${CHILD}"
   code=$?
   CHILD=""
+  journal_end "${block}" "$(journal_result "${code}")"
   return "${code}"
+}
+
+journal_result() { if (($1 == 0)); then echo ok; else echo failed; fi; }
+
+# --- the dev run: its image, its build, its container rules, its facts ----------------------------------------------
+DEV_FACTS="${RUN_DIR}/dev-run.txt"
+
+# The images of the set except the service's own: the service runs from its permanent dev image, which is only
+# looked up (its id before and after), never built (AC-I6-15).
+dev_build() {
+  local name others=() id
+  for name in ${SET_BUILD}; do [[ "${name}" == "${DEV_SERVICE}" ]] || others+=("${name}"); done
+  id="$(docker image inspect -f '{{.Id}}' "${DEV_IMAGE}")" || return 1
+  echo "dev image ${DEV_IMAGE} ${id}: present, not built"
+  set_compose build "${others[@]}" acceptance || return 1
+  id="$(docker image inspect -f '{{.Id}}' "${DEV_IMAGE}")" || return 1
+  [[ "${id}" == "${DEV_IMAGE_ID}" ]] || { echo "the dev image changed during the build: ${id}"; return 1; }
+  echo "dev image ${DEV_IMAGE} ${id}: unchanged after the build"
+}
+
+# The container rules of the service's containers on the configuration of the dev run (docs/design-i6.md, item 10);
+# the tool needs only the standard library, so it runs in the acceptance image, without network.
+dev_compose_check() {
+  local config service code=0
+  config="$(mktemp)"
+  set_compose config --format json >"${config}" || { rm -f "${config}"; return 1; }
+  for service in ${SET_SERVICES}; do
+    [[ "${service}" == stub-* ]] && continue
+    echo "compose-check --service ${service}"
+    docker run --rm -i --network none --user "${ACCEPTANCE_USER}" -e PYTHONDONTWRITEBYTECODE=1 \
+      -v "${ROOT}/tools/compose-check:/app:ro" -w /app "${ACCEPTANCE_IMAGE}" python -m compose_check --service "${service}" \
+      <"${config}" || code=1
+  done
+  rm -f "${config}"
+  return "${code}"
+}
+
+# The image every started container of the service runs: the dev image of the dev stack, by id (AC-I6-15).
+dev_image_used() {
+  local id service image ok=0
+  {
+    echo "service: ${DEV_SERVICE}"
+    echo "set: ${SET}"
+    echo "dev image: ${DEV_IMAGE} ${DEV_IMAGE_ID}"
+    for id in $(docker ps -q --filter "label=${PROJECT_LABEL}=${PROJECT}"); do
+      service="$(docker inspect -f "{{index .Config.Labels \"${SERVICE_LABEL}\"}}" "${id}")"
+      image="$(docker inspect -f '{{.Image}}' "${id}")"
+      [[ " ${SET_SERVICES} " == *" ${service} "* && "${service}" != stub-* ]] || continue
+      if [[ "${image}" == "${DEV_IMAGE_ID}" ]]; then
+        echo "container ${service}: ${image} (the dev image)"
+      else
+        echo "container ${service}: ${image} (NOT the dev image)"
+        ok=1
+      fi
+    done
+  } >>"${DEV_FACTS}"
+  return "${ok}"
+}
+
+# The kinds of the tests that ran and of those left out (kinds.txt of the checks), counted.
+dev_kind_counts() {
+  local listing="${RUN_DIR}/kinds.txt"
+  [[ -f "${listing}" ]] || { echo "kinds: no listing (the checks did not start)"; return 0; }
+  awk '{ count[$1 " " $2]++ } END { for (key in count) print key ": " count[key] }' "${listing}" | sort |
+    sed 's/^/kinds /'
+  echo "tests: ${listing#"${ROOT}"/}"
 }
 
 # --- facts and operations for the checks -----------------------------------------------------------------------------
@@ -218,7 +389,7 @@ SET_OPS[collect-containers]="collect_containers"
 # that is not a plain KEY=VALUE pair (no blanks, no shell characters) is rejected and logged, never evaluated.
 BRIDGE_ARGUMENT_PATTERN='^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.:,/+=-]*$'
 bridge_loop() {
-  local request name code line
+  local request name code line block
   local -a arguments
   while [[ ! -e "${RUN_DIR}/bridge.stop" ]]; do
     for request in "${BRIDGE}"/*.request; do
@@ -236,8 +407,11 @@ bridge_loop() {
       rm -f "${request}"
       if [[ -n "${SET_OPS[${name}]:-}" ]]; then
         echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]} ${arguments[*]}" >>"${LOGS}/bridge.log"
+        block="$(journal_operation_block "${name}")"
+        journal_begin "${block}"
         eval "${SET_OPS[${name}]}" '"${arguments[@]}"' >>"${LOGS}/bridge.log" 2>&1
         code=$?
+        journal_end "${block}" "$(journal_result "${code}")"
       else
         echo "$(date -u +%H:%M:%S) unknown operation ${name}" >>"${LOGS}/bridge.log"
         code=127
@@ -300,13 +474,42 @@ write_summary() {
   } >"${SUMMARY}"
 }
 
+# The result of the blocks a run leaves open at its exit (NC-I6-01).
+open_blocks_result() {
+  if [[ -n "${INTERRUPTED}" ]]; then
+    echo interrupted
+  else
+    journal_result "${STATUS}"
+  fi
+}
+
+# A live (not zombie) process of the process group of the step?
+step_group_alive() {
+  ps -e -o pgid=,stat= | awk -v group="$1" '$1 == group && $2 !~ /^Z/ { found = 1 } END { exit !found }'
+}
+
+# Stop the running step: TERM to its whole process group, at most STEP_STOP_S for it to end, then KILL.
+stop_step() {
+  local deadline=$((SECONDS + STEP_STOP_S))
+  [[ -n "${CHILD}" ]] || return 0
+  kill -TERM -- "-${CHILD}" 2>/dev/null
+  while step_group_alive "${CHILD}" && ((SECONDS < deadline)); do sleep "${STEP_STOP_POLL_S}"; done
+  step_group_alive "${CHILD}" && kill -KILL -- "-${CHILD}" 2>/dev/null
+  wait "${CHILD}" 2>/dev/null
+  return 0
+}
+
 on_exit() {
   local job leftovers="" kept=0
   trap - EXIT INT TERM
-  [[ -n "${CHILD}" ]] && kill -TERM "${CHILD}" 2>/dev/null
+  exec >&"${RUN_OUT}" 2>&"${RUN_ERR}"
+  stop_step
   touch "${RUN_DIR}/bridge.stop"
   for job in "${BACKGROUND[@]}"; do kill "${job}" 2>/dev/null; done
   wait 2>/dev/null
+  journal_close_open "$(open_blocks_result)"
+  journal_checks "${RUN_DIR}/checks.txt"
+  journal_begin stop-cleanup
   set_compose logs --no-color --timestamps >"${LOGS}/compose.log" 2>&1
   if [[ "${ACCEPTANCE_KEEP_STACK:-0}" == 1 ]]; then
     kept=1
@@ -319,7 +522,14 @@ on_exit() {
       STATUS=1
     fi
   fi
+  journal_end stop-cleanup "$([[ -z "${leftovers}" ]] && echo ok || echo failed)"
+  journal_durations "${DURATIONS}" "${LOGS}/pytest.log" "${LOGS}/pytest-host.log" "${LOGS}/pytest-final.log"
   write_summary "${leftovers}" "${kept}"
+  if [[ -n "${DEV_SERVICE}" ]]; then
+    dev_kind_counts >>"${DEV_FACTS}"
+    say "dev run of ${DEV_SERVICE}:"
+    cat "${DEV_FACTS}"
+  fi
   [[ -f "${RUN_DIR}/checks.txt" ]] && cat "${RUN_DIR}/checks.txt"
   if [[ -s "${RUN_DIR}/failures.txt" ]]; then
     say "failures:"
@@ -327,12 +537,18 @@ on_exit() {
   fi
   say "${SET}: $(sed -n 's/^result: //p' "${SUMMARY}"), $(sed -n 's/^duration: //p' "${SUMMARY}")"
   say "summary: ${SUMMARY#"${ROOT}"/}"
+  if journal_history "${HISTORY_DIR}" "${JOURNAL}" "${DURATIONS}" "${SUMMARY}"; then
+    say "run ${RUN_ID}: journal ${JOURNAL#"${ROOT}"/}, history ${HISTORY_DIR}"
+  else
+    say "run ${RUN_ID}: journal ${JOURNAL#"${ROOT}"/}, history not written (${LOGS#"${ROOT}"/}/journal.log)"
+  fi
   exit "${STATUS}"
 }
 
 interrupt() {
   INTERRUPTED="$1"
   STATUS="$2"
+  exec >&"${RUN_OUT}" 2>&"${RUN_ERR}"
   say "interrupted by ${INTERRUPTED} during ${STAGE}"
   exit "${STATUS}"
 }
@@ -366,6 +582,8 @@ say "${SET}: building images"
 if [[ "${SET_MODE}" == system ]]; then
   step build set_compose build >"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
   step build "${CHECK_CMD[@]}" build acceptance >>"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
+elif [[ -n "${DEV_SERVICE}" ]]; then
+  step build dev_build >"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
 else
   # shellcheck disable=SC2086
   step build set_compose build ${SET_BUILD} acceptance >"${LOGS}/build.log" 2>&1 || fail "${LOGS}/build.log" "build failed"
@@ -373,6 +591,12 @@ fi
 if [[ "${ACCEPTANCE_LINT_DONE:-0}" != 1 ]]; then
   step lint set_compose run --rm --no-deps -T acceptance sh /acceptance/lint.sh >"${LOGS}/lint.log" 2>&1 ||
     fail "${LOGS}/lint.log" "lint of the acceptance code failed"
+fi
+
+if [[ -n "${DEV_SERVICE}" ]]; then
+  say "dev run of ${DEV_SERVICE}: compose-check of the set's services"
+  step compose-check dev_compose_check >"${LOGS}/compose-check.log" 2>&1 ||
+    fail "${LOGS}/compose-check.log" "compose-check of the dev configuration failed"
 fi
 
 # --- 3. throwaway secrets (and the application account of the system set, or of a set whose checks run a Makefile
@@ -400,13 +624,21 @@ export WAIT_TIMEOUT_S="${WAIT_READY_S}"
 if declare -F set_start >/dev/null; then
   step start set_start >"${LOGS}/up.log" 2>&1 || fail "${LOGS}/up.log" "the set did not start"
 else
+  # The dev run never builds: the service's image is the permanent dev image, the others were built above.
+  UP_OPTIONS=()
+  [[ -n "${DEV_SERVICE}" ]] && UP_OPTIONS=(--no-build)
   # shellcheck disable=SC2086
-  step start set_compose up -d ${SET_SERVICES} >"${LOGS}/up.log" 2>&1 || fail "${LOGS}/up.log" "the set did not start"
+  step start set_compose up -d "${UP_OPTIONS[@]}" ${SET_SERVICES} >"${LOGS}/up.log" 2>&1 ||
+    fail "${LOGS}/up.log" "the set did not start"
   step ready "${ROOT}/deploy/wait-ready.sh" >>"${LOGS}/up.log" 2>&1 ||
     fail "${LOGS}/up.log" "the set did not become ready"
 fi
 collect_containers
 cp "${FACTS}/containers.txt" "${FACTS}/containers-at-start.txt"
+if [[ -n "${DEV_SERVICE}" ]]; then
+  dev_image_used || fail "${DEV_FACTS}" "a container of ${DEV_SERVICE} does not run the dev image ${DEV_IMAGE_ID}"
+  say "dev run of ${DEV_SERVICE}: the containers run the dev image ${DEV_IMAGE_ID}"
+fi
 
 # --- 5. checks -------------------------------------------------------------------------------------------------------
 bridge_loop &
@@ -415,17 +647,21 @@ stub_urls=""
 for service in ${SET_SERVICES}; do
   [[ "${service}" == stub-* ]] && stub_urls+="${stub_urls:+,}${service#stub-}=http://${service#stub-}:8080"
 done
-PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN)
-CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py)
+PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN
+  --durations=0 --durations-min=0)
+CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_service_isolation.py sets/common/test_set_end.py)
 if [[ "${SET_MODE}" == system ]]; then
   # The system set has no stub and is not a row of the isolation table (AC-I4-03): of the closing checks it runs the
   # validation of everything observed (AC-I4-14).
   CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py::test_AC_I4_14_observed_payloads_validate)
 fi
 for extra in ${SET_HOST_CHECKS:-} ${SET_FINAL_CHECKS:-}; do PYTEST+=("--ignore=${extra}"); done
-say "${SET}: running the checks"
+# The dev run selects the kinds behaviour and dev (sets/conftest.py, acceptance/kindselection.py); a set run all.
+KIND_OPTIONS=()
+[[ -n "${DEV_SERVICE}" ]] && KIND_OPTIONS=(-e "ACCEPTANCE_KINDS=${DEV_KINDS}")
+say "${SET}: running the checks${DEV_SERVICE:+ of the kinds ${DEV_KINDS}}"
 step checks timeout "${CHECK_TIMEOUT_S}" "${CHECK_CMD[@]}" run --rm --no-deps -T -e "SET_STUB_URLS=${stub_urls}" \
-  acceptance "${PYTEST[@]}" "${CHECK_PATHS[@]}" >"${LOGS}/pytest.log" 2>&1
+  "${KIND_OPTIONS[@]}" acceptance "${PYTEST[@]}" "${CHECK_PATHS[@]}" >"${LOGS}/pytest.log" 2>&1
 code=$?
 STAGE="checks finished"
 if ((code == NO_TESTS_COLLECTED)); then

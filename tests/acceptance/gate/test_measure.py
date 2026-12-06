@@ -9,10 +9,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
+
 from acceptance.hostfacts import HostFacts
 from acceptance.measurecheck import MeasureVerdict
 
 
+@pytest.mark.kind("tool")
 def test_AC_I2_15_limits_of_design_and_no_container_above_its_memory() -> None:
     """After 10 minutes with an active run every container has its limits and stays within its memory."""
     problems = MeasureVerdict(HostFacts(Path(os.environ["MEASURE_FACTS_DIR"]))).problems()

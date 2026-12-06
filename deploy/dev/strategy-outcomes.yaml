@@ -1,0 +1,25 @@
+# Dev run of strategy-outcomes and its worker from the working copy DEV_SRC_STRATEGY_OUTCOMES (docs/design-i6.md, TD-6 (a)).
+# The image trader-assistant/strategy-outcomes:dev is the stage devrun of the service Dockerfile; the code is bind-mounted over
+# /app, the cache directory /app/var is a tmpfs (the root file system stays read-only). No mem_limit, no cpus.
+# Apply a change: tools/stack/dev-apply/php.sh <service>; see deploy/dev/strategy-outcomes.md.
+x-strategy-outcomes-dev: &strategy-outcomes-dev
+  image: trader-assistant/strategy-outcomes:dev
+  pull_policy: never
+  build:
+    context: ${DEV_SRC_STRATEGY_OUTCOMES:?set by make dev-up}/services/strategy-outcomes
+    target: devrun
+  environment:
+    LOG_LEVEL: debug
+  tmpfs:
+    - /app/var:mode=1777
+  volumes:
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/src:/app/src:ro
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/bin:/app/bin:ro
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/config:/app/config:ro
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/public:/app/public:ro
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/migrations:/app/migrations:ro
+    - ${DEV_SRC_STRATEGY_OUTCOMES:?}/services/strategy-outcomes/composer.json:/app/composer.json:ro
+
+services:
+  strategy-outcomes: *strategy-outcomes-dev
+  strategy-outcomes-worker: *strategy-outcomes-dev

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from acceptance.bridge import HostBridge
 from acceptance.hostfacts import HostFacts
 from acceptance.polling_http import HealthProbe
@@ -53,6 +55,7 @@ class StartLog:
         return str(entry.get(LEVEL_FIELD, "")).lower() not in QUIET_LEVELS
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_11_default_timeframe_m3_is_accepted_and_an_unknown_value_refused(
     bridge: HostBridge, host_facts: HostFacts, management_ready: HealthProbe
 ) -> None:

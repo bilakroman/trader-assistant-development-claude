@@ -69,6 +69,7 @@ def recording(
     return watcher.watch()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_04_replay_start(recording: ReplayRecording, eurusd: CsvFixture) -> None:
     """Source state, first candle, histdata candles without volume, served = published, rate."""
     first = recording.first_source
@@ -92,6 +93,7 @@ def test_AC_I3_04_replay_start(recording: ReplayRecording, eurusd: CsvFixture) -
     ReplayRules.rate_within_tolerance(recording, RATE)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_05_history_limited_to_cursor(
     recording: ReplayRecording, eurusd: CsvFixture, oracle: StreamOracle, market_api: GatewayApi
 ) -> None:
@@ -112,6 +114,7 @@ def test_AC_I3_05_history_limited_to_cursor(
     assert (unknown.status_code, unknown.body.get("code")) == (404, "NOT_FOUND"), unknown.body
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_06_aggregation_with_gaps(
     recording: ReplayRecording, reader: CandleReader, oracle: StreamOracle, sources: SourceReader
 ) -> None:
@@ -125,6 +128,7 @@ def test_AC_I3_06_aggregation_with_gaps(
         assert all(item["is_closed"] for item in served), f"{timeframe}: a candle is still open"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_07_stream_rules(recording: ReplayRecording, oracle: StreamOracle) -> None:
     """Stream rules on market.candles.v1 over the whole replay."""
     messages = recording.messages
@@ -138,6 +142,7 @@ def test_AC_I3_07_stream_rules(recording: ReplayRecording, oracle: StreamOracle)
     StreamRules.aggregate_closes_after_its_minutes(messages)
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_05_internal_endpoint_errors(
     recording: ReplayRecording, internal: ImportedReader, eurusd: CsvFixture
 ) -> None:
@@ -164,6 +169,7 @@ def oracle_with_m3(eurusd: CsvFixture) -> StreamOracle:
     return StreamOracle(eurusd.rows, AGGREGATED_WITH_M3)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_08_m3_on_the_stream(recording: ReplayRecording, oracle_with_m3: StreamOracle) -> None:
     """market.candles.v1 from the first message: closed M3 = oracle, aligned, M3 M5 M15 H1 after each M1."""
     messages = recording.messages
@@ -181,6 +187,7 @@ def test_AC_I4_08_m3_on_the_stream(recording: ReplayRecording, oracle_with_m3: S
     StreamRules.aggregate_closes_after_its_minutes(messages)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_08_m3_history_and_internal_endpoint(
     recording: ReplayRecording,
     eurusd: CsvFixture,
@@ -203,6 +210,7 @@ def test_AC_I4_08_m3_history_and_internal_endpoint(
     assert difference is None, f"internal M3 over the full range: {difference}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_09_b_store_without_m3_gets_m3_at_start(
     set_settings: SetSettings,
     validator: ContractValidator,

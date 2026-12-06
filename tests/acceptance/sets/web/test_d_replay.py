@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.jsontypes import JsonObject
 from acceptance.markers import MarkerAssertions
@@ -56,6 +58,7 @@ def _times(events: list[JsonObject]) -> list[str]:
     return [str(event["event_time"]) for event in events]
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_08_end_of_data_on_m5_and_h1(browser: BrowserSession, gateway: StubGateway) -> None:
     """Pages on M5 and H1 stay open to the end: the cursor moves, `finished` shows, freshness stays fresh."""
     for timeframe in ("M5", "H1"):
@@ -84,6 +87,7 @@ def test_AC_I3_08_end_of_data_on_m5_and_h1(browser: BrowserSession, gateway: Stu
         page.close()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_09_rewind_full_load_by_itself_and_run_failed(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -140,6 +144,7 @@ def test_AC_I3_09_rewind_full_load_by_itself_and_run_failed(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_11_markers_of_each_demo_strategy_on_every_timeframe(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -168,6 +173,7 @@ def test_AC_I3_11_markers_of_each_demo_strategy_on_every_timeframe(
     assert seen >= EVENT_TYPES, f"event types never drawn: {sorted(EVENT_TYPES - seen)}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_13_every_timeframe_in_replay_mode(browser: BrowserSession, gateway: StubGateway) -> None:
     """M1 -> M5 -> M15 -> H1 -> M1: REST candles, source label, no gap filled, markers, one request each."""
     gateway.replay()
@@ -213,6 +219,7 @@ def test_AC_I3_13_every_timeframe_in_replay_mode(browser: BrowserSession, gatewa
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_02_replay_finished_without_data(browser: BrowserSession, gateway: StubGateway) -> None:
     """The source is `finished` without a cursor (start after the data): the page shows `replay-finished`."""
     source = gateway.replay(history_rows=0, published=False)

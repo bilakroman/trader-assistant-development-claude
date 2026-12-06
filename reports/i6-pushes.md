@@ -3,4 +3,4 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-06 13:5x | records/i6 | 971b78a | lead plan, briefs, state (records branch) | none (no CI for records/**) | nothing | n/a |
 | 2026-12-06 13:35 | task/T-I6-01 | 7c88c9c | PR #82 to integration/i6 (by T-I6-01-4) | 47655439867 | toolchain images (CI) | success, job checks 1m43s |
-| 2026-12-06 13:37 | integration/i6 | 87e431e | merge of PR #82 (T-I6-01) | 47656041198 | toolchain images (CI) | running |
+| 2026-12-06 13:37 | integration/i6 | 87e431e | merge of PR #82 (T-I6-01) | 47656041198 | toolchain images (CI) | success |

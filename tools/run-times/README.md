@@ -38,3 +38,22 @@ The same through the wrapper: `tools/run-times/run-times <run> [--compare <run> 
 
 A `begin` without `end`, an `end` without `begin`, a block ended out of order and times that go back are printed as
 `WARNING` lines at the top of the report; the unclosed block is closed at the last row for the numbers.
+
+## CI steps
+
+    make ci-times RUN=<run id>                    # CSV of the steps of a GitHub Actions run on stdout
+    make ci-times RUN=<run id> OUT=<dir>          # also writes <dir>/ci-<run id>.csv (never overwrites; an existing file is an error)
+    make ci-times RUN=<id> FROM_FILE=<json>       # a recorded answer instead of the query
+
+The run data are read after the run with two read-only calls of `gh api` (`actions/runs/<id>` and
+`actions/runs/<id>/jobs?filter=latest`); the CSV has the journal columns, so `make run-times RUN=<csv file>` shows the steps and
+their shares unchanged. The history of CI runs is `${RUN_HISTORY_DIR:-~/.claude/run-history}/ci/` (pass it as `OUT`).
+
+- `run` is `ci-<run id>-<attempt>` (the attempt of a re-run is in it), `set` is `ci`, `block` is `<job>/<step name>`.
+- Result from the conclusion: `success` -> `ok`, `failure` and `timed_out` -> `failed`, `skipped`, `cancelled`.
+- A step with no times (skipped) is written as a `begin` and an `end` of zero length at the end time of the previous step
+  (the begin of the job for the first one), result `skipped`.
+- `<job>/unaccounted` is the job time minus the sum of its steps (gaps between steps, never negative), written as one block
+  after the last step; so the seconds of all blocks equal the job time. Jobs that run in parallel overlap in the CSV and
+  give `WARNING` lines of the report; the CI of this repository has one job.
+- A run or step that is not complete (no conclusion) is an error.

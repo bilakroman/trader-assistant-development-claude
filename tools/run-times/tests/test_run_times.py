@@ -303,6 +303,11 @@ def test_history_finds_by_id_latest_and_set_latest(tmp_path: Path) -> None:
         history.find("nope")
 
 
+class NoGitHub:
+    def get(self, path: str) -> str:
+        raise AssertionError(f"unexpected GitHub query {path}")
+
+
 def test_history_is_read_only(tmp_path: Path) -> None:
     make_history(tmp_path)
     before = snapshot_of(tmp_path)
@@ -310,8 +315,12 @@ def test_history_is_read_only(tmp_path: Path) -> None:
 
     history.runs()
     history.find("latest")
-    Application(history, CollectorCsv(tmp_path / "none"), io.StringIO(), io.StringIO()).run(["list"])
-    Application(history, CollectorCsv(tmp_path / "none"), io.StringIO(), io.StringIO()).run([RUN_A, "--load"])
+    Application(history, CollectorCsv(tmp_path / "none"), io.StringIO(), io.StringIO(), NoGitHub()).run(
+        ["list"]
+    )
+    Application(history, CollectorCsv(tmp_path / "none"), io.StringIO(), io.StringIO(), NoGitHub()).run(
+        [RUN_A, "--load"]
+    )
 
     assert snapshot_of(tmp_path) == before
     public = [name for name in dir(RunHistory) if not name.startswith("_")]
@@ -320,7 +329,9 @@ def test_history_is_read_only(tmp_path: Path) -> None:
 
 def run_cli(tmp_path: Path, argv: list[str]) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
-    code = Application(RunHistory(tmp_path), CollectorCsv(tmp_path / "collector"), out, err).run(argv)
+    code = Application(RunHistory(tmp_path), CollectorCsv(tmp_path / "collector"), out, err, NoGitHub()).run(
+        argv
+    )
     return code, out.getvalue(), err.getvalue()
 
 

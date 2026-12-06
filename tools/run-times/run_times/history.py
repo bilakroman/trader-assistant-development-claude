@@ -21,11 +21,12 @@ class RunSource:
 
     run_id: str
     directory: Path
+    journal_file: Path | None = None
 
     @property
     def journal(self) -> Path:
-        """Path of the journal."""
-        return self.directory / JOURNAL_NAME
+        """Path of the journal (a CSV file given by path is used as it is)."""
+        return self.journal_file or self.directory / JOURNAL_NAME
 
     @property
     def durations(self) -> Path:
@@ -59,7 +60,9 @@ class RunHistory:
         if path.is_dir() and (path / JOURNAL_NAME).is_file():
             return RunSource(path.resolve().name, path)
         if path.is_file():
-            return RunSource(path.resolve().parent.name, path.parent)
+            if path.name == JOURNAL_NAME:
+                return RunSource(path.resolve().parent.name, path.parent)
+            return RunSource(path.resolve().stem, path.parent, path)
         runs = self.runs()
         if reference == LATEST or reference.endswith(SET_SEPARATOR + LATEST):
             wanted = reference.removesuffix(LATEST).removesuffix(SET_SEPARATOR)

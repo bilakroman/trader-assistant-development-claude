@@ -206,3 +206,20 @@ def test_ports_command_reports_a_refused_plan() -> None:
         == EXIT_ERROR
     )
     assert "must differ" in stderr.getvalue()
+
+
+def test_services_command_prints_the_names_of_the_configuration(tmp_path: Path) -> None:
+    stdout = io.StringIO()
+    document = config(tmp_path, {"web": 48, "gateway": 192, "kafka": 640})
+    application = Application(io.StringIO(json.dumps(document)), stdout, io.StringIO(), Path("/nonexistent"))
+
+    assert application.run(["services"]) == EXIT_OK
+    assert stdout.getvalue() == "gateway\nkafka\nweb\n"
+
+
+def test_services_command_reports_a_configuration_without_services() -> None:
+    stderr = io.StringIO()
+    application = Application(io.StringIO('{"services": {}}'), io.StringIO(), stderr, Path("/nonexistent"))
+
+    assert application.run(["services"]) == EXIT_ERROR
+    assert "no services" in stderr.getvalue()

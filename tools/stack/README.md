@@ -17,9 +17,11 @@ command line that is not `ta-dev` is refused.
 
 | Command | What it does |
 | --- | --- |
-| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`), builds the images, starts the named services with what they need (`depends_on`) or the whole stack, waits for readiness, prints the page address (`http://127.0.0.1:15580/` when `web` runs) |
+| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`), builds the images, starts the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
+(`dev-apply/prebuild.sh`: Compose does not create the mounted directory), waits for readiness, prints the page address (`http://127.0.0.1:15580/` when `web` runs) |
+| `make dev-apply SERVICE=<svc>` | Applies the working copy of one running service (`dev-apply/apply.sh` picks the script of its group, below) and prints `dev-apply: <svc> applied in N ms`; no other container restarts |
 | `make dev-status` | Containers of `ta-dev`, the secrets directory, the page address |
-| `make dev-down` | Stops and removes the containers; volumes and secrets stay |
+| `make dev-down` | Stops and removes the containers and their anonymous volumes (the image volumes of `kafka`, which carry no project label); the named volumes (the data) and the secrets stay |
 | `make dev-clean [CONFIRM=1]` | Lists the containers, networks, volumes (Compose label `ta-dev`) and the secrets directory; without `CONFIRM=1` removes nothing and exits 1; with it removes exactly those, each checked again by its label |
 | `make dev-set-password` | The application account (user name and password) in the dev secrets; `make set-password` stays the working stack's |
 
@@ -40,3 +42,42 @@ time.
 `dev-stack` (Python, `devstack/`) holds the rules: `ports` (the port plan, checked: offset not 0 nor 10000, every port
 below 32768 and equal to no working or test port) and `preflight` (memory and the secret files of the selection).
 Tests: `make test-tools` (`tests/`, the scripts run on a copy with a fake `docker`).
+
+### Apply a change (`dev-apply/`)
+
+| Service | Script | What it does | Time (median) |
+| --- | --- | --- | --- |
+| `strategy-outcomes`, `strategy-management` and their `-worker` | `php.sh` | the code is mounted: restart of the one container, migrations, health check | 4.6 s (so), 5.6 s (sm) |
+| `market-data` | `go.sh` | rebuild of the image from the working copy, recreate the one container (`--no-deps`) | 12 s with a warm build cache (7.8 .. 22 s); the first build about 160 s |
+| `strategy-execution` | `python.sh` | the code is mounted: restart of the one container | 6.5 s (6.3 .. 8.0 s) |
+| `gateway` | `node.sh` | `tsc` in a one-off container into `dist/`, restart of the one container | 22 s (19 .. 34 s) |
+| `web` | `web.sh` | `vite build` in a one-off container into `dist/`; nginx serves it at once, nothing restarts | 4 s (3.9 .. 5.7 s) |
+
+The description for agents of each service is `deploy/dev/<service>.md`. The scripts read `DEV_COMPOSE` (the compose
+command of `ta-dev`, set by the make target) and `DEV_SRC_<SERVICE>`; never the Makefile's `COMPOSE` (the working stack).
+
+### Memory and the combinations that fit
+
+Measured in T-I6-02-4 with `docker stats --no-stream` after readiness (whole dev stack, generator mode); a part is a
+service with what it needs (`depends_on`). Limits in MiB, one-shot `*-init` included in "limits"; "used" is the sum of
+the running containers.
+
+| Part | Limits | Used |
+| --- | --- | --- |
+| infrastructure (kafka, postgres, rabbitmq, redis, inits) | 1728 | 530 |
+| observability (loki, alloy, prometheus, grafana) | 704 | 460 |
+| `strategy-outcomes` (+ kafka, postgres) | 1440 | 464 |
+| `strategy-management` (+ kafka, postgres, rabbitmq) | 1824 | 552 |
+| `market-data` (+ kafka, postgres) | 1408 | 436 |
+| `strategy-execution` (+ kafka, postgres, rabbitmq, market-data) | 2176 | 567 |
+| `gateway` (+ kafka, postgres, redis, market-data) | 1664 | 527 |
+| `web` (+ gateway and its parts) | 1712 | 536 |
+| whole stack | 3696 (3376 permanent) | 1238 |
+
+Host: 5926 MiB, `MemAvailable` about 4570 MiB with nothing running. `dev-up` admits a selection when its limits are
+at most `MemAvailable` minus 500 MiB. Combinations (D7 of the lead's plan, confirmed by these numbers):
+
+- the whole dev stack runs **alone** (3696 MiB of limits of about 4070 MiB admissible);
+- one dev part (1.4 .. 2.2 GB of limits) may run beside one service-set project (`ta-test-<set>`) when `dev-up`
+  admits it with that project running (the check counts the memory the set already takes);
+- never the whole dev stack beside a test project, never two test projects at once.

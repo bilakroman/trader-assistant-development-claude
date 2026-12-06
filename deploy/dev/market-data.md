@@ -10,9 +10,9 @@ A Go binary does not run with the code mounted: the container is read-only with 
 the limit must not change). An apply therefore rebuilds the image from the working copy and recreates that one
 container:
 
-    COMPOSE="<the dev compose command>" tools/stack/dev-apply/go.sh market-data
+    make dev-apply SERVICE=market-data
 
-`make dev-apply SERVICE=market-data` is the short form once the target dispatches (T-I6-02-4). The script runs
+It runs `tools/stack/dev-apply/go.sh market-data`, which runs
 `build market-data` and `up -d --no-deps market-data` (dependencies stay untouched), waits until the container is
 healthy and prints `dev-apply: market-data applied in <ms> ms`.
 

@@ -6,8 +6,8 @@ configuration and start script, built from the `prod` stage) with the static bui
 (stage `dev` of the Dockerfile, `trader-assistant/web-build:dev`) runs `vite build`. Limits are those of
 `deploy/compose.yaml`.
 
-- Start: build once (`tools/stack/dev-apply/web.sh`), because Compose does not create `dist`; then
-  `make dev-up SERVICES=web`. The page is at `http://127.0.0.1:15580/`.
+- Start: `make dev-up SERVICES=web`. When web is among the services it starts, `dev-up` first builds `dist/`
+  (Compose does not create that directory). The page is at `http://127.0.0.1:15580/`.
 - Apply a change: edit `src/`, then `make dev-apply SERVICE=web` (`tools/stack/dev-apply/web.sh`). It rebuilds `dist/`
   and prints `dev-apply: web built in N ms`. Nothing restarts; reload the page (the files are not cached by name).
 - A change of `nginx.conf` or of `docker-entrypoint.d/` is not static: run `make dev-up SERVICES=web` (rebuilds the image

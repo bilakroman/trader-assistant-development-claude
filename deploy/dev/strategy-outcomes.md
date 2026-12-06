@@ -9,9 +9,9 @@ the service Dockerfile) on the code of the working copy `DEV_SRC_STRATEGY_OUTCOM
 The directories `src`, `bin`, `config`, `public`, `migrations` and `composer.json` of the working copy are
 bind-mounted read-only over `/app`; `/app/var` is a tmpfs. Save the file, then restart that one container:
 
-    COMPOSE="<the dev compose command>" tools/stack/dev-apply/php.sh strategy-outcomes          # or strategy-outcomes-worker
+    make dev-apply SERVICE=strategy-outcomes          # or SERVICE=strategy-outcomes-worker
 
-`make dev-apply SERVICE=strategy-outcomes` is the short form once the target dispatches (T-I6-02-4). The script restarts only the
+It runs `tools/stack/dev-apply/php.sh <service>`, which restarts only the
 named container (migrations run again, the cache is rebuilt in the tmpfs), waits until it is healthy and prints
 `dev-apply: <service> applied in <ms> ms`. The worker runs the same code: apply it separately when the change touches
 the worker.

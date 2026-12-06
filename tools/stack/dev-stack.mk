@@ -33,6 +33,9 @@ DEV_SRC_ENV = $(eval DEV_SRC_ENV := $(foreach s,$(DEV_SRC_SERVICES),$(call dev_s
 # deploy/.env belongs to the working stack: the dev project reads only deploy/.env.example, like a test run.
 DEV_COMPOSE = env $(DEV_PORT_ENV) $(DEV_SRC_ENV) SECRETS_PATH=$(abspath $(DEV_SECRETS_DIR)) \
   docker compose -p $(DEV_PROJECT) -f deploy/compose.yaml $(addprefix -f ,$(DEV_OVERLAYS)) --env-file deploy/.env.example
+# The environment of the apply scripts (tools/stack/dev-apply): the compose command of ta-dev and the working copies.
+# DEV_COMPOSE is the one variable they read; the Makefile's exported COMPOSE (the working stack) is never used there.
+DEV_APPLY = env $(DEV_SRC_ENV) DEV_COMPOSE="$(DEV_COMPOSE)" tools/stack/dev-apply
 DEV_GUARD = tools/stack/dev-guard.sh $(DEV_PROJECT) $(DEV_SECRETS_DIR) $(if $(filter command line,$(origin PROJECT)),$(PROJECT))
 
 define DEV_CHECK
@@ -53,6 +56,8 @@ dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need) o
 	@$(MAKE) --no-print-directory secrets SECRETS_DIR=$(DEV_SECRETS_DIR)
 	@set -o pipefail; $(DEV_COMPOSE) config --format json $(DEV_SELECTION) | \
 	  $(DEV_STACK) preflight --margin-mib $(DEV_MEMORY_MARGIN_MIB) $(if $(filter 1,$(FORCE)),--force)
+	@set -o pipefail; started=$$($(DEV_COMPOSE) config --format json $(DEV_SELECTION) | $(DEV_STACK) services) && \
+	  $(DEV_APPLY)/prebuild.sh $$started
 	@echo "dev-up: building the images of $(or $(DEV_SELECTION),the whole stack) (project $(DEV_PROJECT))"
 	@$(DEV_COMPOSE) build --with-dependencies $(DEV_SELECTION)
 	@if $(DEV_COMPOSE) up -d $(DEV_SELECTION); then \
@@ -64,6 +69,10 @@ dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need) o
 	fi
 	$(DEV_PAGE_HINT)
 
+dev-apply: ## Apply the working copy of one running service of ta-dev: SERVICE=<svc> (prints the time; deploy/dev/<svc>.md)
+	$(DEV_CHECK)
+	@$(DEV_APPLY)/apply.sh $(SERVICE)
+
 dev-status: ## Containers of ta-dev, the page address and the secrets directory
 	$(DEV_CHECK)
 	@$(DEV_COMPOSE) ps -a
@@ -72,6 +81,9 @@ dev-status: ## Containers of ta-dev, the page address and the secrets directory
 
 dev-down: ## Stop and remove the containers of ta-dev; its volumes and secrets stay (dev-clean removes them)
 	$(DEV_CHECK)
+	@# rm -v first: the anonymous volumes of the images (kafka) carry no project label and would outlive their containers;
+	@# the named volumes (the data) stay until dev-clean.
+	@$(DEV_COMPOSE) rm --stop --force --volumes
 	@$(DEV_COMPOSE) down --remove-orphans
 
 dev-clean: ## List the containers, networks, volumes and secrets of ta-dev; CONFIRM=1 removes exactly those

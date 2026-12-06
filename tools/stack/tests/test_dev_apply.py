@@ -35,7 +35,7 @@ class Sandbox:
             **os.environ,
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             "FAKE_DOCKER_LOG": str(self.log),
-            "COMPOSE": COMPOSE,
+            "DEV_COMPOSE": COMPOSE,
             "WAIT_TIMEOUT_S": "2",
             "POLL_INTERVAL_S": "1",
         }
@@ -94,10 +94,10 @@ def test_the_service_is_required(sandbox: Sandbox, script: str) -> None:
 
 
 def test_the_compose_command_is_required(sandbox: Sandbox) -> None:
-    result = sandbox.run("php.sh", "strategy-outcomes", COMPOSE="")
+    result = sandbox.run("php.sh", "strategy-outcomes", DEV_COMPOSE="")
 
     assert result.returncode != 0
-    assert "COMPOSE" in result.stderr
+    assert "DEV_COMPOSE" in result.stderr
 
 
 def test_a_stopped_container_fails_the_apply(sandbox: Sandbox) -> None:

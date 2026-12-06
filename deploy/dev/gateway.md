@@ -5,9 +5,9 @@ executes the build of your working copy: `<working copy>/services/gateway/dist` 
 `/work/dist`. The compile does not run in the container (`tsc` does not fit its 192 MiB limit); a one-off container
 does it. Limits are those of `deploy/compose.yaml`.
 
-- Start: first build once (`DEV_COMPOSE=true tools/stack/dev-apply/node.sh gateway`, or `make dev-apply SERVICE=gateway`
-  with the project not running), because Compose does not create the `dist` directory; then
-  `make dev-up SERVICES=gateway`. A container started without a build prints a message and waits.
+- Start: `make dev-up SERVICES=gateway`. When gateway is among the services it starts, `dev-up` first compiles the
+  working copy into `dist/` (Compose does not create that directory). A container started without a build prints a
+  message and waits.
 - Apply a change: edit `src/`, then `make dev-apply SERVICE=gateway` (`tools/stack/dev-apply/node.sh gateway`). It
   compiles into `dist/`, restarts this one container, waits for its health check and prints
   `dev-apply: gateway applied in N ms`. No other container is touched.

@@ -18,7 +18,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-4 | PARTIAL: runs a, b ok; c (SIGINT) failed NC-I6-01 (finding 5); d, push, PR not done. Commit c6731da (README) local | task/T-I6-01 | |
 | T-I6-01-5 | DONE, lead re-ran acceptance-selftest (59 passed); commit b5a7c45 local | task/T-I6-01 | next: resume 01-4 for c, d, PR |
 | T-I6-01-4 (2nd) | PARTIAL: NC-I6-01 ok after fix; NC-I6-02 failed (finding 6, run-times); push/PR/CI not done | task/T-I6-01 | |
-| T-I6-01-6 | running (sonnet): run-times collector choice | task/T-I6-01 | then resume 01-4 for push, PR, CI |
+| T-I6-01-6 | DONE, lead re-ran test-tools exit 0; commit 7c88c9c local | task/T-I6-01 | 01-4 resumed: NC-I6-02 recheck, push, PR, CI |
 | T-I6-01-V | not started | | |
 | T-I6-02-1 .. -V | not started (brief to be re-read against merged T-I6-01) | | |
 | T-I6-03-1 .. -V | not started (same) | | |

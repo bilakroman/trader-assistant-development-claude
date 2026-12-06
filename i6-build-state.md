@@ -1,0 +1,23 @@
+# Iteration 6 build state
+Lead: Claude Sonnet 5.5   Branch: integration/i6 (records on `records/i6`)   Updated: 2026-12-06
+
+## Order
+Plan: `plans/lead-i6.md` (order table, traceability, checklist). Briefs: `plans/briefs/T-I6-0*-*.md`. Logs: `/tmp/ta-i6/<brief>/`. Worktrees: `../ta-worktrees/<brief>`.
+1. TD-7 (all accepted and merged first): T-I6-01-1 (opus) together with T-I6-01-2 (sonnet) -> T-I6-01-3 (sonnet) -> T-I6-01-4 (opus, the real runs, PR `task/T-I6-01`) -> T-I6-01-V -> merge.
+2. TD-6 wave 1: T-I6-02-1 (opus) together with T-I6-03-1 (opus). Wave 2: T-I6-02-2, T-I6-02-3, T-I6-03-2 together. Wave 3: T-I6-02-4 (whole stack once, alone) with T-I6-03-3. Wave 4: T-I6-03-4 (the dev run) -> verifiers T-I6-02-V, T-I6-03-V -> merge PRs `task/T-I6-02`, `task/T-I6-03` one at a time.
+3. T-I6-04 (lead): AC-I6-16, remaining real runs, reports, owner acceptance, records into `main`.
+Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). Before each heavy job: `make usage-check`, `df -h .` (>= 5 GB), load below 5.
+
+## Status
+| Brief | Status | Branch / PR | Notes |
+| --- | --- | --- | --- |
+| T-I6-00 | DONE (plan, 15 briefs, findings, push log, state) | records/i6 | collector `LOAD_TAG=i6` (restarted, default tag is i5), monitor and usage-wait-stop running in the background (logs in the session scratchpad); owner reads `plans/lead-i6.md` |
+| T-I6-01-1 .. -V | not started | | first to start: -1 and -2 together |
+| T-I6-02-1 .. -V | not started (brief to be re-read against merged T-I6-01) | | |
+| T-I6-03-1 .. -V | not started (same) | | |
+| T-I6-04 | not started | | |
+
+Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
+
+## Next step
+Fresh session from this file: `make usage-check`, `make load-collector-status` (tag i6), start `make load-wait-critical` and `make usage-wait-stop` if they ended, create the worktrees `../ta-worktrees/T-I6-01-1` and `-2` from `integration/i6`, start both workers in one turn.

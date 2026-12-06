@@ -5,7 +5,7 @@ Lead: Claude Sonnet 5.5. Date: 2026-12-06. Sources: collector CSV `~/.claude/dev
 | Item | Value |
 | --- | --- |
 | Load1 mean / peak | 1.46 / 12.58 (17:16:47 UTC, run of AC-I6-01 on the integrated code) |
-| Rows above 5 / 7 / 10 | 78 / 56 / 15; longest run in a row 33 / 30 / 5 rows (about 8 / 7.5 / 1.3 min) |
+| Rows above 5 / 7 / 10 | 78 / 56 / 15; longest run in a row 33 / 30 / 5 rows (about 8 / 7.5 / 1.3 min); the 30 rows above 7 are 15:03-15:10 UTC (whole-stack dev run of T-I6-02-4); the peak 12.58 is a host stall of 67 s at 17:16 UTC during the AC-I6-01 run (finding 15) |
 | MemAvailable minimum | 3105 MiB of 5926 MiB; swap used peak 11520 KiB |
 | Disk | 9.4 GB free at start, 8.9 GB after the T-I6-04 builds (84 %); nothing deleted |
 | Usage limit | 5 h window 59-60 % at T-I6-04, no pause |

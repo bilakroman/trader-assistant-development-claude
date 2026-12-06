@@ -38,4 +38,6 @@ Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
 ## Next step
 All work and checks are DONE (T-I6-04 included; `reports/i6-summary.md`, `-resources.md`, `-findings.md` (16 rows), `-pushes.md` written on `records/i6`). Background: `make usage-wait-stop` and the load collector/monitor may still run; no worker runs.
 
-Remaining, in order: 1. The owner reads the summary, decides finding 10 and 15 and accepts the iteration. 2. After acceptance only: merge `records/i6` into `main`. 3. Tell the documentation repository (plan.md status, results.md, change requests, decisions, tech debt of finding 11). Nothing else is to be run.
+Finding 10 fixed (PR #85 merged as f48437d, push CI green); finding 15 analysed (host stall, corrected).
+
+Remaining, in order: 1. The owner reads the summary and accepts the iteration. 2. After acceptance only: merge `records/i6` into `main`. 3. Tell the documentation repository (plan.md status, results.md, change requests, decisions, tech debt of finding 11). Nothing else is to be run.

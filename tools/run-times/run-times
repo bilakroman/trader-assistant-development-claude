@@ -1,0 +1,5 @@
+#!/bin/sh
+# Time of runs by named blocks: report, comparison, history and the host load per block; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m run_times "$@"

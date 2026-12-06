@@ -162,7 +162,9 @@ opus where the work is stateful or touches shared runtime code (traps and nested
 - [x] 2. Plan, order, traceability, checklist - done 2026-12-06
 - [x] 3. Briefs of T-I6-01 (-1 .. -4, V) and of TD-6 (15 files) - done 2026-12-06; TD-6 briefs carry the note to re-read them against the merged T-I6-01
 - [x] 4. State file `i6-build-state.md`; push `records/i6` - done 2026-12-06
-- [ ] 5. Fresh session from the state file; start T-I6-01-1 and -2 together (`make usage-check`, `df`, load first)
+- [x] 5. Fresh session from the state file; T-I6-01 .. 03 done and verified - done 2026-12-06
+- [x] 6. T-I6-04: AC-I6-16 (2), set run and dev run of strategy-outcomes, AC-I6-06, reports - done 2026-12-06
+- [ ] 7. Owner acceptance; merge records/i6 into main; message to the documentation repository
 
 ## Deviations
 none yet

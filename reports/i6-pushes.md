@@ -8,3 +8,4 @@
 | 2026-12-06 16:07 | integration/i6 | f9be894 | merge of PR #83 (T-I6-02) | 47671076778 | toolchain images (CI) | success |
 | 2026-12-06 16:28 | task/T-I6-03 | c9e3cf9 | PR #84 to integration/i6 (by T-I6-03-4) | 47672897954 | toolchain images (CI) | success |
 | 2026-12-06 16:31 | integration/i6 | 1dbb54a | merge of PR #84 (T-I6-03) | 47673462795 | toolchain images (CI) | success |
+| 2026-12-06 18:1x | records/i6 | (this commit) | T-I6-04 records: summary, resources, findings | none (no CI for records/**) | nothing | n/a |

@@ -22,7 +22,7 @@ HEADER = ["time", "run", "set", "block", "event", "result"]
 TIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 SNAPSHOT_PATTERN = re.compile(r"^load1=\d+(\.\d+)? mem_available_kib=\d+$")
 SCENARIO_PREFIXES = ("config-change", "restart", "failure", "operation")
-OPERATION_PATTERN = re.compile(r"^\s*\[([a-z0-9-]+)\]=", re.MULTILINE)
+OPERATION_PATTERN = re.compile(r"^\s*(?:SET_OPS)?\[([a-z0-9-]+)\]=", re.MULTILINE)
 STAGE_MAP_PATTERN = re.compile(r"declare -A JOURNAL_STAGE_BLOCKS=\((.*?)\)", re.DOTALL)
 STAGE_PAIR_PATTERN = re.compile(r"\[([a-z-]+)\]=([a-z:-]+)")
 LITERAL_BEGIN_PATTERN = re.compile(r"journal_begin ([a-z][a-z:-]*)\b")

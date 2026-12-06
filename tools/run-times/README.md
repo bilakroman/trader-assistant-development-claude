@@ -7,7 +7,7 @@ It only reads: no command writes or deletes a file of the history or of the coll
 ## Commands
 
     make run-times RUN=<id|path|latest|<set>:latest>            # report of one run
-    make run-times RUN=<id> COMPARE="<id> <id>"                 # comparison of two or more runs
+    make run-times RUN=<id> COMPARE="<id> [<id> ...]"           # comparison of RUN with the runs of COMPARE
     make run-times RUN=<id> LOAD=1                              # blocks with load and memory columns
     make run-times RUN=list                                     # runs of the history
 

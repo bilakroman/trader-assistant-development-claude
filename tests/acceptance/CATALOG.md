@@ -141,3 +141,25 @@ its id, and how it runs, which step of the iteration gate covers it, or why it i
 | NC-I5-02 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-02: `make load-wait-critical` with an empty `LOAD_MONITOR_DIR` | - |
 | NC-I5-03 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: an unmapped path, the reader's unit tests | - |
 | NC-I5-04 | gate | - | gate step: the check of the tools and images of iteration 5, T-I5-03: a CI step name used by the selection removed from the workflow | - |
+| AC-I6-01 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: the journal of named blocks of a real run of the service set | journal writer and blocks of the runner: brief T-I6-01-1; the real run: T-I6-01-4 |
+| AC-I6-02 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: the time of every check (`--durations`, `durations.txt`) | brief T-I6-01-1 |
+| AC-I6-03 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: `summary.txt` and the table of `make acceptance-all` unchanged (samples in `selftest/samples/`) | brief T-I6-01-1 (`selftest/test_journal.py`) |
+| AC-I6-04 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: analysis and history (`make run-times`) of two runs | brief T-I6-01-2; the runs: T-I6-01-4 |
+| AC-I6-05 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: load and memory per block from the collector's CSV | brief T-I6-01-2; the run: T-I6-01-4 |
+| AC-I6-06 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: the time of CI steps (`make ci-times`) | brief T-I6-01-3; the real CI run: T-I6-01-4 |
+| AC-I6-07 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: the dev project and its separation from the production and test projects | brief T-I6-02-1; accepted in T-I6-02-4 |
+| AC-I6-08 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: a change applied to one service of each group (`make dev-apply`) | briefs T-I6-02-2, T-I6-02-3; accepted in T-I6-02-4 |
+| AC-I6-09 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: services mounted from working copies of agents | briefs T-I6-02-2, T-I6-02-3; accepted in T-I6-02-4 |
+| AC-I6-10 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: `make dev-clean` with and without the confirmation, the guard of the test stacks | brief T-I6-02-4 |
+| AC-I6-11 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: the limits of every service unchanged in the production and the dev configuration | briefs T-I6-02-1 .. 3; accepted in T-I6-02-4 |
+| AC-I6-12 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: `make compose-check SERVICE=<service>` and the whole-stack mode | brief T-I6-03-2; accepted in T-I6-03-4 |
+| AC-I6-13 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: the user and secrets checks per service | brief T-I6-03-3; accepted in T-I6-03-4 |
+| AC-I6-14 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: the kinds of checks in the catalogue and the markers | brief T-I6-03-1 |
+| AC-I6-15 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: the dev run of one service (`make acceptance-dev`) | brief T-I6-03-4 |
+| AC-I6-16 | gate | - | gate step: the check of the tools of iteration 6, T-I6-04: the production images unchanged | the lead at the iteration gate (T-I6-04) |
+| AC-I6-17 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: the whole dev stack in a browser, with debug | brief T-I6-02-4 |
+| NC-I6-01 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: a failed or interrupted run closes its blocks | brief T-I6-01-1 (writer, unit tests); the real runs: T-I6-01-4 |
+| NC-I6-02 | gate | - | gate step: the check of the tools of iteration 6, T-I6-01: no collector, no stop: snapshots at the boundaries | briefs T-I6-01-1 (snapshots), T-I6-01-2 (the mark); the run: T-I6-01-4 |
+| NC-I6-03 | gate | - | gate step: the check of the tools of iteration 6, T-I6-02: the dev and the test commands refuse each other's projects | brief T-I6-02-1; accepted in T-I6-02-4 |
+| NC-I6-04 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: the mode of one service does not fail for another | brief T-I6-03-2; accepted in T-I6-03-4 |
+| NC-I6-05 | gate | - | gate step: the check of the tools of iteration 6, T-I6-03: a test or a row without a kind fails the self-check | brief T-I6-03-1 |

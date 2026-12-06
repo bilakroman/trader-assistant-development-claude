@@ -35,9 +35,15 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 
 Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
 
-## Next step (wave 2 running since 15:46 CET; wait for the three reports, verify each, then wave 3)
+## Next step
+Where things are: `plans/`, `i6-build-state.md`, `reports/i6-*.md`, `reports/T-I6-*.md` live on the branch `records/i6` (checked out in the main working copy); code is on `integration/i6` (merged: PR #82 T-I6-01 = 87e431e, #83 T-I6-02 = f9be894, #84 T-I6-03 = 1dbb54a; push CI of each green). Records are never pushed to `integration/**`. Worktrees in `../ta-worktrees/` (T-I6-01, -02, -03 and the per-brief ones) are kept; remote branches are never deleted.
 
-## Next step (older text)
-Where things are: `plans/`, `i6-build-state.md`, `reports/i6-*.md` live on the branch `records/i6` (checked out in the main working copy); code work starts from `integration/i6` in worktrees. Records are never pushed to `integration/**`.
+Background now: `make load-wait-critical` and the load collector (`LOAD_TAG=i6`, pid 56299) run; `make usage-wait-stop` runs (started 15:46 CET): if a session start finds them ended, start them again. No worker is running.
 
-Fresh session from this file: `make usage-check`, `make load-collector-status` (tag i6), start `make load-wait-critical` and `make usage-wait-stop` if they ended, create the worktrees `../ta-worktrees/T-I6-01-1` and `-2` from `integration/i6`, start both workers in one turn.
+T-I6-04 (the lead itself, `tasks/T-I6-04-integration-and-report.md`), in this order, heavy jobs one at a time (`make usage-check`, `df -h .` >= 5 GB, load < 5 before each; `flock /tmp/ta-i6/heavy.lock`; logs `/tmp/ta-i6/04/`):
+1. AC-I6-16 part (1) is DONE: `git diff origin/main origin/integration/i6 -- deploy/compose.yaml deploy/.env.example` empty; Dockerfiles only gained stages (59 insertions, no removed line). Part (2) is open: on `integration/i6` build the six prod images (`target: prod`, `--provenance=false`, no cache clearing), `docker image inspect` fields `Config.User, Entrypoint, Cmd, ExposedPorts, WorkingDir, Healthcheck, Env, Labels`, the same from a `main` build on the same builder, compare; `make ci-image-names` same. Cache warm-up by one full run first (D-089 item 2). Disk 9.0 GB free (docker: build cache 18.9 GB, 8.4 GB reclaimable; nothing is deleted without the owner: ask if a build does not fit).
+2. Real runs on the integrated code (one at a time): `make acceptance-set SET=strategy-outcomes` (AC-I6-01..05), `make acceptance-dev SERVICE=strategy-outcomes` (AC-I6-15; build the dev image first with `make dev-up SERVICES=strategy-outcomes`, then `make dev-down`); AC-I6-06 on the push CI runs (`make ci-times RUN=47673462795`).
+3. Reports on `records/i6`: `reports/i6-summary.md`, `reports/i6-resources.md` (collector CSV `~/.claude/dev-monitoring/load-2026-12-06-i6.csv`, memory table of `reports/T-I6-02.md`, time blocks of `reports/T-I6-01.md`), `reports/i6-findings.md` (10 rows so far), `reports/i6-pushes.md`; list every CI failure/re-run (none so far). Items for the owner: kinds of the two unclear checks (finding 7), the 11 old dangling anonymous docker volumes, market-data has no "service started" log line, journal-blocks selftest pattern (finding 10).
+4. Update `plans/lead-i6.md` (tick steps), this file; ask the owner to accept; then merge `records/i6` into `main` (after acceptance only) and tell the documentation repository (plan.md status, results.md, change requests, decisions).
+
+Status of briefs: all of T-I6-01, -02, -03 DONE and verified (see the table above); the owner accepts the iteration after T-I6-04.

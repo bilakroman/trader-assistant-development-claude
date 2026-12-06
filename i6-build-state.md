@@ -29,8 +29,8 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-03-3 | DONE, lead re-ran acceptance-selftest (70 passed); real run strategy-outcomes PASS 163 s by worker; commit on task/T-I6-03-3 local | task/T-I6-03-3 | |
 | T-I6-02-4, -V | not started | | |
 | T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |
-| T-I6-03-4 | running (opus), the dev run + PR | task/T-I6-03 | worktree ../ta-worktrees/T-I6-03 |
-| T-I6-03-V | not started | | |
+| T-I6-03-4 | DONE: AC-I6-12..15, NC-I6-04, 05 pass; dev run strategy-outcomes PASS 155 s; PR #84 open, CI 47672897954 green (lead confirmed head c9e3cf9) | task/T-I6-03 | |
+| T-I6-03-V | running (sonnet), read-only | task/T-I6-03 | then merge PR #84, push CI, then T-I6-04 |
 | T-I6-04 | not started | | |
 
 Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.

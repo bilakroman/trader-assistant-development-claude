@@ -48,7 +48,7 @@ dir_of_tools := tools
 
 include tools/stack/test-stack.mk
 
-.PHONY: agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical run-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -266,6 +266,12 @@ load-collector-status: ## Show whether the load collector runs, its newest file 
 
 load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
 	@timeout 22200 $(LOAD_MONITOR) wait-critical
+
+# tools/run-times: the time of runs by named blocks (TD-7). RUN is a run id, a path, latest, <set>:latest or list;
+# COMPARE is a space-separated list of runs to compare with; LOAD=1 adds the host load and memory per block.
+RUN_TIMES := tools/run-times/run-times
+run-times: ## Time of a run by blocks: make run-times RUN=<id|path|latest|list> [COMPARE="<id> <id>"] [LOAD=1]
+	@$(RUN_TIMES) $(RUN) $(if $(COMPARE),--compare $(COMPARE)) $(if $(LOAD),--load)
 
 # tools/wait: one wait, one result line, detection of a wait without progress (T-I5-05; tools/wait/AGENT-RULES.md).
 # Run the targets as they are: no outer `timeout` (WAIT_MAX_S is the tool's own safety time) and no pipe (D-072).

@@ -106,6 +106,14 @@ sets = []
 reason = "tool not used by a set (pip-audit)"
 
 [[element]]
+name = "tool-run-times"
+paths = ["tools/run-times/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools"]
+sets = []
+reason = "tool not used by a set (run-times)"
+
+[[element]]
 name = "tools-other"
 paths = ["tools/**"]
 checks = ["lint-tools", "test-tools"]

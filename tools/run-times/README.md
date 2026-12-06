@@ -31,7 +31,7 @@ The same through the wrapper: `tools/run-times/run-times <run> [--compare <run> 
   later run to the first.
 - `--load`: `load1 mean/peak` and `mem_used mean/peak MiB` (`mem_total_kib - mem_available_kib`) of the collector rows inside
   the block (all its spans). A block with no row inside is shown with the nearest rows (to its begin and to its end) and marked
-  `(nearest)`. When the collector has no row around the run, the snapshot rows of the journal are used and the first column is
+  `(nearest)`. When the collector has no row inside the run (between its first and last journal row), the snapshot rows of the journal are used and the first column is
   headed `snapshot` (memory is then the lowest `mem_available`); with neither, every cell is `n/a`.
 
 ## Journal checks

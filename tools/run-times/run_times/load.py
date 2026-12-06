@@ -9,7 +9,6 @@ from pathlib import Path
 
 from run_times.journal import BlockSpan, Journal, JournalRow
 
-COLLECTOR_INTERVAL = timedelta(seconds=15)
 KIB_PER_MIB = 1024
 NOT_AVAILABLE = "n/a"
 NEAREST_MARK = "(nearest)"
@@ -74,11 +73,10 @@ class LoadJoin:
     """Per block name: the collector's rows in its spans, or the nearest rows, or the journal's snapshots."""
 
     def __init__(self, journal: Journal, collector: list[LoadRow]) -> None:
-        """Choose the source: the collector if it has rows around the run, else the snapshots, else none."""
+        """Choose the source: the collector if it has a row inside the run, else the snapshots, else none."""
         self._journal = journal
         self._collector = collector
-        margin = COLLECTOR_INTERVAL
-        covered = any(journal.begin - margin <= row.time <= journal.end + margin for row in collector)
+        covered = any(journal.begin <= row.time <= journal.end for row in collector)
         snapshots = journal.snapshots()
         if covered:
             self._mode = MODE_COLLECTOR

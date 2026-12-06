@@ -267,6 +267,17 @@ def test_snapshot_fallback_when_collector_has_no_row_in_the_run(tmp_path: Path) 
     assert join.cells("short") == ["n/a", "n/a", "n/a"]
 
 
+def test_collector_row_just_after_the_run_does_not_hide_the_snapshots(tmp_path: Path) -> None:
+    tmp_path.joinpath("load-2026-12-06-a.csv").write_text(
+        "time,load1,mem_available_kib,mem_total_kib,swap_used_kib\n2026-12-06T10:01:16+00:00,9,1,2,0\n",
+        encoding="utf-8",
+    )
+    journal = Journal.from_text(SNAPSHOTS)
+    join = LoadJoin(journal, CollectorCsv(tmp_path).rows(journal.begin, journal.end))
+
+    assert join.mode == "snapshot"
+
+
 def test_no_collector_and_no_snapshot_is_n_a_without_error(tmp_path: Path) -> None:
     journal = Journal.from_text(LOADED)
     join = LoadJoin(journal, CollectorCsv(tmp_path / "missing").rows(journal.begin, journal.end))

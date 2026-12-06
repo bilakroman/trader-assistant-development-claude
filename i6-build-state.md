@@ -16,7 +16,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-2 | DONE, lead re-ran test-tools: exit 0 (run-times 21 passed); commit e766cfe local, not pushed | task/T-I6-01-2 | |
 | T-I6-01-3 | DONE, lead re-ran test-tools: exit 0 (run-times 77 passed); commit f7d4129 on task/T-I6-01, not pushed | task/T-I6-01 | |
 | T-I6-01-4 | PARTIAL: runs a, b ok; c (SIGINT) failed NC-I6-01 (finding 5); d, push, PR not done. Commit c6731da (README) local | task/T-I6-01 | |
-| T-I6-01-5 | running (opus): fix SIGINT cleanup in run-set.sh | task/T-I6-01 | then resume 01-4 for c, d, PR |
+| T-I6-01-5 | DONE, lead re-ran acceptance-selftest (59 passed); commit b5a7c45 local | task/T-I6-01 | next: resume 01-4 for c, d, PR |
 | T-I6-01-V | not started | | |
 | T-I6-02-1 .. -V | not started (brief to be re-read against merged T-I6-01) | | |
 | T-I6-03-1 .. -V | not started (same) | | |

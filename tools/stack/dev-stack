@@ -1,0 +1,5 @@
+#!/bin/sh
+# The port plan and the preflight (memory, secret files) of the dev project ta-dev; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m devstack "$@"

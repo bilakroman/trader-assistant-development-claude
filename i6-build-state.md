@@ -19,7 +19,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-5 | DONE, lead re-ran acceptance-selftest (59 passed); commit b5a7c45 local | task/T-I6-01 | next: resume 01-4 for c, d, PR |
 | T-I6-01-4 | DONE: AC-I6-01..06, NC-I6-01, 02 pass; PR #82 open, CI 47655439867 green (lead confirmed via gh) | task/T-I6-01 | |
 | T-I6-01-6 | DONE, lead re-ran test-tools exit 0; commit 7c88c9c local | task/T-I6-01 | 01-4 resumed: NC-I6-02 recheck, push, PR, CI |
-| T-I6-01-V | running (sonnet verifier) | task/T-I6-01 | | | |
+| T-I6-01-V | PASS (lint-tools, test-tools 77, selftest 59, sets diff empty, no ta-test*). PR #82 MERGED as 87e431e; push CI run 47656041198 running | task/T-I6-01 | next: TD-6 wave 1 after push CI is green |
 | T-I6-02-1 .. -V | not started (brief to be re-read against merged T-I6-01) | | |
 | T-I6-03-1 .. -V | not started (same) | | |
 | T-I6-04 | not started | | |

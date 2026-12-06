@@ -69,6 +69,7 @@ failure:gateway-stop  system: gateway stopped
 failure:worker-stop  system: strategy-outcomes-worker stopped
 failure:rabbitmq-stop  system: RabbitMQ stopped
 operation:collect-containers  every set (built into run-set.sh): the containers of the project listed into facts
+operation:collect-service-facts  every service set (sets/common/ops.sh): the user, secrets and socket facts of each container
 operation:gateway-logs  gateway: the log of gateway saved as a fact
 operation:market-data-import  market-data: `make import-histdata` against the set's project
 operation:market-data-dump  market-data: rows and checksums of the imported candles saved as a fact

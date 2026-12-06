@@ -1,0 +1,123 @@
+{
+  "run": {
+    "run_attempt": 2,
+    "created_at": "2026-12-05T15:47:51Z",
+    "updated_at": "2026-12-05T16:01:09Z"
+  },
+  "jobs": [
+    {
+      "name": "checks",
+      "started_at": "2026-12-05T15:54:43Z",
+      "completed_at": "2026-12-05T16:01:08Z",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "started_at": "2026-12-05T15:54:44Z",
+          "completed_at": "2026-12-05T15:54:45Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 2,
+          "started_at": "2026-12-05T15:54:45Z",
+          "completed_at": "2026-12-05T15:54:46Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Classify changes",
+          "number": 3,
+          "started_at": "2026-12-05T15:54:46Z",
+          "completed_at": "2026-12-05T15:54:46Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up buildx",
+          "number": 4,
+          "started_at": "2026-12-05T15:54:46Z",
+          "completed_at": "2026-12-05T15:54:54Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Expose the Actions cache service",
+          "number": 5,
+          "started_at": "2026-12-05T15:54:54Z",
+          "completed_at": "2026-12-05T15:54:54Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build toolchain images",
+          "number": 6,
+          "started_at": "2026-12-05T15:54:54Z",
+          "completed_at": "2026-12-05T15:57:45Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Validate contracts",
+          "number": 7,
+          "started_at": "2026-12-05T15:57:45Z",
+          "completed_at": "2026-12-05T15:57:47Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Lint",
+          "number": 8,
+          "started_at": "2026-12-05T15:57:47Z",
+          "completed_at": "2026-12-05T15:59:48Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Unit tests",
+          "number": 9,
+          "started_at": "2026-12-05T15:59:48Z",
+          "completed_at": "2026-12-05T16:00:45Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compose check",
+          "number": 10,
+          "started_at": "2026-12-05T16:00:45Z",
+          "completed_at": "2026-12-05T16:00:46Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Dependency audit",
+          "number": 11,
+          "started_at": "2026-12-05T16:00:46Z",
+          "completed_at": "2026-12-05T16:01:04Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Cache report",
+          "number": 12,
+          "started_at": "2026-12-05T16:01:04Z",
+          "completed_at": "2026-12-05T16:01:06Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up buildx",
+          "number": 23,
+          "started_at": "2026-12-05T16:01:06Z",
+          "completed_at": "2026-12-05T16:01:07Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "number": 24,
+          "started_at": "2026-12-05T16:01:07Z",
+          "completed_at": "2026-12-05T16:01:07Z",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 25,
+          "started_at": "2026-12-05T16:01:07Z",
+          "completed_at": "2026-12-05T16:01:07Z",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

@@ -65,6 +65,7 @@ ERROR_LEVEL = "error"
 LOG_SEPARATOR = "| "
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_09_rewound_stream_fails_the_run_with_data_rewound(
     management: ManagementPlayer, market: MarketPlayer, events: RunEventStream, executor_ready: HealthProbe
 ) -> None:
@@ -103,6 +104,7 @@ def test_AC_I3_09_rewound_stream_fails_the_run_with_data_rewound(
         again.stop(STOPPED_WITHIN_S)
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_06_unserved_timeframe_rejects_the_start(
     management: ManagementPlayer, market: MarketPlayer, executor_ready: HealthProbe
 ) -> None:
@@ -123,6 +125,7 @@ def test_NC_I3_06_unserved_timeframe_rejects_the_start(
         market.serve_only(ALL_TIMEFRAMES)
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_06_malformed_command_is_dead_lettered_and_logged(
     management: ManagementPlayer,
     market: MarketPlayer,
@@ -233,21 +236,25 @@ def killed_run(
     )
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_04_killed_run_process_fails_the_run(killed_run: KilledRun) -> None:
     """failed with process_exited within 10 s; not restarted; the executor stays ready; a new start works."""
     killed_run.assert_strictest()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I1_05_killed_run_process_is_not_restarted(killed_run: KilledRun) -> None:
     """Same scenario as NC-I2-04 (merged, strictest condition): the process is not restarted."""
     killed_run.assert_strictest()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_07_killed_run_process_during_the_data(killed_run: KilledRun) -> None:
     """Same scenario as NC-I2-04 (merged, strictest condition), with candles flowing to the run."""
     killed_run.assert_strictest()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_07_broker_down_after_start_run_answers_running(
     management: ManagementPlayer, market: MarketPlayer, bridge: HostBridge
 ) -> None:
@@ -267,6 +274,7 @@ def test_NC_I2_07_broker_down_after_start_run_answers_running(
     assert answer.state == "running", f"after the broker returned the run answered {answer.body}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_09_executor_restart_with_an_active_run(
     management: ManagementPlayer,
     market: MarketPlayer,

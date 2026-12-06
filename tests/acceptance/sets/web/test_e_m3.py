@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.jsontypes import JsonObject
 from acceptance.markers import ExpectedMarkers, MarkerAssertions
@@ -74,6 +76,7 @@ def _assert_chart_equals_stub(page: ChartPage, gateway: StubGateway, timeframe: 
     assert {str(item["timeframe"]) for item in received} == {timeframe}, f"{timeframe}: {received[:1]}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_12_m3_on_the_page(browser: BrowserSession, gateway: StubGateway) -> None:
     """M1 -> M3 -> M5 -> M15 -> H1 -> M3, reload: the button between M1 and M5, one candle request per
     switch, no events request, the chart equals the stub's candles, markers by the placement rule; M3 kept."""

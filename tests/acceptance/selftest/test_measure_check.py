@@ -6,6 +6,8 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from acceptance.hostfacts import HostFacts
 from acceptance.measurecheck import LIMITS, MeasureVerdict
 
@@ -57,11 +59,13 @@ class MeasureFacts:
         return f"| {PROJECT}-{service}-1 | {used / 2:.1f} | {used:.1f} | {memory:.0f} | 1.0 | 2.0 | {cpus} |"
 
 
+@pytest.mark.kind("tool")
 def test_a_good_measurement_has_no_problem(tmp_path: Path) -> None:
     """Limits of design.md, memory below them, no OOM kill, a run of 11 minutes: no problem."""
     assert MeasureVerdict(MeasureFacts(tmp_path).write()).problems() == []
 
 
+@pytest.mark.kind("tool")
 def test_a_young_run_an_oom_kill_and_a_container_above_its_limit_are_problems(tmp_path: Path) -> None:
     """Each violated condition of AC-I2-15 is reported."""
     facts = MeasureFacts(tmp_path)
@@ -74,6 +78,7 @@ def test_a_young_run_an_oom_kill_and_a_container_above_its_limit_are_problems(tm
     assert any(problem.startswith("web used 49.0 MiB") for problem in problems), problems
 
 
+@pytest.mark.kind("tool")
 def test_no_active_run_is_a_problem(tmp_path: Path) -> None:
     """The measurement needs an active run."""
     facts = MeasureFacts(tmp_path)

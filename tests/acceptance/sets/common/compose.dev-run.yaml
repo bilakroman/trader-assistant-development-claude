@@ -1,0 +1,24 @@
+# Compose overlay of the dev run of one service (run-set.sh --dev <service>; docs/design-i6.md, item 12; DEV-RUN.md).
+# Applied last, after deploy/dev/<service>.yaml, which puts the permanent dev image trader-assistant/<service>:dev and
+# the mounted working copy in place of the prod image. That file keeps a `build:` for `make dev-up`; here the build
+# is taken away, so that the temporary project ta-test-<set> can only use the dev image as it is and never builds
+# it again (and compose-check's rule of built images, `trader-assistant/<name>:local`, does not apply to it).
+# Nothing else changes: limits, user, health checks, networks and secrets stay those of deploy/compose.yaml.
+
+services:
+  gateway:
+    build: !reset null
+  market-data:
+    build: !reset null
+  strategy-execution:
+    build: !reset null
+  strategy-management:
+    build: !reset null
+  strategy-management-worker:
+    build: !reset null
+  strategy-outcomes:
+    build: !reset null
+  strategy-outcomes-worker:
+    build: !reset null
+  web:
+    build: !reset null

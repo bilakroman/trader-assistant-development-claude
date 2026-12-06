@@ -22,6 +22,7 @@ from __future__ import annotations
 import time
 
 import httpx
+import pytest
 
 from acceptance.bridge import HostBridge
 from acceptance.managementset import (
@@ -53,6 +54,7 @@ def _remaining(deadline: float) -> float:
     return max(deadline - time.monotonic(), 0.0)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_06_start_runs_on_m5_and_a_second_start_conflicts(
     runs: ManagementRuns, executor: ExecutorRabbitPlayer, run_messages: RunMessageStream, driver: RunDriver
 ) -> None:
@@ -102,6 +104,7 @@ def test_AC_I2_06_start_runs_on_m5_and_a_second_start_conflicts(
     assert [c.type for c in executor.commands_of(run_id, posted)] == [RUN_START], "more than one run.start"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_07_stop_then_the_next_start_is_another_run(
     set_settings: SetSettings,
     runs: ManagementRuns,
@@ -156,6 +159,7 @@ def test_AC_I2_07_stop_then_the_next_start_is_another_run(
     driver.finish_active()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_09_restart_keeps_the_run_until_the_executor_announces_its_start(
     runs: ManagementRuns,
     executor: ExecutorRabbitPlayer,

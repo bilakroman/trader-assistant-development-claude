@@ -71,6 +71,7 @@ def candle_tap(set_settings: SetSettings, validator: ContractValidator) -> Itera
     tap.stop()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I1_04_invalid_frame_is_answered_with_an_error_and_the_connection_stays_open(
     validator: ContractValidator, api: GatewayApi
 ) -> None:
@@ -82,6 +83,7 @@ def test_NC_I1_04_invalid_frame_is_answered_with_an_error_and_the_connection_sta
         assert socket.is_alive(), "the connection did not stay open"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_08_invalid_frames_error_and_a_valid_subscription_follows(
     validator: ContractValidator, api: GatewayApi
 ) -> None:
@@ -96,6 +98,7 @@ def test_NC_I2_08_invalid_frames_error_and_a_valid_subscription_follows(
         assert subscribed.type == "subscribed", subscribed.message
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_13_candles_of_every_timeframe_through_rest_and_ws(
     validator: ContractValidator,
     api: GatewayApi,
@@ -159,6 +162,7 @@ def test_AC_I3_13_candles_of_every_timeframe_through_rest_and_ws(
             collector.__exit__(None, None, None)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_11_events_of_every_type_are_relayed_and_proxied(
     validator: ContractValidator,
     api: GatewayApi,
@@ -220,6 +224,7 @@ def test_AC_I3_11_events_of_every_type_are_relayed_and_proxied(
         assert events == direct.events(run_id), f"{strategy}: the gateway changed strategy-outcomes' pages"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_09_rewound_candles_and_data_rewound_run_are_relayed(
     validator: ContractValidator,
     api: GatewayApi,

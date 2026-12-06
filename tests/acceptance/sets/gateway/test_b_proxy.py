@@ -24,6 +24,7 @@ from __future__ import annotations
 import uuid
 
 import httpx
+import pytest
 
 from acceptance.gatewayset import ProblemRelay
 from acceptance.rest import GatewayApi
@@ -46,6 +47,7 @@ HTTP_ACCEPTED = 202
 SESSION_COOKIE = "ta_session"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_01_candles_of_an_unserved_instrument_are_not_found(
     api: GatewayApi, market_data_direct: GatewayApi
 ) -> None:
@@ -56,6 +58,7 @@ def test_NC_I2_01_candles_of_an_unserved_instrument_are_not_found(
     ProblemRelay.assert_relayed(reply, market_data_direct.call("GET", CANDLES_PATH, params=params), "GBPUSD")
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_02_invalid_start_requests_are_refused_through_the_gateway(
     api: GatewayApi, management_direct: GatewayApi, stubs: dict[str, StubClient]
 ) -> None:
@@ -78,6 +81,7 @@ def test_NC_I2_02_invalid_start_requests_are_refused_through_the_gateway(
     assert latest.status_code == HTTP_OK and latest.body["run"] is None, latest.body
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_03_stop_of_an_unknown_run_is_not_found_through_the_gateway(
     api: GatewayApi, management_direct: GatewayApi
 ) -> None:
@@ -88,6 +92,7 @@ def test_NC_I2_03_stop_of_an_unknown_run_is_not_found_through_the_gateway(
     ProblemRelay.assert_relayed(reply, management_direct.call("POST", path), "stop of an unknown run")
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_04_source_is_relayed_unchanged(
     api: GatewayApi, market_data_direct: GatewayApi, stubs: dict[str, StubClient]
 ) -> None:
@@ -109,6 +114,7 @@ def test_AC_I3_04_source_is_relayed_unchanged(
         market_data.control("replay", INSTRUMENT, {"state": "finished"})
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_05_internal_path_is_not_served_by_the_gateway(
     api: GatewayApi, stubs: dict[str, StubClient]
 ) -> None:

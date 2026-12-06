@@ -1,0 +1,3 @@
+set                    result                                   duration
+strategy-outcomes      PASS (exit 0)                            2 min 8 s 
+total: 2 min 21 s

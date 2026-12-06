@@ -1,0 +1,18 @@
+# Dev run of strategy-execution (docs/design-i6.md, TD-6 (a)): the toolchain stage `dev` holds the locked packages, the
+# code of the working copy is mounted read-only and run as it is. `make dev-apply SERVICE=strategy-execution`
+# restarts this one container. No mem_limit and no cpus here: the limits of deploy/compose.yaml stay.
+services:
+  strategy-execution:
+    build:
+      context: ${DEV_SRC_STRATEGY_EXECUTION}/services/strategy-execution
+      target: dev
+    image: trader-assistant/strategy-execution:dev
+    working_dir: /app
+    command: ["python", "-m", "entrypoints.main"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - type: bind
+        source: ${DEV_SRC_STRATEGY_EXECUTION}/services/strategy-execution
+        target: /app
+        read_only: true

@@ -1,0 +1,89 @@
+# The names of the blocks of the journal of a run (tests/acceptance/journal.sh, JOURNAL.md; docs/design-i6.md, TD-7).
+# One block per line: the name, two or more blanks, its meaning. Lines starting with # and empty lines are comments.
+# A name that is not here is still written to the journal, with a warning on stderr.
+
+# --- the stages of run-set.sh (one block per `step`; STAGE -> block in run-set.sh, JOURNAL_STAGE_BLOCKS) ---------------
+leftover-removal  a leftover project of the same name removed before the run
+image-build  the images of the set built (run-set.sh), or the acceptance image built (run-sets.sh)
+acceptance-lint  the format check, lint and type check of the acceptance code (run-set.sh alone, or once in run-sets.sh)
+secrets  the throwaway secrets of the run generated (`make secrets`)
+prepare  the set's `set_prepare` hook (system set: the simulated working project)
+start  the stack of the set started: `up -d`, or the whole `set_start` hook (system set, which waits inside)
+wait-ready  the wait for readiness of the started stack (deploy/wait-ready.sh)
+compose-check  the dev run of one service (run-set.sh --dev): compose-check --service of the set's services on the dev configuration
+checks:main  the main pytest session of the set in the acceptance container
+checks:host  the pytest session on the host network (SET_HOST_CHECKS, system set)
+finish  the set's `set_finish` hook (system set)
+checks:final  the pytest session on the facts only, after the finish (SET_FINAL_CHECKS, system set)
+stop-cleanup  the logs collected and the project removed with its volumes and networks, the leftover check
+
+# --- run-sets.sh (journal-all.csv): one block per set run --------------------------------------------------------------
+set:market-data  one run of run-set.sh market-data inside run-sets.sh
+set:strategy-execution  one run of run-set.sh strategy-execution inside run-sets.sh
+set:strategy-management  one run of run-set.sh strategy-management inside run-sets.sh
+set:strategy-outcomes  one run of run-set.sh strategy-outcomes inside run-sets.sh
+set:gateway  one run of run-set.sh gateway inside run-sets.sh
+set:web  one run of run-set.sh web inside run-sets.sh
+set:system  one run of run-set.sh system inside run-sets.sh
+
+# --- scenario blocks: one bridge operation of sets/<set>/ops.sh, written by bridge_loop of run-set.sh -------------------
+# Classification of every operation by what it does:
+#   config-change:  a service created again with another configuration (or containers added or removed)
+#   restart:        a service or the set's stack started again (after a stop, or stopped and started)
+#   failure:        a failure made on purpose: a service stopped, a process killed, stored data taken away
+#   operation:      anything else: facts collected, a one-off command, an import, a wait
+# The sets that have the operation are named in its meaning.
+config-change:gateway-buffer  gateway: gateway created again with another WS_OUT_BUFFER
+config-change:market-data-configure  market-data: market-data stopped and created again with a new configuration
+config-change:unknown-strategy  strategy-management: created again with an unknown DEFAULT_STRATEGY_ID, then with the set's
+config-change:default-strategy  strategy-management: it and its worker created again with another DEFAULT_STRATEGY_ID
+config-change:default-timeframe  strategy-management: created again with another DEFAULT_STRATEGY_TIMEFRAME, then the set's
+config-change:configure  system: stack.env changed, the changed services created again, wait for readiness
+config-change:other-generator  system: market-data on an empty candle table created again with other generator settings
+config-change:nc01-up  system: `make down`, then `make up` in replay mode for an instrument with nothing imported
+config-change:admin-tools-up  system: the containers of the optional admin tools started (`make admin-tools-up`)
+config-change:admin-tools-down  system: the containers of the optional admin tools removed (`make admin-tools-down`)
+restart:start-outcomes-worker  strategy-outcomes: the worker started again and waited for
+restart:start-market-data  gateway: the stub market-data started again and waited for
+restart:market-data-start  market-data, system: market-data started again and waited for
+restart:market-data-restart  market-data, system: market-data stopped and started again
+restart:market-data-stack-restart  market-data: the set's stack stopped and started again with its volumes
+restart:market-data-stack-clean  market-data: market-data and PostgreSQL removed and started again on an empty database
+restart:market-data-replay-reset  market-data: market-data stopped, `make replay-reset`, market-data started again
+restart:start-rabbitmq  strategy-execution, strategy-management: RabbitMQ started again and waited for
+restart:start-executor  strategy-execution: strategy-execution started again and waited for
+restart:restart-set  strategy-management: the set's stack stopped and started again with its volumes
+restart:gateway-start  system: gateway started again, wait for the stack
+restart:gateway-restart  system: gateway restarted, wait for the stack
+restart:worker-start  system: strategy-outcomes-worker started again, wait for the stack
+restart:rabbitmq-start  system: RabbitMQ started again and waited for
+restart:stack-restart  system: `make down && make up` with an active run, wait for the stack
+failure:stop-outcomes-worker  strategy-outcomes: the worker stopped
+failure:stop-market-data  gateway: the stub market-data stopped
+failure:market-data-stop  market-data, system: market-data stopped
+failure:market-data-drop-m3  market-data: market-data stopped and its stored M3 candles deleted
+failure:kill-run-process  strategy-execution, system: SIGKILL to the run processes of strategy-execution
+failure:stop-rabbitmq  strategy-execution, strategy-management: RabbitMQ stopped
+failure:stop-executor  strategy-execution: strategy-execution stopped
+failure:gateway-stop  system: gateway stopped
+failure:worker-stop  system: strategy-outcomes-worker stopped
+failure:rabbitmq-stop  system: RabbitMQ stopped
+operation:collect-containers  every set (built into run-set.sh): the containers of the project listed into facts
+operation:collect-service-facts  every service set (sets/common/ops.sh): the user, secrets and socket facts of each container
+operation:gateway-logs  gateway: the log of gateway saved as a fact
+operation:market-data-import  market-data: `make import-histdata` against the set's project
+operation:market-data-dump  market-data: rows and checksums of the imported candles saved as a fact
+operation:market-data-run  market-data: a one-off market-data process with changed settings
+operation:market-data-candle-facts  market-data: counts and checksums of the stored candles saved as a fact
+operation:executor-processes  strategy-execution: the process list of strategy-execution saved as a fact
+operation:executor-logs  strategy-execution: the log of strategy-execution saved as a fact
+operation:stack-wait  system: the wait for readiness of the stack
+operation:health  system: state and health of every container saved as a fact
+operation:import-fixtures  system: market-data stopped, the fixture files imported (`make import-histdata`)
+operation:inspect  system: inspection of every container, its processes and the configuration saved as facts
+operation:repository-scans  system: the secret scans of the working tree, the history and a planted secret
+operation:db-isolation  system: the database accounts tried against their own and another database
+operation:compose-check  system: `make compose-check`
+operation:contracts  system: `make contracts`
+operation:admin-info  system: `make admin-info`
+operation:admin-clients  system: the administrator clients of PostgreSQL and Redis through the loopback ports

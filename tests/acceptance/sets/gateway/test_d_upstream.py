@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 from websockets.exceptions import ConnectionClosed
 
 from acceptance.account import ThrowawayAccount
@@ -50,6 +51,7 @@ HTTP_OK = 200
 HTTP_BAD_GATEWAY = 502
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I1_02_market_data_stopped_answers_502_and_the_gateway_stays_alive(
     api: GatewayApi, bridge: HostBridge
 ) -> None:
@@ -68,6 +70,7 @@ def test_NC_I1_02_market_data_stopped_answers_502_and_the_gateway_stays_alive(
     assert api.call("GET", CANDLES_PATH, params=params).status_code == HTTP_OK, "candles not served again"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_10_buffer_overflow_closes_with_1013_and_a_new_connection_works(
     validator: ContractValidator,
     anonymous: GatewayApi,

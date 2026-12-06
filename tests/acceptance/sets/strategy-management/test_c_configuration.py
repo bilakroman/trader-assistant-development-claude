@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.bridge import HostBridge
 from acceptance.hostfacts import HostFacts
 from acceptance.managementset import RUN_START, ExecutorRabbitPlayer, ManagementRuns, RunDriver
@@ -29,6 +31,7 @@ STATE_TIMEOUT_S = 30.0
 ACCEPTED = 202
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_11_default_strategy_id_is_the_strategy_of_the_run(
     bridge: HostBridge, runs: ManagementRuns, executor: ExecutorRabbitPlayer, driver: RunDriver
 ) -> None:
@@ -56,6 +59,7 @@ def test_AC_I3_11_default_strategy_id_is_the_strategy_of_the_run(
         bridge.perform("default-strategy", BRIDGE_TIMEOUT_S)
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_04_unknown_default_strategy_is_never_ready(
     bridge: HostBridge, host_facts: HostFacts, management_ready: HealthProbe
 ) -> None:

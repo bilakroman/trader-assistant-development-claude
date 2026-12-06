@@ -1,0 +1,19 @@
+set: strategy-outcomes
+project: ta-test-strategy-outcomes
+result: PASS (exit 0)
+stage reached: checks finished
+started: 2026-12-01T09:00:00Z
+finished: 2026-12-01T09:02:08Z
+duration: 2 min 8 s (128 s, including build, start and stop)
+peak load (1 min average): 2.82
+peak memory of the project's containers: 446 MiB
+checks: 7 passed, 0 failed
+PASS  AC-I4-05   sets/common/test_set_start.py::test_AC_I4_05_forced_failure_switch  (0.0 s)
+PASS  AC-I3-11   sets/strategy-outcomes/test_events.py::test_AC_I3_11_stored_events_equal_the_oracle  (4.1 s)
+PASS  NC-I2-05   sets/strategy-outcomes/test_events.py::test_NC_I2_05_worker_stopped_every_event_stored_once  (31.2 s)
+PASS  AC-I4-11   sets/strategy-outcomes/test_m3.py::test_AC_I4_11_events_on_m3_are_stored_and_returned  (6.0 s)
+PASS  NC-I4-04   sets/common/test_set_end.py::test_NC_I4_04_stub_refuses_violation_and_fails_the_check  (0.3 s)
+PASS  AC-I4-14   sets/common/test_set_end.py::test_AC_I4_14_observed_payloads_validate  (0.0 s)
+PASS  AC-I4-03   sets/common/test_set_end.py::test_AC_I4_03_set_isolation  (1.1 s)
+project removed: nothing of ta-test-strategy-outcomes remains
+logs: tests/acceptance/.runs/strategy-outcomes/

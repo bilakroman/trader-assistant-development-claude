@@ -36,8 +36,4 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
 
 ## Next step
-All work and checks are DONE (T-I6-04 included; `reports/i6-summary.md`, `-resources.md`, `-findings.md` (16 rows), `-pushes.md` written on `records/i6`). Background: `make usage-wait-stop` and the load collector/monitor may still run; no worker runs.
-
-Finding 10 fixed (PR #85 merged as f48437d, push CI green); finding 15 analysed (host stall, corrected).
-
-Remaining, in order: 1. The owner reads the summary and accepts the iteration. 2. After acceptance only: merge `records/i6` into `main`. 3. No message to the documentation session (finding 17). Then cleanup of the iteration's temporary data (finding 18). Nothing else is to be run.
+Iteration 6 is FINISHED (owner accepted 2026-12-06). Records and code are in `main` (PR #86 = 1843f46, push CI 47683685073 green). Cleanup done: `/tmp/ta-i6`, all `T-I6-*` worktrees and local `task/T-I6-*` branches, the usage monitor, the load monitor and the collector stopped; no containers, no test networks; no dangling images. Kept: branches on GitHub; images named by compose, the dev and toolchain images (reusable) and the build cache (not separable into reusable and not); volumes `ta-dev_*`, `trader-assistant_*` and the 11 anonymous ones (owner decision); run history `~/.claude/run-history` and the collector CSV `~/.claude/dev-monitoring/load-2026-12-06-i6.csv` (their own rules). Disk 9.5 GB free. Nothing else is to be done for iteration 6.

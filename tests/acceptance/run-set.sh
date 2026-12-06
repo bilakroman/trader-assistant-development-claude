@@ -21,7 +21,9 @@
 # `set_finish` in a container without network, on the facts only).
 #
 # Output: per-check results and failures on the console; tests/acceptance/.runs/<set>/summary.txt and the full logs
-# next to it (logs/, facts/, results.jsonl, checks.txt, failures.txt, load.log).
+# next to it (logs/, facts/, results.jsonl, checks.txt, failures.txt, load.log), the journal of named blocks journal.csv
+# and the time of every check durations.txt (JOURNAL.md); a copy of the journal, the durations and the summary goes to
+# the history ${RUN_HISTORY_DIR:-~/.claude/run-history}/<set>/<run id>/, which no tool removes.
 # Environment: ACCEPTANCE_KEEP_STACK=1 keeps the project for debugging; ACCEPTANCE_FORCE_FAIL=1 makes the check
 # AC-I4-05 fail on purpose; ACCEPTANCE_LINT_DONE=1 skips the lint of the acceptance code (run-sets.sh lints once).
 set -uo pipefail
@@ -103,6 +105,16 @@ FACTS="${RUN_DIR}/facts"
 SECRETS="${RUN_DIR}/secrets"
 BRIDGE="${RUN_DIR}/bridge"
 SUMMARY="${RUN_DIR}/summary.txt"
+JOURNAL="${RUN_DIR}/journal.csv"
+DURATIONS="${RUN_DIR}/durations.txt"
+# shellcheck source=journal.sh
+source "${ACCEPTANCE_DIR}/journal.sh"
+# The block of the journal of each stage of `step` (journal-blocks.txt).
+declare -A JOURNAL_STAGE_BLOCKS=(
+  [leftover]=leftover-removal [build]=image-build [lint]=acceptance-lint [secrets]=secrets [prepare]=prepare
+  [start]=start [ready]=wait-ready [checks]=checks:main [host-checks]=checks:host [finish]=finish
+  [final-checks]=checks:final
+)
 
 # --- the Compose command line of the project ---------------------------------------------------------------------------
 # The checks run against the configuration of deploy/.env.example plus the set's own; nothing comes from the shell.
@@ -178,6 +190,8 @@ fi
 
 # --- state of the run ------------------------------------------------------------------------------------------------
 STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+RUN_ID="$(date -u -d "${STARTED_AT}" +%Y%m%dT%H%M%SZ)-${SET}"
+HISTORY_DIR="${RUN_HISTORY_DIR:-${HOME:-}/.claude/run-history}/${SET}/${RUN_ID}"
 STARTED_S="${SECONDS}"
 STAGE="prepare"
 STATUS=1
@@ -188,20 +202,27 @@ BACKGROUND=()
 rm -rf "${RUN_DIR}"
 mkdir -p "${LOGS}" "${FACTS}" "${SECRETS}" "${BRIDGE}" "${RUN_DIR}/data" "${RUN_DIR}/stubs" "${RUN_DIR}/account"
 chmod 700 "${SECRETS}" "${RUN_DIR}/account"
+journal_init "${JOURNAL}" "${RUN_ID}" "${SET}" "${LOGS}/journal.log"
 
 # step NAME COMMAND...: a long step in the background, so that SIGINT and SIGTERM are handled at once (bash runs a trap
-# only after a foreground command ends, but `wait` returns as soon as a trapped signal arrives).
+# only after a foreground command ends, but `wait` returns as soon as a trapped signal arrives). The step is a block of
+# the journal; a signal leaves it open and on_exit closes it.
 step() {
-  local code
+  local code block
   STAGE="$1"
   shift
+  block="${JOURNAL_STAGE_BLOCKS[${STAGE}]:-${STAGE}}"
+  journal_begin "${block}"
   "$@" &
   CHILD=$!
   wait "${CHILD}"
   code=$?
   CHILD=""
+  journal_end "${block}" "$(journal_result "${code}")"
   return "${code}"
 }
+
+journal_result() { if (($1 == 0)); then echo ok; else echo failed; fi; }
 
 # --- facts and operations for the checks -----------------------------------------------------------------------------
 list_images() { docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' | sort; }
@@ -218,7 +239,7 @@ SET_OPS[collect-containers]="collect_containers"
 # that is not a plain KEY=VALUE pair (no blanks, no shell characters) is rejected and logged, never evaluated.
 BRIDGE_ARGUMENT_PATTERN='^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.:,/+=-]*$'
 bridge_loop() {
-  local request name code line
+  local request name code line block
   local -a arguments
   while [[ ! -e "${RUN_DIR}/bridge.stop" ]]; do
     for request in "${BRIDGE}"/*.request; do
@@ -236,8 +257,11 @@ bridge_loop() {
       rm -f "${request}"
       if [[ -n "${SET_OPS[${name}]:-}" ]]; then
         echo "$(date -u +%H:%M:%S) ${name}: ${SET_OPS[${name}]} ${arguments[*]}" >>"${LOGS}/bridge.log"
+        block="$(journal_operation_block "${name}")"
+        journal_begin "${block}"
         eval "${SET_OPS[${name}]}" '"${arguments[@]}"' >>"${LOGS}/bridge.log" 2>&1
         code=$?
+        journal_end "${block}" "$(journal_result "${code}")"
       else
         echo "$(date -u +%H:%M:%S) unknown operation ${name}" >>"${LOGS}/bridge.log"
         code=127
@@ -300,6 +324,15 @@ write_summary() {
   } >"${SUMMARY}"
 }
 
+# The result of the blocks a run leaves open at its exit (NC-I6-01).
+open_blocks_result() {
+  if [[ -n "${INTERRUPTED}" ]]; then
+    echo interrupted
+  else
+    journal_result "${STATUS}"
+  fi
+}
+
 on_exit() {
   local job leftovers="" kept=0
   trap - EXIT INT TERM
@@ -307,6 +340,9 @@ on_exit() {
   touch "${RUN_DIR}/bridge.stop"
   for job in "${BACKGROUND[@]}"; do kill "${job}" 2>/dev/null; done
   wait 2>/dev/null
+  journal_close_open "$(open_blocks_result)"
+  journal_checks "${RUN_DIR}/checks.txt"
+  journal_begin stop-cleanup
   set_compose logs --no-color --timestamps >"${LOGS}/compose.log" 2>&1
   if [[ "${ACCEPTANCE_KEEP_STACK:-0}" == 1 ]]; then
     kept=1
@@ -319,6 +355,8 @@ on_exit() {
       STATUS=1
     fi
   fi
+  journal_end stop-cleanup "$([[ -z "${leftovers}" ]] && echo ok || echo failed)"
+  journal_durations "${DURATIONS}" "${LOGS}/pytest.log" "${LOGS}/pytest-host.log" "${LOGS}/pytest-final.log"
   write_summary "${leftovers}" "${kept}"
   [[ -f "${RUN_DIR}/checks.txt" ]] && cat "${RUN_DIR}/checks.txt"
   if [[ -s "${RUN_DIR}/failures.txt" ]]; then
@@ -327,6 +365,11 @@ on_exit() {
   fi
   say "${SET}: $(sed -n 's/^result: //p' "${SUMMARY}"), $(sed -n 's/^duration: //p' "${SUMMARY}")"
   say "summary: ${SUMMARY#"${ROOT}"/}"
+  if journal_history "${HISTORY_DIR}" "${JOURNAL}" "${DURATIONS}" "${SUMMARY}"; then
+    say "run ${RUN_ID}: journal ${JOURNAL#"${ROOT}"/}, history ${HISTORY_DIR}"
+  else
+    say "run ${RUN_ID}: journal ${JOURNAL#"${ROOT}"/}, history not written (${LOGS#"${ROOT}"/}/journal.log)"
+  fi
   exit "${STATUS}"
 }
 
@@ -415,7 +458,8 @@ stub_urls=""
 for service in ${SET_SERVICES}; do
   [[ "${service}" == stub-* ]] && stub_urls+="${stub_urls:+,}${service#stub-}=http://${service#stub-}:8080"
 done
-PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN)
+PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN
+  --durations=0 --durations-min=0)
 CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py)
 if [[ "${SET_MODE}" == system ]]; then
   # The system set has no stub and is not a row of the isolation table (AC-I4-03): of the closing checks it runs the

@@ -25,7 +25,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-02-3 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 57 passed); commit 33df405 local; open points (dev-apply target, dist prebuild) added to brief 02-4 as A1-A4 | task/T-I6-02-3 | |
 | T-I6-02-2 | DONE, lead re-ran lint-tools, test-tools: exit 0; commits 363138b 08dbd4a; task/T-I6-02 now = 02-1 + 02-2 + 02-3 merged (worktree ../ta-worktrees/T-I6-02), tools tests 66 passed | task/T-I6-02-2 | |
 | T-I6-02-4 | DONE: AC-I6-07..11, 17, NC-I6-03 pass (worker); PR #83 open, CI 47669432408 green (lead confirmed head a4441de) | task/T-I6-02 | |
-| T-I6-02-V | PASS (lint-tools, selftest, 3 services lint/test/boundaries, deploy diff, guards). PR #83 MERGED as f9be894; push CI 47671076778 running | task/T-I6-02 | next: T-I6-03-4 after push CI green |
+| T-I6-02-V | PASS (lint-tools, selftest, 3 services lint/test/boundaries, deploy diff, guards). PR #83 MERGED as f9be894; push CI 47671076778 green | task/T-I6-02 | next: T-I6-03-4 after push CI green |
 | T-I6-03-3 | DONE, lead re-ran acceptance-selftest (70 passed); real run strategy-outcomes PASS 163 s by worker; commit on task/T-I6-03-3 local | task/T-I6-03-3 | |
 | T-I6-02-4, -V | not started | | |
 | T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |

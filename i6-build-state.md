@@ -23,7 +23,9 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-02-1 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 50 passed); commit aaaf710 local; branch task/T-I6-02 = it | task/T-I6-02-1 | |
 | T-I6-03-2 | DONE, lead re-ran lint-tools, test-tools, compose-check: exit 0; commit 4223fdf local (service mode skips the volume/network name rule: accepted) | task/T-I6-03-2 | |
 | T-I6-02-3 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 57 passed); commit 33df405 local; open points (dev-apply target, dist prebuild) added to brief 02-4 as A1-A4 | task/T-I6-02-3 | |
-| T-I6-02-2 | running (wave 2) (wave 2, sonnet), started 15:46 CET after RESUME; usage-wait-stop running | task/T-I6-02-2, -3, 03-2 | bases: task/T-I6-02 (02-2, 02-3), task/T-I6-03+02-1 (03-2) |
+| T-I6-02-2 | DONE, lead re-ran lint-tools, test-tools: exit 0; commits 363138b 08dbd4a; task/T-I6-02 now = 02-1 + 02-2 + 02-3 merged (worktree ../ta-worktrees/T-I6-02), tools tests 66 passed | task/T-I6-02-2 | |
+| T-I6-02-4 | running (opus), alone on ta-dev | task/T-I6-02 | wave 3 |
+| T-I6-03-3 | running (sonnet) | task/T-I6-03-3 | wave 3; heavy runs via flock /tmp/ta-i6/heavy.lock |
 | T-I6-02-4, -V | not started | | |
 | T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |
 | T-I6-03-2 .. -V | not started | | |

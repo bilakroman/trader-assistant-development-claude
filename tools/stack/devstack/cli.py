@@ -1,4 +1,4 @@
-"""Command line of tools/stack/dev-stack: `ports` and `preflight` (see tools/stack/README.md)."""
+"""Command line of tools/stack/dev-stack: `ports`, `preflight` and `services` (see tools/stack/README.md)."""
 
 import argparse
 import json
@@ -37,6 +37,8 @@ class Application:
         try:
             if options.command == "ports":
                 return self._ports(options)
+            if options.command == "services":
+                return self._services()
             return self._preflight(options)
         except (PortPlanError, PreflightError, OSError, json.JSONDecodeError) as error:
             print(f"dev-stack: {error}", file=self._stderr)
@@ -55,12 +57,21 @@ class Application:
         )
         preflight.add_argument("--margin-mib", type=int, required=True)
         preflight.add_argument("--force", action="store_true")
+        commands.add_parser(
+            "services", help="the service names of a compose config read from stdin, one per line"
+        )
         return parser
 
     def _ports(self, options: argparse.Namespace) -> int:
         entries = [HostPort.parse(entry) for entry in options.entries]
         plan = PortPlan(entries, options.offset, options.test_offset)
         print(" ".join(plan.assignments()), file=self._stdout)
+        return EXIT_OK
+
+    def _services(self) -> int:
+        selection = ComposeSelection.from_config(json.load(self._stdin))
+        for name in selection.names():
+            print(name, file=self._stdout)
         return EXIT_OK
 
     def _preflight(self, options: argparse.Namespace) -> int:

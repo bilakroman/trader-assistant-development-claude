@@ -25,6 +25,25 @@ RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-a
 COPY src/ src/
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
 
+# The dev run (make dev-up, T-I6-02-2): the runtime image of `prod` without the code. The code of a working copy is
+# bind-mounted over /app by deploy/dev/strategy-outcomes.yaml, the autoloader is not class-map-authoritative so a new class is
+# found, and the cache directory is a tmpfs, so a restart of the container applies a change.
+FROM vendor AS devvendor
+RUN composer dump-autoload --no-dev --no-interaction
+
+FROM base AS devrun
+ENV APP_ENV=prod APP_DEBUG=0 XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
+RUN adduser -S -D -H -u 10001 -s /sbin/nologin app \
+    && setcap -r /usr/local/bin/frankenphp
+COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
+COPY docker/Caddyfile /etc/frankenphp/Caddyfile
+WORKDIR /app
+COPY --from=devvendor /app/vendor/ vendor/
+USER 10001
+EXPOSE 8080
+ENTRYPOINT ["/app/bin/entrypoint.sh"]
+CMD ["http"]
+
 FROM base AS prod
 ENV APP_ENV=prod APP_DEBUG=0 XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
 RUN adduser -S -D -H -u 10001 -s /sbin/nologin app \

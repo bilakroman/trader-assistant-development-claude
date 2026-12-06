@@ -22,7 +22,8 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-V | PASS (lint-tools, test-tools 77, selftest 59, sets diff empty, no ta-test*). PR #82 MERGED as 87e431e; push CI 47656041198 green | task/T-I6-01 | next: TD-6 wave 1 after push CI is green |
 | T-I6-02-1 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 50 passed); commit aaaf710 local; branch task/T-I6-02 = it | task/T-I6-02-1 | |
 | T-I6-03-2 | DONE, lead re-ran lint-tools, test-tools, compose-check: exit 0; commit 4223fdf local (service mode skips the volume/network name rule: accepted) | task/T-I6-03-2 | |
-| T-I6-02-2, -3 | running (wave 2) (wave 2, sonnet), started 15:46 CET after RESUME; usage-wait-stop running | task/T-I6-02-2, -3, 03-2 | bases: task/T-I6-02 (02-2, 02-3), task/T-I6-03+02-1 (03-2) |
+| T-I6-02-3 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 57 passed); commit 33df405 local; open points (dev-apply target, dist prebuild) added to brief 02-4 as A1-A4 | task/T-I6-02-3 | |
+| T-I6-02-2 | running (wave 2) (wave 2, sonnet), started 15:46 CET after RESUME; usage-wait-stop running | task/T-I6-02-2, -3, 03-2 | bases: task/T-I6-02 (02-2, 02-3), task/T-I6-03+02-1 (03-2) |
 | T-I6-02-4, -V | not started | | |
 | T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |
 | T-I6-03-2 .. -V | not started | | |

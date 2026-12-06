@@ -97,6 +97,8 @@ if [[ -f "${SET_DIR}/ops.sh" ]]; then
   # shellcheck source=sets/strategy-outcomes/ops.sh
   source "${SET_DIR}/ops.sh"
 fi
+# shellcheck source=sets/common/ops.sh
+source "${SETS_DIR}/common/ops.sh"
 
 if [[ "${SET_MODE}" == system ]]; then PROJECT="${SYSTEM_PROJECT}"; else PROJECT="ta-test-${SET}"; fi
 # The guard of the set runner: only test projects (tools/stack/guard.sh does not know ta-test-<set> names, CR-T-I4-04-1).
@@ -488,7 +490,7 @@ for service in ${SET_SERVICES}; do
 done
 PYTEST=(pytest -p no:cacheprovider --confcutdir=/acceptance/sets --import-mode=importlib -o addopts= -q -rN
   --durations=0 --durations-min=0)
-CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_set_end.py)
+CHECK_PATHS=(sets/common/test_set_start.py "sets/${SET}" sets/common/test_service_isolation.py sets/common/test_set_end.py)
 if [[ "${SET_MODE}" == system ]]; then
   # The system set has no stub and is not a row of the isolation table (AC-I4-03): of the closing checks it runs the
   # validation of everything observed (AC-I4-14).

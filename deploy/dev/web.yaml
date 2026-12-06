@@ -1,0 +1,17 @@
+# Dev run of web (docs/design-i6.md, TD-6 (a)): the runtime image of the working copy (nginx, its configuration and
+# the start script) with the static build of the working copy (`dist/`, git-ignored) mounted over the baked one.
+# tools/stack/dev-apply/web.sh rebuilds `dist/` (run it once before `dev-up`: the directory must exist); nginx serves
+# the new files at once. No mem_limit, no cpus.
+services:
+  web:
+    build:
+      context: ${DEV_SRC_WEB}/services/web
+      target: prod
+    image: trader-assistant/web:dev
+    volumes:
+      - type: bind
+        source: ${DEV_SRC_WEB}/services/web/dist
+        target: /usr/share/nginx/html
+        read_only: true
+        bind:
+          create_host_path: false

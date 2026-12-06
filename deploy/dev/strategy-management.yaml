@@ -1,0 +1,25 @@
+# Dev run of strategy-management and its worker from the working copy DEV_SRC_STRATEGY_MANAGEMENT (docs/design-i6.md, TD-6 (a)).
+# The image trader-assistant/strategy-management:dev is the stage devrun of the service Dockerfile; the code is bind-mounted over
+# /app, the cache directory /app/var is a tmpfs (the root file system stays read-only). No mem_limit, no cpus.
+# Apply a change: tools/stack/dev-apply/php.sh <service>; see deploy/dev/strategy-management.md.
+x-strategy-management-dev: &strategy-management-dev
+  image: trader-assistant/strategy-management:dev
+  pull_policy: never
+  build:
+    context: ${DEV_SRC_STRATEGY_MANAGEMENT:?set by make dev-up}/services/strategy-management
+    target: devrun
+  environment:
+    LOG_LEVEL: debug
+  tmpfs:
+    - /app/var:mode=1777
+  volumes:
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/src:/app/src:ro
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/bin:/app/bin:ro
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/config:/app/config:ro
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/public:/app/public:ro
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/migrations:/app/migrations:ro
+    - ${DEV_SRC_STRATEGY_MANAGEMENT:?}/services/strategy-management/composer.json:/app/composer.json:ro
+
+services:
+  strategy-management: *strategy-management-dev
+  strategy-management-worker: *strategy-management-dev

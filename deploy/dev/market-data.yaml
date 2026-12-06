@@ -1,0 +1,14 @@
+# Dev run of market-data from the working copy DEV_SRC_MARKET_DATA (docs/design-i6.md, TD-6 (a)).
+# The container limits (128m, read-only file system, GOMEMLIMIT 96MiB) cannot hold a Go compiler, so the code is not
+# mounted: the image trader-assistant/market-data:dev is built from the working copy (the stage prod of the service
+# Dockerfile) and an apply rebuilds it. No mem_limit, no cpus.
+# Apply a change: tools/stack/dev-apply/go.sh market-data; see deploy/dev/market-data.md.
+services:
+  market-data:
+    image: trader-assistant/market-data:dev
+    pull_policy: never
+    build:
+      context: ${DEV_SRC_MARKET_DATA:?set by make dev-up}/services/market-data
+      target: prod
+    environment:
+      LOG_LEVEL: debug

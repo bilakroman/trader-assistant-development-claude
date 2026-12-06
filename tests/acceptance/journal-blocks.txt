@@ -10,6 +10,7 @@ secrets  the throwaway secrets of the run generated (`make secrets`)
 prepare  the set's `set_prepare` hook (system set: the simulated working project)
 start  the stack of the set started: `up -d`, or the whole `set_start` hook (system set, which waits inside)
 wait-ready  the wait for readiness of the started stack (deploy/wait-ready.sh)
+compose-check  the dev run of one service (run-set.sh --dev): compose-check --service of the set's services on the dev configuration
 checks:main  the main pytest session of the set in the acceptance container
 checks:host  the pytest session on the host network (SET_HOST_CHECKS, system set)
 finish  the set's `set_finish` hook (system set)

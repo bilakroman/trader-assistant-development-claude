@@ -2,3 +2,4 @@
 | Time (UTC) | Branch | Commit | Reason | CI run | What it built | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-06 13:5x | records/i6 | 971b78a | lead plan, briefs, state (records branch) | none (no CI for records/**) | nothing | n/a |
+| 2026-12-06 13:35 | task/T-I6-01 | 7c88c9c | PR #82 to integration/i6 (by T-I6-01-4) | 47655439867 | toolchain images (CI) | success, job checks 1m43s |

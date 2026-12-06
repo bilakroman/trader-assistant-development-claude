@@ -34,6 +34,10 @@ if [[ -z "${RUN_SET_SIGNALS_RESET:-}" ]] && env --default-signal=INT true 2>/dev
   RUN_SET_SIGNALS_RESET=1 exec env --default-signal=INT,TERM bash "${BASH_SOURCE[0]}" "$@"
 fi
 
+# The run's own output: a signal handled while a step runs would otherwise write the lines of interrupt and on_exit
+# into that step's log (the redirection of the `step` call).
+exec {RUN_OUT}>&1 {RUN_ERR}>&2
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ACCEPTANCE_DIR="${ROOT}/tests/acceptance"
 SETS_DIR="${ACCEPTANCE_DIR}/sets"
@@ -44,6 +48,8 @@ TEST_PORT_OFFSET=10000
 PROJECT_LABEL="com.docker.compose.project"
 SERVICE_LABEL="com.docker.compose.service"
 WAIT_READY_S=300
+STEP_STOP_S=10
+STEP_STOP_POLL_S=0.2
 CHECK_TIMEOUT_S=2400
 SAMPLE_INTERVAL_S=15
 BRIDGE_POLL_S=0.5
@@ -206,15 +212,19 @@ journal_init "${JOURNAL}" "${RUN_ID}" "${SET}" "${LOGS}/journal.log"
 
 # step NAME COMMAND...: a long step in the background, so that SIGINT and SIGTERM are handled at once (bash runs a trap
 # only after a foreground command ends, but `wait` returns as soon as a trapped signal arrives). The step is a block of
-# the journal; a signal leaves it open and on_exit closes it.
+# the journal; a signal leaves it open and on_exit closes it. The step runs in its own process group (job control only
+# for its start), so that on_exit stops every process of it - also the `docker compose` under a shell function - before
+# the project is removed (NC-I6-01); its stdin is /dev/null, as for any background command without job control.
 step() {
   local code block
   STAGE="$1"
   shift
   block="${JOURNAL_STAGE_BLOCKS[${STAGE}]:-${STAGE}}"
   journal_begin "${block}"
-  "$@" &
+  set -m
+  "$@" </dev/null {RUN_OUT}>&- {RUN_ERR}>&- &
   CHILD=$!
+  set +m
   wait "${CHILD}"
   code=$?
   CHILD=""
@@ -333,10 +343,27 @@ open_blocks_result() {
   fi
 }
 
+# A live (not zombie) process of the process group of the step?
+step_group_alive() {
+  ps -e -o pgid=,stat= | awk -v group="$1" '$1 == group && $2 !~ /^Z/ { found = 1 } END { exit !found }'
+}
+
+# Stop the running step: TERM to its whole process group, at most STEP_STOP_S for it to end, then KILL.
+stop_step() {
+  local deadline=$((SECONDS + STEP_STOP_S))
+  [[ -n "${CHILD}" ]] || return 0
+  kill -TERM -- "-${CHILD}" 2>/dev/null
+  while step_group_alive "${CHILD}" && ((SECONDS < deadline)); do sleep "${STEP_STOP_POLL_S}"; done
+  step_group_alive "${CHILD}" && kill -KILL -- "-${CHILD}" 2>/dev/null
+  wait "${CHILD}" 2>/dev/null
+  return 0
+}
+
 on_exit() {
   local job leftovers="" kept=0
   trap - EXIT INT TERM
-  [[ -n "${CHILD}" ]] && kill -TERM "${CHILD}" 2>/dev/null
+  exec >&"${RUN_OUT}" 2>&"${RUN_ERR}"
+  stop_step
   touch "${RUN_DIR}/bridge.stop"
   for job in "${BACKGROUND[@]}"; do kill "${job}" 2>/dev/null; done
   wait 2>/dev/null
@@ -376,6 +403,7 @@ on_exit() {
 interrupt() {
   INTERRUPTED="$1"
   STATUS="$2"
+  exec >&"${RUN_OUT}" 2>&"${RUN_ERR}"
   say "interrupted by ${INTERRUPTED} during ${STAGE}"
   exit "${STATUS}"
 }

@@ -10,7 +10,9 @@ import csv
 import os
 import re
 import shutil
+import signal
 import subprocess
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,6 +35,27 @@ RUN = "20261206T120000Z-unit"
 SET = "unit"
 # A stand-in for docker: every Compose call fails (the set runner stops at its build), anything else succeeds.
 DOCKER_STAND_IN = '#!/bin/sh\nif [ "$1" = compose ]; then exit 1; fi\nexit 0\n'
+# A stand-in for docker whose `compose up` runs until it is stopped (it records its pid); `compose down`
+# records whether that process still ran; every other call succeeds without output (an empty project).
+DOCKER_HANGING_UP = """#!/bin/sh
+[ "$1" = compose ] || exit 0
+for argument in "$@"; do
+  case "$argument" in
+    up) echo $$ >"$STAND_IN_DIR/up.pid"; exec sleep 60 ;;
+    down)
+      state=$(cut -d' ' -f3 "/proc/$(cat "$STAND_IN_DIR/up.pid")/stat" 2>/dev/null)
+      if [ -n "$state" ] && [ "$state" != Z ]; then echo "down up=running"; else echo "down up=ended"; fi \
+        >>"$STAND_IN_DIR/down.log"
+      exit 0 ;;
+  esac
+done
+exit 0
+"""
+MAKE_STAND_IN = "#!/bin/sh\nexit 0\n"
+INTERRUPTED_EXIT = 130
+START_WAIT_S = 30
+RUN_WAIT_S = 60
+POLL_S = 0.1
 SUITE_FILES = ("run-set.sh", "run-sets.sh", "journal.sh", "journal-blocks.txt")
 SAMPLE_SET = "strategy-outcomes"
 
@@ -105,8 +128,8 @@ class JournalShell:
 class SuiteCopy:
     """The runner files and one set in a temporary tree, with a stand-in for docker on PATH."""
 
-    def __init__(self, suite_dir: Path, root: Path) -> None:
-        """Copy the runner of suite_dir into root/tests/acceptance."""
+    def __init__(self, suite_dir: Path, root: Path, docker_stand_in: str = DOCKER_STAND_IN) -> None:
+        """Copy the runner of suite_dir into root/tests/acceptance; docker_stand_in is the `docker` script."""
         self.suite = root / "tests" / "acceptance"
         (self.suite / "sets").mkdir(parents=True)
         for name in SUITE_FILES:
@@ -115,23 +138,41 @@ class SuiteCopy:
         self.history = root / "history"
         self._bin = root / "bin"
         self._bin.mkdir()
-        stand_in = self._bin / "docker"
-        stand_in.write_text(DOCKER_STAND_IN, encoding="utf-8")
-        stand_in.chmod(0o755)
+        for name, text in (("docker", docker_stand_in), ("make", MAKE_STAND_IN)):
+            stand_in = self._bin / name
+            stand_in.write_text(text, encoding="utf-8")
+            stand_in.chmod(0o755)
         self._monitor = root / "monitor"
         self._monitor.mkdir()
+        self.stand_in_dir = root
 
     def run(self, script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         """Run a script of the copy."""
-        environment = {
+        return subprocess.run(
+            ["bash", str(self.suite / script), *arguments],
+            env=self._environment(),
+            capture_output=True,
+            text=True,
+        )
+
+    def start(self, script: str, *arguments: str) -> subprocess.Popen[str]:
+        """Start a script of the copy without waiting for it."""
+        return subprocess.Popen(
+            ["bash", str(self.suite / script), *arguments],
+            env=self._environment(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+    def _environment(self) -> dict[str, str]:
+        return {
             **os.environ,
             "PATH": f"{self._bin}:{os.environ['PATH']}",
             "RUN_HISTORY_DIR": str(self.history),
             "LOAD_MONITOR_DIR": str(self._monitor),
+            "STAND_IN_DIR": str(self.stand_in_dir),
         }
-        return subprocess.run(
-            ["bash", str(self.suite / script), *arguments], env=environment, capture_output=True, text=True
-        )
 
     def run_dir(self) -> Path:
         """The run directory of the sample set."""
@@ -389,3 +430,43 @@ def test_the_table_of_the_sets_keeps_its_form(suite_dir: Path, tmp_path: Path) -
         f"set:{SAMPLE_SET}",
     ]
     assert (f"set:{SAMPLE_SET}", "end", "failed") in journal.events("end")
+
+
+class ProcessState:
+    """The state of a process from /proc (no state: it has ended)."""
+
+    @staticmethod
+    def running(pid: int) -> bool:
+        """True while the process exists and is not a zombie."""
+        try:
+            fields = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rsplit(")", 1)[1].split()
+        except FileNotFoundError:
+            return False
+        return fields[0] != "Z"
+
+
+def test_sigint_stops_the_whole_step_before_the_removal(suite_dir: Path, tmp_path: Path) -> None:
+    """SIGINT during `start`: `compose up` of the step ends before `down`; its end on the run's output."""
+    copy = SuiteCopy(suite_dir, tmp_path, DOCKER_HANGING_UP)
+    up_pid_file = tmp_path / "up.pid"
+    runner = copy.start("run-set.sh", SAMPLE_SET)
+    deadline = time.monotonic() + START_WAIT_S
+    while not up_pid_file.exists() and runner.poll() is None and time.monotonic() < deadline:
+        time.sleep(POLL_S)
+    assert up_pid_file.exists(), "compose up was not started"
+    time.sleep(POLL_S)
+    up_pid = int(up_pid_file.read_text(encoding="utf-8"))
+
+    runner.send_signal(signal.SIGINT)
+    stdout, stderr = runner.communicate(timeout=RUN_WAIT_S)
+
+    assert runner.returncode == INTERRUPTED_EXIT, stdout + stderr
+    assert not ProcessState.running(up_pid)
+    assert (tmp_path / "down.log").read_text(encoding="utf-8").splitlines() == ["down up=ended"]
+    assert "interrupted by SIGINT during start" in stdout
+    assert f"summary: tests/acceptance/.runs/{SAMPLE_SET}/summary.txt" in stdout
+    journal = JournalFile(copy.run_dir() / "journal.csv")
+    assert journal.unpaired() == []
+    assert ("start", "end", "interrupted") in journal.events("end")
+    summary = (copy.run_dir() / "summary.txt").read_text(encoding="utf-8")
+    assert "interrupted by SIGINT" in summary

@@ -12,9 +12,10 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | Brief | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
 | T-I6-00 | DONE (plan, 15 briefs, findings, push log, state) | records/i6 | collector `LOAD_TAG=i6` (restarted, default tag is i5), monitor and usage-wait-stop running in the background (logs in the session scratchpad); owner reads `plans/lead-i6.md` |
-| T-I6-01-1 | running (opus), worktree ../ta-worktrees/T-I6-01-1 | task/T-I6-01-1 | |
+| T-I6-01-1 | DONE, lead re-ran acceptance-selftest: 58 passed, exit 0; commits a658a4d 827c1eb local | task/T-I6-01-1 | merged locally with -2 into task/T-I6-01 (worktree ../ta-worktrees/T-I6-01) |
 | T-I6-01-2 | DONE, lead re-ran test-tools: exit 0 (run-times 21 passed); commit e766cfe local, not pushed | task/T-I6-01-2 | |
-| T-I6-01-3 .. -V | not started | | |
+| T-I6-01-3 | running (sonnet) in worktree T-I6-01 | task/T-I6-01 |
+| T-I6-01-4 .. -V | not started | | |
 | T-I6-02-1 .. -V | not started (brief to be re-read against merged T-I6-01) | | |
 | T-I6-03-1 .. -V | not started (same) | | |
 | T-I6-04 | not started | | |

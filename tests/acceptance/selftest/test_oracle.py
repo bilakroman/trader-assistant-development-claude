@@ -38,6 +38,7 @@ def stream(eurusd_rows: CsvFixture) -> StreamOracle:
     return StreamOracle(eurusd_rows.rows)
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_gaps_stay_gaps(stream: StreamOracle) -> None:
     """The missing hour has no H1 candle, the weekend is a gap, and every aggregate is closed."""
     h1 = {c.open_time for c in stream.closed("H1")}
@@ -48,6 +49,7 @@ def test_selfcheck_gaps_stay_gaps(stream: StreamOracle) -> None:
     assert last_hour.window.total_seconds() == 3600
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_aggregate_matches_its_minutes(eurusd_rows: CsvFixture, stream: StreamOracle) -> None:
     """The first M5 candle of the file is the aggregate of its five minutes."""
     rows = eurusd_rows.rows
@@ -56,6 +58,7 @@ def test_selfcheck_aggregate_matches_its_minutes(eurusd_rows: CsvFixture, stream
     assert first.high == max(r.high for r in rows[:5]) and first.low == min(r.low for r in rows[:5])
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_strategies_start_with_warm_up(stream: StreamOracle) -> None:
     """A run that starts late emits nothing for the H1 candle that was already closed."""
     indexes = list(closed_m5_indexes(stream.messages))
@@ -114,6 +117,7 @@ def stream_with_m3(eurusd_rows: CsvFixture) -> StreamOracle:
     return StreamOracle(eurusd_rows.rows, AGGREGATED_WITH_M3)
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_m3_candles_equal_the_hand_computed_ones(stream_with_m3: StreamOracle) -> None:
     """The M3 candles at the fixture's edges and gaps equal the hand-computed ones; gaps stay gaps."""
     m3 = {format_utc(c.open_time): c.as_tuple()[1:] for c in stream_with_m3.closed("M3")}
@@ -124,6 +128,7 @@ def test_selfcheck_m3_candles_equal_the_hand_computed_ones(stream_with_m3: Strea
     assert all(parse_utc(opened).minute % 3 == 0 for opened in m3)
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_m3_order_and_closing(stream_with_m3: StreamOracle) -> None:
     """After each M1 message: M3, M5, M15, H1; an M3 missing its last minute closes with the next M1."""
     rank = -1
@@ -139,6 +144,7 @@ def test_selfcheck_m3_order_and_closing(stream_with_m3: StreamOracle) -> None:
     assert times[m1_of_2204 + 1] == ("M3", "2025-03-09T22:03:00Z", False)
 
 
+@pytest.mark.kind("tool")
 def test_selfcheck_m3_end_of_data_and_iteration_3_stream(
     eurusd_rows: CsvFixture, stream: StreamOracle
 ) -> None:

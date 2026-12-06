@@ -58,6 +58,7 @@ def default_configuration_afterwards(market_host: MarketDataHost) -> Iterator[No
     market_host.configure_and_start({})
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_02_start_after_the_data(
     set_settings: SetSettings,
     validator: ContractValidator,
@@ -80,6 +81,7 @@ def test_NC_I3_02_start_after_the_data(
         tap.stop()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_14_one_instrument_per_stack(
     market_host: MarketDataHost, market_api: GatewayApi, sources: SourceReader, gbpusd: CsvFixture
 ) -> None:
@@ -105,6 +107,7 @@ def test_AC_I3_14_one_instrument_per_stack(
         assert difference is None, f"GBPUSD {timeframe}: {difference}"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_03_invalid_values_stop_the_service(market_host: MarketDataHost) -> None:
     """Invalid MARKET_DATA_MODE, REPLAY_ON_RESTART or REPLAY_CANDLES_PER_SECOND: exit at start naming it."""
     for variable, value in NC03_VALUES:
@@ -115,6 +118,7 @@ def test_NC_I3_03_invalid_values_stop_the_service(market_host: MarketDataHost) -
         )
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_01_replay_without_imported_data(
     set_settings: SetSettings, market_host: MarketDataHost
 ) -> None:
@@ -131,6 +135,7 @@ def test_NC_I3_01_replay_without_imported_data(
     assert watermark.end() == before, "candles were published"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I4_02_m3_not_served_without_m3(
     set_settings: SetSettings,
     validator: ContractValidator,
@@ -155,6 +160,7 @@ def test_NC_I4_02_m3_not_served_without_m3(
     assert "EURUSD:M3" not in keys, "M3 candles were published although MARKET_TIMEFRAMES has no M3"
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I4_01_invalid_timeframes_stop_the_service(market_host: MarketDataHost) -> None:
     """MARKET_TIMEFRAMES=M1,M2 or M5 (without M1): exit at start, the message names the variable and the
     allowed values M1, M3, M5, M15, H1."""

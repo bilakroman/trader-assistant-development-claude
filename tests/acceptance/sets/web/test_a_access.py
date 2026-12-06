@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from acceptance.account import ThrowawayAccount
 from acceptance.browser import BrowserSession, PageState
 from acceptance.setconfig import SetSettings
@@ -25,6 +27,7 @@ def _chart_ready(state: PageState) -> bool:
     return state.chart_present and state.connection_status == "connected"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_02_without_a_session_only_the_login_form_is_shown(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
@@ -43,6 +46,7 @@ def test_AC_I2_02_without_a_session_only_the_login_form_is_shown(
     page.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_03_login_shows_the_m1_chart_and_a_wrong_password_the_error(
     browser: BrowserSession, gateway: StubGateway, account: ThrowawayAccount, set_settings: SetSettings
 ) -> None:
@@ -77,6 +81,7 @@ def test_AC_I2_03_login_shows_the_m1_chart_and_a_wrong_password_the_error(
     wrong.traffic.verify()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_04_page_keeps_the_chart_shows_the_login_after_expiry_and_logout(
     browser: BrowserSession, gateway: StubGateway, account: ThrowawayAccount, set_settings: SetSettings
 ) -> None:

@@ -49,7 +49,7 @@ dir_of_tools := tools
 include tools/stack/test-stack.mk
 include tools/stack/dev-stack.mk
 
-.PHONY: dev-up dev-apply dev-status dev-down dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: dev-up dev-apply dev-status dev-down dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -206,6 +206,9 @@ acceptance-plan: acceptance-image ## Print the acceptance sets the change agains
 acceptance-set: ## Run one acceptance set: make acceptance-set SET=<market-data|...|web|system>
 	@tests/acceptance/run-set.sh $(SET)
 
+acceptance-dev: ## Dev run of one service on its permanent dev image (kinds behaviour, dev): make acceptance-dev SERVICE=<service>
+	@tests/acceptance/run-set.sh --dev $(SERVICE)
+
 acceptance-system: ## Run the system set (the whole stack in ta-test on the test ports)
 	@tests/acceptance/run-set.sh system
 
@@ -328,12 +331,12 @@ check-secrets: secrets-image
 	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
 
 # Rendered twice: with the default ports and with every host port shifted by the test offset, which proves that the ports come from the variables.
-compose-check: ## Check the rendered Compose configuration against the containers table of docs/design.md and design-i3.md
+compose-check: ## Check the rendered Compose configuration against the containers table; SERVICE=<name> checks one service only
 	@shifted=$$(mktemp) && trap 'rm -f "$$shifted"' EXIT && \
 	$(TEST_PORT_ENV) $(COMPOSE) config --format json >"$$shifted" && \
 	$(COMPOSE) config --format json | docker run --rm -i $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 \
 	  -v $(CURDIR)/tools/compose-check:/app:ro -v "$$shifted":/shifted.json:ro -w /app $(PYTHON_IMAGE) \
-	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET)
+	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET) $(if $(SERVICE),--service $(SERVICE))
 
 infra-check: ## Negative access checks against the running stack (run `make up` first)
 	PROJECT=$(PROJECT) tools/infra-check/run.sh

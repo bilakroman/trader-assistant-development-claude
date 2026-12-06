@@ -21,6 +21,7 @@ LOCAL_STUB_ROLE = "strategy-outcomes"
 LOCAL_STUB_PORT = 18080
 
 
+@pytest.mark.kind("tool")
 @pytest.mark.stub_violation_expected
 def test_NC_I4_04_stub_refuses_violation_and_fails_the_check(
     set_settings: SetSettings, stubs: dict[str, StubClient], validator: ContractValidator
@@ -54,12 +55,14 @@ def test_NC_I4_04_stub_refuses_violation_and_fails_the_check(
         proof.owning_check_fails(PROBE, CODE_DIR, set_settings.set_name, proof.refused_and_recorded())
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_14_observed_payloads_validate(ledger: ValidationLedger) -> None:
     """Every message, REST answer and frame the set observed or produced validated against /contracts."""
     summary = ledger.summary()
     assert not summary.invalid, f"invalid payloads: {list(summary.invalid)[:5]}"
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_03_set_isolation(set_settings: SetSettings, bridge: HostBridge) -> None:
     """The project holds exactly the containers of the set's row of the design table; no host port is open."""
     bridge.request("collect-containers", BRIDGE_TIMEOUT_S)

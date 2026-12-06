@@ -65,8 +65,6 @@ class ContainersTable:
         "grafana": _spec(192, 0.5, networks=(OBSERVABILITY,), published=((3000, 3000),)),
         "kafka-ui": _spec(320, 0.5, published=((8081, 8080),)),
     }
-    # Sum of the memory limits of the permanent stack long-running containers (design-i3.md, Resources).
-    PERMANENT_STACK_MEMORY_MIB: ClassVar[int] = 3376
     # Services outside the table that are allowed: the acceptance suite runs only on demand.
     _EXEMPT_PROFILES: ClassVar[frozenset[str]] = frozenset({"acceptance"})
 

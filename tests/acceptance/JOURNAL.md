@@ -35,8 +35,9 @@ Durations and shares are computed from the pairs at analysis time, not stored.
 The names and their meaning are in `journal-blocks.txt`; a name that is not there is written anyway, with a warning.
 
 - `run-set.sh`: one block per stage of `step`, mapped in `JOURNAL_STAGE_BLOCKS`: `leftover-removal`, `image-build`
-  (twice in the system set), `acceptance-lint`, `secrets`, `prepare`, `start` (`up -d`; the whole `set_start` of the
-  system set, which waits inside), `wait-ready`, `checks:main`, `checks:host`, `finish`, `checks:final`. Each begins
+  (twice in the system set), `acceptance-lint`, `compose-check` (the dev run only, `run-set.sh --dev`), `secrets`,
+  `prepare`, `start` (`up -d`; the whole `set_start` of the system set, which waits inside), `wait-ready`,
+  `checks:main`, `checks:host`, `finish`, `checks:final`. Each begins
   when the stage starts and ends when its command returns (`ok` for exit 0, else `failed`). Then `stop-cleanup`: from
   the collection of the logs to the check that nothing of the project remains (`failed` when something does).
 - Scenario blocks: each bridge operation of `sets/<set>/ops.sh` is a block `<class>:<operation>`, begun before and

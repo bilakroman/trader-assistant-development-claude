@@ -27,6 +27,8 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from acceptance.executorset import ExecutorRun, ManagementPlayer, MarketPlayer, RunEventStream, RunExpectation
 from acceptance.i3runs import StoredEventChecks
 from acceptance.oracle import (
@@ -64,6 +66,7 @@ STREAM_BATCH = 500
 STREAM_PAUSE_S = 10.0
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_06_running_and_every_fifth_closed_m5(
     management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
 ) -> None:
@@ -93,6 +96,7 @@ def test_AC_I2_06_running_and_every_fifth_closed_m5(
         run.stop(STOPPED_WITHIN_S)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I2_07_stop_publishes_nothing_more_and_next_run_starts_at_one(
     set_settings: SetSettings, management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
 ) -> None:
@@ -124,6 +128,7 @@ def test_AC_I2_07_stop_publishes_nothing_more_and_next_run_starts_at_one(
         new.stop(STOPPED_WITHIN_S)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_11_events_of_each_demo_strategy_equal_the_oracle(
     management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
 ) -> None:
@@ -161,6 +166,7 @@ def test_AC_I3_11_events_of_each_demo_strategy_equal_the_oracle(
     assert seen_types >= EVENT_TYPES, f"event types never seen: {sorted(EVENT_TYPES - seen_types)}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_12_warm_up_and_no_look_ahead(
     management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
 ) -> None:

@@ -95,6 +95,7 @@ def stream(set_settings: SetSettings, validator: ContractValidator) -> Iterator[
     observed.stop()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_09_restart_from_start_rewinds_the_stream(
     market_host: MarketDataHost, stream: CandleStream, sources: SourceReader, eurusd: CsvFixture
 ) -> None:
@@ -111,6 +112,7 @@ def test_AC_I3_09_restart_from_start_rewinds_the_stream(
     RestartRules.rewound_to_first_row_and_sequences_continue(stream.messages(), boundary + offset, eurusd)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I3_10_restart_continue(
     market_host: MarketDataHost,
     stream: CandleStream,

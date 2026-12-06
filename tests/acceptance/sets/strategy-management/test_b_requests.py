@@ -13,11 +13,14 @@ from __future__ import annotations
 import time
 import uuid
 
+import pytest
+
 from acceptance.managementset import ExecutorRabbitPlayer, ManagementRuns, RunDriver
 
 QUIET_S = 3.0
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_02_invalid_start_requests_are_refused(
     runs: ManagementRuns, executor: ExecutorRabbitPlayer, driver: RunDriver
 ) -> None:
@@ -40,6 +43,7 @@ def test_NC_I2_02_invalid_start_requests_are_refused(
         driver.finish_active()
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I2_03_stop_of_an_unknown_run_is_not_found(runs: ManagementRuns) -> None:
     """Stopping a run that does not exist is 404 NOT_FOUND."""
     reply = runs.stop(str(uuid.uuid4()))

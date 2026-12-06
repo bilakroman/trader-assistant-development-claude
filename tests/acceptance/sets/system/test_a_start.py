@@ -6,6 +6,8 @@ and recorded the operations, the start events and the container states (facts/).
 
 from __future__ import annotations
 
+import pytest
+
 from acceptance.hostfacts import HostFacts
 from acceptance.jsontypes import JsonObject
 from acceptance.stackfacts import StartupTimeline
@@ -113,6 +115,7 @@ class StartFacts:
                 )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I2_01_clean_start_of_the_whole_stack(host_facts: HostFacts) -> None:
     """Clean start within 300 s: 16 containers healthy, both init containers exited 0, start order kept."""
     start = StartFacts(host_facts)
@@ -122,6 +125,7 @@ def test_AC_I2_01_clean_start_of_the_whole_stack(host_facts: HostFacts) -> None:
     start.assert_start_order(START_AFTER)
 
 
+@pytest.mark.kind("prod")
 def test_AC_I1_01_iteration_1_containers_start_in_order(host_facts: HostFacts) -> None:
     """`make up` exits 0; the iteration 1 containers healthy within 180 s, kafka-init exits 0, in order."""
     start = StartFacts(host_facts)

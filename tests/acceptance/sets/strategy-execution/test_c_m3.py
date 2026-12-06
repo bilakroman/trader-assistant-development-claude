@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from acceptance.executorset import ExecutorRun, ManagementPlayer, MarketPlayer, ReceivedStatus
 from acceptance.oracle import DEMO_MESSAGE
 from acceptance.polling_http import HealthProbe
@@ -55,6 +57,7 @@ class Rejection:
         return re.sub(rf"\b{re.escape(self._timeframe)}\b", PLACEHOLDER, detail)
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_11_start_on_m3_with_a_demo_strategy_is_rejected_as_a_mismatch(
     management: ManagementPlayer, market: MarketPlayer, executor_ready: HealthProbe
 ) -> None:

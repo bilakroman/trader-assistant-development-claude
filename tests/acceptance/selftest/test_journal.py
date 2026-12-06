@@ -203,6 +203,7 @@ def shell(suite_dir: Path, tmp_path: Path) -> JournalShell:
     return JournalShell(suite_dir, tmp_path)
 
 
+@pytest.mark.kind("tool")
 def test_rows_have_the_columns_and_one_header(shell: JournalShell) -> None:
     """Begin, end and check rows carry run, set and a UTC time; a second init writes no second header."""
     result = shell.run(
@@ -224,6 +225,7 @@ def test_rows_have_the_columns_and_one_header(shell: JournalShell) -> None:
         assert (row.run, row.set) == (RUN, SET)
 
 
+@pytest.mark.kind("tool")
 def test_blocks_nest_and_close_open_ends_innermost_first(shell: JournalShell) -> None:
     """journal_close_open ends every open block, innermost first, with its result; closed ones stay closed."""
     result = shell.run(
@@ -241,6 +243,7 @@ def test_blocks_nest_and_close_open_ends_innermost_first(shell: JournalShell) ->
     assert journal.unpaired() == []
 
 
+@pytest.mark.kind("tool")
 def test_close_open_sees_the_blocks_of_a_background_job(shell: JournalShell) -> None:
     """A block begun in a background job of the runner (the bridge loop) is closed by the runner."""
     result = shell.run(
@@ -256,6 +259,7 @@ def test_close_open_sees_the_blocks_of_a_background_job(shell: JournalShell) -> 
     ]
 
 
+@pytest.mark.kind("tool")
 def test_an_unwritable_journal_never_stops_the_run(shell: JournalShell, tmp_path: Path) -> None:
     """Every function returns 0 when the journal cannot be written; the error goes to the error log."""
     missing = tmp_path / "missing" / "journal.csv"
@@ -272,6 +276,7 @@ def test_an_unwritable_journal_never_stops_the_run(shell: JournalShell, tmp_path
     assert "cannot write" in shell.errors.read_text(encoding="utf-8")
 
 
+@pytest.mark.kind("tool")
 def test_snapshots_at_the_boundaries_without_a_collector(shell: JournalShell) -> None:
     """Without a fresh collector CSV each begin and end is followed by a snapshot (load1, MemAvailable)."""
     result = shell.run("journal_begin start\njournal_end start ok")
@@ -284,6 +289,7 @@ def test_snapshots_at_the_boundaries_without_a_collector(shell: JournalShell) ->
         assert SNAPSHOT_PATTERN.match(value), value
 
 
+@pytest.mark.kind("tool")
 def test_no_snapshot_while_the_collector_writes(shell: JournalShell) -> None:
     """A collector CSV newer than 60 s means no snapshot rows."""
     shell.fresh_collector()
@@ -294,6 +300,7 @@ def test_no_snapshot_while_the_collector_writes(shell: JournalShell) -> None:
     assert JournalFile(shell.journal).events("snapshot") == []
 
 
+@pytest.mark.kind("tool")
 def test_an_unknown_block_name_is_warned_and_written(shell: JournalShell) -> None:
     """A name that journal-blocks.txt does not have is written with a warning on stderr."""
     result = shell.run("journal_begin no-such-block\njournal_end no-such-block ok")
@@ -303,6 +310,7 @@ def test_an_unknown_block_name_is_warned_and_written(shell: JournalShell) -> Non
     assert ("no-such-block", "begin", "") in JournalFile(shell.journal).events("begin")
 
 
+@pytest.mark.kind("tool")
 def test_check_rows_from_checks_txt_and_durations_from_pytest_logs(
     shell: JournalShell, tmp_path: Path
 ) -> None:
@@ -340,6 +348,7 @@ def test_check_rows_from_checks_txt_and_durations_from_pytest_logs(
     ]
 
 
+@pytest.mark.kind("tool")
 def test_history_never_overwrites_a_run(shell: JournalShell, tmp_path: Path) -> None:
     """The history directory of a run is created once; a second copy to it is refused and changes nothing."""
     source = tmp_path / "summary.txt"
@@ -355,6 +364,7 @@ def test_history_never_overwrites_a_run(shell: JournalShell, tmp_path: Path) -> 
     assert (target / "summary.txt").read_text(encoding="utf-8") == "first\n"
 
 
+@pytest.mark.kind("tool")
 def test_every_block_name_of_the_runners_and_operations_is_known(suite_dir: Path) -> None:
     """The stage blocks, the literal blocks of both runners, set:<name>, every bridge operation are known."""
     names = set(BlockNames(suite_dir / "journal-blocks.txt").names)
@@ -377,6 +387,7 @@ def test_every_block_name_of_the_runners_and_operations_is_known(suite_dir: Path
         assert len(classes) == 1, f"{operation}: classified as {classes}"
 
 
+@pytest.mark.kind("tool")
 def test_summary_keeps_its_lines_and_a_failed_run_closes_its_blocks(suite_dir: Path, tmp_path: Path) -> None:
     """A run failing at its build: summary.txt with the sample's labels, a closed journal, the history."""
     copy = SuiteCopy(suite_dir, tmp_path)
@@ -404,6 +415,7 @@ def test_summary_keeps_its_lines_and_a_failed_run_closes_its_blocks(suite_dir: P
     assert f"history {history[0]}" in result.stdout
 
 
+@pytest.mark.kind("tool")
 def test_the_table_of_the_sets_keeps_its_form(suite_dir: Path, tmp_path: Path) -> None:
     """The table of run-sets.sh keeps the header, columns and total line of the sample; a separate journal."""
     copy = SuiteCopy(suite_dir, tmp_path)
@@ -445,6 +457,7 @@ class ProcessState:
         return fields[0] != "Z"
 
 
+@pytest.mark.kind("tool")
 def test_sigint_stops_the_whole_step_before_the_removal(suite_dir: Path, tmp_path: Path) -> None:
     """SIGINT during `start`: `compose up` of the step ends before `down`; its end on the run's output."""
     copy = SuiteCopy(suite_dir, tmp_path, DOCKER_HANGING_UP)

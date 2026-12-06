@@ -10,6 +10,7 @@ secrets  the throwaway secrets of the run generated (`make secrets`)
 prepare  the set's `set_prepare` hook (system set: the simulated working project)
 start  the stack of the set started: `up -d`, or the whole `set_start` hook (system set, which waits inside)
 wait-ready  the wait for readiness of the started stack (deploy/wait-ready.sh)
+compose-check  the dev run of one service (run-set.sh --dev): compose-check --service of the set's services on the dev configuration
 checks:main  the main pytest session of the set in the acceptance container
 checks:host  the pytest session on the host network (SET_HOST_CHECKS, system set)
 finish  the set's `set_finish` hook (system set)
@@ -68,6 +69,7 @@ failure:gateway-stop  system: gateway stopped
 failure:worker-stop  system: strategy-outcomes-worker stopped
 failure:rabbitmq-stop  system: RabbitMQ stopped
 operation:collect-containers  every set (built into run-set.sh): the containers of the project listed into facts
+operation:collect-service-facts  every service set (sets/common/ops.sh): the user, secrets and socket facts of each container
 operation:gateway-logs  gateway: the log of gateway saved as a fact
 operation:market-data-import  market-data: `make import-histdata` against the set's project
 operation:market-data-dump  market-data: rows and checksums of the imported candles saved as a fact

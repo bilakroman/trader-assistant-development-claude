@@ -164,7 +164,7 @@ opus where the work is stateful or touches shared runtime code (traps and nested
 - [x] 4. State file `i6-build-state.md`; push `records/i6` - done 2026-12-06
 - [x] 5. Fresh session from the state file; T-I6-01 .. 03 done and verified - done 2026-12-06
 - [x] 6. T-I6-04: AC-I6-16 (2), set run and dev run of strategy-outcomes, AC-I6-06, reports - done 2026-12-06
-- [ ] 7. Owner acceptance; merge records/i6 into main; message to the documentation repository
+- [ ] 7. Owner acceptance; merge records/i6 into main; cleanup of temporary data (finding 18)
 
 ## Deviations
 none yet

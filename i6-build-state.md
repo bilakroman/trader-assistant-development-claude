@@ -40,4 +40,4 @@ All work and checks are DONE (T-I6-04 included; `reports/i6-summary.md`, `-resou
 
 Finding 10 fixed (PR #85 merged as f48437d, push CI green); finding 15 analysed (host stall, corrected).
 
-Remaining, in order: 1. The owner reads the summary and accepts the iteration. 2. After acceptance only: merge `records/i6` into `main`. 3. Tell the documentation repository (plan.md status, results.md, change requests, decisions, tech debt of finding 11). Nothing else is to be run.
+Remaining, in order: 1. The owner reads the summary and accepts the iteration. 2. After acceptance only: merge `records/i6` into `main`. 3. No message to the documentation session (finding 17). Then cleanup of the iteration's temporary data (finding 18). Nothing else is to be run.

@@ -23,5 +23,5 @@ CI failures and re-runs: none. Time and load: `reports/i6-resources.md`. Cases f
 
 ## Open for the owner
 - Finding 15: a one-minute stall of the whole host during the set run (peak load 12.58 in the first row after it); cause is the host, not the code; the owner may read the kernel log for 17:15-17:17 UTC (the agent cannot).
-- Finding 11 (market-data log line) to be registered as tech debt; finding 13 (split AC-I3-02 test) goes into the results.
+- Findings 11, 13, 17, 18 are for the documentation repository (it takes them from `main`; nothing is sent): tech debt of the log line, the AC-I3-02 split, the wording of AGENTS.md about messages to the documentation session, the end-of-iteration cleanup rule.
 - Acceptance of the iteration, then merge of `records/i6` into `main`.

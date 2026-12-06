@@ -48,6 +48,7 @@ def candle_tap(set_settings: SetSettings, validator: ContractValidator) -> Itera
     tap.stop()
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_10_rest_candles_of_m3(
     api: GatewayApi, market_data_direct: GatewayApi, stubs: dict[str, StubClient]
 ) -> None:
@@ -68,6 +69,7 @@ def test_AC_I4_10_rest_candles_of_m3(
         assert {item["timeframe"] for item in answer.items} == {M3}, f"{params}: not only M3 candles"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_10_m3_subscription_receives_the_published_versions(
     validator: ContractValidator, api: GatewayApi, m3_candle_feed: CandleFeed, candle_tap: ValidatedView
 ) -> None:
@@ -94,6 +96,7 @@ def test_AC_I4_10_m3_subscription_receives_the_published_versions(
     )
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_10_unknown_timeframe_m2_is_still_rejected(
     validator: ContractValidator, api: GatewayApi
 ) -> None:

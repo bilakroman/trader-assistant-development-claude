@@ -27,6 +27,7 @@ def contracts_dir(suite_dir: Path) -> Path:
     return suite_dir.parents[1] / "contracts"
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_14_contract_examples_validate_with_the_library(contracts_dir: Path, tmp_path: Path) -> None:
     """Set 1.3.0; every valid example (M3 included) validates, every invalid one is rejected."""
     assert CONTRACT_SET in (contracts_dir / "README.md").read_text(encoding="utf-8")

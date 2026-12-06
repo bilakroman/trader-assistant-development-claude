@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from acceptance.bridge import HostBridge
 from acceptance.contracts import ValidationLedger
 from acceptance.hostfacts import HostFacts
@@ -44,6 +46,7 @@ def _assert_all_valid(ledger: ValidationLedger, sources: tuple[str, ...]) -> Non
         assert observed > 0, f"no validated payloads from {source}: {dict(summary.valid_by_source)}"
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_18_compose_check_ports_users_and_the_import_container(
     host_facts: HostFacts, bridge: HostBridge
 ) -> None:
@@ -98,6 +101,7 @@ def test_AC_I3_18_compose_check_ports_users_and_the_import_container(
     ), f"market-data database isolation:\n{isolation}"
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_16_contracts_and_everything_observed(
     host_facts: HostFacts, ledger: ValidationLedger, bridge: HostBridge
 ) -> None:
@@ -108,6 +112,7 @@ def test_AC_I3_16_contracts_and_everything_observed(
     _assert_all_valid(ledger, I3_SOURCES)
 
 
+@pytest.mark.kind("prod")
 def test_AC_I1_07_every_payload_of_the_run_validates(host_facts: HostFacts, ledger: ValidationLedger) -> None:
     """Every Kafka message, WebSocket frame and REST response observed by the system set validated."""
     contracts = host_facts.operation("contracts")

@@ -112,6 +112,7 @@ class CandlePrices:
         return [tuple(str(item[field]) for field in PRICE_FIELDS) for item in items]
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I1_01_candles_without_instrument(market_api: GatewayApi) -> None:
     """GET /api/v1/candles without instrument: 400, application/problem+json, code VALIDATION_FAILED."""
     reply = market_api.call("GET", CANDLES_PATH, params={"timeframe": "M1"})
@@ -120,6 +121,7 @@ def test_NC_I1_01_candles_without_instrument(market_api: GatewayApi) -> None:
     assert reply.body.get("code") == "VALIDATION_FAILED", reply.body
 
 
+@pytest.mark.kind("behaviour")
 def test_NC_I3_05_internal_endpoint_absent_in_generator_mode(internal: ImportedReader) -> None:
     """The internal endpoint does not exist in generator mode: 404 NOT_FOUND."""
     reply = internal.reply("M1", **{"from": "2026-01-05T00:00:00Z", "to": "2026-01-06T00:00:00Z"})
@@ -128,6 +130,7 @@ def test_NC_I3_05_internal_endpoint_absent_in_generator_mode(internal: ImportedR
     )
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I1_04_candle_stream_part(set_settings: SetSettings, validator: ContractValidator) -> None:
     """For 22 x T the stream closes M1 candles: at least 20, one minute apart, each once."""
     with StreamWindow(set_settings, validator) as window:
@@ -143,6 +146,7 @@ def test_AC_I1_04_candle_stream_part(set_settings: SetSettings, validator: Contr
     assert steps == {ONE_MINUTE}, f"closed M1 candles are not one minute apart: {sorted(steps)}"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I1_06_same_history_after_restart(
     market_api: GatewayApi,
     market_host: MarketDataHost,
@@ -169,6 +173,7 @@ def other_generator_settings(market_host: MarketDataHost) -> Iterator[None]:
     market_host.stack_clean_start({})
 
 
+@pytest.mark.kind("behaviour")
 @pytest.mark.usefixtures("other_generator_settings")
 def test_AC_I1_11_other_generator_settings(
     set_settings: SetSettings,
@@ -205,6 +210,7 @@ def test_AC_I1_11_other_generator_settings(
     assert identical < RESTART_HISTORY_CANDLES, "the history is identical to the one of seed 42"
 
 
+@pytest.mark.kind("behaviour")
 def test_AC_I4_09_a_m3_in_generator_mode(
     set_settings: SetSettings,
     validator: ContractValidator,

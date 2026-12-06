@@ -112,6 +112,7 @@ def _assert_source_label(state: PageState, instrument: str) -> None:
     assert HISTDATA_LABEL in state.source_label and instrument in state.source_label, state.source_label
 
 
+@pytest.mark.kind("prod")
 def test_NC_I3_01_make_up_without_imported_data(
     settings: Settings, host_facts: HostFacts, observations: ObservationStore, bridge: HostBridge
 ) -> None:
@@ -153,6 +154,7 @@ def replay_stack(bridge: HostBridge, host_facts: HostFacts) -> None:
     )
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_05_internal_path_not_served_by_web_and_no_port(
     replay_stack: None,
     settings: Settings,
@@ -210,6 +212,7 @@ def replay_run(
     return ReplayRun(driver, driver.start_after_restart())
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_08_pages_stay_open_to_the_end_of_the_data(
     replay_run: ReplayRun,
     settings: Settings,
@@ -244,6 +247,7 @@ def test_AC_I3_08_pages_stay_open_to_the_end_of_the_data(
             page.traffic.verify()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_11_replay_run_stored_events_and_markers_equal_the_oracle(
     replay_run: ReplayRun,
     settings: Settings,
@@ -271,6 +275,7 @@ def test_AC_I3_11_replay_run_stored_events_and_markers_equal_the_oracle(
         page.traffic.verify()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I4_13_m3_end_to_end(
     replay_stack: None,
     settings: Settings,
@@ -371,6 +376,7 @@ def _wait_progress(sources: SourceReader, eurusd: CsvFixture, fraction: float) -
     Poller(0.2).until(probe, FINISH_TIMEOUT_S, f"the replay to reach {fraction:.0%}")
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_09_restart_from_start_rewinds_the_page_and_fails_the_run(
     replay_stack: None,
     settings: Settings,
@@ -474,6 +480,7 @@ def _container_health(bridge: HostBridge, host_facts: HostFacts, name: str) -> C
     return ContainerHealth(host_facts.json_lines(f"{name}.jsonl"))
 
 
+@pytest.mark.kind("prod")
 def test_NC_I3_07_killed_run_process_during_the_replay(
     replay_stack: None,
     api: GatewayApi,
@@ -522,6 +529,7 @@ def _stop_and_start_gateway(bridge: HostBridge) -> None:
     bridge.request("gateway-start", BRIDGE_TIMEOUT_S)
 
 
+@pytest.mark.kind("prod")
 def test_NC_I3_08_gateway_stopped_during_the_replay(
     replay_stack: None,
     settings: Settings,
@@ -560,6 +568,7 @@ def test_NC_I3_08_gateway_stopped_during_the_replay(
         page.traffic.verify()
 
 
+@pytest.mark.kind("prod")
 def test_AC_I3_14_one_instrument_per_stack_run_and_page(
     replay_stack: None,
     settings: Settings,

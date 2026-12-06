@@ -73,6 +73,7 @@ EXAMPLES = [
 ]
 
 
+@pytest.mark.kind("tool")
 @pytest.mark.parametrize(("name", "paths", "expected"), EXAMPLES, ids=[e[0] for e in EXAMPLES])
 def test_AC_I4_04_selection_examples(
     policy: SelectionPolicy, name: str, paths: list[str], expected: tuple[str, ...]
@@ -81,6 +82,7 @@ def test_AC_I4_04_selection_examples(
     assert policy.select(paths).sets() == expected, name
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_04_unmapped_path_reason(policy: SelectionPolicy) -> None:
     """An unmapped path selects every set with the reason `unmapped path`."""
     selection = policy.select(["somewhere/else.txt"])
@@ -89,6 +91,7 @@ def test_AC_I4_04_unmapped_path_reason(policy: SelectionPolicy) -> None:
     assert any(UNMAPPED_REASON in line for line in selection.render("origin/main"))
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_04_documentation_only_needs_no_set(policy: SelectionPolicy) -> None:
     """Documentation only: no set; the plan says `no acceptance set needed` (make acceptance exits 0)."""
     selection = policy.select(["docs/acceptance-i4.md", "reports/i4-summary.md"])
@@ -96,6 +99,7 @@ def test_AC_I4_04_documentation_only_needs_no_set(policy: SelectionPolicy) -> No
     assert selection.render("origin/main")[-1] == NOTHING_SELECTED
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_04_every_set_says_why(policy: SelectionPolicy) -> None:
     """Every selected set is printed with at least one reason and one path."""
     selection = policy.select(["services/web/src/a.tsx", "contracts/streams.md"])
@@ -106,6 +110,7 @@ def test_AC_I4_04_every_set_says_why(policy: SelectionPolicy) -> None:
         assert f"  {set_name}" in lines
 
 
+@pytest.mark.kind("tool")
 def test_AC_I4_04_command_line_prints_the_library_plan(
     policy: SelectionPolicy, suite_dir: Path, tmp_path: Path
 ) -> None:

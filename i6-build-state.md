@@ -20,4 +20,6 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
 
 ## Next step
+Where things are: `plans/`, `i6-build-state.md`, `reports/i6-*.md` live on the branch `records/i6` (checked out in the main working copy); code work starts from `integration/i6` in worktrees. Records are never pushed to `integration/**`.
+
 Fresh session from this file: `make usage-check`, `make load-collector-status` (tag i6), start `make load-wait-critical` and `make usage-wait-stop` if they ended, create the worktrees `../ta-worktrees/T-I6-01-1` and `-2` from `integration/i6`, start both workers in one turn.

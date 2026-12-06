@@ -21,7 +21,7 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 | T-I6-01-6 | DONE, lead re-ran test-tools exit 0; commit 7c88c9c local | task/T-I6-01 | 01-4 resumed: NC-I6-02 recheck, push, PR, CI |
 | T-I6-01-V | PASS (lint-tools, test-tools 77, selftest 59, sets diff empty, no ta-test*). PR #82 MERGED as 87e431e; push CI 47656041198 green | task/T-I6-01 | next: TD-6 wave 1 after push CI is green |
 | T-I6-02-1 | DONE, lead re-ran lint-tools, test-tools: exit 0 (stack 50 passed); commit aaaf710 local; branch task/T-I6-02 = it | task/T-I6-02-1 | |
-| T-I6-02-2, -3, T-I6-03-2 | running together (wave 2): -2, -3 sonnet, 03-2 per brief | task/T-I6-02-2, -3, 03-2 | bases: task/T-I6-02 (02-2, 02-3), task/T-I6-03+02-1 (03-2) |
+| T-I6-02-2, -3, T-I6-03-2 | NOT STARTED: usage 93 % (PAUSE). Worktrees and branches created, briefs updated; start the three workers in one turn after RESUME | task/T-I6-02-2, -3, 03-2 | bases: task/T-I6-02 (02-2, 02-3), task/T-I6-03+02-1 (03-2) |
 | T-I6-02-4, -V | not started | | |
 | T-I6-03-1 | DONE, lead re-ran acceptance-selftest (64 passed, catalog complete); commit 525c251 local | task/T-I6-03-1 | waits for wave 2 |
 | T-I6-03-2 .. -V | not started | | |
@@ -29,7 +29,9 @@ Service set of AC-I6-01 .. 06 and AC-I6-15: `strategy-outcomes` (no AC-I3-09). B
 
 Open items: disk 9.4 GB free (83 %); findings 1-3 in `reports/i6-findings.md`.
 
-## Next step
+## Next step (PAUSED at 93 % usage, resumes 15:45 CET: run `make usage-check`, then start the wave-2 workers named in Status; usage-wait-stop must be started again)
+
+## Next step (older text)
 Where things are: `plans/`, `i6-build-state.md`, `reports/i6-*.md` live on the branch `records/i6` (checked out in the main working copy); code work starts from `integration/i6` in worktrees. Records are never pushed to `integration/**`.
 
 Fresh session from this file: `make usage-check`, `make load-collector-status` (tag i6), start `make load-wait-critical` and `make usage-wait-stop` if they ended, create the worktrees `../ta-worktrees/T-I6-01-1` and `-2` from `integration/i6`, start both workers in one turn.

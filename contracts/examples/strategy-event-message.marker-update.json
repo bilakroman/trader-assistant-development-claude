@@ -1,0 +1,25 @@
+{
+  "message_id": "8340ed64-6621-52a4-a26b-410444f3ad59",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-13T10:00:10.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "8340ed64-6621-52a4-a26b-410444f3ad59",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "market-structure",
+    "sequence": 2,
+    "event_time": "2026-01-05T07:31:00Z",
+    "type": "MARKER",
+    "content": {
+      "text": "H1 high 1.08512 touch"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "H1",
+      "price": "1.08512",
+      "marker_id": "H1:level:20260105T0504:high",
+      "marker_action": "update"
+    }
+  }
+}

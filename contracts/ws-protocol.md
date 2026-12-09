@@ -36,7 +36,7 @@ pushes matching messages:
 | Channel | Server message | Payload |
 | --- | --- | --- |
 | `candles` | `{"type": "candle", "payload": Candle}` | Every candle version from `market.candles.v1` for the instrument and timeframe |
-| `strategy_events` | `{"type": "strategy_event", "payload": StrategyEvent}` | Every event from `strategy.events.v1` whose `details.instrument` and `details.timeframe` match |
+| `strategy_events` | `{"type": "strategy_event", "payload": StrategyEvent}` | Every event from `strategy.events.v1` whose `details.instrument` matches, **whatever its `details.timeframe`** (from contract set 1.4.0; the `timeframe` of the subscription is still sent and is not used for matching) |
 | `runs` (new) | `{"type": "run", "payload": Run}` | Every state change from `strategy.runs.v1` |
 
 `unsubscribe` stops the flow and is answered with `unsubscribed`.
@@ -47,7 +47,10 @@ iterations 2 and 3 runs on M5 as its main timeframe (extra timeframes such as
 H1 are read by the run, not by the page), so the client subscribes to `strategy_events` of
 its instrument on the strategy timeframe `M5`, whatever the chart's timeframe
 is; it is the `timeframe` of the latest run, and the client resubscribes only
-if a new run has another one. Changing the chart timeframe touches only the
+if a new run has another one. From contract set 1.4.0 the subscription
+receives every event of the instrument, of every timeframe to which an event
+relates (`streams.md`, `strategy.events.v1` rule 5): the page gets all events
+of the run and shows them all, each with its `details.timeframe`. Changing the chart timeframe touches only the
 candle stream: `unsubscribe` of the old `candles` subscription and
 `subscribe` of the new one. The `strategy_events` and `runs` subscriptions
 stay. An invalid frame is answered
@@ -64,7 +67,8 @@ Full load, on first load and after every reconnection:
 
 1. Open the WebSocket (if not open) and subscribe to `candles` for the
    chart's instrument and timeframe, to `strategy_events` for the instrument
-   and the strategy timeframe (`M5`), and to `runs`.
+   (with the timeframe of the latest run, which the server does not use for
+   matching, see the table above), and to `runs`.
 2. Buffer incoming messages; do not draw them yet.
 3. After all `subscribed` answers arrive, request in parallel
    `GET /api/v1/candles` and `GET /api/v1/runs/latest`.
@@ -94,7 +98,9 @@ run, which is the active run if there is one, otherwise the last stored run.
   `run` messages: a `run` message with a different `run_id` and state
   `starting` makes that run the latest one.
 - A marker is drawn for every `MARKER` event of the latest run whose
-  `details.instrument` equals the chart's, whatever the chart's timeframe.
+  `details.instrument` equals the chart's, whatever the chart's timeframe and
+  whatever the event's `details.timeframe`; events that carry a
+  `marker_action` follow "Marker actions" below.
 - Events of other runs are ignored.
 
 Placement (decision D-046), one rule for every timeframe: the marker is drawn
@@ -161,6 +167,34 @@ and logs it. The client reconnects as above; the loading order repairs the gap.
 | 1000, 1001 | Normal close, server going away | Reconnect |
 | 1013 | Outgoing buffer overflow | Reconnect |
 | 4401 | Session ended | Show login, do not reconnect |
+
+## Marker actions (contract set 1.4.0)
+
+A `MARKER` event with `details.marker_action` acts on the marker named by
+`details.marker_id` within its run (`strategy.events.v1` rule 6). The page
+applies the events of a run in the order of `sequence`, both for the events
+loaded by REST and for the live ones, so that the same events give the same
+picture after a reload:
+
+| Action | Effect on the chart |
+| --- | --- |
+| `create` | A new marker, placed by the placement rule above with the `event_time` of this event |
+| `update` | The marker keeps its place (the candle of its `create`); its label and tooltip become those of this event. The `event_time` of the update does not move the marker |
+| `hide` | The marker is removed from the chart |
+
+- A marker that has to move to another candle is hidden and created again
+  under a new `marker_id`; there is no move action.
+- An `update` or a `hide` whose `marker_id` has no earlier `create` in the run,
+  or comes after a `hide`, changes nothing on the chart; the event is kept like
+  any other event (rule 5 of `README.md`). A second `create` of a visible
+  `marker_id` replaces the marker.
+- A `MARKER` event without `marker_action` is drawn as a separate marker, as
+  before 1.4.0.
+- Every drawn event shows the timeframe to which it relates
+  (`details.timeframe`) in its label, so that the events of different
+  timeframes of one run can be told apart on any chart timeframe.
+- Rules that show markers as lines, and an event structure beyond these two
+  fields of `details`, come later.
 
 ## Event types and market source state (contract set 1.2.0)
 

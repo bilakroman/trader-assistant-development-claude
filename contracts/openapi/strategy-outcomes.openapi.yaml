@@ -246,6 +246,17 @@ components:
               $ref: '#/components/schemas/Decimal'
             take_profit:
               $ref: '#/components/schemas/Decimal'
+            marker_id:
+              description: From contract set 1.4.0, see strategy-event.schema.json.
+              type: string
+              pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$
+            marker_action:
+              description: From contract set 1.4.0, see strategy-event.schema.json.
+              type: string
+              enum:
+              - create
+              - update
+              - hide
     EventPage:
       type: object
       additionalProperties: false

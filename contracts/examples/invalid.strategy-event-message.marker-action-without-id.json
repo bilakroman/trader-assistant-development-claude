@@ -1,0 +1,23 @@
+{
+  "message_id": "46b62653-10d5-5299-ab8a-8fb4697df912",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-13T10:00:10.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "46b62653-10d5-5299-ab8a-8fb4697df912",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "market-structure",
+    "sequence": 4,
+    "event_time": "2026-01-05T09:13:00Z",
+    "type": "MARKER",
+    "content": {
+      "text": "x"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "M5",
+      "marker_action": "update"
+    }
+  }
+}

@@ -20,6 +20,8 @@ EXTRA_FIELDS = (
     "topic",
     "partition",
     "offset",
+    "candles",
+    "events",
 )
 
 

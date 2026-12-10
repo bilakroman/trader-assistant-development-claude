@@ -6,18 +6,26 @@ import logging
 
 from confluent_kafka import Consumer, Producer
 
+from adapters.candle_list_reader import CandleListReader
 from adapters.candle_message_decoder import CandleMessageDecoder
 from adapters.confluent_clients import ConfluentConsumerClient, ConfluentProducerClient
 from adapters.event_message_encoder import StrategyEventEncoder
+from adapters.imported_candle_range_client import ImportedCandleRangeClient
 from adapters.json_logging import JsonLogging
 from adapters.kafka_event_publisher import KafkaEventPublisher
 from adapters.kafka_live_candle_source import KafkaLiveCandleSource
+from adapters.market_data_analysis_start import MarketDataAnalysisStart
 from adapters.market_data_history_client import MarketDataHistoryClient
+from adapters.market_data_http import MarketDataHttp
+from adapters.market_data_source_client import MarketDataSourceClient
+from adapters.published_candle_range_client import PublishedCandleRangeClient
+from adapters.source_mode_range_history import SourceModeRangeHistory
 from adapters.system_clock import SystemClock
 from application.run_loop import RunLoop
 from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from application.signals import ReadinessSignal, StopSignal
+from application.time_range_warm_up_runner import TimeRangeWarmUpRunner
 from application.warm_up import WarmUp
 from domain.run import Run
 from entrypoints.settings import CANDLES_TOPIC, EVENTS_TOPIC, SERVICE_NAME, Settings
@@ -76,6 +84,7 @@ class LiveRunWorker(RunWorker):
             CANDLES_TOPIC,
             run.instrument,
             frozenset(timeframe.value for timeframe in (strategy.timeframe, *strategy.extra_timeframes)),
+            strategy.delivery,
             CandleMessageDecoder(),
             logger,
         )
@@ -86,15 +95,26 @@ class LiveRunWorker(RunWorker):
             SystemClock(),
             DELIVERY_TIMEOUT_S,
         )
-        history = MarketDataHistoryClient(self._settings.market_data_url, str(run.run_id), HISTORY_TIMEOUT_S)
         return RunLoop(
             run,
             strategy,
             source,
-            WarmUp(history, run.instrument),
+            self._warm_up(run),
             publisher,
             metrics,
             readiness,
             stop,
             logger,
         )
+
+    def _warm_up(self, run: Run) -> WarmUp:
+        http = MarketDataHttp(self._settings.market_data_url, str(run.run_id), HISTORY_TIMEOUT_S)
+        reader = CandleListReader(http)
+        source_state = MarketDataSourceClient(http)
+        range_history = SourceModeRangeHistory(
+            source_state, ImportedCandleRangeClient(reader), PublishedCandleRangeClient(reader)
+        )
+        by_time = TimeRangeWarmUpRunner(
+            range_history, MarketDataAnalysisStart(source_state, SystemClock()), run.instrument
+        )
+        return WarmUp(MarketDataHistoryClient(reader), run.instrument, by_time)

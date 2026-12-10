@@ -13,6 +13,15 @@ Python service: runs strategies, one OS process per run, started and stopped by 
   ends the process with exit code 3 (reported `start_rejected`); a candle earlier than the previous one of its key
   ends it with exit code 4 (reported `data_rewound`). Kafka producers use no compression: the broker cannot load
   Snappy's native library.
+- Contract set 1.4.0: a strategy declares its `CandleDelivery`: `CLOSED` (closed candles of the main timeframe, the
+  extra timeframes as context; all demo strategies) or `EVERY_VERSION` (every `candle.updated` and `candle.closed` of
+  its timeframes in the order of the topic). A strategy may declare a time-range warm-up (`TimeRangeWarmUp`): the run
+  takes the start moment (`MarketDataAnalysisStart`: in replay mode the end of the minute of `cursor_time` of
+  `GET /api/v1/source`, otherwise the clock), serves the strategy's `HistoryRequest`s through one port
+  (`CandleRangeHistory`: `GET /internal/v1/imported-candles` paged by 5000 in replay mode, `GET /api/v1/candles`
+  with from/to paged by 1000 otherwise; only candles complete by the start moment), and publishes the drafts of
+  `finish()` before the first live candle. Events carry `details.marker_id` and `details.marker_action` when the
+  strategy sets them.
 - Strategies (`domain/`): `every-fifth-candle`, `demo-buy`, `demo-sell`, `demo-message`, `demo-h1-direction`, all on
   `M5`; a new one is a class plus one line in `entrypoints/strategy_catalog_factory.py`.
 - `/health/live`, `/health/ready` (command consumer connected and Kafka reachable, independent of runs) and `/metrics`

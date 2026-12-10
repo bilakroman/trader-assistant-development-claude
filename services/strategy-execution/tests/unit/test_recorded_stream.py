@@ -36,7 +36,7 @@ from domain.candle import Candle
 from domain.run import Run, StrategyEvent
 from domain.timeframe import Timeframe
 from entrypoints.strategy_catalog_factory import BuiltInStrategies
-from tests.fakes import RecordingMetrics
+from tests.fakes import RecordingMetrics, unused_time_range_runner
 from tests.support import CONTRACTS_DIR
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "recorded_stream"
@@ -207,6 +207,7 @@ class RecordedRun:
             TOPIC,
             INSTRUMENT,
             frozenset(tf.value for tf in (strategy.timeframe, *strategy.extra_timeframes)),
+            strategy.delivery,
             CandleMessageDecoder(),
             logger,
         )
@@ -217,7 +218,7 @@ class RecordedRun:
             run,
             strategy,
             source,
-            WarmUp(stream.history(), INSTRUMENT),
+            WarmUp(stream.history(), INSTRUMENT, unused_time_range_runner()),
             publisher,
             RecordingMetrics(),
             NoReadiness(),

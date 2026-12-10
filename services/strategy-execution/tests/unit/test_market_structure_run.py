@@ -613,7 +613,9 @@ def test_open_versions_extend_per_candle_and_close_at_the_last_slot() -> None:
 
     feeds = VersionBuilder().open_versions(M3, minutes)
 
-    assert [(feed.candle.open_time, feed.candle.high, feed.candle.low, feed.candle.is_closed) for feed in feeds] == [
+    assert [
+        (feed.candle.open_time, feed.candle.high, feed.candle.low, feed.candle.is_closed) for feed in feeds
+    ] == [
         (minute(0), D("1.0"), D("1.0"), False),
         (minute(0), D("1.2"), D("1.0"), False),
         (minute(0), D("1.2"), D("0.9"), True),

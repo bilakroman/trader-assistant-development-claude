@@ -40,6 +40,8 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-05-V, PR #90 task/T-I7-05 | PASS (gateway 272, web 304, dev gateway 23/0, web 26/0); PR CI 48629840996 green, MERGED; push run pending | task/T-I7-05 | finding: dev runs of gateway/web in a fresh worktree need `dist` (prebuild.sh) |
 | T-I7-04-3 stage A | DONE e9304e0 (local): sets 7, 8, 9; sent to the owner; owner APPROVED sets 7-9 (evening); stage B started with a fresh Sonnet | task/T-I7-04-3 | |
 
+| T-I7-04-3, T-I7-04-V2, PR #91 task/T-I7-04 | DONE/PASS (test 604, selftest 76/0, dev strategy-execution 18/0); PR CI 48643933961 green, MERGED 84d2c8f | task/T-I7-04 | next: T-I7-06 (AC-I7-14, 15, 17, 18, 19), reports i7-summary/resources/findings |
+
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
 - CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).

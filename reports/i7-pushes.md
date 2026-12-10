@@ -8,4 +8,6 @@
 | 2026-12-10 19:3x | task/T-I7-02 | ac26436 | PR #89 (T-I7-02) | 48625965419 | PR run | success |
 | 2026-12-10 19:3x | integration/i7 | 291c5da | merge of PR #89 (T-I7-02); push run starting, no push to integration/i7 until it ends | 48627408474 | tools, market-data (changed) | success |
 | 2026-12-10 ~20:0x | task/T-I7-05 | 47a402c+merge | PR #90 (T-I7-05) | 48629840996 | PR run | success |
-| 2026-12-10 ~20:1x | integration/i7 | merge of PR #90 | push run starting; no push to integration/i7 until it ends | | | pending |
+| 2026-12-10 ~20:1x | integration/i7 | f181952 merge of PR #90 | push run | 48630xxxxx (see gh) | | success |
+| 2026-12-10 ~21:0x | task/T-I7-04 | b40b0b5+ | PR #91 (T-I7-04) | 48643933961 | PR run | success |
+| 2026-12-10 ~21:1x | integration/i7 | 84d2c8f | merge of PR #91; push run starting, no push to integration/i7 until it ends | | | pending |

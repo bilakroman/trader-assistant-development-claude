@@ -1,5 +1,8 @@
 import { InvalidModelError } from './errors';
 
+export type MarkerActionName = 'create' | 'update' | 'hide';
+const MARKER_ACTIONS: readonly MarkerActionName[] = ['create', 'update', 'hide'];
+
 export interface StrategyEventRecord {
   readonly event_id: string;
   readonly run_id: string;
@@ -40,6 +43,47 @@ export class StrategyEvent {
     this.type = record.type;
     this.text = record.content.text;
     this.details = record.details ?? {};
+  }
+
+  /** details.timeframe: the timeframe the event relates to, or null when the strategy did not name one. */
+  get timeframe(): string | null {
+    const value = this.details['timeframe'];
+    return typeof value === 'string' && value !== '' ? value : null;
+  }
+
+  /** The text of the event followed by the timeframe it relates to (the label and tooltip of ws-protocol.md). */
+  get labelledText(): string {
+    const timeframe = this.timeframe;
+    return timeframe === null ? this.text : `${this.text} (${timeframe})`;
+  }
+
+  /** details.marker_id of a MARKER event that acts on a marker (strategy.events.v1 rule 6), else null. */
+  get markerId(): string | null {
+    const value = this.details['marker_id'];
+    return typeof value === 'string' && value !== '' ? value : null;
+  }
+
+  /** details.marker_action of a MARKER event; null when absent or not one of the known actions. */
+  get markerAction(): MarkerActionName | null {
+    const value = this.details['marker_action'];
+    return MARKER_ACTIONS.find((action) => action === value) ?? null;
+  }
+
+  /**
+   * This event drawn where `placing` stands: it keeps its own text, details and sequence but takes the
+   * identity and the event_time of the event that created the marker (an update does not move it).
+   */
+  placedAs(placing: StrategyEvent): StrategyEvent {
+    return new StrategyEvent({
+      event_id: placing.eventId,
+      run_id: this.runId,
+      strategy_id: this.strategyId,
+      sequence: this.sequence,
+      event_time: placing.eventTime,
+      type: this.type,
+      content: { text: this.text },
+      details: this.details,
+    });
   }
 
   belongsToRun(runId: string): boolean {

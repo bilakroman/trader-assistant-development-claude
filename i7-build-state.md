@@ -20,9 +20,12 @@ Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-
 | T-I7-05-2 | DONE: MarkerActions, label `<text> (<TF>)`, selectors `marker-texts`, `marker-timeframes`; lint/test (304)/boundaries 0 (worker); lead: existing acceptance reads only the count of `marker-labels`; sweep 0 | task/T-I7-05-2 b4323d2 local | merged with 05-1 into task/T-I7-05 792e012 (worktree ../ta-worktrees/T-I7-05) |
 | T-I7-05-3 | RUNNING (sonnet) | task/T-I7-05-3 from task/T-I7-05 | set checks AC-I7-12, 13, NC-I7-01; dev runs gateway, web |
 | T-I7-01-1 | DONE: registry (`devstack/registry.py`, `make dev-leave`, AGENT/AGENT_PID), lint-tools 0, test-tools stack 112 (worker), real check in ta-dev passed (worker); deviations: a held dependency is refused too, dev-down refused while others hold (accepted: protects the bind mounts of the holder); lead swept a leftover probe waiter (KILL=1, finding 3) | task/T-I7-01-1 5c6cb34 local | merged with 01-2 into task/T-I7-01 9bc4341 (worktree ../ta-worktrees/T-I7-01); verifier T-I7-01-V running |
+| T-I7-01-V | PASS (lint-tools 0, test-tools stack 112 + load-monitor 77, real check ta-dev, sweep 0); PR #88 opened, CI wait running | task/T-I7-01 c1578c8 | merge after green |
+| T-I7-02-1 | DONE without code fix: the line is written; lost only by `docker logs` under gelf without a UDP listener (dev stack without observability) -> CR-T-I7-02-1 to the owner; test `integration/start_line_test.go`; lint/test/boundaries 0; sweep 0 | task/T-I7-02-1 b1db58d local | finding 4 (pre-existing integration failure) |
 | T-I7-01-1 .. 05-2 (wave 1) | RUNNING, started 2026-12-10 ~08:16 local (01-1, 01-2, 02-1, 05-1, 05-2 sonnet; 03-1, 03-2, 04-1 opus) | task/<brief> | |
 
 ## Open questions to the owner
+- CR-T-I7-02-1: TD-10 cause is the gelf driver of the dev stack without a listener; recommended: accept TD-10 by the test and AC-I7-01, record the dev-stack logging as debt.
 - CR-T-I7-00-1: the pin 1.3.0 -> 1.4.0 of `selftest/test_contracts.py` in the write set of T-I7-02-2.
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 

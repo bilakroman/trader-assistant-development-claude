@@ -76,3 +76,7 @@ class DataRewoundError(RunAbortedError):
 
 class WarmUpRequestError(ApplicationError):
     """A strategy asked its time-range warm-up for a range the run does not serve."""
+
+
+class RunConfigurationError(ApplicationError):
+    """The run is wired without a collaborator its strategy needs."""

@@ -29,6 +29,10 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-02-2 | DONE 5ece7a0 pushed: AC-I3-02 split (behaviour + prod), AC-I7-01 test + host op `market-data-log` (+ journal-blocks row, approved), pin 1.4.0; selftest 76 passed 0 failed; dev market-data 29 PASS 0 FAIL (AC-I2-14 passed here: supports finding 10 being environmental); sweep 0 (lead); finding 12 | task/T-I7-02-2 | verifier T-I7-02-V, then merge into task/T-I7-02, PR |
 | T-I7-04-2 | PARTIAL, handed back at 88 % (3a95e23 pushed, sweep 0): domain run, warm-up from M1, live supervision, MS-34 log, settings, catalog, README, memory script; 534 unit passed on df0dc99, boundaries 0; next steps in its plan "Hand-back" and brief "Continuation" | task/T-I7-04-2 | continue with a fresh Opus after 18:00 |
 
+| T-I7-04-2 | DONE (Sonnet continuation, 4a9e158): lint/boundaries 0, test 536, integration 14 passed 2 skipped; 30-day memory peak 2.1 MiB, warm-up 9.1 s synthetic; deviations accepted (H1 from M1, drafts by minute) | task/T-I7-04-2 | leftover ta-test stack removed by the lead (finding) |
+| T-I7-02-V | PASS (selftest 76, market-data dev 29 PASS, compose.yaml unchanged) ac26436 | task/T-I7-02-2 | next: merge into task/T-I7-02, PR |
+| T-I7-03-3 | DONE d8258f9 (not pushed): sets 1-6, 10 all pass at first run, no module fix; lint 0, test 592, boundaries 0 | task/T-I7-03-3 | lead: check the diff touches only the test + sets copy |
+
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
 - CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).

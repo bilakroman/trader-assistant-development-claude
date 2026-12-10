@@ -103,7 +103,7 @@ Agent: lead, Claude Opus 5.5   Started: 2026-12-10   Branches: `integration/i7` 
 | Set | Approved (date) | Notes |
 | --- | --- | --- |
 | 1 .. 6, 10 | sent 2026-12-10 13:50; APPROVED by the owner 2026-12-10 (evening session: "подтверждаю текущие наборы по свечам"), f6d0869 | branch task/T-I7-03-1 f6d0869, `services/strategy-execution/tests/market_structure_sets/*/README.md` |
-| 7 .. 9 | sent 2026-12-10 evening, not yet approved | branch task/T-I7-04-3 e9304e0 (local), `services/strategy-execution/tests/market_structure_sets/07-recovery`, `08-synchronization`, `09-warm-up-threshold`; rows 1-2 of MS-35 modelled by a late aggregate with a price the M1 versions lack (note B in README 07) |
+| 7 .. 9 | sent 2026-12-10 evening; APPROVED by the owner 2026-12-10 ("апрув по наборам"); lead's handling of the open points: note B accepted, second half of row 2 by unit tests, sync lag of one minute confirmed, paging of imported-candles by an adapter test in stage B | branch task/T-I7-04-3 e9304e0 (local), `services/strategy-execution/tests/market_structure_sets/07-recovery`, `08-synchronization`, `09-warm-up-threshold`; rows 1-2 of MS-35 modelled by a late aggregate with a price the M1 versions lack (note B in README 07) |
 
 ## Order
 | Brief | Model (reason) | Depends on | Parallel with | Write set | Heavy jobs (log) |

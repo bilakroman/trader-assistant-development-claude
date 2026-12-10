@@ -38,7 +38,7 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-04-V | PASS (lint/boundaries 0, test 592, integration 14/2, demo strategies untouched) 110552b | task/T-I7-04 | PR after 04-3 |
 | PR #89 task/T-I7-02 | MERGED 291c5da, PR CI 48625965419 and push CI 48627408474 green | task/T-I7-02 | |
 | T-I7-05-V, PR #90 task/T-I7-05 | PASS (gateway 272, web 304, dev gateway 23/0, web 26/0); PR CI 48629840996 green, MERGED; push run pending | task/T-I7-05 | finding: dev runs of gateway/web in a fresh worktree need `dist` (prebuild.sh) |
-| T-I7-04-3 stage A | DONE e9304e0 (local): sets 7, 8, 9; sent to the owner; stage B waits for approval | task/T-I7-04-3 | |
+| T-I7-04-3 stage A | DONE e9304e0 (local): sets 7, 8, 9; sent to the owner; owner APPROVED sets 7-9 (evening); stage B started with a fresh Sonnet | task/T-I7-04-3 | |
 
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.

@@ -41,7 +41,7 @@ def _text(value: datetime) -> str:
 
 
 def _clock(text: str) -> datetime:
-    return datetime.strptime(f"{DAY}T{text}", f"%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=UTC)
+    return datetime.strptime(f"{DAY}T{text}", "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=UTC)
 
 
 def _fraction_text(at: datetime) -> str:
@@ -103,7 +103,7 @@ class RecordingStructure(MarketStructure):
 
 
 class SetRun:
-    """The run of a set: fixed thresholds of the set, the stream row by row, the history answers by request."""
+    """The run of a set: the stream row by row, the history answers by request."""
 
     def __init__(self, set_id: str, late_versions: bool) -> None:
         thresholds = _load_json(set_id, "set.json")["thresholds"]
@@ -264,5 +264,3 @@ class TestSynchronizationSet:
         run, expected = _run_set("08-synchronization", "expected.json")
 
         _assert_completeness(run, expected)
-
-

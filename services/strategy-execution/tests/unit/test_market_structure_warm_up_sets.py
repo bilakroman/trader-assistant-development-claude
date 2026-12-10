@@ -1,4 +1,4 @@
-"""The warm-up and the thresholds of the market structure module on the approved set 9 (AC-I7-09, NC-I7-03)."""
+"""The warm-up and thresholds of the market structure module on the approved set 9 (AC-I7-09, NC-I7-03)."""
 
 from __future__ import annotations
 
@@ -84,7 +84,9 @@ def _live(scenario: str) -> list[tuple[int, Candle]]:
         return rows
     with path.open(newline="") as handle:
         for raw in csv.DictReader(handle):
-            produced = datetime.strptime(f"{LIVE_DAY}T{raw['at']}", "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=UTC)
+            produced = datetime.strptime(f"{LIVE_DAY}T{raw['at']}", "%Y-%m-%dT%H:%M:%S.%f").replace(
+                tzinfo=UTC
+            )
             rows.append(
                 (
                     int(raw["step"]),
@@ -183,9 +185,7 @@ class WarmedRun:
         self.run.on_version(candle)
         assert self.clock is not None
         changes = [
-            dict(change.describe())
-            for update in self.structure.updates[taken:]
-            for change in update.changes
+            dict(change.describe()) for update in self.structure.updates[taken:] for change in update.changes
         ]
         record: dict[str, Any] = {
             "step": step,
@@ -227,7 +227,9 @@ class TestWarmUpSet:
         for timeframe, state in warmed.states().items():
             _assert_final(state, expected["state_after_warm_up"][timeframe])
         # MS-26 names the set of events, not their order
-        assert sorted(warmed.snapshot, key=_marker_id) == sorted(expected["snapshot_create_events"], key=_marker_id)
+        assert sorted(warmed.snapshot, key=_marker_id) == sorted(
+            expected["snapshot_create_events"], key=_marker_id
+        )
 
     def test_live_steps_thresholds_and_final_state(self, scenario: str) -> None:
         expected = _load_json(scenario, "expected.json")

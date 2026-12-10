@@ -21,7 +21,7 @@ Events: a level is created at the minute of its extremum when it is fixed, updat
 `candidate_reset` hides; trend and break markers are created, never hidden (reading 13); a `hide` carries the last
 text and the minute of the version that causes it.
 
-Thresholds: H1 0.00270 (ATR(14) of the last 14 closed H1 candles = 0.00168; threshold = about 1.5 x ATR (MS-20, MS-21), rounded); M5 0.00022 (ATR(14) of the last 14 closed M5 candles = 0.00015; threshold = about 1.5 x ATR (MS-20, MS-21), rounded); M3 0.00014 (ATR(14) of the last 14 closed M3 candles = 0.00009; threshold = about 1.5 x ATR (MS-20, MS-21), rounded).
+Thresholds: H1 0.00270 (ATR(14) of the last 14 closed H1 candles = 0.00168; threshold = 1.61 x ATR (MS-20, MS-21: the starting multiplier 1.5, rounded to a whole tenth of a pip)); M5 0.00022 (ATR(14) of the last 14 closed M5 candles = 0.00015; threshold = 1.47 x ATR (MS-20, MS-21: the starting multiplier 1.5, rounded to a whole tenth of a pip)); M3 0.00014 (ATR(14) of the last 14 closed M3 candles = 0.00009; threshold = 1.59 x ATR (MS-20, MS-21: the starting multiplier 1.5, rounded to a whole tenth of a pip)).
 
 Steps: 1258; changes: 332; marker events: 373.
 

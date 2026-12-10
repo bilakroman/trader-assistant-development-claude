@@ -11,6 +11,9 @@
   "timeframes": [
     "H1"
   ],
+  "out_of_order_steps": [
+    72
+  ],
   "thresholds": {
     "H1": {
       "value": "0.00200",

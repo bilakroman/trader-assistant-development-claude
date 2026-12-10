@@ -68,7 +68,7 @@ class MarkerEvents:
 def test_AC_I7_12_events_of_every_timeframe_reach_the_subscription_of_their_instrument(
     validator: ContractValidator, api: GatewayApi, event_producer: ExecutorPlayer
 ) -> None:
-    """Subscription (EURUSD, M1): the EURUSD events of M1, M3, M5, H1 arrive unchanged, the GBPUSD event not."""
+    """Subscription (EURUSD, M1): EURUSD events of M1, M3, M5, H1 arrive unchanged, the GBPUSD one not."""
     events = MarkerEvents(str(uuid.uuid4()))
     collector = FrameCollector(
         WEBSOCKET_URL,
@@ -86,7 +86,9 @@ def test_AC_I7_12_events_of_every_timeframe_reach_the_subscription_of_their_inst
             event_producer.publish(message)
             expected.append(message["payload"])
         event_producer.publish(events.message(OTHER_INSTRUMENT, SUBSCRIBED_TIMEFRAME))
-        waiting.payloads(collector, "strategy_event", len(expected), f"{INSTRUMENT} events of every timeframe")
+        waiting.payloads(
+            collector, "strategy_event", len(expected), f"{INSTRUMENT} events of every timeframe"
+        )
         time.sleep(QUIET_S)
         relayed = Payloads.of(collector.frames(), "strategy_event")
     assert relayed == expected, (

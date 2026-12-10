@@ -26,7 +26,7 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-04-1 | DONE: lint 0, test 359 passed, boundaries 0, integration 14 passed 2 skipped (outage phases), ta-test cleaned; no code change; sweep 0 (lead) | task/T-I7-04-1 0c2f3a9 pushed | verifier, then base of task/T-I7-04 with 03-2 |
 | T-I7-05-3 | PARTIAL (c3a23f3 pushed): AC-I7-12, 13, NC-I7-01 written, stub control, selftest 75/1 (known pin), lint 0; dev runs not started (finding 8) -> lead runs gateway+web (`/tmp/ta-i7/T-I7-05-3/result.txt`). Was: RUNNING (Sonnet, new worker 13:14): CR-T-I7-05-3-1 (stub cannot play marker actions) decided by the lead: option 1, write set + `tests/acceptance/stubs/**`, `acceptance/webset.py`, stub self-tests | task/T-I7-05-3 a29f1e6 | |
 | T-I7-02-3 | DONE: log driver `local` for all 18 services in `deploy/compose.dev.yaml` (`!override`), dev-up preflight refuses another driver; lint-tools 0, test-tools 114; real check 148 s no gaps; compose.yaml unchanged; sweep 0. Trade-off: dev logs do not reach Loki (told the owner) | task/T-I7-02-3 e35a2b6 | merged with 02-1 into task/T-I7-02 322f539 |
-| T-I7-02-2 | RUNNING (Sonnet, 13:26) | task/T-I7-02-2 from task/T-I7-02 | |
+| T-I7-02-2 | DONE 5ece7a0 pushed: AC-I3-02 split (behaviour + prod), AC-I7-01 test + host op `market-data-log` (+ journal-blocks row, approved), pin 1.4.0; selftest 76 passed 0 failed; dev market-data 29 PASS 0 FAIL (AC-I2-14 passed here: supports finding 10 being environmental); sweep 0 (lead); finding 12 | task/T-I7-02-2 | verifier T-I7-02-V, then merge into task/T-I7-02, PR |
 | T-I7-04-2 | RUNNING (Opus, 13:27) | task/T-I7-04-2 from task/T-I7-04 663ab25 (04-1 + 03-2) | |
 
 ## Open questions to the owner
@@ -35,8 +35,9 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
-Usage 69 % at 13:50: no new workers (> 70 % finish only; > 50 % no new Opus). Running: 04-2 (Opus), 02-2 (Sonnet),
-lead's runs of 05-3 DONE: gateway 19 passed / 4 failed (AC-I3-11 finding 11, AC-I2-14 x3 finding 10), web 23 / 3 (AC-I7-13, NC-I7-01 PASS; AC-I2-14 x3 finding 10). Pending for a Sonnet worker when usage allows: 05-3 fix of the gateway AC-I3-11 test (asserts
-'other timeframe' gets nothing: contradicts 1.4.0; the doc row does not require it) and rerun of the gateway set
-(AC-I2-14 x3 failed: `No such image` during collect-service-facts, a parallel build; rerun). 04-3 (Opus) after the
-window resets (18:00 CET). Owner: approval of sets 1-6, 10 (branch task/T-I7-03-1).
+Usage 88 % at ~14:05 (hold-heavy): no new work. 04-2 (Opus, context > 200k) asked to commit WIP and hand back; a
+fresh Opus worker continues it after the window resets (18:00 CET) from its plan. After 18:00, in steps: 04-2
+continuation (Opus); verifier T-I7-02-V (Sonnet: selftest, dev market-data, lint/test/boundaries market-data,
+lint/test-tools) then PR task/T-I7-02; Sonnet for 05-3 (AC-I3-11 to 1.4.0, report update, rerun gateway alone,
+find what removes the image, finding 10) then verifier and PR task/T-I7-05; verifier 04-1+03-2 (on task/T-I7-04);
+04-3 (Opus, brief to write). Owner: approval of sets 1-6, 10.

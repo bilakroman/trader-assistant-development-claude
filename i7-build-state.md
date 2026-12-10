@@ -15,6 +15,7 @@ Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-
 | Brief | Status | Branch / PR | Notes |
 | --- | --- | --- | --- |
 | T-I7-00 | DONE: tooling, prototype, catalogue rows (b08948b, CI 48493389347 green), AC-I7-16 exit 0, plan, briefs | records/i7, integration/i7 | finding 1 (self-test pin) -> CR-T-I7-00-1 to the owner |
+| T-I7-01-2 | DONE: default tag `dev`; lint-tools 0, test-tools 83 passed (worker); lead ran AC-I7-04 real check in `/tmp/ta-i7/T-I7-01-2/mon` (dev, i7 file names), main collector untouched; sweep clean (only own pipe) | task/T-I7-01-2 764866b local | goes into PR `task/T-I7-01` with 01-1; verifier T-I7-01-V after 01-1 |
 | T-I7-01-1 .. 05-2 (wave 1) | RUNNING, started 2026-12-10 ~08:16 local (01-1, 01-2, 02-1, 05-1, 05-2 sonnet; 03-1, 03-2, 04-1 opus) | task/<brief> | |
 
 ## Open questions to the owner

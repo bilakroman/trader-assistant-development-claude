@@ -1,0 +1,25 @@
+# Iteration 7 build state
+Lead: Claude Opus 5.5   Branches: `integration/i7` (code, worktree `../ta-worktrees/i7-int`), `records/i7` (records, main working copy)   Updated: 2026-12-10
+
+## Order
+Plan: `plans/lead-i7.md` (order table, traceability, decisions, checklist). Briefs: `plans/briefs/T-I7-*.md`,
+`_common-i7.md`, `T-I7-03-vocabulary.md`. Logs: `/tmp/ta-i7/<brief>/`. Worktrees: `../ta-worktrees/<brief>`.
+Wave 1 (together): T-I7-01-1, 01-2, 02-1, 03-1, 03-2, 04-1, 05-1, 05-2. Then: merge 01-1 (registry) before two agents
+use the dev stack; 02-2 after 02-1 and CR-T-I7-00-1; owner approves sets 1-6, 10 -> 03-3; 04-2 after 03-2 + 04-1;
+04-3 (sets 7-9, AC-I7-08); 05-3 after 05-1, 05-2; verifiers; T-I7-06.
+
+## Background
+Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-stop` (lead session, logs in its scratchpad).
+
+## Status
+| Brief | Status | Branch / PR | Notes |
+| --- | --- | --- | --- |
+| T-I7-00 | DONE: tooling, prototype, catalogue rows (b08948b, CI 48493389347 green), AC-I7-16 exit 0, plan, briefs | records/i7, integration/i7 | finding 1 (self-test pin) -> CR-T-I7-00-1 to the owner |
+| T-I7-01-1 .. 05-2 (wave 1) | starting | task/<brief> | |
+
+## Open questions to the owner
+- CR-T-I7-00-1: the pin 1.3.0 -> 1.4.0 of `selftest/test_contracts.py` in the write set of T-I7-02-2.
+- Later: approval of the expected markups of sets 1-6, 10 and 7-9.
+
+## Next step
+Wait for the wave-1 reports; review each, `make wait-sweep DIR=<worktree>`, verifier, PR per task.

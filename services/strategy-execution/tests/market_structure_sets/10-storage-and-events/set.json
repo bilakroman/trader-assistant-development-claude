@@ -1,0 +1,37 @@
+{
+  "id": "10-storage-and-events",
+  "title": "storage and events: H1, M5, M3 together",
+  "checks": [
+    "MS-27, reading 10, 13: H1 kept whole; M5 and M3 only for the last 4 closed H1 pairs, applied when an H1 pair closes",
+    "MS-41: a level of M5 or M3 that leaves the storage gets a hide (live and erased levels); its int markers of dropped closed pairs too (reading 9); no hide for H1 levels",
+    "MS-39: a level marker is created at the minute of its extremum; erasing and touch -> cross are updates of the same marker_id",
+    "MS-39, reading 9: a moving external or candidate is hide of the old id + create of a new id; same minute: no event",
+    "MS-18: only closed pairs are counted (AC-I7-06)",
+    "MS-38 .. MS-42: marker ids and texts of the vocabulary"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1",
+    "M5",
+    "M3"
+  ],
+  "thresholds": {
+    "H1": {
+      "value": "0.00270",
+      "reason": "ATR(14) of the last 14 closed H1 candles = 0.00168; threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    },
+    "M5": {
+      "value": "0.00022",
+      "reason": "ATR(14) of the last 14 closed M5 candles = 0.00015; threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    },
+    "M3": {
+      "value": "0.00014",
+      "reason": "ATR(14) of the last 14 closed M3 candles = 0.00009; threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    }
+  },
+  "digits": 5,
+  "steps": 1258,
+  "changes": 332,
+  "events": 373,
+  "versions": "one M1 price a minute (0.3 pip a minute along the path); H1 version every 5 minutes (minute % 5 == 4; the one at :59 closed), M5 and M3 one closed version at the last minute of each candle; in one minute H1 first, then M5, then M3"
+}

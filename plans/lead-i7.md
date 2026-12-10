@@ -163,7 +163,7 @@ to the owner (rules, not prototype), the vocabulary of 03-1 against the code of 
 - [x] 2. Catalogue rows, AC-I3-02 wording - done 2026-12-10 (b08948b); note: the self-test pin, CR-T-I7-00-1
 - [x] 3. Collect facts - done 2026-12-10
 - [x] 4-7. Plan, order, briefs, checklist - done 2026-12-10
-- [ ] 8. Start wave 1
+- [x] 8. Start wave 1 - done 2026-12-10
 - [ ] 9. Owner: CR-T-I7-00-1; approvals of the markups
 
 ## Deviations

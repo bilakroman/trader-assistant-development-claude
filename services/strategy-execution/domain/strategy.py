@@ -9,6 +9,7 @@ from domain.candle import Candle
 from domain.candle_delivery import CandleDelivery
 from domain.errors import InvalidStrategyConfigurationError
 from domain.event_draft import EventDraft
+from domain.live_supervision import LiveSupervision
 from domain.strategy_context import StrategyContext
 from domain.time_range_warm_up import TimeRangeWarmUp
 from domain.timeframe import Timeframe
@@ -82,6 +83,13 @@ class Strategy(ABC):
 
         A strategy that needs a warm-up by time overrides this; the default is the warm-up by counts, during
         which the strategy is not called.
+        """
+        return None
+
+    def live_supervision(self) -> LiveSupervision | None:
+        """Return the live supervision of the strategy, or None when it needs only the candles.
+
+        A strategy that needs time (deadlines) or live history reads overrides this; the default needs none.
         """
         return None
 

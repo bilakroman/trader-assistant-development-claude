@@ -13,3 +13,7 @@ class InvalidMarkupInputError(MarketStructureError):
 
 class InvalidThresholdError(MarketStructureError):
     """A reversal threshold or its settings cannot be used."""
+
+
+class InvalidRunSettingsError(MarketStructureError):
+    """A setting of the run of the module cannot be used."""

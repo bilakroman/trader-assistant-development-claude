@@ -75,7 +75,9 @@ class MarketStructure:
         events: list[MarkerEvent] = []
         for markup in self._lower:
             dropped = markup.forget_before(boundary)
-            events.extend(self._translators[markup.timeframe].hidden(dropped, minute))
+            translator = self._translators[markup.timeframe]
+            events.extend(translator.hidden(dropped.levels, minute))
+            events.extend(translator.hidden_internals(dropped.internals, minute))
         return events
 
     def _timeframe_of(self, candle: Candle) -> Timeframe:

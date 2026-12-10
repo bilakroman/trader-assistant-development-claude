@@ -84,8 +84,9 @@ def test_pair_book_forgets_pairs_that_start_before_the_boundary() -> None:
         book.open(Internal(point("1", internal), DOWN))
         book.close(point("2", external))
 
-    book.forget_before(at(2))
+    dropped = book.forget_before(at(2))
 
+    assert dropped == (Internal(point("1", 1), DOWN),)
     assert book.closed_pairs() == (Pair(Internal(point("1", 3), DOWN), point("2", 6)),)
 
 
@@ -265,8 +266,9 @@ def test_liquidity_forgets_old_pairs() -> None:
     liquidity.on_price(point("831", 3), NO_ERASING)
     liquidity.on_price(point("319", 5), NO_ERASING)
 
-    liquidity.forget_before(at(2))
+    dropped = liquidity.forget_before(at(2))
 
+    assert dropped == (Internal(point("830", 1), DOWN),)
     assert liquidity.closed_pairs() == (Pair(Internal(point("320", 2), UP), point("831", 3)),)
 
 

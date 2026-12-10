@@ -93,9 +93,9 @@ class Liquidity:
         """Return the earliest minute of the last `count` closed pairs; `None` when fewer are closed."""
         return self._pairs.earliest_minute_of_last(count)
 
-    def forget_before(self, boundary: datetime) -> None:
-        """Drop the closed pairs that start before `boundary` (MS-27)."""
-        self._pairs.forget_before(boundary)
+    def forget_before(self, boundary: datetime) -> tuple[Internal, ...]:
+        """Drop the closed pairs that start before `boundary` (MS-27); return the internals of the dropped."""
+        return self._pairs.forget_before(boundary)
 
     def state(self) -> LiquidityState | None:
         """Return the kept state; `None` before the first trend."""

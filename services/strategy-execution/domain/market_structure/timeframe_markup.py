@@ -14,10 +14,18 @@ from domain.market_structure.extremum_tracker import ExtremumTracker
 from domain.market_structure.level import StoredLevel
 from domain.market_structure.level_book import LevelBook
 from domain.market_structure.liquidity import Liquidity, LiquidityState
-from domain.market_structure.pairs import Pair
+from domain.market_structure.pairs import Internal, Pair
 from domain.market_structure.threshold import ReversalThreshold
 from domain.market_structure.values import PricePoint, Side, TrendDirection
 from domain.timeframe import Timeframe
+
+
+@dataclass(frozen=True)
+class ForgottenStorage:
+    """What left the storage of a timeframe: its levels and the internals of its dropped closed pairs."""
+
+    levels: tuple[StoredLevel, ...]
+    internals: tuple[Internal, ...]
 
 
 @dataclass(frozen=True)
@@ -88,10 +96,10 @@ class TimeframeMarkup:
         """Return the live levels of `side`, nearest to price first."""
         return self._levels.live_levels(side)
 
-    def forget_before(self, boundary: datetime) -> tuple[StoredLevel, ...]:
-        """Drop the levels and closed pairs earlier than `boundary` (MS-27); return the dropped levels."""
-        self._liquidity.forget_before(boundary)
-        return self._levels.forget_before(boundary)
+    def forget_before(self, boundary: datetime) -> ForgottenStorage:
+        """Drop the levels and closed pairs earlier than `boundary` (MS-27); return what was dropped."""
+        internals = self._liquidity.forget_before(boundary)
+        return ForgottenStorage(self._levels.forget_before(boundary), internals)
 
     def state(self) -> MarkupState:
         """Return what the timeframe keeps now."""

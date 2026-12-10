@@ -72,6 +72,8 @@ class PairBook:
             return None
         return min(pair.earliest_minute for pair in self._closed[-count:])
 
-    def forget_before(self, boundary: datetime) -> None:
-        """Drop the closed pairs whose internal is earlier than `boundary` (MS-27)."""
+    def forget_before(self, boundary: datetime) -> tuple[Internal, ...]:
+        """Drop the closed pairs whose internal is earlier than `boundary` (MS-27); return their internals."""
+        dropped = tuple(pair.internal for pair in self._closed if pair.internal.point.minute < boundary)
         self._closed = [pair for pair in self._closed if pair.internal.point.minute >= boundary]
+        return dropped

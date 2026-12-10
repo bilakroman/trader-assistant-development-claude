@@ -193,6 +193,14 @@ def test_hidden_levels() -> None:
     assert events == (event("M3:level:20260105T0503:low", HIDE, t(9), "M3 low crossed", M3),)
 
 
+def test_hidden_internals() -> None:
+    translator = MarkerTranslator(M3)
+
+    events = translator.hidden_internals([Internal(PricePoint(D(90), t(0, 3)), TrendDirection.UP)], t(9))
+
+    assert events == (event("M3:int:20260105T0503:up", HIDE, t(9), "M3 int liq", M3),)
+
+
 def test_snapshot_creates_what_is_kept_at_the_minute_of_each_place() -> None:
     translator = MarkerTranslator(H1)
     state = MarkupState(
@@ -310,6 +318,19 @@ def test_lower_levels_beyond_the_last_four_closed_h1_pairs_are_hidden() -> None:
         event("M5:level:20260105T0505:high", HIDE, t(11), "M5 high", M5)
     ]
     assert not any(marker.marker_id.startswith("H1:level") for marker in hides)
+
+
+def test_int_markers_of_pairs_that_leave_the_storage_are_hidden_and_kept_pairs_keep_theirs() -> None:
+    target = structure()
+    for step, price in enumerate(ZIGZAG):
+        target.on_version(flat(M5, t(0, 5 * step), price), t(0, 5 * step))
+
+    updates = feed_h1(target, ZIGZAG)
+
+    hidden = [m.marker_id for u in updates for m in u.markers if m.action is HIDE and ":int:" in m.marker_id]
+    assert hidden
+    assert all(marker_id.startswith(("M5:", "M3:")) for marker_id in hidden)
+    assert not any(marker_id.startswith("H1:") for marker_id in hidden)
 
 
 def test_storage_keeps_the_lower_levels_until_four_h1_pairs_are_closed() -> None:

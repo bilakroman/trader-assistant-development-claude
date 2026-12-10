@@ -20,6 +20,7 @@ from domain.market_structure.changes import (
     TrendSet,
 )
 from domain.market_structure.level import StoredLevel
+from domain.market_structure.pairs import Internal
 from domain.market_structure.timeframe_markup import MarkupState
 from domain.market_structure.values import EraseKind, Side, TrendDirection
 from domain.timeframe import Timeframe
@@ -129,6 +130,18 @@ class MarkerTranslator:
                 self._names.level(level.side, level.erase_kind),
             )
             for level in levels
+        )
+
+    def hidden_internals(self, internals: Iterable[Internal], minute: datetime) -> tuple[MarkerEvent, ...]:
+        """`hide` of the `int` markers of the pairs that left the storage, at `minute` (MS-41)."""
+        return tuple(
+            self._event(
+                self._names.marker_id(self.INTERNAL, internal.point.minute, internal.direction.value),
+                MarkerAction.HIDE,
+                minute,
+                self._names.internal(),
+            )
+            for internal in internals
         )
 
     def snapshot(self, state: MarkupState) -> tuple[MarkerEvent, ...]:

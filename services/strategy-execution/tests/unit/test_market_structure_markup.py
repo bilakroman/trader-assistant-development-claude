@@ -177,7 +177,8 @@ def test_forget_before_drops_levels_and_pairs() -> None:
 
     dropped = target.forget_before(t(6))
 
-    assert [level.minute for level in dropped] == [t(1), t(3), t(5)]
+    assert [level.minute for level in dropped.levels] == [t(1), t(3), t(5)]
+    assert dropped.internals == (Internal(PricePoint(D(1080), t(5)), DOWN),)
     assert target.closed_pairs() == (
         Pair(Internal(PricePoint(D(1030), t(12)), DOWN), PricePoint(D(940), t(14))),
     )

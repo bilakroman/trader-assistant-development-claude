@@ -11,10 +11,10 @@ from domain.candle import Candle
 from domain.event_draft import EventDraft, EventType, MarkerAction
 from domain.history_request import HistoryPurpose, HistoryRequest
 from domain.market_structure.errors import InvalidMarkupInputError, InvalidRunSettingsError
-from domain.market_structure.market_structure import MarketStructure
 from domain.market_structure.marker_drafts import MarkerDrafts
 from domain.market_structure.markers import MarkerAction as ModuleMarkerAction
 from domain.market_structure.markers import MarkerEvent
+from domain.market_structure.market_structure import MarketStructure
 from domain.market_structure.minute_tape import MinuteTape
 from domain.market_structure.run_settings import DeadlineFraction, RunSettings
 from domain.market_structure.slots import TimeframeSlots

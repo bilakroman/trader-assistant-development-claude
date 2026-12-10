@@ -26,7 +26,8 @@ class StructureWarmUp(TimeRangeWarmUp):
     Each history candle of H1, M5 and M3 is taken as the versions rebuilt from its M1 candles, minute by
     minute, closed by the history candle itself, so that every extremum gets the minute of its M1 candle
     (MS-26, MS-39). A candle without M1 candles is one version at its `open_time`. The candles still open at
-    the start are rebuilt from the M1 candles after the last closed one. The changes are not emitted; at the
+    the start (all candles of the range when the history has none) are rebuilt from the M1 candles after the
+    last closed one. The changes are not emitted; at the
     end the kept state is emitted as `create` drafts (MS-26).
     """
 
@@ -48,6 +49,7 @@ class StructureWarmUp(TimeRangeWarmUp):
         self._minutes: dict[datetime, Candle] = {}
         self._answers: dict[Timeframe, list[Candle]] = {}
         self._answered: set[Timeframe] = set()
+        self._starts: dict[Timeframe, datetime] = {}
         self._instrument = ""
 
     def first_requests(self, analysis_start: datetime) -> list[HistoryRequest]:
@@ -64,6 +66,7 @@ class StructureWarmUp(TimeRangeWarmUp):
         if candles:
             self._instrument = candles[0].instrument
         self._answered.add(request.timeframe)
+        self._starts[request.timeframe] = request.start
         if request.timeframe is Timeframe.M1:
             self._minutes.update((candle.open_time, candle) for candle in candles)
         else:
@@ -110,16 +113,12 @@ class StructureWarmUp(TimeRangeWarmUp):
             self._feed(timeframe, self._builder.history_versions(closed, minutes))
 
     def _take_open(self, timeframe: Timeframe) -> None:
+        if timeframe not in self._starts:
+            return
         closed = self._answers.get(timeframe, [])
         after = max((candle.open_time for candle in closed), default=None)
-        boundary = after + timeframe.duration if after is not None else None
-        minutes = [
-            self._minutes[minute]
-            for minute in sorted(self._minutes)
-            if boundary is None or minute >= boundary
-        ]
-        if boundary is None and timeframe in LOWER_TIMEFRAMES:
-            return
+        boundary = after + timeframe.duration if after is not None else self._starts[timeframe]
+        minutes = [self._minutes[minute] for minute in sorted(self._minutes) if minute >= boundary]
         self._feed(timeframe, self._builder.open_versions(timeframe, minutes))
 
     def _feed(self, timeframe: Timeframe, feeds: list[VersionFeed]) -> None:

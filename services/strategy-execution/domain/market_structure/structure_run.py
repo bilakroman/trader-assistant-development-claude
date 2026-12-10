@@ -209,5 +209,7 @@ class StructureRun(LiveSupervision):
     def _release(self) -> list[EventDraft]:
         bound = self._horizon()
         released = [draft for minute, draft in self._pending if bound is None or minute < bound]
-        self._pending = [(minute, draft) for minute, draft in self._pending if bound is not None and minute >= bound]
+        self._pending = [
+            (minute, draft) for minute, draft in self._pending if bound is not None and minute >= bound
+        ]
         return released

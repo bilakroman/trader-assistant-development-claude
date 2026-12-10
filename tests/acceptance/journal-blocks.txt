@@ -73,6 +73,7 @@ operation:collect-service-facts  every service set (sets/common/ops.sh): the use
 operation:gateway-logs  gateway: the log of gateway saved as a fact
 operation:market-data-import  market-data: `make import-histdata` against the set's project
 operation:market-data-dump  market-data: rows and checksums of the imported candles saved as a fact
+operation:market-data-log  market-data: the log of the market-data container saved as a fact
 operation:market-data-run  market-data: a one-off market-data process with changed settings
 operation:market-data-candle-facts  market-data: counts and checksums of the stored candles saved as a fact
 operation:executor-processes  strategy-execution: the process list of strategy-execution saved as a fact

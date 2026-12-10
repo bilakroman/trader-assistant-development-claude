@@ -3,31 +3,65 @@
 # carries no `name:`, so it can never start or change another project. Host ports (working port + 7500) and the
 # secrets directory come from the variables the make layer sets.
 #
-# This file holds the project-wide dev settings only: debug on. It never sets `mem_limit` or `cpus` (AC-I6-11); the
-# per-service files deploy/dev/<service>.yaml add the dev image and the working copy of each service.
+# This file holds the project-wide dev settings only: debug on, and the log driver `local` for every service.
+# The working stack logs through gelf to alloy; a partial dev start has no listener and then every second line is lost
+# from `docker logs` (CR-T-I7-02-1). `local` keeps every line in `docker logs` in every start; the dev logs do not
+# reach Loki (they never reach the listener of another project either). `!override` replaces the gelf options.
+# It never sets `mem_limit` or `cpus` (AC-I6-11); the per-service files deploy/dev/<service>.yaml add the dev image
+# and the working copy of each service.
 
 services:
   market-data:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   market-data-import:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   strategy-execution:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   strategy-management:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   strategy-management-worker:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   gateway:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   strategy-outcomes:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
   strategy-outcomes-worker:
+    logging: !override {driver: local}
     environment:
       LOG_LEVEL: debug
+  postgres:
+    logging: !override {driver: local}
+  rabbitmq:
+    logging: !override {driver: local}
+  rabbitmq-init:
+    logging: !override {driver: local}
+  kafka:
+    logging: !override {driver: local}
+  kafka-init:
+    logging: !override {driver: local}
+  redis:
+    logging: !override {driver: local}
+  web:
+    logging: !override {driver: local}
+  loki:
+    logging: !override {driver: local}
+  alloy:
+    logging: !override {driver: local}
+  prometheus:
+    logging: !override {driver: local}
+  grafana:
+    logging: !override {driver: local}

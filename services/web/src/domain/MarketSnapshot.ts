@@ -67,4 +67,14 @@ export class MarketSnapshot {
   markerLabels(): string {
     return this.markers.map((marker) => marker.label).join(LIST_SEPARATOR);
   }
+
+  /** Comma-separated texts of the drawn markers without the timeframe, in marker order. */
+  markerTexts(): string {
+    return this.markers.map((marker) => marker.text).join(LIST_SEPARATOR);
+  }
+
+  /** Comma-separated timeframes (details.timeframe) of the drawn markers, in marker order. */
+  markerTimeframes(): string {
+    return this.markers.map((marker) => marker.timeframe).join(LIST_SEPARATOR);
+  }
 }

@@ -146,18 +146,14 @@ export class StrategyEventMessageParser extends EnvelopeParser {
     );
   }
 
-  /** Events are matched by details.instrument and details.timeframe. */
+  /** Events are matched by details.instrument only, whatever their details.timeframe. */
   private routeOf(payload: JsonObject): Subscription | undefined {
     const details = jsonObjects.asObject(payload['details']);
     if (details === undefined) {
       return undefined;
     }
     try {
-      return Subscription.of(
-        'strategy_events',
-        Instrument.of(details['instrument']),
-        Timeframe.of(details['timeframe']),
-      );
+      return Subscription.eventsOf(Instrument.of(details['instrument']));
     } catch (error) {
       if (error instanceof ValidationError) {
         return undefined;

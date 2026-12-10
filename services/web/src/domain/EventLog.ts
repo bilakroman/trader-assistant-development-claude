@@ -35,10 +35,10 @@ export class EventLog {
     return [...this.byEventId.values()];
   }
 
-  /** Events of every type of one run on one instrument, ordered by event_time then sequence. */
+  /** Events of every type and every timeframe of one run on one instrument, in the order of sequence. */
   drawnOf(runId: string, instrument: string): readonly StrategyEvent[] {
     return this.all()
       .filter((event) => event.belongsToRun(runId) && event.concerns(instrument))
-      .sort((a, b) => a.eventTimeMs - b.eventTimeMs || a.sequence - b.sequence);
+      .sort((a, b) => a.sequence - b.sequence);
   }
 }

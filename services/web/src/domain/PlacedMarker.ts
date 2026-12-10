@@ -11,9 +11,19 @@ export class PlacedMarker {
     readonly tooltip: string,
   ) {}
 
-  /** The label is the text carried by the event's content. */
+  /** The text of the event's content followed by the timeframe it relates to. */
   get label(): string {
+    return this.event.labelledText;
+  }
+
+  /** The text of the event's content alone. */
+  get text(): string {
     return this.event.text;
+  }
+
+  /** The timeframe the event relates to, or an empty string when it names none. */
+  get timeframe(): string {
+    return this.event.timeframe ?? '';
   }
 
   get id(): string {

@@ -47,7 +47,7 @@ export class MarkerLayout {
   /** The text, and for BUY and SELL the price with stop loss and take profit when the event has them. */
   private tooltipOf(event: StrategyEvent): string {
     if (!PRICE_TYPES.includes(event.type)) {
-      return event.text;
+      return event.labelledText;
     }
     const prices = PRICE_DETAILS.flatMap((name) => {
       const value = event.details[name];
@@ -55,6 +55,6 @@ export class MarkerLayout {
         ? [`${name}: ${String(value)}`]
         : [];
     });
-    return [event.text, ...prices].join(TOOLTIP_SEPARATOR);
+    return [event.labelledText, ...prices].join(TOOLTIP_SEPARATOR);
   }
 }

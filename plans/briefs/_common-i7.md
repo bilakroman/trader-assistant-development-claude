@@ -19,3 +19,10 @@
 - Before the report: stop your background commands, `make wait-sweep DIR=<your worktree>` (W-6).
 - One message to the lead at the end: status, exit codes, counts, at most 20 failing lines, the paths of the logs and
   of `reports/<brief-id>.md`, the head commit.
+
+## Economy and early questions (owner, 2026-12-10, after the usage spike of wave 1)
+- **Commit after each step** (data files, code, tests, plan tick): a stop or a pause of the lead must lose nothing.
+- **Ask early.** A rule with more than one plausible reading, or context you do not have, is a question to the lead
+  (SendMessage, one short message with the options and your recommendation) within your first steps, not a guess
+  written into the final report. Do not spend long reasoning on one reading before asking.
+- If after ~20 minutes you have written no file of your result, commit what you have and tell the lead why.

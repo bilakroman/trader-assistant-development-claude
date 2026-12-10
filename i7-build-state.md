@@ -33,6 +33,8 @@ Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
+**Start development in a NEW lead session** (owner, 2026-12-10). Limits: at most 2 Opus workers at once; `make usage-check` before each start, > 50 % no new Opus, > 70 % finish only; start in steps; workers commit by step and ask early (`plans/briefs/_common-i7.md`, last section). Order on resume: 03-1 (Opus, resume the stopped agent or a new one with the common part re-read), 04-1 finish (Opus), 05-3 finish (Sonnet); review the 9 readings of 03-2 and tell the owner which are real ambiguities.
+
 PAUSED 2026-12-10 ~09:10 local: usage 90 % (5h window resets 13:00 CET). `make usage-wait-resume` in the background; on RESUME: `make usage-wait-stop` again, resume 04-1, 05-3, 03-1 (SendMessage keeps their context), review the readings of 03-2, wait for the owner's answers (CR-T-I7-00-1, CR-T-I7-02-1) before 02-2.
 
 Before the pause: Wait for the wave-1 reports; review each, `make wait-sweep DIR=<worktree>`, verifier, PR per task.

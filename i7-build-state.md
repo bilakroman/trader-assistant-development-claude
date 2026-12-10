@@ -35,6 +35,7 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
+PAUSED 2026-12-10 ~14:15: usage 90 % (window resets 18:00 CET). No worker running, no stack. `make usage-wait-resume` in the background (`/tmp/ta-i7/lead/usage-resume.log`); on RESUME: `make usage-wait-stop` again, then the steps below.
 Usage 88 % at ~14:05 (hold-heavy): no new work. 04-2 (Opus, context > 200k) asked to commit WIP and hand back; a
 fresh Opus worker continues it after the window resets (18:00 CET) from its plan. After 18:00, in steps: 04-2
 continuation (Opus); verifier T-I7-02-V (Sonnet: selftest, dev market-data, lint/test/boundaries market-data,

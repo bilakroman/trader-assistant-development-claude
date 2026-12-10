@@ -19,6 +19,7 @@ Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-
 | T-I7-05-1 | DONE: strategy_events matched by instrument (deliveryKey), a connection once; lint 0, test 272 passed, boundaries 0 (worker); lead reviewed the diff (7 files, domain only); sweep 0 | task/T-I7-05-1 8416dfb local | PR `task/T-I7-05` with 05-2; set checks 05-3 |
 | T-I7-05-2 | DONE: MarkerActions, label `<text> (<TF>)`, selectors `marker-texts`, `marker-timeframes`; lint/test (304)/boundaries 0 (worker); lead: existing acceptance reads only the count of `marker-labels`; sweep 0 | task/T-I7-05-2 b4323d2 local | merged with 05-1 into task/T-I7-05 792e012 (worktree ../ta-worktrees/T-I7-05) |
 | T-I7-05-3 | RUNNING (sonnet) | task/T-I7-05-3 from task/T-I7-05 | set checks AC-I7-12, 13, NC-I7-01; dev runs gateway, web |
+| T-I7-01-1 | DONE: registry (`devstack/registry.py`, `make dev-leave`, AGENT/AGENT_PID), lint-tools 0, test-tools stack 112 (worker), real check in ta-dev passed (worker); deviations: a held dependency is refused too, dev-down refused while others hold (accepted: protects the bind mounts of the holder); lead swept a leftover probe waiter (KILL=1, finding 3) | task/T-I7-01-1 5c6cb34 local | merged with 01-2 into task/T-I7-01 9bc4341 (worktree ../ta-worktrees/T-I7-01); verifier T-I7-01-V running |
 | T-I7-01-1 .. 05-2 (wave 1) | RUNNING, started 2026-12-10 ~08:16 local (01-1, 01-2, 02-1, 05-1, 05-2 sonnet; 03-1, 03-2, 04-1 opus) | task/<brief> | |
 
 ## Open questions to the owner

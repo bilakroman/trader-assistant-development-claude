@@ -42,12 +42,17 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 
 | T-I7-04-3, T-I7-04-V2, PR #91 task/T-I7-04 | DONE/PASS (test 604, selftest 76/0, dev strategy-execution 18/0); PR CI 48643933961 green, MERGED 84d2c8f | task/T-I7-04 | next: T-I7-06 (AC-I7-14, 15, 17, 18, 19), reports i7-summary/resources/findings |
 
+| T-I7-06 AC-I7-14 | PASS on integration/i7 84d2c8f (runner T-I7-06-1): market-data 30 PASS 12m14s, strategy-execution 19 PASS 16m33s, gateway 24 PASS 6m55s, web 27 PASS 13m42s (PASS-line counts incl. one extra line); push CI of PR #91 success | | |
+| T-I7-06 AC-I7-17 | PASS: `git diff origin/main origin/integration/i7 -- services/strategy-management services/strategy-outcomes deploy/compose.yaml` empty | | |
+
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
 - CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
+T-I7-06 left: AC-I7-15, 18, 19 need the whole dev stack in replay mode with real history (`HISTDATA_DIR=/mnt/utm/histdata/merged`) and the dev account secret (`make dev-set-password`, owner's); then summary/resources/findings reports.
+
 PAUSED 2026-12-10 ~14:15: usage 90 % (window resets 18:00 CET). No worker running, no stack. `make usage-wait-resume` in the background (`/tmp/ta-i7/lead/usage-resume.log`); on RESUME: `make usage-wait-stop` again, then the steps below.
 Usage 88 % at ~14:05 (hold-heavy): no new work. 04-2 (Opus, context > 200k) asked to commit WIP and hand back; a
 fresh Opus worker continues it after the window resets (18:00 CET) from its plan. After 18:00, in steps: 04-2

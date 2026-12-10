@@ -1,0 +1,12 @@
+{
+ "id": "short-history",
+ "title": "NC-I7-03: 13 closed H1 candles, the H1 markup starts when the 14th is closed in the live data",
+ "instrument": "EURUSD",
+ "analysis_start": "2026-02-03T00:00",
+ "atr_period": 14,
+ "atr_multiplier": "1.5",
+ "history_candles": {
+  "H1": 13
+ },
+ "live_steps": 244
+}

@@ -1,0 +1,12 @@
+{
+ "id": "few-pairs",
+ "title": "fewer than two closed H1 pairs: M5 and M3 warm up on the whole month",
+ "instrument": "EURUSD",
+ "analysis_start": "2026-02-03T00:00",
+ "atr_period": 14,
+ "atr_multiplier": "1.5",
+ "history_candles": {
+  "H1": 34
+ },
+ "live_steps": 0
+}

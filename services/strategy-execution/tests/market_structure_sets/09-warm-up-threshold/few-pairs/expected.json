@@ -1,0 +1,427 @@
+{
+ "scenario": "few-pairs",
+ "analysis_start": "2026-02-03T00:00",
+ "history_requests": [
+  {
+   "timeframe": "H1",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 34
+  },
+  {
+   "timeframe": "M1",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 2040
+  },
+  {
+   "timeframe": "M5",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 408
+  },
+  {
+   "timeframe": "M3",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 680
+  }
+ ],
+ "lower_warm_up_rule": "fewer than two closed H1 pairs: the whole month",
+ "earliest_level_minute": null,
+ "markup_starts_at_candle": {
+  "H1": "2026-02-02T04:00",
+  "M5": "2026-02-01T15:10",
+  "M3": "2026-02-01T14:42"
+ },
+ "thresholds_after_warm_up": {
+  "H1": "0.00360",
+  "M5": "0.00030",
+  "M3": "0.00018"
+ },
+ "state_after_warm_up": {
+  "H1": {
+   "live_highs": [
+    {
+     "price": "1.07600",
+     "minute": "2026-02-02T16:00"
+    }
+   ],
+   "live_lows": [],
+   "erased": [
+    {
+     "side": "high",
+     "price": "1.07120",
+     "minute": "2026-02-02T06:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.06160",
+     "minute": "2026-02-02T10:00",
+     "kind": "cross"
+    }
+   ],
+   "trend": "down",
+   "external": {
+    "price": "1.05680",
+    "minute": "2026-02-02T23:59"
+   },
+   "internal": {
+    "price": "1.07600",
+    "minute": "2026-02-02T16:00"
+   },
+   "candidate": null,
+   "pairs": [
+    {
+     "internal": "1.06160",
+     "internal_minute": "2026-02-02T10:00",
+     "external": "1.07600",
+     "external_minute": "2026-02-02T16:00",
+     "closed": true
+    },
+    {
+     "internal": "1.07600",
+     "internal_minute": "2026-02-02T16:00",
+     "external": null,
+     "external_minute": null,
+     "closed": false
+    }
+   ]
+  },
+  "M5": {
+   "live_highs": [
+    {
+     "price": "1.07600",
+     "minute": "2026-02-02T16:00"
+    },
+    {
+     "price": "1.09720",
+     "minute": "2026-02-01T15:10"
+    }
+   ],
+   "live_lows": [],
+   "erased": [
+    {
+     "side": "low",
+     "price": "1.06640",
+     "minute": "2026-02-02T04:00",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.07120",
+     "minute": "2026-02-02T06:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.06160",
+     "minute": "2026-02-02T10:00",
+     "kind": "cross"
+    }
+   ],
+   "trend": "down",
+   "external": {
+    "price": "1.05680",
+    "minute": "2026-02-02T23:59"
+   },
+   "internal": {
+    "price": "1.07600",
+    "minute": "2026-02-02T16:00"
+   },
+   "candidate": null,
+   "pairs": [
+    {
+     "internal": "1.07120",
+     "internal_minute": "2026-02-02T06:00",
+     "external": "1.06160",
+     "external_minute": "2026-02-02T10:00",
+     "closed": true
+    },
+    {
+     "internal": "1.06160",
+     "internal_minute": "2026-02-02T10:00",
+     "external": "1.07600",
+     "external_minute": "2026-02-02T16:00",
+     "closed": true
+    },
+    {
+     "internal": "1.07600",
+     "internal_minute": "2026-02-02T16:00",
+     "external": null,
+     "external_minute": null,
+     "closed": false
+    }
+   ]
+  },
+  "M3": {
+   "live_highs": [
+    {
+     "price": "1.07600",
+     "minute": "2026-02-02T16:00"
+    },
+    {
+     "price": "1.09832",
+     "minute": "2026-02-01T14:42"
+    }
+   ],
+   "live_lows": [],
+   "erased": [
+    {
+     "side": "low",
+     "price": "1.06640",
+     "minute": "2026-02-02T04:00",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.07120",
+     "minute": "2026-02-02T06:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.06160",
+     "minute": "2026-02-02T10:00",
+     "kind": "cross"
+    }
+   ],
+   "trend": "down",
+   "external": {
+    "price": "1.05680",
+    "minute": "2026-02-02T23:59"
+   },
+   "internal": {
+    "price": "1.07600",
+    "minute": "2026-02-02T16:00"
+   },
+   "candidate": null,
+   "pairs": [
+    {
+     "internal": "1.07120",
+     "internal_minute": "2026-02-02T06:00",
+     "external": "1.06160",
+     "external_minute": "2026-02-02T10:00",
+     "closed": true
+    },
+    {
+     "internal": "1.06160",
+     "internal_minute": "2026-02-02T10:00",
+     "external": "1.07600",
+     "external_minute": "2026-02-02T16:00",
+     "closed": true
+    },
+    {
+     "internal": "1.07600",
+     "internal_minute": "2026-02-02T16:00",
+     "external": null,
+     "external_minute": null,
+     "closed": false
+    }
+   ]
+  }
+ },
+ "snapshot_create_events": [
+  {
+   "marker_id": "H1:level:20260202T0600:high",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T06:00",
+   "text": "H1 high crossed"
+  },
+  {
+   "marker_id": "H1:level:20260202T1000:low",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T10:00",
+   "text": "H1 low crossed"
+  },
+  {
+   "marker_id": "H1:level:20260202T1600:high",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T16:00",
+   "text": "H1 high"
+  },
+  {
+   "marker_id": "H1:int:20260202T1000:up",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T10:00",
+   "text": "H1 int liq"
+  },
+  {
+   "marker_id": "H1:int:20260202T1600:down",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T16:00",
+   "text": "H1 int liq"
+  },
+  {
+   "marker_id": "H1:ext:20260202T2359:down",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T23:59",
+   "text": "H1 ext liq"
+  },
+  {
+   "marker_id": "H1:trend:20260202T2200:down",
+   "action": "create",
+   "timeframe": "H1",
+   "minute": "2026-02-02T22:00",
+   "text": "H1 trend down"
+  },
+  {
+   "marker_id": "M5:level:20260201T1510:high",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-01T15:10",
+   "text": "M5 high"
+  },
+  {
+   "marker_id": "M5:level:20260202T0400:low",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T04:00",
+   "text": "M5 low crossed"
+  },
+  {
+   "marker_id": "M5:level:20260202T0600:high",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T06:00",
+   "text": "M5 high crossed"
+  },
+  {
+   "marker_id": "M5:level:20260202T1000:low",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T10:00",
+   "text": "M5 low crossed"
+  },
+  {
+   "marker_id": "M5:level:20260202T1600:high",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T16:00",
+   "text": "M5 high"
+  },
+  {
+   "marker_id": "M5:int:20260202T0600:down",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T06:00",
+   "text": "M5 int liq"
+  },
+  {
+   "marker_id": "M5:int:20260202T1000:up",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T10:00",
+   "text": "M5 int liq"
+  },
+  {
+   "marker_id": "M5:int:20260202T1600:down",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T16:00",
+   "text": "M5 int liq"
+  },
+  {
+   "marker_id": "M5:ext:20260202T2359:down",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T23:59",
+   "text": "M5 ext liq"
+  },
+  {
+   "marker_id": "M5:trend:20260202T2200:down",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T22:00",
+   "text": "M5 trend down"
+  },
+  {
+   "marker_id": "M3:level:20260201T1442:high",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-01T14:42",
+   "text": "M3 high"
+  },
+  {
+   "marker_id": "M3:level:20260202T0400:low",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T04:00",
+   "text": "M3 low crossed"
+  },
+  {
+   "marker_id": "M3:level:20260202T0600:high",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T06:00",
+   "text": "M3 high crossed"
+  },
+  {
+   "marker_id": "M3:level:20260202T1000:low",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T10:00",
+   "text": "M3 low crossed"
+  },
+  {
+   "marker_id": "M3:level:20260202T1600:high",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T16:00",
+   "text": "M3 high"
+  },
+  {
+   "marker_id": "M3:int:20260202T0600:down",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T06:00",
+   "text": "M3 int liq"
+  },
+  {
+   "marker_id": "M3:int:20260202T1000:up",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T10:00",
+   "text": "M3 int liq"
+  },
+  {
+   "marker_id": "M3:int:20260202T1600:down",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T16:00",
+   "text": "M3 int liq"
+  },
+  {
+   "marker_id": "M3:ext:20260202T2359:down",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T23:59",
+   "text": "M3 ext liq"
+  },
+  {
+   "marker_id": "M3:trend:20260202T2200:down",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T22:00",
+   "text": "M3 trend down"
+  }
+ ],
+ "live_steps": [],
+ "state_after_live": null,
+ "thresholds_after_live": null
+}

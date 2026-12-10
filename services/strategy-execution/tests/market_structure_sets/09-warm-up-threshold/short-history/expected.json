@@ -1,0 +1,2133 @@
+{
+ "scenario": "short-history",
+ "analysis_start": "2026-02-03T00:00",
+ "history_requests": [
+  {
+   "timeframe": "H1",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 13
+  },
+  {
+   "timeframe": "M1",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 780
+  },
+  {
+   "timeframe": "M5",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 156
+  },
+  {
+   "timeframe": "M3",
+   "start": "2026-01-04T00:00",
+   "end": "2026-02-03T00:00",
+   "reason": "warm-up",
+   "result": "complete",
+   "candles": 260
+  }
+ ],
+ "lower_warm_up_rule": "fewer than two closed H1 pairs: the whole month",
+ "earliest_level_minute": null,
+ "markup_starts_at_candle": {
+  "H1": null,
+  "M5": "2026-02-02T12:10",
+  "M3": "2026-02-02T11:42"
+ },
+ "thresholds_after_warm_up": {
+  "H1": null,
+  "M5": "0.00030",
+  "M3": "0.00018"
+ },
+ "state_after_warm_up": {
+  "H1": {
+   "live_highs": [],
+   "live_lows": [],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  },
+  "M5": {
+   "live_highs": [
+    {
+     "price": "1.09720",
+     "minute": "2026-02-02T12:10"
+    }
+   ],
+   "live_lows": [],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  },
+  "M3": {
+   "live_highs": [
+    {
+     "price": "1.09832",
+     "minute": "2026-02-02T11:42"
+    }
+   ],
+   "live_lows": [],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  }
+ },
+ "snapshot_create_events": [
+  {
+   "marker_id": "M5:level:20260202T1210:high",
+   "action": "create",
+   "timeframe": "M5",
+   "minute": "2026-02-02T12:10",
+   "text": "M5 high"
+  },
+  {
+   "marker_id": "M3:level:20260202T1142:high",
+   "action": "create",
+   "timeframe": "M3",
+   "minute": "2026-02-02T11:42",
+   "text": "M3 high"
+  }
+ ],
+ "live_steps": [
+  {
+   "step": 1,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:00",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 2,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:00",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 3,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:00",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 4,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:00",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 5,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:01",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 6,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:01",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 7,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:01",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 8,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:01",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 9,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:02",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 10,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:02",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 11,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:02",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 12,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:02",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 13,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:03",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 14,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:03",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 15,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:03",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 16,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:03",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 17,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:04",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 18,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:04",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.06880",
+     "minute": "2026-02-03T00:00"
+    }
+   ]
+  },
+  {
+   "step": 19,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:04",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 20,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:04",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 21,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:05",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 22,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:05",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 23,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:05",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 24,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:05",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 25,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:06",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 26,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:06",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 27,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:06",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 28,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:06",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 29,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:07",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 30,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:07",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 31,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:07",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.06880",
+     "minute": "2026-02-03T00:00"
+    }
+   ]
+  },
+  {
+   "step": 32,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:07",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 33,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:08",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 34,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:08",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 35,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:08",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 36,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:08",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 37,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:09",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 38,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:09",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 39,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:09",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 40,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:09",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 41,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:10",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 42,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:10",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 43,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:10",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 44,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:10",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 45,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:11",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 46,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:11",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 47,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:11",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 48,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:11",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 49,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:12",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 50,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:12",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 51,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:12",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 52,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:12",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 53,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:13",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 54,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:13",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 55,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:13",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 56,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:13",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 57,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:14",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 58,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:14",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 59,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:14",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 60,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:14",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 61,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:15",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 62,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:15",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 63,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:15",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 64,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:15",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 65,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:16",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 66,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:16",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 67,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:16",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 68,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:16",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 69,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:17",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 70,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:17",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 71,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:17",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 72,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:17",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 73,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:18",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 74,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:18",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 75,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:18",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 76,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:18",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 77,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:19",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 78,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:19",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 79,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:19",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 80,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:19",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 81,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:20",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 82,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:20",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 83,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:20",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 84,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:20",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 85,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:21",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 86,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:21",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 87,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:21",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 88,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:21",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 89,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:22",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 90,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:22",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 91,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:22",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 92,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:22",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 93,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:23",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 94,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:23",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 95,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:23",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 96,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:23",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 97,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:24",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 98,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:24",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 99,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:24",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 100,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:24",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 101,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:25",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 102,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:25",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 103,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:25",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 104,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:25",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 105,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:26",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 106,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:26",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 107,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:26",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 108,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:26",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 109,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:27",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 110,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:27",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 111,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:27",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 112,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:27",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 113,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:28",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 114,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:28",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 115,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:28",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 116,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:28",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 117,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:29",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 118,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:29",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 119,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:29",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 120,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:29",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 121,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:30",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 122,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:30",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 123,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:30",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 124,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:30",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 125,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:31",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 126,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:31",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 127,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:31",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 128,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:31",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 129,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:32",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 130,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:32",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 131,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:32",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 132,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:32",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 133,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:33",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 134,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:33",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 135,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:33",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 136,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:33",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 137,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:34",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 138,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:34",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 139,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:34",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 140,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:34",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 141,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:35",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 142,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:35",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 143,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:35",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 144,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:35",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 145,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:36",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 146,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:36",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 147,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:36",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 148,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:36",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 149,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:37",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 150,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:37",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 151,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:37",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 152,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:37",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 153,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:38",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 154,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:38",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 155,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:38",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 156,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:38",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 157,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:39",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 158,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:39",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 159,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:39",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 160,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:39",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 161,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:40",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 162,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:40",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 163,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:40",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 164,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:40",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 165,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:41",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 166,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:41",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 167,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:41",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 168,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:41",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 169,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:42",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 170,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:42",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 171,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:42",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 172,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:42",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 173,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:43",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 174,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:43",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 175,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:43",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 176,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:43",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 177,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:44",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 178,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:44",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 179,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:44",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 180,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:44",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 181,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:45",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 182,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:45",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 183,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:45",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 184,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:45",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 185,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:46",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 186,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:46",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 187,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:46",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 188,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:46",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 189,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:47",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 190,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:47",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 191,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:47",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 192,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:47",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 193,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:48",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 194,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:48",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 195,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:48",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 196,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:48",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 197,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:49",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 198,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:49",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 199,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:49",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 200,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:49",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 201,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:50",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 202,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:50",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 203,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:50",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 204,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:50",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 205,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:51",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 206,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:51",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 207,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:51",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 208,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:51",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 209,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:52",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 210,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:52",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 211,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:52",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 212,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:52",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 213,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:53",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 214,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:53",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 215,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:53",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 216,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:53",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 217,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:54",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 218,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:54",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 219,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:54",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 220,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:54",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 221,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:55",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 222,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:55",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 223,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:55",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 224,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:55",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 225,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:56",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 226,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:56",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 227,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:56",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 228,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:56",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 229,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:57",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 230,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:57",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 231,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:57",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 232,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:57",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 233,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:58",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 234,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:58",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 235,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:58",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 236,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:58",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 237,
+   "timeframe": "M1",
+   "minute": "2026-02-03T00:59",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 238,
+   "timeframe": "M3",
+   "minute": "2026-02-03T00:59",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 239,
+   "timeframe": "M5",
+   "minute": "2026-02-03T00:59",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 240,
+   "timeframe": "H1",
+   "minute": "2026-02-03T00:59",
+   "threshold": null,
+   "ready": false,
+   "changes": []
+  },
+  {
+   "step": 241,
+   "timeframe": "M1",
+   "minute": "2026-02-03T01:00",
+   "threshold": null,
+   "ready": null,
+   "changes": []
+  },
+  {
+   "step": 242,
+   "timeframe": "M3",
+   "minute": "2026-02-03T01:00",
+   "threshold": "0.00018",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 243,
+   "timeframe": "M5",
+   "minute": "2026-02-03T01:00",
+   "threshold": "0.00030",
+   "ready": true,
+   "changes": []
+  },
+  {
+   "step": 244,
+   "timeframe": "H1",
+   "minute": "2026-02-03T01:00",
+   "threshold": "0.00360",
+   "ready": true,
+   "changes": []
+  }
+ ],
+ "state_after_live": {
+  "H1": {
+   "live_highs": [],
+   "live_lows": [],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  },
+  "M5": {
+   "live_highs": [
+    {
+     "price": "1.09720",
+     "minute": "2026-02-02T12:10"
+    }
+   ],
+   "live_lows": [
+    {
+     "price": "1.06880",
+     "minute": "2026-02-03T00:00"
+    }
+   ],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  },
+  "M3": {
+   "live_highs": [
+    {
+     "price": "1.09832",
+     "minute": "2026-02-02T11:42"
+    }
+   ],
+   "live_lows": [
+    {
+     "price": "1.06880",
+     "minute": "2026-02-03T00:00"
+    }
+   ],
+   "erased": [],
+   "trend": null,
+   "external": null,
+   "internal": null,
+   "candidate": null,
+   "pairs": []
+  }
+ },
+ "thresholds_after_live": {
+  "H1": "0.00360",
+  "M5": "0.00030",
+  "M3": "0.00018"
+ }
+}

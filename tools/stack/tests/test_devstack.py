@@ -10,7 +10,7 @@ import pytest
 
 from devstack.cli import EXIT_ERROR, EXIT_MEMORY, EXIT_OK, Application
 from devstack.ports import EPHEMERAL_PORT_START, HostPort, PortPlan, PortPlanError
-from devstack.preflight import MIB, ComposeSelection, MemInfo, MemoryBudget, PreflightError
+from devstack.preflight import DEV_LOG_DRIVER, MIB, ComposeSelection, MemInfo, MemoryBudget, PreflightError
 from devstack.registry import ProcfsProbe, Registry, SystemClock
 
 STACK = Path(__file__).resolve().parent.parent
@@ -75,7 +75,10 @@ def config(
 ) -> dict[str, Any]:
     services: dict[str, Any] = {}
     for name, limit in limits.items():
-        body: dict[str, Any] = {"secrets": [{"source": source} for source in (secrets or {}).get(name, [])]}
+        body: dict[str, Any] = {
+            "secrets": [{"source": source} for source in (secrets or {}).get(name, [])],
+            "logging": {"driver": "local"},
+        }
         if limit is not None:
             body["mem_limit"] = str(limit * MIB)
         services[name] = body
@@ -230,3 +233,20 @@ def test_services_command_reports_a_configuration_without_services() -> None:
 
     assert application.run(["services"]) == EXIT_ERROR
     assert "no services" in stderr.getvalue()
+
+
+def test_preflight_names_a_service_that_would_log_through_gelf(tmp_path: Path) -> None:
+    document = config(tmp_path, {"postgres": 384, "kafka": 640})
+    document["services"]["kafka"]["logging"] = {"driver": "gelf", "options": {"gelf-address": "udp://x:1"}}
+    del document["services"]["postgres"]["logging"]
+
+    code, _, stderr = run_preflight(document, meminfo(tmp_path, 4000))
+
+    assert code == EXIT_ERROR
+    assert "log driver of kafka, postgres is not 'local'" in stderr
+
+
+def test_a_selection_with_the_local_driver_everywhere_has_no_service_without_it(tmp_path: Path) -> None:
+    selection = ComposeSelection.from_config(config(tmp_path, {"postgres": 384, "market-data": 128}))
+
+    assert selection.services_without_log_driver(DEV_LOG_DRIVER) == []

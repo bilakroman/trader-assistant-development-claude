@@ -126,9 +126,9 @@ def scenario(set_settings: SetSettings, market_host: MarketDataHost) -> ImportSc
     )
 
 
-@pytest.mark.kind("prod")
+@pytest.mark.kind("behaviour")
 def test_AC_I3_02_import_idempotent_and_replace(set_settings: SetSettings, scenario: ImportScenario) -> None:
-    """Import twice, change one price, then --replace: counts, idempotence, import_files, memory."""
+    """Import twice, change one price, then --replace: counts, idempotence, import_files (AC-I3-02 a)."""
     eur = FixtureFile(set_settings.fixture_dir / EURUSD_FILE)
     gbp = FixtureFile(set_settings.fixture_dir / GBPUSD_FILE)
     for name, outcome in (
@@ -180,6 +180,11 @@ def test_AC_I3_02_import_idempotent_and_replace(set_settings: SetSettings, scena
         ), record
         assert (record.first_time, record.last_time) == (fixture.first_time, fixture.last_time), record
     assert len(replaced.files) == 2, f"import_files rows: {sorted(replaced.files)}"
+
+
+@pytest.mark.kind("prod")
+def test_AC_I3_02_import_memory_below_limit(scenario: ImportScenario) -> None:
+    """Memory of the import container stays below its limit in each of the four imports (AC-I3-02 b)."""
     for name, outcome in (
         ("imp-run1", scenario.run1),
         ("imp-run2", scenario.run2),

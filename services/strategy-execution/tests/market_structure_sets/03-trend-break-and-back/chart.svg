@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="460" font-family="monospace" font-size="10">
+<rect width="1090" height="460" fill="white"/>
+<line x1="60" x2="1080" y1="430.0" y2="430.0" stroke="#eee"/><text x="2" y="433.0" fill="#888">1.08031</text>
+<line x1="60" x2="1080" y1="327.5" y2="327.5" stroke="#eee"/><text x="2" y="330.5" fill="#888">1.08278</text>
+<line x1="60" x2="1080" y1="225.0" y2="225.0" stroke="#eee"/><text x="2" y="228.0" fill="#888">1.08525</text>
+<line x1="60" x2="1080" y1="122.5" y2="122.5" stroke="#eee"/><text x="2" y="125.5" fill="#888">1.08772</text>
+<line x1="60" x2="1080" y1="20.0" y2="20.0" stroke="#eee"/><text x="2" y="23.0" fill="#888">1.09019</text>
+<line x1="80.0" x2="80.0" y1="173.1" y2="235.4" stroke="#2a7"/>
+<rect x="74.0" y="173.1" width="12.0" height="62.2" fill="#2a7"/>
+<text x="68.0" y="452" fill="#888">12/00:00</text>
+<line x1="100.0" x2="100.0" y1="110.9" y2="173.1" stroke="#2a7"/>
+<rect x="94.0" y="110.9" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="120.0" x2="120.0" y1="110.9" y2="173.1" stroke="#c33"/>
+<rect x="114.0" y="110.9" width="12.0" height="62.2" fill="#c33"/>
+<line x1="140.0" x2="140.0" y1="173.1" y2="235.4" stroke="#c33"/>
+<rect x="134.0" y="173.1" width="12.0" height="62.2" fill="#c33"/>
+<line x1="160.0" x2="160.0" y1="235.4" y2="276.9" stroke="#c33"/>
+<rect x="154.0" y="235.4" width="12.0" height="20.7" fill="#c33"/>
+<line x1="180.0" x2="180.0" y1="193.9" y2="256.1" stroke="#2a7"/>
+<rect x="174.0" y="193.9" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="200.0" x2="200.0" y1="131.6" y2="193.9" stroke="#2a7"/>
+<rect x="194.0" y="131.6" width="12.0" height="62.2" fill="#2a7"/>
+<text x="188.0" y="452" fill="#888">12/06:00</text>
+<line x1="220.0" x2="220.0" y1="131.6" y2="193.9" stroke="#c33"/>
+<rect x="214.0" y="131.6" width="12.0" height="62.2" fill="#c33"/>
+<line x1="240.0" x2="240.0" y1="193.9" y2="256.1" stroke="#c33"/>
+<rect x="234.0" y="193.9" width="12.0" height="62.2" fill="#c33"/>
+<line x1="260.0" x2="260.0" y1="256.1" y2="305.9" stroke="#c33"/>
+<rect x="254.0" y="256.1" width="12.0" height="49.8" fill="#c33"/>
+<line x1="280.0" x2="280.0" y1="276.9" y2="318.4" stroke="#2a7"/>
+<rect x="274.0" y="276.9" width="12.0" height="29.0" fill="#2a7"/>
+<line x1="300.0" x2="300.0" y1="214.6" y2="276.9" stroke="#2a7"/>
+<rect x="294.0" y="214.6" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="320.0" x2="320.0" y1="214.6" y2="276.9" stroke="#c33"/>
+<rect x="314.0" y="214.6" width="12.0" height="62.2" fill="#c33"/>
+<text x="308.0" y="452" fill="#888">12/12:00</text>
+<line x1="340.0" x2="340.0" y1="276.9" y2="330.8" stroke="#c33"/>
+<rect x="334.0" y="276.9" width="12.0" height="53.9" fill="#c33"/>
+<line x1="360.0" x2="360.0" y1="330.8" y2="380.6" stroke="#c33"/>
+<rect x="354.0" y="330.8" width="12.0" height="49.8" fill="#c33"/>
+<line x1="380.0" x2="380.0" y1="318.4" y2="380.6" stroke="#2a7"/>
+<rect x="374.0" y="318.4" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="400.0" x2="400.0" y1="256.1" y2="318.4" stroke="#2a7"/>
+<rect x="394.0" y="256.1" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="420.0" x2="420.0" y1="202.2" y2="256.1" stroke="#2a7"/>
+<rect x="414.0" y="202.2" width="12.0" height="53.9" fill="#2a7"/>
+<line x1="440.0" x2="440.0" y1="185.6" y2="227.1" stroke="#c33"/>
+<rect x="434.0" y="202.2" width="12.0" height="24.9" fill="#c33"/>
+<text x="428.0" y="452" fill="#888">12/18:00</text>
+<line x1="460.0" x2="460.0" y1="227.1" y2="276.9" stroke="#c33"/>
+<rect x="454.0" y="227.1" width="12.0" height="49.8" fill="#c33"/>
+<line x1="480.0" x2="480.0" y1="276.9" y2="339.1" stroke="#c33"/>
+<rect x="474.0" y="276.9" width="12.0" height="62.2" fill="#c33"/>
+<line x1="500.0" x2="500.0" y1="339.1" y2="401.4" stroke="#c33"/>
+<rect x="494.0" y="339.1" width="12.0" height="62.2" fill="#c33"/>
+<line x1="520.0" x2="520.0" y1="339.1" y2="401.4" stroke="#2a7"/>
+<rect x="514.0" y="339.1" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="540.0" x2="540.0" y1="276.9" y2="339.1" stroke="#2a7"/>
+<rect x="534.0" y="276.9" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="560.0" x2="560.0" y1="214.6" y2="276.9" stroke="#2a7"/>
+<rect x="554.0" y="214.6" width="12.0" height="62.2" fill="#2a7"/>
+<text x="548.0" y="452" fill="#888">13/00:00</text>
+<line x1="580.0" x2="580.0" y1="185.6" y2="214.6" stroke="#2a7"/>
+<rect x="574.0" y="206.3" width="12.0" height="8.3" fill="#2a7"/>
+<line x1="600.0" x2="600.0" y1="206.3" y2="268.6" stroke="#c33"/>
+<rect x="594.0" y="206.3" width="12.0" height="62.2" fill="#c33"/>
+<line x1="620.0" x2="620.0" y1="235.4" y2="276.9" stroke="#2a7"/>
+<rect x="614.0" y="235.4" width="12.0" height="33.2" fill="#2a7"/>
+<line x1="640.0" x2="640.0" y1="173.1" y2="235.4" stroke="#2a7"/>
+<rect x="634.0" y="173.1" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="660.0" x2="660.0" y1="127.5" y2="173.1" stroke="#2a7"/>
+<rect x="654.0" y="127.5" width="12.0" height="45.6" fill="#2a7"/>
+<line x1="680.0" x2="680.0" y1="69.4" y2="127.5" stroke="#2a7"/>
+<rect x="674.0" y="69.4" width="12.0" height="58.1" fill="#2a7"/>
+<text x="668.0" y="452" fill="#888">13/06:00</text>
+<line x1="700.0" x2="700.0" y1="69.4" y2="131.6" stroke="#c33"/>
+<rect x="694.0" y="69.4" width="12.0" height="62.2" fill="#c33"/>
+<line x1="720.0" x2="720.0" y1="131.6" y2="193.9" stroke="#c33"/>
+<rect x="714.0" y="131.6" width="12.0" height="62.2" fill="#c33"/>
+<line x1="740.0" x2="740.0" y1="193.9" y2="256.1" stroke="#c33"/>
+<rect x="734.0" y="193.9" width="12.0" height="62.2" fill="#c33"/>
+<line x1="760.0" x2="760.0" y1="256.1" y2="285.2" stroke="#c33"/>
+<rect x="754.0" y="256.1" width="12.0" height="8.3" fill="#c33"/>
+<line x1="780.0" x2="780.0" y1="202.2" y2="264.4" stroke="#2a7"/>
+<rect x="774.0" y="202.2" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="800.0" x2="800.0" y1="152.4" y2="202.2" stroke="#2a7"/>
+<rect x="794.0" y="152.4" width="12.0" height="49.8" fill="#2a7"/>
+<text x="788.0" y="452" fill="#888">13/12:00</text>
+<line x1="820.0" x2="820.0" y1="90.1" y2="152.4" stroke="#2a7"/>
+<rect x="814.0" y="90.1" width="12.0" height="62.2" fill="#2a7"/>
+<line x1="840.0" x2="840.0" y1="48.6" y2="90.1" stroke="#2a7"/>
+<rect x="834.0" y="69.4" width="12.0" height="20.7" fill="#2a7"/>
+<line x1="860.0" x2="860.0" y1="69.4" y2="131.6" stroke="#c33"/>
+<rect x="854.0" y="69.4" width="12.0" height="62.2" fill="#c33"/>
+<line x1="880.0" x2="880.0" y1="131.6" y2="193.9" stroke="#c33"/>
+<rect x="874.0" y="131.6" width="12.0" height="62.2" fill="#c33"/>
+<line x1="900.0" x2="900.0" y1="193.9" y2="256.1" stroke="#c33"/>
+<rect x="894.0" y="193.9" width="12.0" height="62.2" fill="#c33"/>
+<line x1="920.0" x2="920.0" y1="256.1" y2="289.3" stroke="#c33"/>
+<rect x="914.0" y="256.1" width="12.0" height="12.4" fill="#c33"/>
+<text x="908.0" y="452" fill="#888">13/18:00</text>
+<line x1="940.0" x2="940.0" y1="235.4" y2="268.6" stroke="#2a7"/>
+<rect x="934.0" y="235.4" width="12.0" height="33.2" fill="#2a7"/>
+<line x1="110.0" x2="180.0" y1="110.9" y2="110.9" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="110.0" y="107.9" fill="#c33">H 1.08800 cross</text>
+<line x1="150.0" x2="220.0" y1="276.9" y2="276.9" stroke="#27c" stroke-dasharray="3,2"/>
+<text x="150.0" y="286.9" fill="#27c">L 1.08400 cross</text>
+<line x1="210.0" x2="280.0" y1="131.6" y2="131.6" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="210.0" y="128.6" fill="#c33">H 1.08750 cross</text>
+<line x1="270.0" x2="340.0" y1="318.4" y2="318.4" stroke="#27c" stroke-dasharray="3,2"/>
+<text x="270.0" y="328.4" fill="#27c">L 1.08300 cross</text>
+<line x1="310.0" x2="380.0" y1="214.6" y2="214.6" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="310.0" y="211.6" fill="#c33">H 1.08550 cross</text>
+<line x1="370.0" x2="440.0" y1="380.6" y2="380.6" stroke="#27c" stroke-dasharray="3,2"/>
+<text x="370.0" y="390.6" fill="#27c">L 1.08150 cross</text>
+<line x1="430.0" x2="500.0" y1="185.6" y2="185.6" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="430.0" y="182.6" fill="#c33">H 1.08620 touch</text>
+<line x1="510.0" x2="580.0" y1="401.4" y2="401.4" stroke="#27c"/>
+<text x="510.0" y="411.4" fill="#27c">L 1.08100</text>
+<line x1="570.0" x2="640.0" y1="185.6" y2="185.6" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="570.0" y="182.6" fill="#c33">H 1.08620 cross</text>
+<line x1="610.0" x2="680.0" y1="276.9" y2="276.9" stroke="#27c" stroke-dasharray="3,2"/>
+<text x="610.0" y="286.9" fill="#27c">L 1.08400 cross</text>
+<line x1="690.0" x2="760.0" y1="69.4" y2="69.4" stroke="#c33" stroke-dasharray="3,2"/>
+<text x="690.0" y="66.4" fill="#c33">H 1.08900 cross</text>
+<line x1="750.0" x2="820.0" y1="285.2" y2="285.2" stroke="#27c" stroke-dasharray="3,2"/>
+<text x="750.0" y="295.2" fill="#27c">L 1.08380 cross</text>
+<line x1="830.0" x2="900.0" y1="48.6" y2="48.6" stroke="#c33"/>
+<text x="830.0" y="45.6" fill="#c33">H 1.08950</text>
+<text x="70" y="12" fill="#333">fixed levels: H red, L blue; dashed = erased (touch / cross)</text>
+</svg>

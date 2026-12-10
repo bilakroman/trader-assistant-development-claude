@@ -19,27 +19,33 @@ from application.errors import (
     TimeframeMismatchError,
     TimeframeNotServedError,
     UnknownStrategyError,
+    WarmUpRequestError,
 )
 from application.event_publisher import EventPublisher
 from application.run_exit_code import RunExitCode
 from application.run_loop import RunLoop
 from application.signals import ReadinessSignal, StopSignal
 from application.strategy_catalog import StrategyCatalog
+from application.time_range_warm_up_runner import TimeRangeWarmUpRunner
 from application.warm_up import WarmUp
+from application.warm_up_outcome import WarmUpOutcome
 from domain.candle import Candle
 from domain.candle_windows import CandleWindows
 from domain.demo_message import DemoMessage
 from domain.errors import StreamRewoundError
-from domain.event_draft import EventContent, EventDetails, EventDraft, EventType
+from domain.event_draft import EventContent, EventDetails, EventDraft, EventType, MarkerAction
 from domain.every_fifth_candle import EveryFifthCandle
+from domain.history_request import HistoryRequest
 from domain.run import Run, StrategyEvent
 from domain.run_status import StatusReason
 from domain.strategy import Strategy
 from domain.strategy_context import StrategyContext
 from domain.stream_progress import StreamProgress
+from domain.time_range_warm_up import TimeRangeWarmUp
 from domain.timeframe import Timeframe
-from tests.fakes import RecordingMetrics
+from tests.fakes import FakeRangeHistory, FixedStart, RecordingMetrics, unused_time_range_runner
 from tests.support import bar
+from tests.version_probe import VersionProbe
 
 RUN_ID = uuid.UUID("3fa85f64-5717-4562-b3fc-2c963f66afa6")
 FIRST_HOUR = datetime(2025, 1, 2, 9, 0, tzinfo=UTC)
@@ -152,8 +158,12 @@ class RunHarness:
         script: Sequence[Candle | None],
         history: dict[Timeframe, list[Candle]],
         polls_before_assignment: int = 0,
+        range_history: dict[Timeframe, list[Candle]] | None = None,
+        start: datetime = FIRST_HOUR,
     ) -> None:
         self.journal = Journal()
+        self.range_history = FakeRangeHistory(range_history or {})
+        self.start = FixedStart(start)
         self.stop = FakeStop()
         self.source = FakeSource(script, self.stop, self.journal, polls_before_assignment)
         self.history = FakeHistory(self.journal, history)
@@ -169,7 +179,7 @@ class RunHarness:
             self.run,
             self.strategy,
             self.source,
-            WarmUp(self.history, "EURUSD"),
+            WarmUp(self.history, "EURUSD", TimeRangeWarmUpRunner(self.range_history, self.start, "EURUSD")),
             self.publisher,
             self.metrics,
             self.readiness,
@@ -521,9 +531,9 @@ def test_warm_up_reports_how_many_candles_it_read_and_seeds_the_progress() -> No
     history = FakeHistory(journal, {Timeframe.M5: [m5(0, 1), m5(1, 2)], Timeframe.H1: [h1(0, 3)]})
     windows, progress = CandleWindows(DemoMessage().history), StreamProgress()
 
-    read = WarmUp(history, "EURUSD").fill(DemoMessage(), windows, progress)
+    outcome = WarmUp(history, "EURUSD", unused_time_range_runner()).fill(DemoMessage(), windows, progress)
 
-    assert read == 2
+    assert outcome == WarmUpOutcome(2, ())
     assert windows.latest_closed(Timeframe.H1) == h1(0, 3)
     assert progress.admit(m5(1, 2)) is False
     assert progress.admit(m5(2, 4)) is True
@@ -603,3 +613,211 @@ def test_exit_codes_map_to_their_reason_and_unknown_codes_to_none() -> None:
     assert RunExitCode.from_code(RunExitCode.DATA_REWOUND.code) is RunExitCode.DATA_REWOUND
     assert RunExitCode.from_code(1) is None
     assert RunExitCode.from_code(None) is None
+
+
+# --- candle versions (AC-I7-07, NC-I7-05) ---
+
+M1_STEP = timedelta(minutes=1)
+WARM_UP_START = FIRST_HOUR + timedelta(hours=2, minutes=30)
+
+
+def m1(index: int, sequence: int, *, closed: bool = True) -> Candle:
+    return bar("M1", FIRST_HOUR + M1_STEP * index, sequence=sequence, closed=closed)
+
+
+def test_a_demo_strategy_is_called_on_closed_main_candles_only_when_versions_reach_the_run() -> None:
+    script = [
+        bar("M5", FIRST_HOUR, sequence=1, closed=False),
+        bar("H1", FIRST_HOUR, sequence=2, closed=False),
+        bar("M5", FIRST_HOUR, sequence=3),
+        bar("M5", FIRST_HOUR + M5_STEP, sequence=4, closed=False),
+    ]
+    harness = RunHarness(EveryFifthCandle(n=1), script, {Timeframe.M5: []})
+
+    harness.play()
+
+    assert [e.event_time for e in harness.publisher.events] == [FIRST_HOUR]
+    assert harness.metrics.candles == [TimeframeRole.MAIN]
+
+
+def version_probe_run(script: Sequence[Candle | None]) -> tuple[RunHarness, VersionProbe]:
+    probe = VersionProbe()
+    range_history = {
+        Timeframe.H1: [
+            h1(0, 1, "1.0", "1.1"),
+            bar("H1", FIRST_HOUR + H1_STEP, high="1.30000", sequence=1),
+            bar("H1", FIRST_HOUR + 2 * H1_STEP, high="1.50000", sequence=1),
+        ],
+        Timeframe.M5: [m5(i, 1) for i in range(30)],
+    }
+    harness = RunHarness(probe, script, {}, range_history=range_history, start=WARM_UP_START)
+    return harness, probe
+
+
+def test_a_strategy_that_declares_versions_receives_every_version_of_its_timeframes_in_topic_order() -> None:
+    script = [
+        m1(150, 10, closed=False),
+        bar("M5", WARM_UP_START, sequence=40, closed=False),
+        bar("H1", FIRST_HOUR + 2 * H1_STEP, high="1.20000", sequence=20, closed=False),
+        m1(150, 11),
+        bar("M5", WARM_UP_START, sequence=41, closed=False),
+        m1(151, 12, closed=False),
+    ]
+    harness, probe = version_probe_run(script)
+
+    harness.play()
+
+    assert probe.received == script
+    assert harness.metrics.candles == [TimeframeRole.MAIN]
+
+
+def test_versions_of_a_candle_are_admitted_until_its_close_then_dropped() -> None:
+    script = [m1(150, 10, closed=False), m1(150, 10, closed=False), m1(150, 11), m1(150, 12, closed=False)]
+    harness, probe = version_probe_run(script)
+
+    harness.play()
+
+    assert [c.sequence for c in probe.received] == [10, 11]
+
+
+# --- time-range warm-up (lead's decision 3, MS-24, MS-26, MS-40) ---
+
+
+def test_the_time_range_warm_up_serves_the_first_request_then_the_further_ones() -> None:
+    harness, probe = version_probe_run([])
+
+    harness.play()
+
+    assert probe.analysis_start == WARM_UP_START
+    assert [(r.timeframe, r.start, r.end) for r in harness.range_history.requests] == [
+        (Timeframe.H1, WARM_UP_START - timedelta(days=30), WARM_UP_START),
+        (Timeframe.M5, FIRST_HOUR + H1_STEP, WARM_UP_START),
+    ]
+    assert harness.start.asked == 1
+    assert harness.history.requests == []
+
+
+def test_the_time_range_warm_up_serves_only_candles_complete_by_the_start_moment() -> None:
+    harness, probe = version_probe_run([])
+
+    harness.play()
+
+    h1_answer, m5_answer = (candles for _, candles in probe.answers)
+    assert [c.open_time for c in h1_answer] == [FIRST_HOUR, FIRST_HOUR + H1_STEP]
+    assert m5_answer[0].open_time == FIRST_HOUR + H1_STEP
+    assert m5_answer[-1].open_time == WARM_UP_START - M5_STEP
+
+
+def test_the_end_state_of_the_warm_up_is_published_first_then_the_live_events() -> None:
+    script = [
+        m1(150, 10, closed=False),
+        bar("H1", FIRST_HOUR + 2 * H1_STEP, high="1.35000", sequence=20, closed=False),
+    ]
+    harness, probe = version_probe_run(script)
+
+    harness.play()
+
+    created, updated = harness.publisher.events
+    assert (created.sequence, created.event_time, created.content.text) == (
+        1,
+        FIRST_HOUR + H1_STEP,
+        "H1 high 1.30000",
+    )
+    assert (created.details.marker_id, created.details.marker_action) == (
+        probe.marker_id(),
+        MarkerAction.CREATE,
+    )
+    assert (updated.sequence, updated.event_time, updated.details.timeframe) == (
+        2,
+        m1(150, 1).open_time,
+        "H1",
+    )
+    assert (updated.details.marker_id, updated.details.marker_action) == (
+        probe.marker_id(),
+        MarkerAction.UPDATE,
+    )
+    assert harness.journal.entries == ["assigned", "ready"]
+
+
+def test_live_candles_not_later_than_the_warm_up_are_dropped_then_a_rewind_still_fails_the_run() -> None:
+    script = [m5(27, 90), m5(29, 91), m5(30, 92), m5(31, 93), m5(3, 94)]
+    harness, probe = version_probe_run(script)
+
+    with pytest.raises(DataRewoundError):
+        harness.play()
+
+    assert [c.open_time for c in probe.received] == [m5(30).open_time, m5(31).open_time]
+
+
+def test_the_time_range_warm_up_fills_the_windows_and_seeds_the_progress() -> None:
+    probe = VersionProbe()
+    history = FakeRangeHistory(
+        {Timeframe.H1: [h1(0, 1), h1(1, 1)], Timeframe.M5: [m5(i, 1) for i in range(30)]}
+    )
+    windows, progress = CandleWindows(probe.history), StreamProgress()
+    runner = TimeRangeWarmUpRunner(history, FixedStart(WARM_UP_START), "EURUSD")
+
+    outcome = runner.fill(probe, probe, windows, progress)
+
+    assert outcome.candles == 2 + 30
+    assert [d.details.marker_action for d in outcome.drafts] == [MarkerAction.CREATE]
+    assert [c.open_time for c in windows.closed(Timeframe.H1, 2)] == [FIRST_HOUR, FIRST_HOUR + H1_STEP]
+    assert progress.admit(m5(29, 500)) is False
+    assert progress.admit(m5(30, 501)) is True
+
+
+class RequestingStrategy(Strategy, TimeRangeWarmUp):
+    """Asks for the given ranges and nothing else; emits nothing."""
+
+    def __init__(self, requests: list[HistoryRequest]) -> None:
+        super().__init__("requesting", Timeframe.M5, (), {Timeframe.M5: 1})
+        self._requests = requests
+
+    def time_range_warm_up(self) -> TimeRangeWarmUp:
+        return self
+
+    def first_requests(self, analysis_start: datetime) -> list[HistoryRequest]:
+        return self._requests
+
+    def on_history(self, request: HistoryRequest, candles: list[Candle]) -> list[HistoryRequest]:
+        return []
+
+    def finish(self) -> list[EventDraft]:
+        return []
+
+    def on_candle(self, candle: Candle, context: StrategyContext) -> list[EventDraft]:
+        return []
+
+
+def run_requests(requests: list[HistoryRequest], served: dict[Timeframe, list[Candle]]) -> WarmUpOutcome:
+    strategy = RequestingStrategy(requests)
+    runner = TimeRangeWarmUpRunner(FakeRangeHistory(served), FixedStart(WARM_UP_START), "EURUSD")
+    return runner.fill(strategy, strategy, CandleWindows(strategy.history), StreamProgress())
+
+
+def test_a_request_for_an_undeclared_timeframe_fails_the_warm_up() -> None:
+    with pytest.raises(WarmUpRequestError, match="H1"):
+        run_requests([HistoryRequest(Timeframe.H1, FIRST_HOUR, WARM_UP_START)], {Timeframe.H1: []})
+
+
+def test_a_request_beyond_the_start_moment_fails_the_warm_up() -> None:
+    with pytest.raises(WarmUpRequestError, match="after the start moment"):
+        run_requests([HistoryRequest(Timeframe.M5, FIRST_HOUR, WARM_UP_START + M5_STEP)], {Timeframe.M5: []})
+
+
+def test_a_time_range_request_for_a_timeframe_market_data_does_not_serve_rejects_the_start() -> None:
+    with pytest.raises(StartRejectedError, match="M5 is not served"):
+        run_requests([HistoryRequest(Timeframe.M5, FIRST_HOUR, WARM_UP_START)], {})
+
+
+def test_a_time_range_warm_up_without_data_reads_nothing_and_seeds_nothing() -> None:
+    outcome = run_requests([HistoryRequest(Timeframe.M5, FIRST_HOUR, WARM_UP_START)], {Timeframe.M5: []})
+
+    assert outcome == WarmUpOutcome(0, ())
+
+
+def test_a_strategy_that_warms_up_by_counts_never_asks_for_the_start_moment() -> None:
+    harness = fifth_candle_run(3)
+
+    assert harness.start.asked == 0
+    assert harness.range_history.requests == []

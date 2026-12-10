@@ -1,0 +1,25 @@
+{
+  "id": "02-first-trend-up",
+  "title": "first trend up (set 1 mirrored)",
+  "checks": [
+    "MS-12: the first erased level sets the trend; the external is the current price; the opposite extremum the move started from becomes the initial internal liquidity (reading 4)",
+    "MS-13: the external moves only with the trend extreme and stands in a rollback",
+    "MS-14: a rollback that erases a level against the trend makes the candidate; it follows the rollback only",
+    "MS-15: a touch of the external fixes the candidate as the internal (reading 3: equal price at a later minute)",
+    "MS-17, MS-18: the pairs: initial internal / the external formed after it, closed when the next internal is fixed",
+    "MS-8: touch -> cross of the low touched at the fixing"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1"
+  ],
+  "thresholds": {
+    "H1": {
+      "value": "0.00200",
+      "reason": "ATR(14) of the last 14 closed H1 candles of the set = 0.00132 (mean true range of all 27 candles 0.00138); threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    }
+  },
+  "digits": 5,
+  "steps": 107,
+  "changes": 41
+}

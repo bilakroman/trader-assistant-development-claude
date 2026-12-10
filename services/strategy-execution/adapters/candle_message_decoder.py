@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from dataclasses import replace
 
 from adapters.candle_payload_decoder import CandlePayloadDecoder, MalformedMessageError
 from domain.candle import Candle
@@ -40,13 +41,13 @@ class CandleMessageDecoder:
             raise MalformedMessageError("type is not a candle type")
         if message["schema_version"] != SCHEMA_VERSION or isinstance(message["schema_version"], bool):
             raise MalformedMessageError("schema_version must be 1")
-        self._payload.timestamp(message["produced_at"], "produced_at")
+        produced_at = self._payload.timestamp(message["produced_at"], "produced_at")
         if message["producer"] != PRODUCER:
             raise MalformedMessageError("producer must be market-data")
         candle = self._payload.decode(self._object(message["payload"], "payload"))
         if candle.is_closed is not MESSAGE_TYPES[message["type"]]:
             raise MalformedMessageError("is_closed does not match the message type")
-        return candle
+        return replace(candle, produced_at=produced_at)
 
     @staticmethod
     def _object(value: object, name: str) -> dict[str, object]:

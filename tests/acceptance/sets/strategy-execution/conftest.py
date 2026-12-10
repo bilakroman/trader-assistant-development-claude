@@ -13,7 +13,7 @@ from acceptance.contracts import ContractValidator
 from acceptance.executorset import ManagementPlayer, MarketPlayer, RunEventStream
 from acceptance.hostfacts import HostFacts
 from acceptance.kafka import KafkaCredentials, KafkaPublisher, TopicTap
-from acceptance.oracle import CsvFixture, StreamOracle
+from acceptance.oracle import AGGREGATED_WITH_M3, CsvFixture, StreamOracle
 from acceptance.polling_http import HealthProbe
 from acceptance.setconfig import SetSettings
 from acceptance.stubclient import StubClient
@@ -48,9 +48,10 @@ def events(set_settings: SetSettings, validator: ContractValidator) -> Iterator[
 
 @pytest.fixture(scope="session")
 def feed(set_settings: SetSettings, secret_files: SecretFiles, validator: ContractValidator) -> CandleFeed:
-    """The oracle's stream of the EURUSD fixture, published with the account of market-data."""
+    """The oracle's stream of the EURUSD fixture with M3, as market-data publishes it (the run of the strategy
+    `market-structure` needs M3), published with the account of market-data."""
     credentials = KafkaCredentials(MARKET_DATA_ACCOUNT, secret_files.read(MARKET_DATA_SECRET))
-    messages = StreamOracle(CsvFixture(set_settings.fixture_dir / FIXTURE).rows).messages
+    messages = StreamOracle(CsvFixture(set_settings.fixture_dir / FIXTURE).rows, AGGREGATED_WITH_M3).messages
     return CandleFeed(
         KafkaPublisher(set_settings.kafka_bootstrap, credentials), validator, INSTRUMENT, messages
     )

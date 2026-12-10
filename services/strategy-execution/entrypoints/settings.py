@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+from domain.market_structure.run_settings import RunSettings
+from entrypoints.market_structure_settings import MarketStructureEnvironment, MarketStructureSettingsError
 
 SERVICE_NAME = "strategy-execution"
 CANDLES_TOPIC = "market.candles.v1"
@@ -35,6 +38,7 @@ class Settings:
     rabbitmq_password_file: str
     max_live_runs: int
     market_data_url: str
+    market_structure: RunSettings = field(default_factory=RunSettings)
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str]) -> Settings:
@@ -51,6 +55,7 @@ class Settings:
             rabbitmq_password_file=environment.get("RABBITMQ_PASSWORD_FILE", ""),
             max_live_runs=cls._positive_integer(environment, "MAX_LIVE_RUNS", DEFAULT_MAX_LIVE_RUNS),
             market_data_url=environment.get("MARKET_DATA_URL", DEFAULT_MARKET_DATA_URL),
+            market_structure=cls._market_structure(environment),
         )
         if settings.log_level not in VALID_LOG_LEVELS:
             raise ConfigurationError(f"LOG_LEVEL must be one of {VALID_LOG_LEVELS}")
@@ -68,6 +73,13 @@ class Settings:
         if not password:
             raise ConfigurationError("RABBITMQ_PASSWORD_FILE is empty")
         return password
+
+    @staticmethod
+    def _market_structure(environment: Mapping[str, str]) -> RunSettings:
+        try:
+            return MarketStructureEnvironment(environment).settings()
+        except MarketStructureSettingsError as error:
+            raise ConfigurationError(str(error)) from error
 
     @staticmethod
     def _rabbitmq_endpoint(value: str) -> tuple[str, int]:

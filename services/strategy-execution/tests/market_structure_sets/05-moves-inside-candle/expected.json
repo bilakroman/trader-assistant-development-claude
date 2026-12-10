@@ -1,0 +1,525 @@
+{
+ "set": "05-moves-inside-candle",
+ "steps": [
+  {
+   "step": 1,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 2,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 3,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 4,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 5,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 6,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 7,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 8,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 9,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 10,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 11,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 12,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 13,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 14,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 15,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 16,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 17,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 18,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 19,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 20,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 21,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 22,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 23,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 24,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 25,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 26,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 27,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 28,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 29,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 30,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 31,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 32,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 33,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 34,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 35,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 36,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 37,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 38,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 39,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 40,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 41,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 42,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 43,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 44,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 45,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 46,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 47,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 48,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 49,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 50,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 51,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 52,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 53,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 54,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 55,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 56,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 57,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 58,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 59,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 60,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 61,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 62,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 63,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 64,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 65,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08840",
+     "minute": "2026-01-06T08:40"
+    }
+   ]
+  },
+  {
+   "step": 66,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 67,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08620",
+     "minute": "2026-01-06T09:10"
+    }
+   ]
+  },
+  {
+   "step": 68,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 69,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 70,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 71,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 72,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 73,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08620",
+     "minute": "2026-01-06T09:10",
+     "kind": "cross"
+    },
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08820",
+     "minute": "2026-01-06T09:20"
+    },
+    {
+     "change": "trend_set",
+     "direction": "down"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08600",
+     "minute": "2026-01-06T10:30"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08820",
+     "minute": "2026-01-06T09:20"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08820",
+     "internal_minute": "2026-01-06T09:20"
+    },
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08820",
+     "minute": "2026-01-06T09:20",
+     "kind": "cross"
+    },
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08840",
+     "minute": "2026-01-06T08:40",
+     "kind": "cross"
+    },
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08600",
+     "minute": "2026-01-06T10:30"
+    },
+    {
+     "change": "trend_break",
+     "direction": "up"
+    },
+    {
+     "change": "pair_closed",
+     "internal": "1.08820",
+     "external": "1.08600",
+     "internal_minute": "2026-01-06T09:20",
+     "external_minute": "2026-01-06T10:30"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08600",
+     "minute": "2026-01-06T10:30"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08600",
+     "internal_minute": "2026-01-06T10:30"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08880",
+     "minute": "2026-01-06T10:30"
+    }
+   ]
+  },
+  {
+   "step": 74,
+   "timeframe": "H1",
+   "changes": []
+  }
+ ],
+ "final": {
+  "H1": {
+   "live_highs": [],
+   "live_lows": [
+    {
+     "price": "1.08600",
+     "minute": "2026-01-06T10:30"
+    }
+   ],
+   "erased": [
+    {
+     "side": "high",
+     "price": "1.08840",
+     "minute": "2026-01-06T08:40",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08620",
+     "minute": "2026-01-06T09:10",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.08820",
+     "minute": "2026-01-06T09:20",
+     "kind": "cross"
+    }
+   ],
+   "trend": "up",
+   "external": {
+    "price": "1.08880",
+    "minute": "2026-01-06T10:30"
+   },
+   "internal": {
+    "price": "1.08600",
+    "minute": "2026-01-06T10:30"
+   },
+   "candidate": null,
+   "pairs": [
+    {
+     "internal": "1.08820",
+     "internal_minute": "2026-01-06T09:20",
+     "external": "1.08600",
+     "external_minute": "2026-01-06T10:30",
+     "closed": true
+    },
+    {
+     "internal": "1.08600",
+     "internal_minute": "2026-01-06T10:30",
+     "external": null,
+     "external_minute": null,
+     "closed": false
+    }
+   ]
+  }
+ }
+}

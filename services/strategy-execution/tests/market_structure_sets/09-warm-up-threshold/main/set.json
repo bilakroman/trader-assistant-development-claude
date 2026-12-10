@@ -1,0 +1,12 @@
+{
+ "id": "main",
+ "title": "warm-up on the last two closed H1 pairs, ATR thresholds",
+ "instrument": "EURUSD",
+ "analysis_start": "2026-02-03T00:00",
+ "atr_period": 14,
+ "atr_multiplier": "1.5",
+ "history_candles": {
+  "H1": 44
+ },
+ "live_steps": 48
+}

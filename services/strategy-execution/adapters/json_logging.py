@@ -20,6 +20,16 @@ EXTRA_FIELDS = (
     "topic",
     "partition",
     "offset",
+    "candles",
+    "events",
+    "requested_at",
+    "range_from",
+    "range_to",
+    "instrument",
+    "timeframe",
+    "warm_up",
+    "result",
+    "error",
 )
 
 

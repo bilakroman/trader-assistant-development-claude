@@ -170,3 +170,7 @@ to the owner (rules, not prototype), the vocabulary of 03-1 against the code of 
 
 ## Deviations
 Step 2: the self-test fails on the contract pin (finding 1); the catalogue checks pass.
+
+## T-I7-06 facts (lead, 2026-12-10 evening)
+- Real history for AC-I7-15, 18, 19: `HISTDATA_DIR=/mnt/utm/histdata/merged` (files `<PAIR>_M1_utc.csv`, seven pairs); raw zips under `/mnt/utm/histdata/<PAIR>/`.
+- Order: AC-I7-14 (T-I7-06-1, runner, Sonnet) -> AC-I7-15 and 18 (one replay stack, one pair) -> AC-I7-19 (owner) and AC-I7-17 (diff) -> reports.

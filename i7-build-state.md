@@ -36,7 +36,7 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 
 ## Next step
 Usage 69 % at 13:50: no new workers (> 70 % finish only; > 50 % no new Opus). Running: 04-2 (Opus), 02-2 (Sonnet),
-lead's web run of 05-3. Pending for a Sonnet worker when usage allows: 05-3 fix of the gateway AC-I3-11 test (asserts
+lead's runs of 05-3 DONE: gateway 19 passed / 4 failed (AC-I3-11 finding 11, AC-I2-14 x3 finding 10), web 23 / 3 (AC-I7-13, NC-I7-01 PASS; AC-I2-14 x3 finding 10). Pending for a Sonnet worker when usage allows: 05-3 fix of the gateway AC-I3-11 test (asserts
 'other timeframe' gets nothing: contradicts 1.4.0; the doc row does not require it) and rerun of the gateway set
 (AC-I2-14 x3 failed: `No such image` during collect-service-facts, a parallel build; rerun). 04-3 (Opus) after the
 window resets (18:00 CET). Owner: approval of sets 1-6, 10 (branch task/T-I7-03-1).

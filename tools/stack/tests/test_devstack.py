@@ -11,8 +11,11 @@ import pytest
 from devstack.cli import EXIT_ERROR, EXIT_MEMORY, EXIT_OK, Application
 from devstack.ports import EPHEMERAL_PORT_START, HostPort, PortPlan, PortPlanError
 from devstack.preflight import MIB, ComposeSelection, MemInfo, MemoryBudget, PreflightError
+from devstack.registry import ProcfsProbe, Registry, SystemClock
 
 STACK = Path(__file__).resolve().parent.parent
+# The commands under test here never touch the registry; this one points at a directory that is never created.
+NO_REGISTRY = (Registry(Path("/nonexistent/registry"), ProcfsProbe(), SystemClock()), ProcfsProbe())
 
 
 def make_variable(file_name: str, name: str) -> str:
@@ -88,7 +91,7 @@ def meminfo(tmp_path: Path, available_mib: int) -> Path:
 
 def run_preflight(document: dict[str, Any], meminfo_path: Path, *options: str) -> tuple[int, str, str]:
     stdout, stderr = io.StringIO(), io.StringIO()
-    application = Application(io.StringIO(json.dumps(document)), stdout, stderr, meminfo_path)
+    application = Application(io.StringIO(json.dumps(document)), stdout, stderr, meminfo_path, *NO_REGISTRY)
     code = application.run(["preflight", "--margin-mib", "500", *options])
     return code, stdout.getvalue(), stderr.getvalue()
 
@@ -179,7 +182,7 @@ def test_preflight_names_a_missing_application_account(tmp_path: Path) -> None:
 
 def test_preflight_reports_malformed_json(tmp_path: Path) -> None:
     stderr = io.StringIO()
-    application = Application(io.StringIO("{"), io.StringIO(), stderr, meminfo(tmp_path, 4000))
+    application = Application(io.StringIO("{"), io.StringIO(), stderr, meminfo(tmp_path, 4000), *NO_REGISTRY)
 
     assert application.run(["preflight", "--margin-mib", "500"]) == EXIT_ERROR
     assert stderr.getvalue().startswith("dev-stack:")
@@ -187,7 +190,7 @@ def test_preflight_reports_malformed_json(tmp_path: Path) -> None:
 
 def test_ports_command_prints_the_assignments() -> None:
     stdout = io.StringIO()
-    application = Application(io.StringIO(), stdout, io.StringIO(), Path("/nonexistent"))
+    application = Application(io.StringIO(), stdout, io.StringIO(), Path("/nonexistent"), *NO_REGISTRY)
 
     code = application.run(
         ["ports", "--offset", "7500", "--test-offset", "10000", "WEB_PORT:8080", "GELF_PORT:12201"]
@@ -199,7 +202,7 @@ def test_ports_command_prints_the_assignments() -> None:
 
 def test_ports_command_reports_a_refused_plan() -> None:
     stderr = io.StringIO()
-    application = Application(io.StringIO(), io.StringIO(), stderr, Path("/nonexistent"))
+    application = Application(io.StringIO(), io.StringIO(), stderr, Path("/nonexistent"), *NO_REGISTRY)
 
     assert (
         application.run(["ports", "--offset", "10000", "--test-offset", "10000", "WEB_PORT:8080"])
@@ -211,7 +214,9 @@ def test_ports_command_reports_a_refused_plan() -> None:
 def test_services_command_prints_the_names_of_the_configuration(tmp_path: Path) -> None:
     stdout = io.StringIO()
     document = config(tmp_path, {"web": 48, "gateway": 192, "kafka": 640})
-    application = Application(io.StringIO(json.dumps(document)), stdout, io.StringIO(), Path("/nonexistent"))
+    application = Application(
+        io.StringIO(json.dumps(document)), stdout, io.StringIO(), Path("/nonexistent"), *NO_REGISTRY
+    )
 
     assert application.run(["services"]) == EXIT_OK
     assert stdout.getvalue() == "gateway\nkafka\nweb\n"
@@ -219,7 +224,9 @@ def test_services_command_prints_the_names_of_the_configuration(tmp_path: Path) 
 
 def test_services_command_reports_a_configuration_without_services() -> None:
     stderr = io.StringIO()
-    application = Application(io.StringIO('{"services": {}}'), io.StringIO(), stderr, Path("/nonexistent"))
+    application = Application(
+        io.StringIO('{"services": {}}'), io.StringIO(), stderr, Path("/nonexistent"), *NO_REGISTRY
+    )
 
     assert application.run(["services"]) == EXIT_ERROR
     assert "no services" in stderr.getvalue()

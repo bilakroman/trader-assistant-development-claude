@@ -169,7 +169,7 @@ class TestSampleAndSettings:
         settings = SettingsReader({}, tmp_path, REPOSITORY).read()
 
         assert settings.directory == tmp_path / ".claude" / "dev-monitoring"
-        assert (settings.tag, settings.mem_full_percent, settings.warn, settings.high) == ("i5", 2, 5, 7)
+        assert (settings.tag, settings.mem_full_percent, settings.warn, settings.high) == ("dev", 2, 5, 7)
         assert (settings.warn_s, settings.high_s, settings.mem_s, settings.wait_max_s) == (
             600,
             300,
@@ -178,6 +178,20 @@ class TestSampleAndSettings:
         )
         assert settings.stale_after_s() == 60
         assert settings.agent_roots == (REPOSITORY,)
+
+    def test_default_file_name_has_a_tag_that_names_no_iteration(self, tmp_path: Path) -> None:
+        settings = SettingsReader({}, tmp_path, REPOSITORY).read()
+
+        path = LoadFiles(tmp_path, settings.tag).path_for(NOW.date())
+
+        assert path.name == "load-2026-12-05-dev.csv"
+
+    def test_load_tag_sets_the_iteration_tag_in_the_file_name(self, tmp_path: Path) -> None:
+        settings = SettingsReader({"LOAD_TAG": "i7"}, tmp_path, REPOSITORY).read()
+
+        path = LoadFiles(tmp_path, settings.tag).path_for(NOW.date())
+
+        assert (settings.tag, path.name) == ("i7", "load-2026-12-05-i7.csv")
 
     def test_default_roots_include_the_worktrees_directory_when_it_exists(self, tmp_path: Path) -> None:
         repository = tmp_path / "repo"

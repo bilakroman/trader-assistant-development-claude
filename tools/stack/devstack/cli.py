@@ -2,16 +2,26 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import TextIO
 
 from devstack.ports import HostPort, PortPlan, PortPlanError
 from devstack.preflight import ComposeSelection, MemInfo, MemoryBudget, PreflightError
+from devstack.registry import (
+    ProcfsProbe,
+    Registry,
+    RegistryError,
+    ServiceBusyError,
+    SystemClock,
+)
 
 EXIT_OK = 0
 EXIT_ERROR = 1
 EXIT_MEMORY = 3
+EXIT_BUSY = 4
+AGENT_PROCESS_NAMES = ("claude",)
 PROC_MEMINFO = Path("/proc/meminfo")
 APP_ACCOUNT_FILE = "app_account"
 
@@ -19,17 +29,37 @@ APP_ACCOUNT_FILE = "app_account"
 class Application:
     """Parse the arguments and run one command; each result is an exit code and lines on stdout or stderr."""
 
-    def __init__(self, stdin: TextIO, stdout: TextIO, stderr: TextIO, meminfo: Path) -> None:
-        """Take the streams and the meminfo file, so that tests can replace them."""
+    def __init__(
+        self,
+        stdin: TextIO,
+        stdout: TextIO,
+        stderr: TextIO,
+        meminfo: Path,
+        registry: Registry,
+        probe: ProcfsProbe,
+    ) -> None:
+        """Take the streams, the meminfo file, the registry and the probe, so that tests can replace them."""
         self._stdin = stdin
         self._stdout = stdout
         self._stderr = stderr
         self._meminfo = meminfo
+        self._registry = registry
+        self._probe = probe
 
     @classmethod
     def for_host(cls) -> "Application":
-        """Build the application on the process streams and /proc/meminfo."""
-        return cls(sys.stdin, sys.stdout, sys.stderr, PROC_MEMINFO)
+        """Build the application on the process streams, /proc and the registry directory of the host."""
+        probe = ProcfsProbe()
+        registry = Registry(cls.registry_directory(dict(os.environ)), probe, SystemClock())
+        return cls(sys.stdin, sys.stdout, sys.stderr, PROC_MEMINFO, registry, probe)
+
+    @staticmethod
+    def registry_directory(environment: dict[str, str]) -> Path:
+        """DEV_REGISTRY_DIR, else $XDG_STATE_HOME/ta-dev, else ~/.local/state/ta-dev (outside git)."""
+        if environment.get("DEV_REGISTRY_DIR"):
+            return Path(environment["DEV_REGISTRY_DIR"])
+        state = environment.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+        return Path(state) / "ta-dev"
 
     def run(self, arguments: list[str]) -> int:
         """Run the command the arguments name."""
@@ -39,8 +69,10 @@ class Application:
                 return self._ports(options)
             if options.command == "services":
                 return self._services()
+            if options.command == "registry":
+                return self._registry_command(options)
             return self._preflight(options)
-        except (PortPlanError, PreflightError, OSError, json.JSONDecodeError) as error:
+        except (PortPlanError, PreflightError, RegistryError, OSError, json.JSONDecodeError) as error:
             print(f"dev-stack: {error}", file=self._stderr)
             return EXIT_ERROR
 
@@ -60,7 +92,84 @@ class Application:
         commands.add_parser(
             "services", help="the service names of a compose config read from stdin, one per line"
         )
+        registry = commands.add_parser("registry", help="the users of the dev stack (agent, service, time)")
+        actions = registry.add_subparsers(dest="action", required=True)
+        claim = actions.add_parser(
+            "claim", help="take the application services among SERVICE... for an agent"
+        )
+        claim.add_argument("--agent", required=True)
+        claim.add_argument(
+            "--pid", type=int, help="the process of the agent; default: its nearest 'claude' ancestor"
+        )
+        claim.add_argument("services", nargs="+", metavar="SERVICE")
+        release = actions.add_parser("release", help="remove the entries of an agent")
+        release.add_argument("--agent", required=True)
+        others = actions.add_parser(
+            "others", help="exit 4 and list them when agents other than --agent hold services"
+        )
+        others.add_argument("--agent", required=True)
+        actions.add_parser("status", help="remove the entries of ended agents, list the others")
+        actions.add_parser(
+            "empty", help="remove the entries of ended agents; exit 0 when none is left, else 1"
+        )
+        actions.add_parser("clear", help="remove every entry (the stack is down)")
         return parser
+
+    def _registry_command(self, options: argparse.Namespace) -> int:
+        action = options.action
+        if action == "claim":
+            return self._claim(options)
+        if action == "release":
+            self._registry.release(options.agent)
+            return EXIT_OK
+        if action == "clear":
+            self._registry.clear()
+            return EXIT_OK
+        if action == "others":
+            return self._others(options.agent)
+        removed = self._registry.prune()
+        for entry in removed:
+            print(
+                f"dev registry: removed the entry of ended agent '{entry.agent}' ({entry.service})",
+                file=self._stderr,
+            )
+        entries = self._registry.entries()
+        if action == "empty":
+            return EXIT_ERROR if entries else EXIT_OK
+        self._print_entries()
+        return EXIT_OK
+
+    def _print_entries(self) -> None:
+        entries = self._registry.entries()
+        print("dev registry: agent, service, since, pid", file=self._stdout)
+        for entry in entries:
+            print(
+                f"dev registry: {entry.agent}, {entry.service}, {entry.since}, {entry.pid}", file=self._stdout
+            )
+        if not entries:
+            print("dev registry: no agent holds a service", file=self._stdout)
+
+    def _claim(self, options: argparse.Namespace) -> int:
+        pid = options.pid or self._probe.agent_ancestor(os.getpid(), AGENT_PROCESS_NAMES)
+        if pid is None:
+            raise RegistryError(
+                "the process of the agent is unknown: set AGENT_PID=<pid of the agent's process>"
+            )
+        try:
+            self._registry.claim(options.agent, pid, options.services)
+        except ServiceBusyError as error:
+            print(f"dev registry: {error}", file=self._stderr)
+            return EXIT_BUSY
+        return EXIT_OK
+
+    def _others(self, agent: str) -> int:
+        entries = self._registry.held_by_others(agent)
+        for entry in entries:
+            print(
+                f"dev registry: held by agent '{entry.agent}': {entry.service} (pid {entry.pid})",
+                file=self._stderr,
+            )
+        return EXIT_BUSY if entries else EXIT_OK
 
     def _ports(self, options: argparse.Namespace) -> int:
         entries = [HostPort.parse(entry) for entry in options.entries]

@@ -410,6 +410,7 @@ class GatewayRole:
                 "run-state": self._set_state,
                 "finished-run": self._finished_run,
                 "run-events": self._stored_events,
+                "run-custom-events": self._custom_events,
                 "upstream": self._upstream,
                 "sessions-expire": self._expire_sessions,
             }
@@ -532,6 +533,14 @@ class GatewayRole:
     def _stored_events(self, run_id: str, body: JsonObject) -> StubAnswer:
         """run-events/<run_id>: the stored events of the run (what REST serves)."""
         return StubAnswer(200, {"items": self._scenario.events.stored(run_id)})
+
+    def _custom_events(self, run_id: str, body: JsonObject) -> StubAnswer:
+        """run-custom-events/<run_id> {"events", "publish"}: events stored for REST, sent live if publish."""
+        events: list[JsonObject] = list(body["events"])
+        self._runs.get(run_id)
+        self._scenario.events.add_given(run_id, events)
+        frames = tuple({"type": "strategy_event", "payload": event} for event in events)
+        return StubAnswer(200, {"stored": len(events)}, frames=frames if bool(body["publish"]) else ())
 
     def _upstream(self, operation: str, body: JsonObject) -> StubAnswer:
         """upstream/<operationId> {"available"}: the service behind an operation is down (502) or back."""

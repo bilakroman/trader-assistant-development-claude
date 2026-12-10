@@ -291,3 +291,114 @@ describe('ChartState, rewind and source', () => {
     expect(state.view().source?.source).toBe('histdata');
   });
 });
+
+describe('ChartState, events of every timeframe and marker actions', () => {
+  const timed = (id: string, sequence: number, timeframe: string, time: string): StrategyEvent =>
+    new StrategyEvent(
+      Fixtures.event({
+        event_id: id,
+        run_id: RUN_A,
+        sequence,
+        event_time: time,
+        content: { text: id },
+        details: { instrument: 'EURUSD', timeframe },
+      }),
+    );
+
+  const action = (
+    id: string,
+    sequence: number,
+    markerAction: string,
+    markerId: string,
+    time: string,
+  ): StrategyEvent =>
+    new StrategyEvent(
+      Fixtures.event({
+        event_id: id,
+        run_id: RUN_A,
+        sequence,
+        event_time: time,
+        content: { text: id },
+        details: {
+          instrument: 'EURUSD',
+          timeframe: 'H1',
+          marker_action: markerAction,
+          marker_id: markerId,
+        },
+      }),
+    );
+
+  it('draws the events of the run whatever their timeframe, each labelled with its own', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+
+    state.applyEvents([
+      timed('m5', 1, 'M5', '2026-01-05T00:10:00Z'),
+      timed('h1', 2, 'H1', '2026-01-05T00:10:00Z'),
+      timed('m3', 3, 'M3', '2026-01-05T00:15:00Z'),
+    ]);
+
+    expect(state.view().snapshot.markerLabels()).toBe('m5 (M5),h1 (H1),m3 (M3)');
+  });
+
+  it('a reload (all events at once) and the live flow (one by one) give the same picture', () => {
+    const events = [
+      action('create-a', 1, 'create', 'a', '2026-01-05T00:10:00Z'),
+      action('create-b', 2, 'create', 'b', '2026-01-05T00:15:00Z'),
+      action('update-a', 3, 'update', 'a', '2026-01-05T00:40:00Z'),
+      action('hide-b', 4, 'hide', 'b', '2026-01-05T00:45:00Z'),
+      timed('plain', 5, 'M5', '2026-01-05T00:20:00Z'),
+    ];
+    const reloaded = setup();
+    reloaded.state.applyHistory(reloaded.history('M5'));
+    reloaded.state.applyRun(run());
+    reloaded.state.applyEvents(events);
+    const live = setup();
+    live.state.applyHistory(live.history('M5'));
+    live.state.applyRun(run());
+    for (const event of events) {
+      live.state.applyEvent(event);
+    }
+
+    expect(reloaded.state.view().snapshot.markerLabels()).toBe('update-a (H1),plain (M5)');
+    expect(live.state.view().snapshot.markerLabels()).toBe(
+      reloaded.state.view().snapshot.markerLabels(),
+    );
+    expect(live.state.view().snapshot.markerCandleTimes()).toBe(
+      reloaded.state.view().snapshot.markerCandleTimes(),
+    );
+  });
+
+  it('an update and a hide without a create are kept in the log and draw nothing', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+
+    state.applyEvents([
+      action('update-x', 1, 'update', 'x', '2026-01-05T00:10:00Z'),
+      action('hide-x', 2, 'hide', 'x', '2026-01-05T00:15:00Z'),
+    ]);
+
+    expect(state.view().snapshot.markerCount).toBe(0);
+  });
+
+  it('switching the chart timeframe keeps the markers in place', () => {
+    const { state, history } = setup();
+    state.applyHistory(history('M5'));
+    state.applyRun(run());
+    state.applyEvents([
+      action('create-a', 1, 'create', 'a', '2026-01-05T00:35:00Z'),
+      action('update-a', 2, 'update', 'a', '2026-01-05T01:00:00Z'),
+    ]);
+
+    state.selectTimeframe(Timeframe.M15);
+    state.applyHistory(history('M15'));
+
+    const snapshot = state.view().snapshot;
+    expect([snapshot.markerLabels(), snapshot.markerCandleTimes()]).toEqual([
+      'update-a (H1)',
+      '2026-01-05T00:30:00Z',
+    ]);
+  });
+});

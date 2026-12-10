@@ -200,6 +200,10 @@ class StubGateway:
                 return events
             after = int(following)
 
+    def custom_events(self, run_id: str, events: Sequence[JsonObject], publish: bool) -> None:
+        """Events the check built: stored for REST and, with publish, sent to the instrument's subscribers."""
+        self._client.control("run-custom-events", run_id, {"events": list(events), "publish": publish})
+
     def wait_events(self, run_id: str, count: int, timeout_s: float) -> list[JsonObject]:
         """Wait until the run has at least count stored events."""
         return Poller(POLL_S).until(

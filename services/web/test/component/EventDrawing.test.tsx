@@ -89,8 +89,12 @@ describe('Event drawing by type on every timeframe', () => {
       expect(page.text('marker-sides')).toBe(EXPECTED_SIDES);
       expect(page.text('marker-candle-times')).toBe(candleTimes[timeframe.name]);
       expect(page.text('marker-labels')).toBe(
+        'buy now (M5),sell now (M5),candle 15 (M5),the direction of H1 is long (M5),sell again (M5),something new (M5)',
+      );
+      expect(page.text('marker-texts')).toBe(
         'buy now,sell now,candle 15,the direction of H1 is long,sell again,something new',
       );
+      expect(page.text('marker-timeframes')).toBe('M5,M5,M5,M5,M5,M5');
       expect(page.attribute('chart', 'data-marker-count')).toBe('6');
     },
   );
@@ -122,12 +126,12 @@ describe('Event drawing by type on every timeframe', () => {
 
     expect(page.text('marker-tooltips')).toBe(
       [
-        'buy now, price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
-        'sell now, price: 1.08600',
-        'candle 15',
-        'the direction of H1 is long',
-        'sell again',
-        'something new',
+        'buy now (M5), price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
+        'sell now (M5), price: 1.08600',
+        'candle 15 (M5)',
+        'the direction of H1 is long (M5)',
+        'sell again (M5)',
+        'something new (M5)',
       ].join(' | '),
     );
   });
@@ -154,6 +158,76 @@ describe('Event drawing by type on every timeframe', () => {
 
     expect(page.text('marker-types')).toBe('BUY');
     expect(page.text('marker-sides')).toBe('below');
+  });
+});
+
+describe('Marker actions and timeframes of one run (contract set 1.4.0)', () => {
+  const ACTION_EVENTS: [number, string, string, Record<string, unknown>][] = [
+    [1, 'A', '2026-01-05T00:10:00Z', { timeframe: 'H1', marker_id: 'a', marker_action: 'create' }],
+    [2, 'B', '2026-01-05T00:15:00Z', { timeframe: 'M3', marker_id: 'b', marker_action: 'create' }],
+    [
+      3,
+      'A touched',
+      '2026-01-05T00:40:00Z',
+      { timeframe: 'H1', marker_id: 'a', marker_action: 'update' },
+    ],
+    [4, 'B', '2026-01-05T00:45:00Z', { timeframe: 'M3', marker_id: 'b', marker_action: 'hide' }],
+    [
+      5,
+      'ghost',
+      '2026-01-05T00:50:00Z',
+      { timeframe: 'M5', marker_id: 'x', marker_action: 'hide' },
+    ],
+    [6, 'plain', '2026-01-05T00:20:00Z', { timeframe: 'M5' }],
+  ];
+  const eventPayload = (sequence: number, text: string, time: string, details: object) => ({
+    event_id: `0b1f3f0e-5c27-5d0e-8f55-6d1d2d6d7b0${String(sequence)}`,
+    run_id: RUN,
+    strategy_id: 'market-structure',
+    sequence,
+    event_time: time,
+    type: 'MARKER',
+    content: { text },
+    details: { instrument: 'EURUSD', ...details },
+  });
+
+  it('after a reload: the update moves the text, the hidden marker is gone, timeframes are shown', async () => {
+    const page = new ScreenFixture();
+    page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
+    for (const [sequence, text, time, details] of ACTION_EVENTS) {
+      page.harness.gateway.addEvent({
+        run_id: RUN,
+        sequence,
+        type: 'MARKER',
+        event_time: time,
+        content: { text },
+        details: { instrument: 'EURUSD', ...details },
+      });
+    }
+    await page.open();
+    await page.harness.settle();
+
+    expect(page.text('marker-texts')).toBe('A touched,plain');
+    expect(page.text('marker-timeframes')).toBe('H1,M5');
+    expect(page.text('marker-labels')).toBe('A touched (H1),plain (M5)');
+    expect(page.text('marker-candle-times')).toBe('2026-01-05T00:10:00Z,2026-01-05T00:20:00Z');
+  });
+
+  it('live: the same events give the same picture as the reload', async () => {
+    const page = new ScreenFixture();
+    page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
+    await page.open();
+    await page.harness.settle();
+
+    for (const [sequence, text, time, details] of ACTION_EVENTS) {
+      await page.serverSends({
+        type: 'strategy_event',
+        payload: eventPayload(sequence, text, time, details),
+      });
+    }
+
+    expect(page.text('marker-labels')).toBe('A touched (H1),plain (M5)');
+    expect(page.text('marker-candle-times')).toBe('2026-01-05T00:10:00Z,2026-01-05T00:20:00Z');
   });
 });
 

@@ -98,6 +98,10 @@ STATE_SCRIPT = """
     return box.width > 0 && box.height > 0 && style.visibility !== "hidden" && style.display !== "none";
   };
   const list = (id) => (text(id) || "").split(",").map((p) => p.trim()).filter((p) => p !== "");
+  const positional = (id) => {
+    const value = text(id) || "";
+    return value === "" ? [] : value.split(",").map((p) => p.trim());
+  };
   const timeframeButtons = Array.from(document.querySelectorAll('[data-testid^="timeframe-"]')).map(
     (e) => e.getAttribute("data-testid").slice("timeframe-".length)
   ).filter((n) => /^[MH][0-9]+$/.test(n));
@@ -134,6 +138,8 @@ STATE_SCRIPT = """
     logoutVisible: visible("logout"),
     markerTypes: list("marker-types"),
     markerSides: list("marker-sides"),
+    markerTexts: positional("marker-texts"),
+    markerTimeframes: positional("marker-timeframes"),
     sourceLabel: text("source-label"),
     dataSource: attr("source-label", "data-source"),
     dataInstrument: attr("source-label", "data-instrument"),
@@ -178,6 +184,8 @@ class PageState:
     logout_visible: bool
     marker_types: tuple[str, ...] = ()
     marker_sides: tuple[str, ...] = ()
+    marker_texts: tuple[str, ...] = ()
+    marker_timeframes: tuple[str, ...] = ()
     source_label: str = ""
     data_source: str = ""
     data_instrument: str = ""
@@ -218,6 +226,8 @@ class PageState:
             logout_visible=bool(raw["logoutVisible"]),
             marker_types=tuple(raw.get("markerTypes", [])),
             marker_sides=tuple(raw.get("markerSides", [])),
+            marker_texts=tuple(raw.get("markerTexts", [])),
+            marker_timeframes=tuple(raw.get("markerTimeframes", [])),
             source_label=raw.get("sourceLabel") or "",
             data_source=raw.get("dataSource") or "",
             data_instrument=raw.get("dataInstrument") or "",

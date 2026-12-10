@@ -21,11 +21,13 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-01-1 | DONE: registry (`devstack/registry.py`, `make dev-leave`, AGENT/AGENT_PID), lint-tools 0, test-tools stack 112 (worker), real check in ta-dev passed (worker); deviations: a held dependency is refused too, dev-down refused while others hold (accepted: protects the bind mounts of the holder); lead swept a leftover probe waiter (KILL=1, finding 3) | task/T-I7-01-1 5c6cb34 local | merged with 01-2 into task/T-I7-01 9bc4341 (worktree ../ta-worktrees/T-I7-01); verifier T-I7-01-V running |
 | T-I7-01-V | PASS (lint-tools 0, test-tools stack 112 + load-monitor 77, real check ta-dev, sweep 0); PR #88 CI 48496098325 green, MERGED as d76361b; push CI 48496426479 green | task/T-I7-01 c1578c8 | merge after green |
 | T-I7-02-1 | DONE without code fix: the line is written; lost only by `docker logs` under gelf without a UDP listener (dev stack without observability) -> CR-T-I7-02-1 to the owner; test `integration/start_line_test.go`; lint/test/boundaries 0; sweep 0 | task/T-I7-02-1 b1db58d local | finding 4 (pre-existing integration failure) |
-| T-I7-03-2 | DONE (worker): `domain/market_structure/`, lint 0 (mypy 117 files), test 375 passed (99 new), boundaries 0, sweep 0; 12 readings reviewed 2026-12-10: vocabulary "Readings decided" (owner: MS-11 as module, equal price moves the minute, int markers of M5/M3 hidden with storage) | task/T-I7-03-2 5305506 local | resume RUNNING (Sonnet, 13:24): hide `int` markers of M5/M3 pairs leaving the storage (item 9) |
+| T-I7-03-2 | DONE (worker): `domain/market_structure/`, lint 0 (mypy 117 files), test 375 passed (99 new), boundaries 0, sweep 0; 12 readings reviewed 2026-12-10: vocabulary "Readings decided" (owner: MS-11 as module, equal price moves the minute, int markers of M5/M3 hidden with storage) | task/T-I7-03-2 5305506 local | resume DONE cc45d80: int markers hidden, lint 0, test 377, boundaries 0, sweep 0 (test asserts only that an int hide appears; exact ids by set 10 in 03-3) |
 | T-I7-03-1 | RUNNING (Opus, new worker 13:18), resume section in the brief, one set per commit | task/T-I7-03-1 | |
 | T-I7-04-1 | DONE: lint 0, test 359 passed, boundaries 0, integration 14 passed 2 skipped (outage phases), ta-test cleaned; no code change; sweep 0 (lead) | task/T-I7-04-1 0c2f3a9 pushed | verifier, then base of task/T-I7-04 with 03-2 |
 | T-I7-05-3 | PARTIAL (c3a23f3 pushed): AC-I7-12, 13, NC-I7-01 written, stub control, selftest 75/1 (known pin), lint 0; dev runs not started (finding 8) -> lead runs gateway+web (`/tmp/ta-i7/T-I7-05-3/result.txt`). Was: RUNNING (Sonnet, new worker 13:14): CR-T-I7-05-3-1 (stub cannot play marker actions) decided by the lead: option 1, write set + `tests/acceptance/stubs/**`, `acceptance/webset.py`, stub self-tests | task/T-I7-05-3 a29f1e6 | |
-| T-I7-02-3 | RUNNING (Sonnet, 13:14) | task/T-I7-02-3 | uses ta-dev via the registry |
+| T-I7-02-3 | DONE: log driver `local` for all 18 services in `deploy/compose.dev.yaml` (`!override`), dev-up preflight refuses another driver; lint-tools 0, test-tools 114; real check 148 s no gaps; compose.yaml unchanged; sweep 0. Trade-off: dev logs do not reach Loki (told the owner) | task/T-I7-02-3 e35a2b6 | merged with 02-1 into task/T-I7-02 322f539 |
+| T-I7-02-2 | RUNNING (Sonnet, 13:26) | task/T-I7-02-2 from task/T-I7-02 | |
+| T-I7-04-2 | RUNNING (Opus, 13:27) | task/T-I7-04-2 from task/T-I7-04 663ab25 (04-1 + 03-2) | |
 
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
@@ -33,7 +35,6 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
-Lead session 2 running. Opus workers: 04-1, 03-1 (limit 2). On reports: review, `make wait-sweep DIR=<worktree>`,
-verifier (Sonnet/Haiku), PR per task. After 04-1: resume 03-2 (Sonnet, item 9 of "Readings decided"), then
-merge 03-2 + 04-1 into `task/T-I7-04` for 04-2. 02-2 (Sonnet) after 02-3 (both touch market-data acceptance/dev
-stack? no: 02-2 is the set; start when usage allows). Owner: approve sets 1-6, 10 when 03-1 reports.
+Running: 03-1 (Opus), 04-2 (Opus), 02-2 (Sonnet), lead's dev runs of 05-3 (gateway, web; `/tmp/ta-i7/T-I7-05-3/result.txt`).
+Waiting: 04-3 (Opus, sets 7-9 + AC-I7-08) when an Opus slot frees (brief to write); verifiers 04-1 (+03-2), 05
+(after the dev runs), 02 (after 02-2); PRs task/T-I7-05, T-I7-02, T-I7-04. Owner: approve sets 1-6, 10 when 03-1 reports.

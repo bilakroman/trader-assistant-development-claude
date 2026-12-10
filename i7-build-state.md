@@ -28,12 +28,12 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. The monitors of the first lead
 | T-I7-05-3 | STOPPED at PAUSE: AC-I7-12 test committed (a29f1e6), `sets/gateway/test_c_timeframes.py` modified; its acceptance run of gateway was cut; lead removed the orphan stacks `ta-test-gateway` and `ta-test` (`make clean-test`) | task/T-I7-05-3 | resume: AC-I7-13, NC-I7-01, the dev runs |
 
 ## Open questions to the owner
-- CR-T-I7-02-1: TD-10 cause is the gelf driver of the dev stack without a listener; recommended: accept TD-10 by the test and AC-I7-01, record the dev-stack logging as debt.
+- CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
 - CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
-**Start development in a NEW lead session** (owner, 2026-12-10). Limits: at most 2 Opus workers at once; `make usage-check` before each start, > 50 % no new Opus, > 70 % finish only; start in steps; workers commit by step and ask early (`plans/briefs/_common-i7.md`, last section). Order on resume: 03-1 (Opus, resume the stopped agent or a new one with the common part re-read), 04-1 finish (Opus), 05-3 finish (Sonnet); review the 9 readings of 03-2 and tell the owner which are real ambiguities.
+**Start development in a NEW lead session** (owner, 2026-12-10). Limits: at most 2 Opus workers at once; `make usage-check` before each start, > 50 % no new Opus, > 70 % finish only; start in steps; workers commit by step and ask early (`plans/briefs/_common-i7.md`, last section). Order on resume: T-I7-02-3 (Sonnet, uses ta-dev through the registry) can start at once; 03-1 (Opus, resume the stopped agent or a new one with the common part re-read), 04-1 finish (Opus), 05-3 finish (Sonnet); review the 9 readings of 03-2 and tell the owner which are real ambiguities.
 
 PAUSED 2026-12-10 ~09:10 local: usage 90 % (5h window resets 13:00 CET). `make usage-wait-resume` in the background; on RESUME: `make usage-wait-stop` again, resume 04-1, 05-3, 03-1 (SendMessage keeps their context), review the readings of 03-2, wait for the owner's answers (CR-T-I7-00-1, CR-T-I7-02-1) before 02-2.
 

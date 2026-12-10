@@ -39,3 +39,34 @@ Produced by the part of the domain that keeps H1, M5, M3 together (storage MS-27
   minute of the erasing); a moving liquidity or candidate: `hide` of the old id + `create` of a new id at the new
   minute; `candidate_reset`: `hide`; levels of M5 and M3 that leave the storage (beyond the last 4 **closed** H1
   pairs): `hide`; H1 levels are never hidden.
+
+## Readings decided (2026-12-10; source: report of T-I7-03-2, "Deviations", items 1-12)
+The sets (T-I7-03-1, 04-3) and the module (T-I7-03-2) follow these. Items marked **owner** were asked and answered.
+1. Order of changes within one price: MS-15 fixing: `pair_closed`, `internal_fixed`, `pair_opened`, `candidate_reset`,
+   `external_moved`; trend break: `trend_break`, `pair_closed`, `internal_fixed`, `pair_opened`, `candidate_reset`
+   (if a candidate existed), `external_moved`; first trend: `trend_set`, `external_moved`, `internal_fixed`,
+   `pair_opened` (lead).
+2. Erasing within one price: `erase_kind_changed` first, then new erasings; highs before lows; nearest first (lead).
+3. **owner**: a price equal to the external or the candidate at a later minute moves its minute (`external_moved` /
+   `candidate_moved` with the same price; markers: hide + create); same price and minute: nothing. A touch of the
+   external fixes the candidate (MS-15).
+4. MS-12 origin: the current (unfixed) extremum when it is searched on that side, otherwise the last fixed level of
+   that side (lead).
+5. **owner**: MS-11 is the consequence of MS-5 + MS-9: a dip below the threshold changes nothing; a dip of the
+   threshold or more that extends the candle fixes, also inside a candle (as the prototype).
+6. MS-5 tie: equally far from `close` -> the high first; high = low -> one price (lead).
+7. ATR: simple mean of the last N true ranges (as the ATR of MetaTrader); TR with the previous close, the first candle
+   high - low; a candle is closed when a later candle's version arrives; ready after N closed candles; recomputed
+   only when a new candle opens; no markup (state, events) before ready, start at the first version of the candle at
+   whose open it became ready (lead).
+8. MS-8 finality: final when a new level of the **same** side is fixed (lead).
+9. Markers: `external_moved` = hide old ext + create new (also when it just became the final external of a closed
+   pair); same minute: no event. Former internals keep their markers. **owner**: the `int` markers of M5/M3 pairs
+   that leave the storage (MS-27, MS-41) are **hidden** with their levels. Role of an `int` id = direction of the
+   trend it is the internal of; `hide` carries the last text (lead).
+10. Storage boundary: earliest point (internal or external) of the last 4 closed H1 pairs, applied when an H1 pair
+    closes; M5/M3 drop levels (live and erased) earlier than it, levels absorbed by kept levels, closed pairs whose
+    internal is earlier (and hide their `int` markers, item 9). Fewer than 4 closed H1 pairs: nothing dropped (lead).
+11. Snapshot (MS-26): levels with marks, one trend marker `<TF>:trend:<minute of set or last break>:<dir>`, internals
+    of the kept pairs, current external and candidate; ids equal those of the live translation (lead).
+12. The minute of a version is a parameter; the module checks only that it is timezone-aware (lead).

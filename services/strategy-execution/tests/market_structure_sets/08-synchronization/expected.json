@@ -1,0 +1,4661 @@
+{
+ "set": "08-synchronization",
+ "late_versions": true,
+ "steps": [
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": null,
+    "M5": null,
+    "H1": null
+   },
+   "step": 1
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10005",
+     "low": "1.10000",
+     "close": "1.10005",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": null,
+    "H1": null
+   },
+   "step": 2
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10005",
+     "low": "1.10000",
+     "close": "1.10005",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": null
+   },
+   "step": 3
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10005",
+     "low": "1.10000",
+     "close": "1.10005",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 4
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 5
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10010",
+     "low": "1.10000",
+     "close": "1.10010",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 6
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10010",
+     "low": "1.10000",
+     "close": "1.10010",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T09:59",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 7
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:00",
+     "open": "1.10000",
+     "high": "1.10010",
+     "low": "1.10000",
+     "close": "1.10010",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 8
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:00",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 9
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10015",
+     "low": "1.10000",
+     "close": "1.10015",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:00",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 10
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10015",
+     "low": "1.10000",
+     "close": "1.10015",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:00"
+   },
+   "step": 11
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10015",
+     "low": "1.10000",
+     "close": "1.10015",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 12
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 13
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10020",
+     "low": "1.10000",
+     "close": "1.10020",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 14
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10020",
+     "low": "1.10000",
+     "close": "1.10020",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:00",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 15
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:01",
+     "open": "1.10000",
+     "high": "1.10020",
+     "low": "1.10000",
+     "close": "1.10020",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 16
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:01",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 17
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10025",
+     "low": "1.10000",
+     "close": "1.10025",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:01",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 18
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10025",
+     "low": "1.10000",
+     "close": "1.10025",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:01"
+   },
+   "step": 19
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10025",
+     "low": "1.10000",
+     "close": "1.10025",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 20
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 21
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10030",
+     "low": "1.10000",
+     "close": "1.10030",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 22
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10030",
+     "low": "1.10000",
+     "close": "1.10030",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:01",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 23
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:02",
+     "open": "1.10000",
+     "high": "1.10030",
+     "low": "1.10000",
+     "close": "1.10030",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 24
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:02",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 25
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10030",
+     "high": "1.10035",
+     "low": "1.10030",
+     "close": "1.10035",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:02",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 26
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10000",
+     "high": "1.10035",
+     "low": "1.10000",
+     "close": "1.10035",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:02"
+   },
+   "step": 27
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10000",
+     "high": "1.10035",
+     "low": "1.10000",
+     "close": "1.10035",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 28
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 29
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10030",
+     "high": "1.10040",
+     "low": "1.10030",
+     "close": "1.10040",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 30
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10000",
+     "high": "1.10040",
+     "low": "1.10000",
+     "close": "1.10040",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:02",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 31
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:03",
+     "open": "1.10000",
+     "high": "1.10040",
+     "low": "1.10000",
+     "close": "1.10040",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 32
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:03",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 33
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10030",
+     "high": "1.10045",
+     "low": "1.10030",
+     "close": "1.10045",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:03",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 34
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10000",
+     "high": "1.10045",
+     "low": "1.10000",
+     "close": "1.10045",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:03"
+   },
+   "step": 35
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10000",
+     "high": "1.10045",
+     "low": "1.10000",
+     "close": "1.10045",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 36
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 37
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10030",
+     "high": "1.10050",
+     "low": "1.10030",
+     "close": "1.10050",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 38
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10000",
+     "high": "1.10050",
+     "low": "1.10000",
+     "close": "1.10050",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:03",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 39
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:04",
+     "open": "1.10000",
+     "high": "1.10050",
+     "low": "1.10000",
+     "close": "1.10050",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 40
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:04",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 41
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10030",
+     "high": "1.10055",
+     "low": "1.10030",
+     "close": "1.10055",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:04",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 42
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10050",
+     "high": "1.10055",
+     "low": "1.10050",
+     "close": "1.10055",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:04"
+   },
+   "step": 43
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10000",
+     "high": "1.10055",
+     "low": "1.10000",
+     "close": "1.10055",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 44
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 45
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:03",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10030",
+     "high": "1.10060",
+     "low": "1.10030",
+     "close": "1.10060",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 46
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10050",
+     "high": "1.10060",
+     "low": "1.10050",
+     "close": "1.10060",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:04",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 47
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:05",
+     "open": "1.10000",
+     "high": "1.10060",
+     "low": "1.10000",
+     "close": "1.10060",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 48
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:05",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 49
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10060",
+     "high": "1.10065",
+     "low": "1.10060",
+     "close": "1.10065",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:05",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 50
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10050",
+     "high": "1.10065",
+     "low": "1.10050",
+     "close": "1.10065",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:05"
+   },
+   "step": 51
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10000",
+     "high": "1.10065",
+     "low": "1.10000",
+     "close": "1.10065",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 52
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 53
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10060",
+     "high": "1.10070",
+     "low": "1.10060",
+     "close": "1.10070",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 54
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10050",
+     "high": "1.10070",
+     "low": "1.10050",
+     "close": "1.10070",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:05",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 55
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:06",
+     "open": "1.10000",
+     "high": "1.10070",
+     "low": "1.10000",
+     "close": "1.10070",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 56
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:06",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 57
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10060",
+     "high": "1.10075",
+     "low": "1.10060",
+     "close": "1.10075",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:06",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 58
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10050",
+     "high": "1.10075",
+     "low": "1.10050",
+     "close": "1.10075",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:06"
+   },
+   "step": 59
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10000",
+     "high": "1.10075",
+     "low": "1.10000",
+     "close": "1.10075",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 60
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 61
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10060",
+     "high": "1.10080",
+     "low": "1.10060",
+     "close": "1.10080",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 62
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10050",
+     "high": "1.10080",
+     "low": "1.10050",
+     "close": "1.10080",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:06",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 63
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:07",
+     "open": "1.10000",
+     "high": "1.10080",
+     "low": "1.10000",
+     "close": "1.10080",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 64
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:07",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 65
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10060",
+     "high": "1.10085",
+     "low": "1.10060",
+     "close": "1.10085",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:07",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 66
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10050",
+     "high": "1.10085",
+     "low": "1.10050",
+     "close": "1.10085",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:07"
+   },
+   "step": 67
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10000",
+     "high": "1.10085",
+     "low": "1.10000",
+     "close": "1.10085",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 68
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 69
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:06",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10060",
+     "high": "1.10090",
+     "low": "1.10060",
+     "close": "1.10090",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 70
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10050",
+     "high": "1.10090",
+     "low": "1.10050",
+     "close": "1.10090",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:07",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 71
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:08",
+     "open": "1.10000",
+     "high": "1.10090",
+     "low": "1.10000",
+     "close": "1.10090",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 72
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:08",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 73
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10090",
+     "high": "1.10095",
+     "low": "1.10090",
+     "close": "1.10095",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:08",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 74
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10050",
+     "high": "1.10095",
+     "low": "1.10050",
+     "close": "1.10095",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:08"
+   },
+   "step": 75
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10000",
+     "high": "1.10095",
+     "low": "1.10000",
+     "close": "1.10095",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 76
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 77
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10090",
+     "high": "1.10100",
+     "low": "1.10090",
+     "close": "1.10100",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 78
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:05",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10050",
+     "high": "1.10100",
+     "low": "1.10050",
+     "close": "1.10100",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:08",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 79
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:09",
+     "open": "1.10000",
+     "high": "1.10100",
+     "low": "1.10000",
+     "close": "1.10100",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 80
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:09",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 81
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10090",
+     "high": "1.10105",
+     "low": "1.10090",
+     "close": "1.10105",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:09"
+   },
+   "step": 82
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10000",
+     "high": "1.10105",
+     "low": "1.10000",
+     "close": "1.10105",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:09",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 83
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10100",
+     "high": "1.10105",
+     "low": "1.10100",
+     "close": "1.10105",
+     "closed": false,
+     "origin": "restored"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 84
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10090",
+     "high": "1.10110",
+     "low": "1.10090",
+     "close": "1.10110",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 85
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10100",
+     "high": "1.10110",
+     "low": "1.10100",
+     "close": "1.10110",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:09",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 86
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:10",
+     "open": "1.10000",
+     "high": "1.10110",
+     "low": "1.10000",
+     "close": "1.10110",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 87
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:10",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 88
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10090",
+     "high": "1.10115",
+     "low": "1.10090",
+     "close": "1.10115",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:10",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 89
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10100",
+     "high": "1.10115",
+     "low": "1.10100",
+     "close": "1.10115",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:10"
+   },
+   "step": 90
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10000",
+     "high": "1.10115",
+     "low": "1.10000",
+     "close": "1.10115",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 91
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 92
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:09",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10090",
+     "high": "1.10120",
+     "low": "1.10090",
+     "close": "1.10120",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 93
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10100",
+     "high": "1.10120",
+     "low": "1.10100",
+     "close": "1.10120",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:10",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 94
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:11",
+     "open": "1.10000",
+     "high": "1.10120",
+     "low": "1.10000",
+     "close": "1.10120",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 95
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:11",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 96
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10120",
+     "high": "1.10125",
+     "low": "1.10120",
+     "close": "1.10125",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:11",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 97
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10100",
+     "high": "1.10125",
+     "low": "1.10100",
+     "close": "1.10125",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:11"
+   },
+   "step": 98
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10000",
+     "high": "1.10125",
+     "low": "1.10000",
+     "close": "1.10125",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 99
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 100
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10120",
+     "high": "1.10130",
+     "low": "1.10120",
+     "close": "1.10130",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 101
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10100",
+     "high": "1.10130",
+     "low": "1.10100",
+     "close": "1.10130",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:11",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 102
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:12",
+     "open": "1.10000",
+     "high": "1.10130",
+     "low": "1.10000",
+     "close": "1.10130",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 103
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:12",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 104
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10120",
+     "high": "1.10135",
+     "low": "1.10120",
+     "close": "1.10135",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:12",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 105
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10100",
+     "high": "1.10135",
+     "low": "1.10100",
+     "close": "1.10135",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:12"
+   },
+   "step": 106
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10000",
+     "high": "1.10135",
+     "low": "1.10000",
+     "close": "1.10135",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 107
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 108
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10120",
+     "high": "1.10140",
+     "low": "1.10120",
+     "close": "1.10140",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 109
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10100",
+     "high": "1.10140",
+     "low": "1.10100",
+     "close": "1.10140",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:12",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 110
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:13",
+     "open": "1.10000",
+     "high": "1.10140",
+     "low": "1.10000",
+     "close": "1.10140",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 111
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:13",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 112
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10120",
+     "high": "1.10145",
+     "low": "1.10120",
+     "close": "1.10145",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:13",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 113
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10100",
+     "high": "1.10145",
+     "low": "1.10100",
+     "close": "1.10145",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:13"
+   },
+   "step": 114
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10000",
+     "high": "1.10145",
+     "low": "1.10000",
+     "close": "1.10145",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 115
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 116
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:12",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10120",
+     "high": "1.10150",
+     "low": "1.10120",
+     "close": "1.10150",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 117
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:10",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10100",
+     "high": "1.10150",
+     "low": "1.10100",
+     "close": "1.10150",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:13",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 118
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:14",
+     "open": "1.10000",
+     "high": "1.10150",
+     "low": "1.10000",
+     "close": "1.10150",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 119
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [
+    {
+     "timeframe": "M1",
+     "start": "2026-01-12T10:15",
+     "end": "2026-01-12T10:16",
+     "reason": "candle did not arrive",
+     "time": "10:17:00.0",
+     "instrument": "EURUSD",
+     "result": "complete",
+     "warm_up": false
+    }
+   ],
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 120
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "note": "waits for the history answer",
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 121
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "note": "waits for the history answer",
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 122
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "note": "waits for the history answer",
+   "synchronized_moment": "2026-01-12T10:14",
+   "taken": {
+    "M3": "2026-01-12T10:14",
+    "M5": "2026-01-12T10:14",
+    "H1": "2026-01-12T10:14"
+   },
+   "step": 123
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:15",
+     "open": "1.10150",
+     "high": "1.10160",
+     "low": "1.10150",
+     "close": "1.10160",
+     "closed": false,
+     "origin": "restored"
+    },
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:15",
+     "open": "1.10150",
+     "high": "1.10160",
+     "low": "1.10150",
+     "close": "1.10160",
+     "closed": false,
+     "origin": "restored"
+    },
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:15",
+     "open": "1.10000",
+     "high": "1.10160",
+     "low": "1.10000",
+     "close": "1.10160",
+     "closed": false,
+     "origin": "restored"
+    },
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:16",
+     "open": "1.10150",
+     "high": "1.10170",
+     "low": "1.10150",
+     "close": "1.10170",
+     "closed": false,
+     "origin": "real"
+    },
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:16",
+     "open": "1.10150",
+     "high": "1.10170",
+     "low": "1.10150",
+     "close": "1.10170",
+     "closed": false,
+     "origin": "real"
+    },
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:16",
+     "open": "1.10000",
+     "high": "1.10170",
+     "low": "1.10000",
+     "close": "1.10170",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:16",
+    "M5": "2026-01-12T10:16",
+    "H1": "2026-01-12T10:16"
+   },
+   "step": 124
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:16",
+    "M5": "2026-01-12T10:16",
+    "H1": "2026-01-12T10:16"
+   },
+   "step": 125
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10150",
+     "high": "1.10175",
+     "low": "1.10150",
+     "close": "1.10175",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:16",
+    "H1": "2026-01-12T10:16"
+   },
+   "step": 126
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10150",
+     "high": "1.10175",
+     "low": "1.10150",
+     "close": "1.10175",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:16"
+   },
+   "step": 127
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10000",
+     "high": "1.10175",
+     "low": "1.10000",
+     "close": "1.10175",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 128
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 129
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10150",
+     "high": "1.10180",
+     "low": "1.10150",
+     "close": "1.10180",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 130
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10150",
+     "high": "1.10180",
+     "low": "1.10150",
+     "close": "1.10180",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:16",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 131
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:17",
+     "open": "1.10000",
+     "high": "1.10180",
+     "low": "1.10000",
+     "close": "1.10180",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 132
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:17",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 133
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10180",
+     "high": "1.10185",
+     "low": "1.10180",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:17",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 134
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10150",
+     "high": "1.10185",
+     "low": "1.10150",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:17"
+   },
+   "step": 135
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10000",
+     "high": "1.10185",
+     "low": "1.10000",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 136
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 137
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10180",
+     "high": "1.10190",
+     "low": "1.10180",
+     "close": "1.10190",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 138
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10150",
+     "high": "1.10190",
+     "low": "1.10150",
+     "close": "1.10190",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:17",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 139
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:18",
+     "open": "1.10000",
+     "high": "1.10190",
+     "low": "1.10000",
+     "close": "1.10190",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 140
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:18",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 141
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10180",
+     "high": "1.10195",
+     "low": "1.10180",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:18",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 142
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10150",
+     "high": "1.10195",
+     "low": "1.10150",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:18"
+   },
+   "step": 143
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10000",
+     "high": "1.10195",
+     "low": "1.10000",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 144
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 145
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10180",
+     "high": "1.10200",
+     "low": "1.10180",
+     "close": "1.10200",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 146
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:15",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10150",
+     "high": "1.10200",
+     "low": "1.10150",
+     "close": "1.10200",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:18",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 147
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:19",
+     "open": "1.10000",
+     "high": "1.10200",
+     "low": "1.10000",
+     "close": "1.10200",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 148
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:19",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 149
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10180",
+     "high": "1.10205",
+     "low": "1.10180",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:19",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 150
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10200",
+     "high": "1.10205",
+     "low": "1.10200",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:19"
+   },
+   "step": 151
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10000",
+     "high": "1.10205",
+     "low": "1.10000",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 152
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 153
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:18",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10180",
+     "high": "1.10210",
+     "low": "1.10180",
+     "close": "1.10210",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 154
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10200",
+     "high": "1.10210",
+     "low": "1.10200",
+     "close": "1.10210",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:19",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 155
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:20",
+     "open": "1.10000",
+     "high": "1.10210",
+     "low": "1.10000",
+     "close": "1.10210",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 156
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:20",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 157
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10210",
+     "high": "1.10215",
+     "low": "1.10210",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:20",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 158
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10200",
+     "high": "1.10215",
+     "low": "1.10200",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:20"
+   },
+   "step": 159
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10000",
+     "high": "1.10215",
+     "low": "1.10000",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 160
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 161
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10210",
+     "high": "1.10220",
+     "low": "1.10210",
+     "close": "1.10220",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 162
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10200",
+     "high": "1.10220",
+     "low": "1.10200",
+     "close": "1.10220",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:20",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 163
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:21",
+     "open": "1.10000",
+     "high": "1.10220",
+     "low": "1.10000",
+     "close": "1.10220",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 164
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:21",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 165
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10210",
+     "high": "1.10225",
+     "low": "1.10210",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:21",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 166
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10200",
+     "high": "1.10225",
+     "low": "1.10200",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:21"
+   },
+   "step": 167
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10000",
+     "high": "1.10225",
+     "low": "1.10000",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 168
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 169
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10210",
+     "high": "1.10230",
+     "low": "1.10210",
+     "close": "1.10230",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 170
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10200",
+     "high": "1.10230",
+     "low": "1.10200",
+     "close": "1.10230",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:21",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 171
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:22",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10230",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 172
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:22",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 173
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10210",
+     "high": "1.10230",
+     "low": "1.10210",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:22",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 174
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10200",
+     "high": "1.10230",
+     "low": "1.10200",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:22"
+   },
+   "step": 175
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10225",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 176
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 177
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:21",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10210",
+     "high": "1.10230",
+     "low": "1.10210",
+     "close": "1.10220",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 178
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10200",
+     "high": "1.10230",
+     "low": "1.10200",
+     "close": "1.10220",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:22",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 179
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:23",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10220",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 180
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:23",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 181
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10215",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:23",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 182
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10200",
+     "high": "1.10230",
+     "low": "1.10200",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:23"
+   },
+   "step": 183
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10215",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 184
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 185
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10210",
+     "close": "1.10210",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 186
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:20",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10200",
+     "high": "1.10230",
+     "low": "1.10200",
+     "close": "1.10210",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:23",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 187
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:24",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10210",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 188
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:24",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 189
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10205",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:24",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 190
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10205",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:24"
+   },
+   "step": 191
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10205",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 192
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 193
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10200",
+     "close": "1.10200",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [
+    {
+     "timeframe": "M3",
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.10230",
+     "minute": "2026-01-12T10:22"
+    }
+   ],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 194
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10200",
+     "close": "1.10200",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [
+    {
+     "timeframe": "M5",
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.10230",
+     "minute": "2026-01-12T10:22"
+    }
+   ],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:24",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 195
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:25",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10200",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 196
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:25",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 197
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10195",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:25",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 198
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10195",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:25"
+   },
+   "step": 199
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10195",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 200
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 201
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:24",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10220",
+     "high": "1.10220",
+     "low": "1.10190",
+     "close": "1.10190",
+     "closed": true,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 202
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10190",
+     "close": "1.10190",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:25",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 203
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:26",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10190",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 204
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:26",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 205
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:27",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10190",
+     "high": "1.10190",
+     "low": "1.10185",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:26",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 206
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10185",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:26"
+   },
+   "step": 207
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10185",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:27",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:27"
+   },
+   "step": 208
+  },
+  {
+   "feeds": [],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:27"
+   },
+   "step": 209
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M3",
+     "open_time": "2026-01-12T10:27",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10190",
+     "high": "1.10190",
+     "low": "1.10180",
+     "close": "1.10180",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:27"
+   },
+   "step": 210
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "M5",
+     "open_time": "2026-01-12T10:25",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10210",
+     "high": "1.10210",
+     "low": "1.10180",
+     "close": "1.10180",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:26",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:27"
+   },
+   "step": 211
+  },
+  {
+   "feeds": [
+    {
+     "timeframe": "H1",
+     "open_time": "2026-01-12T10:00",
+     "minute": "2026-01-12T10:27",
+     "open": "1.10000",
+     "high": "1.10230",
+     "low": "1.10000",
+     "close": "1.10180",
+     "closed": false,
+     "origin": "real"
+    }
+   ],
+   "changes": [],
+   "requests": [],
+   "synchronized_moment": "2026-01-12T10:27",
+   "taken": {
+    "M3": "2026-01-12T10:27",
+    "M5": "2026-01-12T10:27",
+    "H1": "2026-01-12T10:27"
+   },
+   "step": 212
+  }
+ ],
+ "completeness": {
+  "2026-01-12T10:00": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:01": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:02": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:03": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:04": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:05": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:06": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:07": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:08": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:09": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:10": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:11": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:12": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:13": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:14": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:15": {
+   "M3": "restored",
+   "M5": "restored",
+   "H1": "restored"
+  },
+  "2026-01-12T10:16": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:17": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:18": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:19": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:20": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:21": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:22": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:23": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:24": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:25": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:26": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  },
+  "2026-01-12T10:27": {
+   "M3": "real",
+   "M5": "real",
+   "H1": "real"
+  }
+ }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "06-original-scheme",
+  "title": "the original scheme of 126 candles as versions",
+  "checks": [
+    "MS-5 .. MS-18 on the scheme of levels-and-liquidity.md section 7 (126 candles, threshold 50)",
+    "MS-12: what changes after the initial internal liquidity at the first trend",
+    "MS-17: pairs stored explicitly",
+    "MS-8: kinds of erasing"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1"
+  ],
+  "source": "prototype/levels-and-liquidity.html (records/i7): the 126 candles t, open, high, low, close; price p of the scheme -> 1 + p / 10000",
+  "thresholds": {
+    "H1": {
+      "value": "0.00500",
+      "reason": "the threshold 50 of the original scheme (0.00500 after the scaling); it belongs to this scheme only (test-context.md); the mean true range of the scheme is about 40, so 50 is 1.25 x ATR, kept to compare with the original result"
+    }
+  },
+  "digits": 5,
+  "steps": 252,
+  "changes": 123
+}

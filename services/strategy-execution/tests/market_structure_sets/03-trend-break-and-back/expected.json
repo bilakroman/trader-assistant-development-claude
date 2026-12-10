@@ -1,0 +1,1517 @@
+{
+ "set": "03-trend-break-and-back",
+ "steps": [
+  {
+   "step": 1,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 2,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 3,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 4,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 5,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 6,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 7,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 8,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 9,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 10,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 11,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 12,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 13,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 14,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08800",
+     "minute": "2026-01-12T02:00"
+    }
+   ]
+  },
+  {
+   "step": 15,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 16,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 17,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 18,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 19,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 20,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 21,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 22,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 23,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 24,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-12T04:39"
+    }
+   ]
+  },
+  {
+   "step": 25,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 26,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 27,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 28,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 29,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 30,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 31,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 32,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 33,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 34,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08750",
+     "minute": "2026-01-12T07:00"
+    }
+   ]
+  },
+  {
+   "step": 35,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 36,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 37,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 38,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-12T04:39",
+     "kind": "touch"
+    },
+    {
+     "change": "trend_set",
+     "direction": "down"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08400",
+     "minute": "2026-01-12T09:20"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08750",
+     "minute": "2026-01-12T07:00"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08750",
+     "internal_minute": "2026-01-12T07:00"
+    }
+   ]
+  },
+  {
+   "step": 39,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "erase_kind_changed",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-12T04:39",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08380",
+     "minute": "2026-01-12T09:39"
+    }
+   ]
+  },
+  {
+   "step": 40,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08330",
+     "minute": "2026-01-12T09:59"
+    }
+   ]
+  },
+  {
+   "step": 41,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08330",
+     "minute": "2026-01-12T10:00"
+    }
+   ]
+  },
+  {
+   "step": 42,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08300",
+     "minute": "2026-01-12T10:20"
+    }
+   ]
+  },
+  {
+   "step": 43,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 44,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 45,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 46,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 47,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08300",
+     "minute": "2026-01-12T10:20"
+    }
+   ]
+  },
+  {
+   "step": 48,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 49,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 50,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 51,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 52,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 53,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 54,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08550",
+     "minute": "2026-01-12T12:00"
+    }
+   ]
+  },
+  {
+   "step": 55,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 56,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08300",
+     "minute": "2026-01-12T10:20",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08270",
+     "minute": "2026-01-12T13:59"
+    }
+   ]
+  },
+  {
+   "step": 57,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08270",
+     "minute": "2026-01-12T14:00"
+    }
+   ]
+  },
+  {
+   "step": 58,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08220",
+     "minute": "2026-01-12T14:20"
+    }
+   ]
+  },
+  {
+   "step": 59,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08170",
+     "minute": "2026-01-12T14:39"
+    }
+   ]
+  },
+  {
+   "step": 60,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08150",
+     "minute": "2026-01-12T14:59"
+    }
+   ]
+  },
+  {
+   "step": 61,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08150",
+     "minute": "2026-01-12T15:00"
+    }
+   ]
+  },
+  {
+   "step": 62,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 63,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 64,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 65,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 66,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08150",
+     "minute": "2026-01-12T15:00"
+    }
+   ]
+  },
+  {
+   "step": 67,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 68,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 69,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 70,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 71,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08550",
+     "minute": "2026-01-12T12:00",
+     "kind": "touch"
+    },
+    {
+     "change": "candidate_moved",
+     "price": "1.08550",
+     "minute": "2026-01-12T17:39"
+    }
+   ]
+  },
+  {
+   "step": 72,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "erase_kind_changed",
+     "side": "high",
+     "price": "1.08550",
+     "minute": "2026-01-12T12:00",
+     "kind": "cross"
+    },
+    {
+     "change": "candidate_moved",
+     "price": "1.08580",
+     "minute": "2026-01-12T17:59"
+    }
+   ]
+  },
+  {
+   "step": 73,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "candidate_moved",
+     "price": "1.08580",
+     "minute": "2026-01-12T18:00"
+    }
+   ]
+  },
+  {
+   "step": 74,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "candidate_moved",
+     "price": "1.08620",
+     "minute": "2026-01-12T18:20"
+    }
+   ]
+  },
+  {
+   "step": 75,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 76,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 77,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 78,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 79,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-12T18:20"
+    }
+   ]
+  },
+  {
+   "step": 80,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 81,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 82,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 83,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 84,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 85,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 86,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 87,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08150",
+     "minute": "2026-01-12T15:00",
+     "kind": "touch"
+    },
+    {
+     "change": "pair_closed",
+     "internal": "1.08750",
+     "external": "1.08150",
+     "internal_minute": "2026-01-12T07:00",
+     "external_minute": "2026-01-12T15:00"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08620",
+     "minute": "2026-01-12T18:20"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08620",
+     "internal_minute": "2026-01-12T18:20"
+    },
+    {
+     "change": "candidate_reset"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08150",
+     "minute": "2026-01-12T21:39"
+    }
+   ]
+  },
+  {
+   "step": 88,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "erase_kind_changed",
+     "side": "low",
+     "price": "1.08150",
+     "minute": "2026-01-12T15:00",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08100",
+     "minute": "2026-01-12T21:59"
+    }
+   ]
+  },
+  {
+   "step": 89,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08100",
+     "minute": "2026-01-12T22:00"
+    }
+   ]
+  },
+  {
+   "step": 90,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 91,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 92,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 93,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 94,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08100",
+     "minute": "2026-01-12T22:00"
+    }
+   ]
+  },
+  {
+   "step": 95,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 96,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 97,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 98,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 99,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 100,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 101,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 102,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 103,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-12T18:20",
+     "kind": "touch"
+    },
+    {
+     "change": "candidate_moved",
+     "price": "1.08620",
+     "minute": "2026-01-13T01:39"
+    }
+   ]
+  },
+  {
+   "step": 104,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 105,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 106,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 107,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 108,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-13T01:39"
+    }
+   ]
+  },
+  {
+   "step": 109,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 110,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 111,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 112,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 113,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 114,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 115,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-13T03:20"
+    }
+   ]
+  },
+  {
+   "step": 116,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-13T01:39",
+     "kind": "cross"
+    },
+    {
+     "change": "trend_break",
+     "direction": "up"
+    },
+    {
+     "change": "pair_closed",
+     "internal": "1.08620",
+     "external": "1.08100",
+     "internal_minute": "2026-01-12T18:20",
+     "external_minute": "2026-01-12T22:00"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08100",
+     "minute": "2026-01-12T22:00"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08100",
+     "internal_minute": "2026-01-12T22:00"
+    },
+    {
+     "change": "candidate_reset"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08650",
+     "minute": "2026-01-13T04:59"
+    }
+   ]
+  },
+  {
+   "step": 117,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08650",
+     "minute": "2026-01-13T05:00"
+    }
+   ]
+  },
+  {
+   "step": 118,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08660",
+     "minute": "2026-01-13T05:20"
+    }
+   ]
+  },
+  {
+   "step": 119,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08710",
+     "minute": "2026-01-13T05:39"
+    }
+   ]
+  },
+  {
+   "step": 120,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08750",
+     "minute": "2026-01-12T07:00",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08760",
+     "minute": "2026-01-13T05:59"
+    }
+   ]
+  },
+  {
+   "step": 121,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08760",
+     "minute": "2026-01-13T06:00"
+    }
+   ]
+  },
+  {
+   "step": 122,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08800",
+     "minute": "2026-01-12T02:00",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08810",
+     "minute": "2026-01-13T06:20"
+    }
+   ]
+  },
+  {
+   "step": 123,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08860",
+     "minute": "2026-01-13T06:39"
+    }
+   ]
+  },
+  {
+   "step": 124,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08900",
+     "minute": "2026-01-13T06:59"
+    }
+   ]
+  },
+  {
+   "step": 125,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "external_moved",
+     "price": "1.08900",
+     "minute": "2026-01-13T07:00"
+    }
+   ]
+  },
+  {
+   "step": 126,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 127,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 128,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 129,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 130,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08900",
+     "minute": "2026-01-13T07:00"
+    }
+   ]
+  },
+  {
+   "step": 131,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 132,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 133,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 134,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 135,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 136,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 137,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 138,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-13T03:20",
+     "kind": "touch"
+    },
+    {
+     "change": "candidate_moved",
+     "price": "1.08400",
+     "minute": "2026-01-13T10:20"
+    }
+   ]
+  },
+  {
+   "step": 139,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "erase_kind_changed",
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-13T03:20",
+     "kind": "cross"
+    },
+    {
+     "change": "candidate_moved",
+     "price": "1.08380",
+     "minute": "2026-01-13T10:39"
+    }
+   ]
+  },
+  {
+   "step": 140,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 141,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 142,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 143,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 144,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "low",
+     "price": "1.08380",
+     "minute": "2026-01-13T10:39"
+    }
+   ]
+  },
+  {
+   "step": 145,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 146,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 147,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 148,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 149,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 150,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 151,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 152,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 153,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 154,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "high",
+     "price": "1.08900",
+     "minute": "2026-01-13T07:00",
+     "kind": "touch"
+    },
+    {
+     "change": "pair_closed",
+     "internal": "1.08100",
+     "external": "1.08900",
+     "internal_minute": "2026-01-12T22:00",
+     "external_minute": "2026-01-13T07:00"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08380",
+     "minute": "2026-01-13T10:39"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08380",
+     "internal_minute": "2026-01-13T10:39"
+    },
+    {
+     "change": "candidate_reset"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08900",
+     "minute": "2026-01-13T14:20"
+    }
+   ]
+  },
+  {
+   "step": 155,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "erase_kind_changed",
+     "side": "high",
+     "price": "1.08900",
+     "minute": "2026-01-13T07:00",
+     "kind": "cross"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08950",
+     "minute": "2026-01-13T14:39"
+    }
+   ]
+  },
+  {
+   "step": 156,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 157,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 158,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 159,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 160,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_fixed",
+     "side": "high",
+     "price": "1.08950",
+     "minute": "2026-01-13T14:39"
+    }
+   ]
+  },
+  {
+   "step": 161,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 162,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 163,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 164,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 165,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 166,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 167,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 168,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 169,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 170,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 171,
+   "timeframe": "H1",
+   "changes": [
+    {
+     "change": "level_erased",
+     "side": "low",
+     "price": "1.08380",
+     "minute": "2026-01-13T10:39",
+     "kind": "cross"
+    },
+    {
+     "change": "trend_break",
+     "direction": "down"
+    },
+    {
+     "change": "pair_closed",
+     "internal": "1.08380",
+     "external": "1.08950",
+     "internal_minute": "2026-01-13T10:39",
+     "external_minute": "2026-01-13T14:39"
+    },
+    {
+     "change": "internal_fixed",
+     "price": "1.08950",
+     "minute": "2026-01-13T14:39"
+    },
+    {
+     "change": "pair_opened",
+     "internal": "1.08950",
+     "internal_minute": "2026-01-13T14:39"
+    },
+    {
+     "change": "external_moved",
+     "price": "1.08370",
+     "minute": "2026-01-13T18:39"
+    }
+   ]
+  },
+  {
+   "step": 172,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 173,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 174,
+   "timeframe": "H1",
+   "changes": []
+  },
+  {
+   "step": 175,
+   "timeframe": "H1",
+   "changes": []
+  }
+ ],
+ "final": {
+  "H1": {
+   "live_highs": [
+    {
+     "price": "1.08950",
+     "minute": "2026-01-13T14:39"
+    }
+   ],
+   "live_lows": [
+    {
+     "price": "1.08100",
+     "minute": "2026-01-12T22:00"
+    }
+   ],
+   "erased": [
+    {
+     "side": "high",
+     "price": "1.08800",
+     "minute": "2026-01-12T02:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-12T04:39",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.08750",
+     "minute": "2026-01-12T07:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08300",
+     "minute": "2026-01-12T10:20",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.08550",
+     "minute": "2026-01-12T12:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08150",
+     "minute": "2026-01-12T15:00",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-12T18:20",
+     "kind": "touch"
+    },
+    {
+     "side": "high",
+     "price": "1.08620",
+     "minute": "2026-01-13T01:39",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08400",
+     "minute": "2026-01-13T03:20",
+     "kind": "cross"
+    },
+    {
+     "side": "high",
+     "price": "1.08900",
+     "minute": "2026-01-13T07:00",
+     "kind": "cross"
+    },
+    {
+     "side": "low",
+     "price": "1.08380",
+     "minute": "2026-01-13T10:39",
+     "kind": "cross"
+    }
+   ],
+   "trend": "down",
+   "external": {
+    "price": "1.08370",
+    "minute": "2026-01-13T18:39"
+   },
+   "internal": {
+    "price": "1.08950",
+    "minute": "2026-01-13T14:39"
+   },
+   "candidate": null,
+   "pairs": [
+    {
+     "internal": "1.08750",
+     "internal_minute": "2026-01-12T07:00",
+     "external": "1.08150",
+     "external_minute": "2026-01-12T15:00",
+     "closed": true
+    },
+    {
+     "internal": "1.08620",
+     "internal_minute": "2026-01-12T18:20",
+     "external": "1.08100",
+     "external_minute": "2026-01-12T22:00",
+     "closed": true
+    },
+    {
+     "internal": "1.08100",
+     "internal_minute": "2026-01-12T22:00",
+     "external": "1.08900",
+     "external_minute": "2026-01-13T07:00",
+     "closed": true
+    },
+    {
+     "internal": "1.08380",
+     "internal_minute": "2026-01-13T10:39",
+     "external": "1.08950",
+     "external_minute": "2026-01-13T14:39",
+     "closed": true
+    },
+    {
+     "internal": "1.08950",
+     "internal_minute": "2026-01-13T14:39",
+     "external": null,
+     "external_minute": null,
+     "closed": false
+    }
+   ]
+  }
+ }
+}

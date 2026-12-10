@@ -28,8 +28,8 @@ class StructureRun(LiveSupervision):
       arrives; at that moment the due versions without a real one are rebuilt from M1 (MS-32).
     - A jump of the M1 sequence by more than one is a loss in the stream: the lost M1 range is requested
       from the history, and everything after it waits for the answer.
-    - Drafts are released only up to the synchronized moment: no state past a version that is not yet
-      resolved, or past a loss that is not yet recovered (MS-31).
+    - Drafts are released only up to the synchronized moment, by the minute of the version that produced
+      them: no state past a version that is not yet resolved, or past a loss not yet recovered (MS-31).
     """
 
     def __init__(
@@ -53,7 +53,7 @@ class StructureRun(LiveSupervision):
         self._deferred: Candle | None = None
         self._queued: list[Candle] = []
         self._requests: list[HistoryRequest] = []
-        self._pending: list[EventDraft] = []
+        self._pending: list[tuple[datetime, EventDraft]] = []
         self._instrument = ""
 
     def on_version(self, candle: Candle) -> list[EventDraft]:
@@ -190,7 +190,9 @@ class StructureRun(LiveSupervision):
     def _apply(self, feeds: tuple[VersionFeed, ...] | list[VersionFeed]) -> None:
         for feed in feeds:
             update = self._structure.on_version(feed.candle, feed.minute)
-            self._pending.extend(self._drafts.draft(marker, self._instrument) for marker in update.markers)
+            self._pending.extend(
+                (feed.minute, self._drafts.draft(marker, self._instrument)) for marker in update.markers
+            )
 
     def _horizon(self) -> datetime | None:
         bounds = [
@@ -206,9 +208,6 @@ class StructureRun(LiveSupervision):
 
     def _release(self) -> list[EventDraft]:
         bound = self._horizon()
-        if bound is None:
-            released, self._pending = self._pending, []
-            return released
-        released = [draft for draft in self._pending if draft.event_time < bound]
-        self._pending = [draft for draft in self._pending if draft.event_time >= bound]
+        released = [draft for minute, draft in self._pending if bound is None or minute < bound]
+        self._pending = [(minute, draft) for minute, draft in self._pending if bound is not None and minute >= bound]
         return released

@@ -1,7 +1,7 @@
 """AC-I7-01 (TD-10): the log of the started market-data container holds the line `service started`.
 
-The set's containers use the local log driver (sets/common/compose.service-set.yaml), which loses no line; the gelf
-driver of the dev stack does when nothing listens, which is why the check lives here. The host operation
+The set's containers use the local log driver (sets/common/compose.service-set.yaml), which loses no line; the
+gelf driver of the dev stack does when nothing listens, which is why the check lives here. The host operation
 `market-data-log` (sets/market-data/ops.sh) saves `docker logs` of the container as a fact.
 """
 
@@ -65,12 +65,12 @@ class ContainerLog:
 def test_AC_I7_01_market_data_logs_service_started(
     bridge: HostBridge, host_facts: HostFacts, market_host: MarketDataHost
 ) -> None:
-    """After a restart the new part of the log has one `service started` line, level info, before any request line.
+    """After a restart the new part of the log has one start line (level info), before any request.
 
-    The log of a container keeps every start, so the lines written by this restart are the ones after the lines
-    read before it. The first request is the first line with method, path and status; health and metrics requests
-    are not logged above debug, so the readiness wait of the restart adds no such line. The start line must come
-    before it (and, as the service logs nothing about a request before it listens, before any served request).
+    The log of a container keeps every start, so the lines written by this restart are the ones after the
+    lines read before it. The first request is the first line with method, path and status; health and metrics
+    requests are not logged above debug, so the readiness wait of the restart adds no such line. The start
+    line must come before it (the service logs no request before it listens).
     """
     log = ContainerLog(bridge, host_facts)
     before = log.lines("start-line-before")
@@ -79,7 +79,9 @@ def test_AC_I7_01_market_data_logs_service_started(
     new = log.lines("start-line-after")[len(before) :]
 
     starts = [line for line in new if line.is_start()]
-    assert len(starts) == 1, f"expected one '{START_MESSAGE}' line after the restart, got {len(starts)}: {new}"
+    assert len(starts) == 1, (
+        f"expected one '{START_MESSAGE}' line after the restart, got {len(starts)}: {new}"
+    )
     fields = starts[0].fields()
     assert fields.get("level") == INFO_LEVEL, f"the start line is not at level info: {starts[0].text}"
     assert fields.get("service") == "market-data", f"the start line names another service: {starts[0].text}"

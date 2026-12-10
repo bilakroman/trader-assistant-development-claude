@@ -33,6 +33,8 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 | T-I7-02-V | PASS (selftest 76, market-data dev 29 PASS, compose.yaml unchanged) ac26436 | task/T-I7-02-2 | next: merge into task/T-I7-02, PR |
 | T-I7-03-3 | DONE d8258f9 (not pushed): sets 1-6, 10 all pass at first run, no module fix; lint 0, test 592, boundaries 0 | task/T-I7-03-3 | lead: check the diff touches only the test + sets copy |
 
+| T-I7-05-3 | DONE 13dddc2 (not pushed): web dev run PASS (AC-I7-13, NC-I7-01), gateway dev run PASS after AC-I3-11 was moved to 1.4.0 routing (instrument only; deviation, lead-planned); finding 10 did not recur | task/T-I7-05-3 | verifier, then PR task/T-I7-05 |
+
 ## Open questions to the owner
 - CR-T-I7-02-1: DECIDED by the owner 2026-12-10: widen TD-10, fix the dev stack's logging now: brief T-I7-02-3 (Sonnet; deploy/compose.dev.yaml, deploy/dev/**, tools/stack/**; deploy/compose.yaml unchanged). `TestMarketDataHistoryStreamRulesAndRestart` -> technical debt (re-check and fix), not this iteration.
 - CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).

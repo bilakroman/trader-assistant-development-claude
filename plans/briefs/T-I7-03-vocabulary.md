@@ -70,3 +70,7 @@ The sets (T-I7-03-1, 04-3) and the module (T-I7-03-2) follow these. Items marked
 11. Snapshot (MS-26): levels with marks, one trend marker `<TF>:trend:<minute of set or last break>:<dir>`, internals
     of the kept pairs, current external and candidate; ids equal those of the live translation (lead).
 12. The minute of a version is a parameter; the module checks only that it is timezone-aware (lead).
+13. (T-I7-03-1 question, lead 2026-12-10) Item 10 "levels absorbed by kept levels" = the absorbed lists (MS-10
+    buffers) of kept levels lose their entries earlier than the boundary; no extra event (as the module does). The
+    minute of a `hide` = the minute of the version that causes it (MS-40). Trend and trend-break markers are never
+    hidden in the live translation.

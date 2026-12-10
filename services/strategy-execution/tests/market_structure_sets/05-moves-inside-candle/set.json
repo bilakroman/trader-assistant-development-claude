@@ -1,0 +1,23 @@
+{
+  "id": "05-moves-inside-candle",
+  "title": "moves inside a candle",
+  "checks": [
+    "MS-11: moves inside a candle are not a rollback (a dip that does not extend the candle is not a new price)",
+    "MS-5: one price when high = low; both sides in one version, the side farther from close first; repeated versions",
+    "MS-6, NC-I7-02: a version older than the current candle is dropped",
+    "reading 5: a dip of the threshold or more that extends the candle fixes"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1"
+  ],
+  "thresholds": {
+    "H1": {
+      "value": "0.00200",
+      "reason": "ATR(14) of the 14 quiet closed candles before the action (steps 1-56) = 0.00130; 1.5 x ATR = 0.00195, rounded to 0.00200 (MS-20, MS-21)"
+    }
+  },
+  "digits": 5,
+  "steps": 74,
+  "changes": 16
+}

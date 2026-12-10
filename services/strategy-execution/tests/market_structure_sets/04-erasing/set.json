@@ -1,0 +1,22 @@
+{
+  "id": "04-erasing",
+  "title": "erasing levels: touch, cross, final mark, new level afresh, gap",
+  "checks": [
+    "MS-7: erasing at price >= nearest high / <= nearest low, no tolerance; a gap erases several levels at one price, nearest first",
+    "MS-8: touch; touch -> cross when price goes further; the mark is final once a new level of the same side is fixed (reading 8); a new level erased later gets its kind afresh",
+    "MS-12, MS-13, MS-14, MS-15 as they follow from the erasings"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1"
+  ],
+  "thresholds": {
+    "H1": {
+      "value": "0.00200",
+      "reason": "ATR(14) of the last 14 closed H1 candles of the set = 0.00136 (mean true range of all 19 candles 0.00137); threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    }
+  },
+  "digits": 5,
+  "steps": 75,
+  "changes": 31
+}

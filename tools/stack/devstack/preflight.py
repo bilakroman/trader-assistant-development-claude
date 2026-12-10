@@ -1,4 +1,4 @@
-"""What `make dev-up` checks before it starts anything: memory and the secret files of the selection."""
+"""What `make dev-up` checks before it starts anything: memory, secrets and log driver of the selection."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -6,6 +6,9 @@ from typing import Any
 
 MIB = 1024 * 1024
 KIB = 1024
+# The driver of every dev container: gelf needs the listener of the observability; without it every second
+# line is lost from `docker logs` (CR-T-I7-02-1); deploy/compose.dev.yaml sets this driver for every service.
+DEV_LOG_DRIVER = "local"
 
 
 class PreflightError(ValueError):
@@ -19,6 +22,7 @@ class SelectedService:
     name: str
     memory_limit_bytes: int
     secret_files: tuple[Path, ...]
+    log_driver: str | None = None
 
 
 class ComposeSelection:
@@ -48,7 +52,8 @@ class ComposeSelection:
             raise PreflightError(f"service '{name}' has no memory limit in bytes (mem_limit={limit!r})")
         sources = [entry["source"] for entry in body.get("secrets") or []]
         files = tuple(secret_files[source] for source in sources if source in secret_files)
-        return SelectedService(name, int(str(limit)), files)
+        driver = (body.get("logging") or {}).get("driver")
+        return SelectedService(name, int(str(limit)), files, driver)
 
     def names(self) -> list[str]:
         """Return the service names, sorted."""
@@ -58,6 +63,10 @@ class ComposeSelection:
         """Return the sum of the memory limits, in MiB (rounded up)."""
         total = sum(service.memory_limit_bytes for service in self._services)
         return -(-total // MIB)
+
+    def services_without_log_driver(self, driver: str) -> list[str]:
+        """Return the names of the services whose log driver is not `driver`, sorted."""
+        return [service.name for service in self._services if service.log_driver != driver]
 
     def missing_secret_files(self) -> list[Path]:
         """Return the secret files that a selected service mounts and that do not exist, without repeats."""

@@ -71,6 +71,21 @@ of who holds which service container.
   holds a service (exit 1); when it runs, the registry is cleared.
 - **Look.** `make dev-status` first lists agent, service, time and pid.
 
+### Logs of `ta-dev`
+
+Every service of `ta-dev` logs with the Docker driver `local` (`deploy/compose.dev.yaml`, `logging: !override {driver: local}`
+for each service; `!override` is needed because Compose would otherwise merge the gelf options into it). The working
+stack uses `gelf` to the listener `alloy`; a partial `make dev-up SERVICES=...` starts no `alloy`, and with nothing
+listening Docker lost every second line (CR-T-I7-02-1).
+
+- **Where to read.** `docker logs ta-dev-<service>-1` (or `docker compose -p ta-dev logs <service>`) shows every line,
+  in a partial start and in the whole stack alike. `dev-up` refuses to start when a service of the selection has another
+  driver (a new service must be added to `deploy/compose.dev.yaml`).
+- **Loki and Grafana.** The dev logs do not reach Loki, also when the observability runs in `ta-dev`: its Grafana shows
+  metrics, not the dev logs. This is the price of complete `docker logs`; nothing is lost that `docker logs` shows.
+- **Other projects.** The dev port plan moves `GELF_PORT` to 19701, so even a gelf container of `ta-dev` could not send to
+  the listener of the working (12201) or a test stack; with `local` nothing is sent at all.
+
 ### Apply a change (`dev-apply/`)
 
 | Service | Script | What it does | Time (median) |

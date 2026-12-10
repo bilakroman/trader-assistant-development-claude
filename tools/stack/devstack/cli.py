@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TextIO
 
 from devstack.ports import HostPort, PortPlan, PortPlanError
-from devstack.preflight import ComposeSelection, MemInfo, MemoryBudget, PreflightError
+from devstack.preflight import DEV_LOG_DRIVER, ComposeSelection, MemInfo, MemoryBudget, PreflightError
 from devstack.registry import (
     ProcfsProbe,
     Registry,
@@ -196,7 +196,7 @@ class Application:
         self._stdout.flush()
         if not budget.fits(selection, memory):
             return self._over_budget(options.force)
-        return self._secrets(selection)
+        return self._secrets(selection) or self._log_driver(selection)
 
     def _over_budget(self, force: bool) -> int:
         message = "dev-up: the sum exceeds MemAvailable minus the margin"
@@ -213,4 +213,15 @@ class Application:
         print(f"dev-up: missing secret files: {', '.join(str(file) for file in missing)}", file=self._stderr)
         if any(file.name == APP_ACCOUNT_FILE for file in missing):
             print("dev-up: set the application account first: make dev-set-password", file=self._stderr)
+        return EXIT_ERROR
+
+    def _log_driver(self, selection: ComposeSelection) -> int:
+        wrong = selection.services_without_log_driver(DEV_LOG_DRIVER)
+        if not wrong:
+            return EXIT_OK
+        print(
+            f"dev-up: log driver of {', '.join(wrong)} is not '{DEV_LOG_DRIVER}' "
+            "(add the service to deploy/compose.dev.yaml: without a gelf listener docker logs loses lines)",
+            file=self._stderr,
+        )
         return EXIT_ERROR

@@ -102,7 +102,7 @@ Agent: lead, Claude Opus 5.5   Started: 2026-12-10   Branches: `integration/i7` 
 
 | Set | Approved (date) | Notes |
 | --- | --- | --- |
-| 1 .. 6, 10 | not yet | |
+| 1 .. 6, 10 | sent 2026-12-10 13:50, not yet approved | branch task/T-I7-03-1 f6d0869, `services/strategy-execution/tests/market_structure_sets/*/README.md` |
 | 7 .. 9 | not yet | |
 
 ## Order

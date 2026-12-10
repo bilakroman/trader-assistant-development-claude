@@ -606,3 +606,21 @@ def test_marker_drafts_carry_the_minute_timeframe_and_marker_fields() -> None:
     )
     assert (draft.details.instrument, draft.details.timeframe) == (INSTRUMENT, "M5")
     assert (draft.details.marker_id, draft.details.marker_action) == (marker.marker_id, MarkerAction.UPDATE)
+
+
+def test_open_versions_extend_per_candle_and_close_at_the_last_slot() -> None:
+    minutes = [m1(0, "1.0"), m1(1, "1.2"), m1(2, "0.9"), m1(3, "1.1")]
+
+    feeds = VersionBuilder().open_versions(M3, minutes)
+
+    assert [(feed.candle.open_time, feed.candle.high, feed.candle.low, feed.candle.is_closed) for feed in feeds] == [
+        (minute(0), D("1.0"), D("1.0"), False),
+        (minute(0), D("1.2"), D("1.0"), False),
+        (minute(0), D("1.2"), D("0.9"), True),
+        (minute(3), D("1.1"), D("1.1"), False),
+    ]
+    assert [feed.minute for feed in feeds] == [minute(index) for index in range(4)]
+
+
+def test_timeframe_versions_name_their_timeframe() -> None:
+    assert TimeframeVersions(H1, MinuteTape(), VersionBuilder(), True).timeframe is H1

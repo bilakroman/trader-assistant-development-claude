@@ -9,6 +9,7 @@ export type Channel = (typeof CHANNELS)[number];
 export type InstrumentChannel = Exclude<Channel, 'runs'>;
 
 const RUNS_CHANNEL: Channel = 'runs';
+const STRATEGY_EVENTS_CHANNEL: Channel = 'strategy_events';
 const SUBSCRIPTION_MEMBERS = ['channel', 'instrument', 'timeframe'];
 const RUNS_MEMBERS = ['channel'];
 
@@ -50,6 +51,11 @@ export class Subscription {
     return new Subscription(channel, instrument, timeframe);
   }
 
+  /** What an event of an instrument is published to: strategy_events are matched by instrument only. */
+  static eventsOf(instrument: Instrument): Subscription {
+    return new Subscription('strategy_events', instrument, undefined);
+  }
+
   static runs(): Subscription {
     return new Subscription(RUNS_CHANNEL, undefined, undefined);
   }
@@ -59,6 +65,19 @@ export class Subscription {
     return [this.channel, this.instrument?.code, this.timeframe?.code]
       .filter((part) => part !== undefined)
       .join(':');
+  }
+
+  /** True when a message published to `published` is delivered to this subscription. */
+  receives(published: Subscription): boolean {
+    return this.deliveryKey() === published.deliveryKey();
+  }
+
+  /** The key messages are matched by; strategy_events ignore the timeframe of the subscription. */
+  deliveryKey(): string {
+    if (this.channel === STRATEGY_EVENTS_CHANNEL) {
+      return [this.channel, this.instrument?.code].join(':');
+    }
+    return this.key();
   }
 
   toJSON(): { channel: string; instrument?: string; timeframe?: string } {

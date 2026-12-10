@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
 
@@ -112,12 +112,16 @@ class CurrentCandle:
             return
         if version.open_time < current.open_time:
             return
-        self._version = replace(
-            current,
-            high=max(current.high, version.high),
-            low=min(current.low, version.low),
-            close=version.close,
-            is_closed=current.is_closed or version.is_closed,
+        self._version = Candle(
+            current.instrument,
+            current.timeframe,
+            current.open_time,
+            current.open,
+            max(current.high, version.high),
+            min(current.low, version.low),
+            version.close,
+            current.is_closed or version.is_closed,
+            current.sequence,
         )
 
 
@@ -167,8 +171,14 @@ class TimeframeVersions:
         self._forget_old(m1.open_time)
 
     def take_history(self, version: Candle, minute: datetime) -> VersionFeed | None:
-        """Take a version that needs no expectation (warm-up); None when it is older than the current one."""
+        """Take a version that needs no expectation (warm-up, unmatched).
+
+        None when it is older than the current candle or neither extends it nor closes it: such a version
+        changes nothing in the markup (MS-5), so it is not fed.
+        """
         if self._current.is_older(version):
+            return None
+        if not version.is_closed and not self._current.extends(version):
             return None
         self._current.take(version)
         return VersionFeed(version, minute)

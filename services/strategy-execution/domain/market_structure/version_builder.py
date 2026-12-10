@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 
 from domain.candle import Candle
@@ -30,6 +30,10 @@ class VersionBuilder:
     is closed.
     """
 
+    def __init__(self) -> None:
+        """Start with no slots computed."""
+        self._slots: dict[Timeframe, TimeframeSlots] = {}
+
     def rebuilt(
         self, timeframe: Timeframe, base: Candle | None, minutes: Sequence[Candle], minute: datetime
     ) -> Candle | None:
@@ -39,7 +43,7 @@ class VersionBuilder:
         version of the same candle taken before (ignored when it is another candle). None when no M1
         candle of the candle is known up to `minute`: there is nothing to recover.
         """
-        slots = TimeframeSlots(timeframe)
+        slots = self._slots_of(timeframe)
         open_time = slots.open_of(minute)
         own = [candle for candle in minutes if open_time <= candle.open_time <= minute]
         if not own:
@@ -73,24 +77,42 @@ class VersionBuilder:
         """
         if closed.timeframe == Timeframe.M1:
             raise InvalidMarkupInputError("an M1 candle is not rebuilt from itself")
-        feeds = self.open_versions(Timeframe(closed.timeframe), minutes)
-        own = [feed for feed in feeds if feed.candle.open_time == closed.open_time]
-        if not own:
+        own = [candle for candle in minutes if candle.open_time >= closed.open_time]
+        feeds = self.open_versions(Timeframe(closed.timeframe), own, closing=False)
+        feeds = [feed for feed in feeds if feed.candle.open_time == closed.open_time]
+        if not feeds:
             return [VersionFeed(closed, closed.open_time)]
-        last_minute = own[-1].minute
-        return [
-            *(replace(feed, candle=replace(feed.candle, is_closed=False)) for feed in own[:-1]),
-            VersionFeed(closed, last_minute),
-        ]
+        return [*feeds[:-1], VersionFeed(closed, feeds[-1].minute)]
 
-    def open_versions(self, timeframe: Timeframe, minutes: Sequence[Candle]) -> list[VersionFeed]:
-        """Return one rebuilt version per M1 candle, oldest first, each extending the one before."""
+    def open_versions(
+        self, timeframe: Timeframe, minutes: Sequence[Candle], closing: bool = True
+    ) -> list[VersionFeed]:
+        """Return one rebuilt version per M1 candle, oldest first, each extending the one before.
+
+        With `closing` a version is closed when its last M1 slot is closed; without, every version is open.
+        """
+        slots = self._slots_of(timeframe)
         feeds: list[VersionFeed] = []
-        base: Candle | None = None
-        for index, candle in enumerate(minutes):
-            version = self.rebuilt(timeframe, base, minutes[index : index + 1], candle.open_time)
-            if version is None:
-                continue
-            feeds.append(VersionFeed(version, candle.open_time))
-            base = version
+        current: Candle | None = None
+        for candle in minutes:
+            open_time = slots.open_of(candle.open_time)
+            same = current is not None and current.open_time == open_time
+            current = Candle(
+                instrument=candle.instrument,
+                timeframe=timeframe.value,
+                open_time=open_time,
+                open=current.open if same and current is not None else candle.open,
+                high=max(current.high, candle.high) if same and current is not None else candle.high,
+                low=min(current.low, candle.low) if same and current is not None else candle.low,
+                close=candle.close,
+                is_closed=closing and candle.is_closed and candle.open_time == slots.last_minute(open_time),
+                sequence=RESTORED_SEQUENCE,
+            )
+            feeds.append(VersionFeed(current, candle.open_time))
         return feeds
+
+    def _slots_of(self, timeframe: Timeframe) -> TimeframeSlots:
+        slots = self._slots.get(timeframe)
+        if slots is None:
+            slots = self._slots[timeframe] = TimeframeSlots(timeframe)
+        return slots

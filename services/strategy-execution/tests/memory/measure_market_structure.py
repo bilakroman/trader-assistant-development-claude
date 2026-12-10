@@ -12,6 +12,7 @@ import random
 import sys
 import time
 import tracemalloc
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -124,9 +125,7 @@ class Measurement:
             for candle in (m1, *aggregator.after(m1)):
                 produced += PUBLISH_GAP
                 versions += 1
-                events += len(
-                    strategy.on_candle(Candle(**{**candle.__dict__, "produced_at": produced}), context)
-                )
+                events += len(strategy.on_candle(replace(candle, produced_at=produced), context))
         current, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
         print(
@@ -134,7 +133,8 @@ class Measurement:
             f"seconds={warmed - began:.1f} peak_mib={warm_up_peak / 2**20:.1f}"
         )
         print(
-            f"live: m1={len(self._live)} versions={versions} events={events} seconds={time.monotonic() - warmed:.1f}"
+            f"live: m1={len(self._live)} versions={versions} events={events} "
+            f"seconds={time.monotonic() - warmed:.1f}"
         )
         print(f"memory: current_mib={current / 2**20:.1f} peak_mib={peak / 2**20:.1f}")
 

@@ -41,4 +41,4 @@ fresh Opus worker continues it after the window resets (18:00 CET) from its plan
 continuation (Opus); verifier T-I7-02-V (Sonnet: selftest, dev market-data, lint/test/boundaries market-data,
 lint/test-tools) then PR task/T-I7-02; Sonnet for 05-3 (AC-I3-11 to 1.4.0, report update, rerun gateway alone,
 find what removes the image, finding 10) then verifier and PR task/T-I7-05; verifier 04-1+03-2 (on task/T-I7-04);
-04-3 (Opus, brief to write). Owner: approval of sets 1-6, 10.
+04-3 (Opus, brief to write). Owner APPROVED sets 1-6, 10 on 2026-12-10 (evening): T-I7-03-3 may start (Sonnet; owner: no Opus workers). Resumed 18:23 after reboot: collector pid 1585, monitors restarted; 04-2 continuation and 02-V started as Sonnet.

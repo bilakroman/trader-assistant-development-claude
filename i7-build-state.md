@@ -9,7 +9,7 @@ use the dev stack; 02-2 after 02-1 and CR-T-I7-00-1; owner approves sets 1-6, 10
 04-3 (sets 7-9, AC-I7-08); 05-3 after 05-1, 05-2; verifiers; T-I7-06.
 
 ## Background
-Collector `LOAD_TAG=i7` (pid 1766); `make load-wait-critical`, `make usage-wait-stop` (lead session, logs in its scratchpad).
+Collector `LOAD_TAG=i7` (pid 1766) keeps running. The monitors of the first lead session are stopped: the new session starts `make load-wait-critical` and, after the window resets (13:00 CET), `make usage-wait-stop`.
 
 ## Status
 | Brief | Status | Branch / PR | Notes |

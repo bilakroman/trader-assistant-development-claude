@@ -1,4 +1,4 @@
-"""The run loop: subscribe and buffer, warm up, apply, then closed candles in and published events out."""
+"""The run loop: subscribe and buffer, warm up, apply, then candles in and published events out."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from application.warm_up import WarmUp
 from domain.candle import Candle
 from domain.candle_windows import CandleWindows
 from domain.errors import StreamRewoundError
+from domain.event_draft import EventDraft
 from domain.run import Run
 from domain.strategy import Strategy
 from domain.strategy_context import StrategyContext
@@ -24,7 +25,7 @@ POLL_TIMEOUT_S = 1.0
 
 
 class RunLoop:
-    """Feeds closed candles to the strategy, assigns identifiers and publishes the events."""
+    """Feeds the candles the strategy declared to it, assigns identifiers and publishes the events."""
 
     def __init__(
         self,
@@ -62,12 +63,21 @@ class RunLoop:
             self._publisher.close()
 
     def _start_up(self) -> bool:
-        """Subscribe and buffer, warm up, apply the buffer; return False when a stop came first."""
+        """Subscribe and buffer, warm up, publish its drafts, apply the buffer; False on an early stop."""
         buffered = self._subscribe_and_buffer()
         if buffered is None:
             return False
-        read = self._warm_up.fill(self._strategy, self._windows, self._progress)
-        self._logger.info("warm-up done", extra={"run_id": str(self._run.run_id), "candles": read})
+        outcome = self._warm_up.fill(self._strategy, self._windows, self._progress)
+        self._logger.info(
+            "warm-up done",
+            extra={
+                "run_id": str(self._run.run_id),
+                "candles": outcome.candles,
+                "events": len(outcome.drafts),
+            },
+        )
+        for draft in outcome.drafts:
+            self._publish(draft)
         for candle in buffered:
             self._apply(candle, self._progress.admit_buffered)
         self._source.acknowledge()
@@ -99,15 +109,19 @@ class RunLoop:
         except StreamRewoundError as error:
             self._logger.error("stream rewound: %s", error, extra={"run_id": str(self._run.run_id)})
             raise DataRewoundError(str(error)) from error
-        self._windows.add(candle)
-        if candle.timeframe != self._strategy.timeframe:
-            self._metrics.candle_processed(TimeframeRole.EXTRA)
+        if candle.is_closed:
+            self._windows.add(candle)
+            self._metrics.candle_processed(self._role(candle))
+        if not self._strategy.receives(candle):
             return
-        self._metrics.candle_processed(TimeframeRole.MAIN)
         for draft in self._strategy.on_candle(candle, self._context):
-            event = self._run.assign(draft)
-            self._publisher.publish(event)
-            self._metrics.event_published()
-            self._logger.info(
-                "event published", extra={"run_id": str(event.run_id), "sequence": event.sequence}
-            )
+            self._publish(draft)
+
+    def _role(self, candle: Candle) -> TimeframeRole:
+        return TimeframeRole.MAIN if candle.timeframe == self._strategy.timeframe else TimeframeRole.EXTRA
+
+    def _publish(self, draft: EventDraft) -> None:
+        event = self._run.assign(draft)
+        self._publisher.publish(event)
+        self._metrics.event_published()
+        self._logger.info("event published", extra={"run_id": str(event.run_id), "sequence": event.sequence})

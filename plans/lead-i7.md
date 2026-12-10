@@ -50,6 +50,8 @@ Agent: lead, Claude Opus 5.5   Started: 2026-12-10   Branches: `integration/i7` 
 | design "Tools" 1 (registry), AC-I7-03, NC-I7-04 | T-I7-01-1 |
 | design "Tools" 2 (default tag), AC-I7-04 | T-I7-01-2 |
 | TD-10, AC-I7-01 | T-I7-02-1 (fix), T-I7-02-2 (check) |
+| TD-10 widened by the owner (CR-T-I7-02-1, 2026-12-10): complete logs of `ta-dev` in a partial start | T-I7-02-3 |
+| `TestMarketDataHistoryStreamRulesAndRestart` fails on the base (finding 4) | owner: technical debt, not this iteration |
 | TD-11, AC-I7-02, AC-I3-02 wording | T-I7-02-2 |
 | MS-1 .. MS-3, MS-5 .. MS-19 (levels, erasing, kinds, liquidity, trend, pairs) | T-I7-03-2 (code), T-I7-03-1 (sets 1-6), T-I7-03-3 (check on sets) |
 | MS-20, MS-21, MS-23 (threshold, ATR 14 x 1.5 settings) | T-I7-03-2 (calculator), T-I7-04-2 (per-timeframe update in the run) |

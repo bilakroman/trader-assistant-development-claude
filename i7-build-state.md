@@ -29,7 +29,7 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. The monitors of the first lead
 
 ## Open questions to the owner
 - CR-T-I7-02-1: TD-10 cause is the gelf driver of the dev stack without a listener; recommended: accept TD-10 by the test and AC-I7-01, record the dev-stack logging as debt.
-- CR-T-I7-00-1: the pin 1.3.0 -> 1.4.0 of `selftest/test_contracts.py` in the write set of T-I7-02-2.
+- CR-T-I7-00-1: DECIDED by the owner 2026-12-10: `tests/acceptance/selftest/test_contracts.py` (pin and docstring to 1.4.0, nothing else) goes into the write set of brief T-I7-02-2 (to be written in the new session).
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step

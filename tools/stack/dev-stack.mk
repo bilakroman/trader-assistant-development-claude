@@ -36,6 +36,11 @@ DEV_COMPOSE = env $(DEV_PORT_ENV) $(DEV_SRC_ENV) SECRETS_PATH=$(abspath $(DEV_SE
 # The environment of the apply scripts (tools/stack/dev-apply): the compose command of ta-dev and the working copies.
 # DEV_COMPOSE is the one variable they read; the Makefile's exported COMPOSE (the working stack) is never used there.
 DEV_APPLY = env $(DEV_SRC_ENV) DEV_COMPOSE="$(DEV_COMPOSE)" tools/stack/dev-apply
+# The registry of the users (tools/stack/README.md, "The registry of the users"): AGENT names the agent (default: the
+# name of the working directory), AGENT_PID its process (default: the nearest 'claude' ancestor of make).
+AGENT ?= $(notdir $(CURDIR))
+DEV_REGISTRY = $(DEV_STACK) registry
+DEV_CLAIM = $(DEV_REGISTRY) claim --agent '$(AGENT)' $(if $(AGENT_PID),--pid $(AGENT_PID))
 DEV_GUARD = tools/stack/dev-guard.sh $(DEV_PROJECT) $(DEV_SECRETS_DIR) $(if $(filter command line,$(origin PROJECT)),$(PROJECT))
 
 define DEV_CHECK
@@ -57,6 +62,7 @@ dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need) o
 	@set -o pipefail; $(DEV_COMPOSE) config --format json $(DEV_SELECTION) | \
 	  $(DEV_STACK) preflight --margin-mib $(DEV_MEMORY_MARGIN_MIB) $(if $(filter 1,$(FORCE)),--force)
 	@set -o pipefail; started=$$($(DEV_COMPOSE) config --format json $(DEV_SELECTION) | $(DEV_STACK) services) && \
+	  $(DEV_CLAIM) $$started && \
 	  $(DEV_APPLY)/prebuild.sh $$started
 	@echo "dev-up: building the images of $(or $(DEV_SELECTION),the whole stack) (project $(DEV_PROJECT))"
 	@$(DEV_COMPOSE) build --with-dependencies $(DEV_SELECTION)
@@ -71,20 +77,30 @@ dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need) o
 
 dev-apply: ## Apply the working copy of one running service of ta-dev: SERVICE=<svc> (prints the time; deploy/dev/<svc>.md)
 	$(DEV_CHECK)
+	@$(DEV_CLAIM) '$(SERVICE)'
 	@$(DEV_APPLY)/apply.sh $(SERVICE)
 
-dev-status: ## Containers of ta-dev, the page address and the secrets directory
+dev-status: ## The users of ta-dev (agent, service, time), its containers, the page address and the secrets directory
 	$(DEV_CHECK)
+	@$(DEV_REGISTRY) status
 	@$(DEV_COMPOSE) ps -a
 	@echo "dev: secrets in $(DEV_SECRETS_DIR)"
 	$(DEV_PAGE_HINT)
 
-dev-down: ## Stop and remove the containers of ta-dev; its volumes and secrets stay (dev-clean removes them)
+dev-down: ## Stop and remove the containers of ta-dev (refused while another agent holds a service); volumes and secrets stay
 	$(DEV_CHECK)
+	@$(DEV_REGISTRY) others --agent '$(AGENT)' || { echo "dev-down: refused, other agents use ta-dev (make dev-leave releases yours)" >&2; exit 1; }
 	@# rm -v first: the anonymous volumes of the images (kafka) carry no project label and would outlive their containers;
 	@# the named volumes (the data) stay until dev-clean.
 	@$(DEV_COMPOSE) rm --stop --force --volumes
 	@$(DEV_COMPOSE) down --remove-orphans
+	@$(DEV_REGISTRY) clear
+
+dev-leave: ## Release the services of AGENT; when no agent is left, run dev-down
+	$(DEV_CHECK)
+	@$(DEV_REGISTRY) release --agent '$(AGENT)'
+	@if $(DEV_REGISTRY) empty; then echo "dev-leave: the last agent left, stopping ta-dev"; $(MAKE) --no-print-directory dev-down; \
+	else echo "dev-leave: agent '$(AGENT)' left; other agents still use ta-dev"; fi
 
 dev-clean: ## List the containers, networks, volumes and secrets of ta-dev; CONFIRM=1 removes exactly those
 	$(DEV_CHECK)

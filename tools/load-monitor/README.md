@@ -17,7 +17,7 @@ The wrapper is `tools/load-monitor/load-monitor` (`start`, `stop`, `status`, `wa
 ## Files
 
 Directory `LOAD_MONITOR_DIR` (default `~/.claude/dev-monitoring/`, created if missing), outside the repository.
-File `load-<UTC date>-<LOAD_TAG>.csv`, tag default `i5`. Columns: `time` (UTC ISO 8601), `load1`, `mem_available_kib`,
+File `load-<UTC date>-<LOAD_TAG>.csv`, tag default `dev` (it names no iteration; the lead's plan sets the iteration's tag, for example `LOAD_TAG=i7` in iteration 7, giving `load-<date>-i7.csv`). Columns: `time` (UTC ISO 8601), `load1`, `mem_available_kib`,
 `mem_total_kib`, `swap_used_kib`. Also `collector.pid`, `collector.log`, `cleanup-request.txt`.
 
 A new file is created at a start, when the tag changes and at a start on a new day; a collector that is already
@@ -45,7 +45,7 @@ A single peak is not critical. The monitor prints one start line, then nothing u
 | Variable | Default |
 | --- | --- |
 | `LOAD_MONITOR_DIR` | `~/.claude/dev-monitoring` |
-| `LOAD_TAG` | `i5` |
+| `LOAD_TAG` | `dev` (the lead's plan sets the iteration's tag, `LOAD_TAG=i7` in iteration 7) |
 | `LOAD_SAMPLE_S` | 15 (the collector accepts 10 to 15; the monitor uses it for the staleness limit of 4 intervals) |
 | `LOAD_POLL_S` | 15 |
 | `LOAD_WARN`, `LOAD_WARN_S` | 5, 600 |

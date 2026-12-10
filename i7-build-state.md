@@ -51,12 +51,9 @@ Collector `LOAD_TAG=i7` (pid 1766) keeps running. Lead session 2 (from 13:12): `
 - Later: approval of the expected markups of sets 1-6, 10 and 7-9.
 
 ## Next step
-T-I7-06 left: AC-I7-15, 18, 19 need the whole dev stack in replay mode with real history (`HISTDATA_DIR=/mnt/utm/histdata/merged`) and the dev account secret (`make dev-set-password`, owner's); then summary/resources/findings reports.
-
-PAUSED 2026-12-10 ~14:15: usage 90 % (window resets 18:00 CET). No worker running, no stack. `make usage-wait-resume` in the background (`/tmp/ta-i7/lead/usage-resume.log`); on RESUME: `make usage-wait-stop` again, then the steps below.
-Usage 88 % at ~14:05 (hold-heavy): no new work. 04-2 (Opus, context > 200k) asked to commit WIP and hand back; a
-fresh Opus worker continues it after the window resets (18:00 CET) from its plan. After 18:00, in steps: 04-2
-continuation (Opus); verifier T-I7-02-V (Sonnet: selftest, dev market-data, lint/test/boundaries market-data,
-lint/test-tools) then PR task/T-I7-02; Sonnet for 05-3 (AC-I3-11 to 1.4.0, report update, rerun gateway alone,
-find what removes the image, finding 10) then verifier and PR task/T-I7-05; verifier 04-1+03-2 (on task/T-I7-04);
-04-3 (Opus, brief to write). Owner APPROVED sets 1-6, 10 on 2026-12-10 (evening): T-I7-03-3 may start (Sonnet; owner: no Opus workers). Resumed 18:23 after reboot: collector pid 1585, monitors restarted; 04-2 continuation and 02-V started as Sonnet.
+PAUSED 2026-12-10 (evening) at the owner's word. No worker running, no stack, usage ~40 %. Owner rule: NO Opus workers, Sonnet only.
+Done: T-I7-01, 02, 03, 04, 05 merged (PR #88-#91); sets 1-6, 10 and 7-9 approved; AC-I7-14 and AC-I7-17 PASS on integration/i7 84d2c8f.
+Left (T-I7-06): AC-I7-15, 18, 19 need the whole dev stack in replay mode on real history (`HISTDATA_DIR=/mnt/utm/histdata/merged`, proposed pair EURUSD, whole period or shorter with a reason).
+First: the owner runs `make dev-set-password` (creates `~/.claude/ta-dev/secrets/app_account`; interactive, `! make dev-set-password`) and confirms pair and period.
+Then: import, dev stack with MARKET_DATA_MODE=replay, `KNOWN_STRATEGY_IDS` with market-structure, `DEFAULT_STRATEGY_ID=market-structure`, `DEFAULT_STRATEGY_TIMEFRAME=M1`; memory and replay measurements (AC-I7-15, 18); owner's live check (AC-I7-19). Then `reports/i7-summary.md`, `i7-resources.md`, `i7-findings.md` (add: leftover ta-test stack after 04-2 (`make clean` removes another project), `dist` must be prebuilt for gateway/web in a fresh worktree with `DEV_COMPOSE=true tools/stack/dev-apply/prebuild.sh gateway web`, dev-stack secrets need the owner's `dev-set-password`), merge records into main, update plan checklist step 9.
+After a reboot: restart `LOAD_TAG=i7 make load-collector-start`, `make load-wait-critical`, `make usage-wait-stop` (logs in /tmp/ta-i7/lead/, mkdir first).

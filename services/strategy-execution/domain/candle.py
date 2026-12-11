@@ -15,6 +15,8 @@ class Candle:
 
     Prices and the optional volume are `Decimal`, never binary floating point (contracts/README.md, rule 3).
     `timeframe` holds the contract code, for example `"M5"`; `Timeframe` compares equal to it.
+    `produced_at` is the moment `market-data` published the version (`produced_at` of the message); None
+    where the candle does not come from the stream (history, tests).
     """
 
     instrument: str
@@ -27,6 +29,7 @@ class Candle:
     is_closed: bool
     sequence: int
     volume: Decimal | None = None
+    produced_at: datetime | None = None
 
     def __post_init__(self) -> None:
         """Reject a candle that cannot exist."""
@@ -34,3 +37,5 @@ class Candle:
             raise InvalidCandleError("open_time must be timezone-aware (UTC)")
         if self.sequence < 1:
             raise InvalidCandleError(f"sequence must be at least 1, got {self.sequence}")
+        if self.produced_at is not None and self.produced_at.tzinfo is None:
+            raise InvalidCandleError("produced_at must be timezone-aware (UTC)")

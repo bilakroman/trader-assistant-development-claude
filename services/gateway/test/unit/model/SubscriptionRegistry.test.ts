@@ -45,4 +45,37 @@ describe('SubscriptionRegistry', () => {
     expect(registry.subscribersOf(CANDLES)).toEqual(['b']);
     expect(registry.subscribersOf(EVENTS)).toEqual([]);
   });
+
+  it('delivers an event of the instrument to an events subscription whatever its timeframe', () => {
+    const registry = new SubscriptionRegistry();
+    registry.add('a', EVENTS);
+
+    expect(registry.subscribersOf(Subscription.eventsOf(Instrument.of('EURUSD')))).toEqual(['a']);
+  });
+
+  it('does not deliver an event of another instrument', () => {
+    const registry = new SubscriptionRegistry();
+    registry.add('a', EVENTS);
+
+    expect(registry.subscribersOf(Subscription.eventsOf(Instrument.of('GBPUSD')))).toEqual([]);
+  });
+
+  it('delivers an event once to a connection with two event subscriptions of one instrument', () => {
+    const registry = new SubscriptionRegistry();
+    registry.add('a', EVENTS);
+    registry.add(
+      'a',
+      Subscription.of('strategy_events', Instrument.of('EURUSD'), Timeframe.of('M5')),
+    );
+
+    expect(registry.subscribersOf(Subscription.eventsOf(Instrument.of('EURUSD')))).toEqual(['a']);
+  });
+
+  it('keeps candles matched by instrument and timeframe', () => {
+    const registry = new SubscriptionRegistry();
+    registry.add('a', CANDLES);
+
+    const otherTimeframe = Subscription.of('candles', Instrument.of('EURUSD'), Timeframe.of('M5'));
+    expect(registry.subscribersOf(otherTimeframe)).toEqual([]);
+  });
 });

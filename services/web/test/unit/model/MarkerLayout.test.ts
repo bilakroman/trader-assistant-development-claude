@@ -95,7 +95,11 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
       '2026-01-05T00:00:00Z',
       '2026-01-05T00:00:00Z',
     ]);
-    expect(placed.map((marker) => marker.label)).toEqual(['candle 5', 'candle 10', 'candle 15']);
+    expect(placed.map((marker) => marker.label)).toEqual([
+      'candle 5 (H1)',
+      'candle 10 (H1)',
+      'candle 15 (H1)',
+    ]);
     expect(new Set(placed.map((marker) => marker.id)).size).toBe(3);
   });
 
@@ -179,16 +183,16 @@ describe('MarkerLayout, drawing by event type (ws-protocol.md, "Event types")', 
     const marker = placedOfType('FUTURE_TYPE');
 
     expect(marker.appearance).toMatchObject({ side: 'above', shape: 'circle', colour: 'neutral' });
-    expect(marker.label).toBe('future_type');
+    expect(marker.label).toBe('future_type (M5)');
   });
 
   it('an unknown type named like an object property is still an unknown type', () => {
     expect(placedOfType('constructor').appearance).toBe(MarkerAppearance.UNKNOWN);
   });
 
-  it('the label of every type is content.text', () => {
+  it('the label of every type is content.text and the timeframe of the event', () => {
     for (const type of ['BUY', 'SELL', 'MARKER', 'MESSAGE', 'OTHER']) {
-      expect(placedOfType(type).label).toBe(type.toLowerCase());
+      expect(placedOfType(type).label).toBe(`${type.toLowerCase()} (M5)`);
     }
   });
 
@@ -261,15 +265,17 @@ describe('MarkerLayout, tooltip text', () => {
       take_profit: '1.08700',
     });
 
-    expect(marker.tooltip).toBe('buy, price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700');
+    expect(marker.tooltip).toBe(
+      'buy (M5), price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
+    );
   });
 
   it('SELL lists only the prices that are present', () => {
-    expect(placedOfType('SELL', { price: '1.08500' }).tooltip).toBe('sell, price: 1.08500');
+    expect(placedOfType('SELL', { price: '1.08500' }).tooltip).toBe('sell (M5), price: 1.08500');
   });
 
   it('BUY without any price shows the text alone', () => {
-    expect(placedOfType('BUY').tooltip).toBe('buy');
+    expect(placedOfType('BUY').tooltip).toBe('buy (M5)');
   });
 
   it('MESSAGE shows its full text', () => {
@@ -282,11 +288,11 @@ describe('MarkerLayout, tooltip text', () => {
       Timeframe.M5,
     );
 
-    expect(placed[0]?.tooltip).toBe(text);
+    expect(placed[0]?.tooltip).toBe(`${text} (M5)`);
   });
 
   it('MARKER and an unknown type show the text and no prices', () => {
-    expect(placedOfType('MARKER', { price: '1.1' }).tooltip).toBe('marker');
-    expect(placedOfType('OTHER', { price: '1.1' }).tooltip).toBe('other');
+    expect(placedOfType('MARKER', { price: '1.1' }).tooltip).toBe('marker (M5)');
+    expect(placedOfType('OTHER', { price: '1.1' }).tooltip).toBe('other (M5)');
   });
 });

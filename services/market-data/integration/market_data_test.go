@@ -5,6 +5,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -73,6 +74,12 @@ func startService(t *testing.T, instrument, schema string) *runningService {
 // startServiceWith starts an instance; overrides replace or add environment variables of the defaults below.
 func startServiceWith(t *testing.T, instrument, schema string, overrides map[string]string) *runningService {
 	t.Helper()
+	return startServiceLogging(t, instrument, schema, overrides, os.Stderr)
+}
+
+// startServiceLogging is startServiceWith with the service log written to logOutput.
+func startServiceLogging(t *testing.T, instrument, schema string, overrides map[string]string, logOutput io.Writer) *runningService {
+	t.Helper()
 	env := map[string]string{
 		"KAFKA_BOOTSTRAP": strings.Join(bootstrapServers(), ","), "KAFKA_USERNAME": "market-data",
 		"KAFKA_PASSWORD_FILE": secretPath("kafka_market_data_password"),
@@ -88,7 +95,7 @@ func startServiceWith(t *testing.T, instrument, schema string, overrides map[str
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := entrypoints.NewService(config, adapters.NewJSONLogger(os.Stderr, "info", "market-data-test"))
+	service, err := entrypoints.NewService(config, adapters.NewJSONLogger(logOutput, "info", "market-data"))
 	if err != nil {
 		t.Fatal(err)
 	}

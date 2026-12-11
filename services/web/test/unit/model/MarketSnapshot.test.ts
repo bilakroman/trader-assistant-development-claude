@@ -39,6 +39,8 @@ describe('MarketSnapshot', () => {
     expect(snapshot.markerTimes()).toBe('');
     expect(snapshot.markerCandleTimes()).toBe('');
     expect(snapshot.markerLabels()).toBe('');
+    expect(snapshot.markerTexts()).toBe('');
+    expect(snapshot.markerTimeframes()).toBe('');
     expect(snapshot.markerTypes()).toBe('');
     expect(snapshot.markerSides()).toBe('');
   });
@@ -67,7 +69,9 @@ describe('MarketSnapshot', () => {
     expect(snapshot.markerCount).toBe(2);
     expect(snapshot.markerTimes()).toBe('2026-01-05T00:05:00Z,2026-01-05T00:10:00Z');
     expect(snapshot.markerCandleTimes()).toBe('2026-01-05T00:00:00Z,2026-01-05T00:00:00Z');
-    expect(snapshot.markerLabels()).toBe('candle 5,candle 10');
+    expect(snapshot.markerLabels()).toBe('candle 5 (H1),candle 10 (H1)');
+    expect(snapshot.markerTexts()).toBe('candle 5,candle 10');
+    expect(snapshot.markerTimeframes()).toBe('H1,H1');
   });
 });
 

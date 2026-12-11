@@ -108,6 +108,12 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
       <span hidden data-testid="marker-labels">
         {snapshot.markerLabels()}
       </span>
+      <span hidden data-testid="marker-texts">
+        {snapshot.markerTexts()}
+      </span>
+      <span hidden data-testid="marker-timeframes">
+        {snapshot.markerTimeframes()}
+      </span>
       <span hidden data-testid="section-status-chart">
         {sections.chart}
       </span>

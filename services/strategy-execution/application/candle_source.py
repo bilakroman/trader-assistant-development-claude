@@ -1,4 +1,4 @@
-"""Port: ordered closed candles of one stream."""
+"""Port: ordered candle versions of the streams a run reads."""
 
 from __future__ import annotations
 
@@ -8,11 +8,14 @@ from domain.candle import Candle
 
 
 class CandleSource(ABC):
-    """Delivers closed candles in order, each at most once."""
+    """Delivers the candles of the run's keys in the order of the topic, each at most once.
+
+    Closed candles always; `candle.updated` versions only to a strategy that declared them.
+    """
 
     @abstractmethod
     def poll(self, timeout_s: float) -> Candle | None:
-        """Return the next closed candle, or None when nothing arrived within the timeout."""
+        """Return the next candle version, or None when nothing arrived within the timeout."""
 
     @abstractmethod
     def acknowledge(self) -> None:

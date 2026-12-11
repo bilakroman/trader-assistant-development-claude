@@ -2,6 +2,7 @@ import { Clock, RandomSource } from '../domain/Clock';
 import { ChartState } from '../domain/ChartState';
 import { DataFreshness } from '../domain/DataFreshness';
 import { MarkerLayout } from '../domain/MarkerLayout';
+import { MarkerVisibility } from '../domain/MarkerVisibility';
 import { ReconnectBackoff } from '../domain/ReconnectBackoff';
 import { Timeframe } from '../domain/Timeframe';
 import { CandlesClient } from './CandlesClient';
@@ -63,6 +64,7 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
         this.settings.instrument,
         timeframe,
         new MarkerLayout(),
+        new MarkerVisibility(),
         new DataFreshness(this.settings.updateIntervalMs, this.settings.freshnessFloorMs, clock),
       ),
       {

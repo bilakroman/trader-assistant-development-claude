@@ -72,3 +72,11 @@ class DataRewoundError(RunAbortedError):
     def __init__(self, message: str) -> None:
         """Create the error with the exit code of a rewound stream."""
         super().__init__(message, RunExitCode.DATA_REWOUND)
+
+
+class WarmUpRequestError(ApplicationError):
+    """A strategy asked its time-range warm-up for a range the run does not serve."""
+
+
+class RunConfigurationError(ApplicationError):
+    """The run is wired without a collaborator its strategy needs."""

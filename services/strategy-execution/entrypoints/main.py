@@ -91,7 +91,14 @@ class SupervisorMain:
         consumer = CommandConsumer(
             session,
             RunCommandDecoder(),
-            StartRun(registry, launcher, BuiltInStrategies().catalog(), reporter, metrics, logger),
+            StartRun(
+                registry,
+                launcher,
+                BuiltInStrategies(settings.market_structure).catalog(),
+                reporter,
+                metrics,
+                logger,
+            ),
             StopRun(registry, launcher, reporter, metrics, STOP_TIMEOUT_S),
             metrics,
             logger,

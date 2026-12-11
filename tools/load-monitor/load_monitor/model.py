@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 CSV_HEADER = ("time", "load1", "mem_available_kib", "mem_total_kib", "swap_used_kib")
+# The default names no iteration: the lead's plan sets the iteration's tag through LOAD_TAG.
+DEFAULT_TAG = "dev"
 TAG_PATTERN = re.compile(r"[A-Za-z0-9_.-]+")
 PERCENT_BASE = 100
 MIN_COLLECTOR_INTERVAL_S = 10.0
@@ -96,7 +98,7 @@ class SettingsReader:
 
     def read(self) -> Settings:
         """Return validated settings; raise LoadMonitorError for a bad value."""
-        tag = self._environment.get("LOAD_TAG", "i5")
+        tag = self._environment.get("LOAD_TAG", DEFAULT_TAG)
         if not TAG_PATTERN.fullmatch(tag):
             raise LoadMonitorError(f"LOAD_TAG={tag!r} may hold only letters, digits, '_', '.' and '-'")
         directory = self._environment.get("LOAD_MONITOR_DIR")

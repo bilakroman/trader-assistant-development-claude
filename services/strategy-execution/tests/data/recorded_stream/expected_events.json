@@ -1,0 +1,182 @@
+{
+ "every-fifth-candle": [
+  {
+   "sequence": 1,
+   "type": "MARKER",
+   "event_time": "2026-01-05T06:20:00+00:00",
+   "timeframe": "M5",
+   "text": "5",
+   "price": "1.08310",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 2,
+   "type": "MARKER",
+   "event_time": "2026-01-05T06:45:00+00:00",
+   "timeframe": "M5",
+   "text": "10",
+   "price": "1.08349",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 3,
+   "type": "MARKER",
+   "event_time": "2026-01-05T07:10:00+00:00",
+   "timeframe": "M5",
+   "text": "15",
+   "price": "1.08276",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 4,
+   "type": "MARKER",
+   "event_time": "2026-01-05T07:35:00+00:00",
+   "timeframe": "M5",
+   "text": "20",
+   "price": "1.08180",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 5,
+   "type": "MARKER",
+   "event_time": "2026-01-05T08:00:00+00:00",
+   "timeframe": "M5",
+   "text": "25",
+   "price": "1.08088",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 6,
+   "type": "MARKER",
+   "event_time": "2026-01-05T08:25:00+00:00",
+   "timeframe": "M5",
+   "text": "30",
+   "price": "1.08128",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 7,
+   "type": "MARKER",
+   "event_time": "2026-01-05T08:50:00+00:00",
+   "timeframe": "M5",
+   "text": "35",
+   "price": "1.08109",
+   "stop_loss": null,
+   "take_profit": null
+  }
+ ],
+ "demo-buy": [
+  {
+   "sequence": 1,
+   "type": "BUY",
+   "event_time": "2026-01-05T06:55:00+00:00",
+   "timeframe": "M5",
+   "text": "BUY 1",
+   "price": "1.08361",
+   "stop_loss": "1.08144",
+   "take_profit": "1.08794"
+  },
+  {
+   "sequence": 2,
+   "type": "BUY",
+   "event_time": "2026-01-05T07:55:00+00:00",
+   "timeframe": "M5",
+   "text": "BUY 2",
+   "price": "1.08080",
+   "stop_loss": "1.07864",
+   "take_profit": "1.08512"
+  },
+  {
+   "sequence": 3,
+   "type": "BUY",
+   "event_time": "2026-01-05T08:55:00+00:00",
+   "timeframe": "M5",
+   "text": "BUY 3",
+   "price": "1.08122",
+   "stop_loss": "1.07906",
+   "take_profit": "1.08554"
+  }
+ ],
+ "demo-sell": [
+  {
+   "sequence": 1,
+   "type": "SELL",
+   "event_time": "2026-01-05T06:55:00+00:00",
+   "timeframe": "M5",
+   "text": "SELL 1",
+   "price": "1.08361",
+   "stop_loss": "1.08578",
+   "take_profit": "1.07928"
+  },
+  {
+   "sequence": 2,
+   "type": "SELL",
+   "event_time": "2026-01-05T07:55:00+00:00",
+   "timeframe": "M5",
+   "text": "SELL 2",
+   "price": "1.08080",
+   "stop_loss": "1.08296",
+   "take_profit": "1.07648"
+  },
+  {
+   "sequence": 3,
+   "type": "SELL",
+   "event_time": "2026-01-05T08:55:00+00:00",
+   "timeframe": "M5",
+   "text": "SELL 3",
+   "price": "1.08122",
+   "stop_loss": "1.08338",
+   "take_profit": "1.07690"
+  }
+ ],
+ "demo-message": [
+  {
+   "sequence": 1,
+   "type": "MESSAGE",
+   "event_time": "2026-01-05T07:00:00+00:00",
+   "timeframe": "M5",
+   "text": "H1 closed: O 1.08254 H 1.08370 L 1.08252 C 1.08361",
+   "price": null,
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 2,
+   "type": "MESSAGE",
+   "event_time": "2026-01-05T08:00:00+00:00",
+   "timeframe": "M5",
+   "text": "H1 closed: O 1.08361 H 1.08363 L 1.08080 C 1.08080",
+   "price": null,
+   "stop_loss": null,
+   "take_profit": null
+  }
+ ],
+ "demo-h1-direction": [
+  {
+   "sequence": 1,
+   "type": "BUY",
+   "event_time": "2026-01-05T07:00:00+00:00",
+   "timeframe": "M5",
+   "text": "BUY: H1 up",
+   "price": "1.08335",
+   "stop_loss": null,
+   "take_profit": null
+  },
+  {
+   "sequence": 2,
+   "type": "SELL",
+   "event_time": "2026-01-05T08:00:00+00:00",
+   "timeframe": "M5",
+   "text": "SELL: H1 down",
+   "price": "1.08088",
+   "stop_loss": null,
+   "take_profit": null
+  }
+ ]
+}

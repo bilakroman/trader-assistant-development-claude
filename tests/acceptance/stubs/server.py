@@ -60,7 +60,7 @@ class WsConnection:
             if (
                 kind == "strategy_event"
                 and channel == "strategy_events"
-                and self._same_key(subscription, details)
+                and subscription.get("instrument") == details.get("instrument")
             ):
                 return True
         return False

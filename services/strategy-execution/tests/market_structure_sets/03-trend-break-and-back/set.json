@@ -1,0 +1,22 @@
+{
+  "id": "03-trend-break-and-back",
+  "title": "trend break and back, pairs after a break",
+  "checks": [
+    "MS-16: a touch exactly at the internal does not break the trend; a strict move beyond breaks it; the old external becomes the internal of the new trend, the candidate is reset",
+    "MS-16: a quick break back",
+    "MS-17, MS-18: the pairs after a break: previous internal / former external closes ('830 / 320'), the former external as the internal pairs with the next external ('320 / 900')"
+  ],
+  "instrument": "EURUSD",
+  "timeframes": [
+    "H1"
+  ],
+  "thresholds": {
+    "H1": {
+      "value": "0.00200",
+      "reason": "ATR(14) of the last 14 closed H1 candles of the set = 0.00128 (mean true range of all 44 candles 0.00133); threshold = about 1.5 x ATR (MS-20, MS-21), rounded"
+    }
+  },
+  "digits": 5,
+  "steps": 175,
+  "changes": 83
+}

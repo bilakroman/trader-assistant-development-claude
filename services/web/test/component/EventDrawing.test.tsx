@@ -8,7 +8,7 @@ import { ScreenFixture } from '../support/ScreenFixture';
 afterEach(cleanup);
 
 const RUN = '3f2a9c1e-7b4d-4e8a-9a55-1c2d3e4f5a6b';
-const DETAILS = { instrument: 'EURUSD', timeframe: 'M5' };
+const DETAILS = { instrument: 'EURUSD', timeframe: 'H1' };
 
 /** One event of every type, two events on one candle of the drawing table, an unknown type and two events on one candle. */
 const addEventsOfEveryType = (screenFixture: ScreenFixture): void => {
@@ -89,12 +89,12 @@ describe('Event drawing by type on every timeframe', () => {
       expect(page.text('marker-sides')).toBe(EXPECTED_SIDES);
       expect(page.text('marker-candle-times')).toBe(candleTimes[timeframe.name]);
       expect(page.text('marker-labels')).toBe(
-        'buy now (M5),sell now (M5),candle 15 (M5),the direction of H1 is long (M5),sell again (M5),something new (M5)',
+        'buy now (H1),sell now (H1),candle 15 (H1),the direction of H1 is long (H1),sell again (H1),something new (H1)',
       );
       expect(page.text('marker-texts')).toBe(
         'buy now,sell now,candle 15,the direction of H1 is long,sell again,something new',
       );
-      expect(page.text('marker-timeframes')).toBe('M5,M5,M5,M5,M5,M5');
+      expect(page.text('marker-timeframes')).toBe('H1,H1,H1,H1,H1,H1');
       expect(page.attribute('chart', 'data-marker-count')).toBe('6');
     },
   );
@@ -126,12 +126,12 @@ describe('Event drawing by type on every timeframe', () => {
 
     expect(page.text('marker-tooltips')).toBe(
       [
-        'buy now (M5), price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
-        'sell now (M5), price: 1.08600',
-        'candle 15 (M5)',
-        'the direction of H1 is long (M5)',
-        'sell again (M5)',
-        'something new (M5)',
+        'buy now (H1), price: 1.08500, stop_loss: 1.08400, take_profit: 1.08700',
+        'sell now (H1), price: 1.08600',
+        'candle 15 (H1)',
+        'the direction of H1 is long (H1)',
+        'sell again (H1)',
+        'something new (H1)',
       ].join(' | '),
     );
   });
@@ -205,6 +205,7 @@ describe('Marker actions and timeframes of one run (contract set 1.4.0)', () => 
       });
     }
     await page.open();
+    await page.select(Timeframe.M5);
     await page.harness.settle();
 
     expect(page.text('marker-texts')).toBe('A touched,plain');
@@ -217,6 +218,7 @@ describe('Marker actions and timeframes of one run (contract set 1.4.0)', () => 
     const page = new ScreenFixture();
     page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
     await page.open();
+    await page.select(Timeframe.M5);
     await page.harness.settle();
 
     for (const [sequence, text, time, details] of ACTION_EVENTS) {

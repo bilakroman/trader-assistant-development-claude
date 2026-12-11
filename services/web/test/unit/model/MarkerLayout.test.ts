@@ -96,9 +96,9 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
       '2026-01-05T00:00:00Z',
     ]);
     expect(placed.map((marker) => marker.label)).toEqual([
-      'candle 5 (M5)',
-      'candle 10 (M5)',
-      'candle 15 (M5)',
+      'candle 5 (H1)',
+      'candle 10 (H1)',
+      'candle 15 (H1)',
     ]);
     expect(new Set(placed.map((marker) => marker.id)).size).toBe(3);
   });

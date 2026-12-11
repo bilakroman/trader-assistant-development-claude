@@ -1,5 +1,5 @@
 # Iteration 7 summary (lead, 2026-12-11)
-Status: all tasks merged into `integration/i7` (head 5a529ee); records on `records/i7`; not merged into `main` (the owner's acceptance of the iteration is pending).
+Status: FINISHED. The owner accepted the iteration on 2026-12-11 with the open items below. Code and records go to `main` through `records/i7`.
 
 ## Result
 - T-I7-01 .. 05 merged (PR #88-#91), T-I7-06-2 merged (PR #92, owner remark of the live check).

@@ -166,7 +166,7 @@ to the owner (rules, not prototype), the vocabulary of 03-1 against the code of 
 - [x] 3. Collect facts - done 2026-12-10
 - [x] 4-7. Plan, order, briefs, checklist - done 2026-12-10
 - [x] 8. Start wave 1 - done 2026-12-10
-- [ ] 9. Owner: CR-T-I7-00-1; approvals of the markups
+- [x] 9. Owner: CR-T-I7-00-1; approvals of the markups - done 2026-12-11; note: AC-I7-19 repeat confirmed after PR #92, reports written
 
 ## Deviations
 Step 2: the self-test fails on the contract pin (finding 1); the catalogue checks pass.

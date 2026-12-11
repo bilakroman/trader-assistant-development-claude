@@ -76,7 +76,7 @@ class FixtureSet {
       event_time: '2026-01-05T00:00:00Z',
       type: 'MARKER',
       content: { text: 'marker' },
-      details: { instrument: 'EURUSD', timeframe: 'M5' },
+      details: { instrument: 'EURUSD', timeframe: 'H1' },
       ...overrides,
     };
   }

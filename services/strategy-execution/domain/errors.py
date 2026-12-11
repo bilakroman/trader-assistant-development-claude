@@ -27,3 +27,7 @@ class UndeclaredTimeframeError(DomainError):
 
 class StreamRewoundError(DomainError):
     """A closed candle of a stream is earlier than the previous one: the data source started again."""
+
+
+class InvalidHistoryRequestError(DomainError):
+    """A history request of a time-range warm-up has invalid bounds."""

@@ -16,15 +16,15 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i6.md` - what iteration 6 changes; where it differs from
-   `/docs/design-i5.md`, `/docs/design-i4.md`, `/docs/design-i3.md` or
+3. `/docs/design-i7.md` - what iteration 7 changes, and `/docs/market-structure.md`
+   - the requirements of the market structure module (`MS-n`); where
+   `design-i7.md` differs from `/docs/design-i6.md` .. `/docs/design-i3.md` or
    `/docs/design.md`, it wins; the earlier files still hold for everything it
    does not change.
-4. `/docs/acceptance-i6.md` - how iteration 6 is accepted; `/docs/acceptance.md`,
-   `/docs/acceptance-i3.md`, `/docs/acceptance-i4.md` and
-   `/docs/acceptance-i5.md` keep the checks of iterations 1 .. 5, which run in
-   the acceptance sets or are checks of tools (`/tests/acceptance/CATALOG.md`
-   says where).
+4. `/docs/acceptance-i7.md` - how iteration 7 is accepted; `/docs/acceptance.md`,
+   `/docs/acceptance-i3.md` .. `/docs/acceptance-i6.md` keep the checks of
+   iterations 1 .. 6, which run in the acceptance sets or are checks of tools
+   (`/tests/acceptance/CATALOG.md` says where).
 5. This file.
 
 If two sources disagree, or a source is silent on something you need, do not
@@ -83,10 +83,10 @@ guess: file a change request (below).
     any other CI failure: read the log, find the cause, then either fix it in
     code or, for a cause outside the code (network, registry, GitHub), re-run
     by hand (`gh run rerun <run-id> --failed`). Either the owner or the lead
-    may re-run. The lead reports every failure and every re-run to the
-    documentation session (run id, failed step, cause, action taken) and
-    records it in the state file and the iteration report (owner decision
-    D-069). Never delete CI caches without the owner's
+    may re-run. The lead records every failure and every re-run (run id,
+    failed step, cause, action taken) in the findings file and the push log
+    (owner decisions D-069, D-092 item 5); the documentation session reads
+    them from `main`. Never delete CI caches without the owner's
     consent (`make ci-cache-clean` without `CONFIRM=1` only lists them).
 
 ## Working method
@@ -394,6 +394,12 @@ missing something you need:
 The request is resolved in the documentation repository; you then receive an
 updated package. Never resolve it yourself by editing a protected path.
 
+Before you write in a change request, a report, a brief or a finding that
+something is done, open, required or decided, follow
+`/docs/verification-rules.md` (owner decision D-093): read the main source of
+the topic, give each conclusion its basis, and say "not found" instead of
+"not decided".
+
 ## Completion report
 
 Write `reports/<task-id>.md`:
@@ -415,7 +421,8 @@ Base commit: <sha>   Head commit: <sha>
 ```
 
 Report what actually happened. A failed or skipped check is reported as failed
-or skipped, with the output.
+or skipped, with the output. Statements of what is done, open or required
+follow `/docs/verification-rules.md` (D-093).
 
 ## Rules of the tools
 
@@ -435,25 +442,40 @@ Consequences that the lead and the workers apply:
    runs `make wait-sweep` after each report as a step of accepting it.
    Leftovers, and any result `stuck`, `timeout` or `error` of a wait, are a
    finding with its cause (item 4).
-2. **Working records go to `records/<iteration>`.** T-I6-00 creates the branch
-   `records/i6`. Plans, state files, reports, findings and push logs are
-   written there, not to `integration/i6` or `main` (a push of them would run
+2. **Working records go to `records/<iteration>`.** T-I7-00 creates the branch
+   `records/i7`. Plans, state files, reports, findings and push logs are
+   written there, not to `integration/i7` or `main` (a push of them would run
    CI for nothing). The records are merged into `main` after the owner accepts
    the iteration. Nothing is pushed to a base branch while its own push run of
    CI is going (`wait-for ci-run`). Once, by hand, before the acceptance, the
    cache of every image is warmed by one full run.
-3. **The lead keeps a push log** `reports/i6-pushes.md`: time, branch, commit,
+3. **The lead keeps a push log** `reports/i7-pushes.md`: time, branch, commit,
    reason, the CI run, what it built, the result. The iteration report
    judges the effect of the rule from it.
-4. **A findings file from the first day:** `reports/i6-findings.md`, one row per
+4. **A findings file from the first day:** `reports/i7-findings.md`, one row per
    case with the columns: case, where found, what happened, decision, for the
    documentation repository, **consequences** (time lost or other). The
    iteration report is built from three files: summary, resources, findings.
+   A case where a real run found a defect that the self-tests missed carries
+   its own mark in the findings and gets its own section of the summary for
+   the owner (D-092 item 6).
 5. **`make` reports a failed recipe with exit code 2.** The real code of the
    command (3, 4, 1 and so on) is in the line `Error N` and in the message;
    read them before judging the result.
-6. **The load collector starts in T-I6-00**, at the start of the iteration
+6. **The load collector starts in T-I7-00**, at the start of the iteration
    (`make load-collector-start`), and the monitor with it ("Host load" below).
+   The default tag names no iteration; the lead's plan sets the tag of the
+   iteration (D-092 item 2).
+7. **Catalogue rows first.** The first task of an iteration adds the rows of
+   `tests/acceptance/CATALOG.md` for every new id of the iteration's acceptance;
+   each later brief refines the rows of its own ids (D-092 item 1).
+8. **The dev stack is shared** (D-092 item 4). Its commands keep a registry of
+   the users (agent, service, time). A service container belongs to one agent
+   at a time (D-083): never take, restart or apply to a service another agent
+   holds; the shared infrastructure and observability are reused, not started
+   again; the entries of agents that are no longer running are removed by the
+   check of the tool; the last agent that leaves runs `dev-down`. Disk
+   accounting stays as it is: `df -h .` before a heavy job (D-092 item 7).
 
 ## Limits on effort
 
@@ -590,21 +612,27 @@ file and `plans/lead-i<n>.md` (every step ticked or explained); (3) merged these
 records into `main`; and (4) had the documentation repository record the
 result: the iteration's status in `plan.md`, `docs/03-iterations/i<n>/results.md`,
 the change requests of the iteration in the register and the owner's new
-decisions.
+decisions (the documentation session does (4) from `main`). Before the records
+are merged, the lead cleans up the temporary data of the iteration: temporary
+directories, the working copies and the local branches of the tasks,
+background processes, the containers and volumes of its own projects; images
+and build cache only where they cannot be reused, with a list to the owner by
+the rule of Docker cleanup. What stays: the branches on GitHub, the permanent
+dev images, the history of runs, the CSV files of the collector (D-092 item 5).
 
 Integration. After every merge that touches `deploy/compose.yaml`, the lead
 runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
-Planning. Before it delegates anything the lead plans (`design-i6.md`,
+Planning. Before it delegates anything the lead plans (`design-i7.md`,
 "Planning duty of the lead"): `plans/lead-i<n>.md` with the plan of each work
 item, the order and the parallel sets, and `plans/briefs/` with one brief per
 agent ("Briefs for workers"). The paths and the files of every brief are the
 lead's decision (D-090). A worker is never started from a task file alone.
 
 Host load. The lead (1) starts the collector when the iteration starts, in
-T-I6-00 (`make load-collector-start`; a second start does
+T-I7-00 (`make load-collector-start`; a second start does
 nothing) and tells the owner if `make load-collector-status` shows a cleanup
 request for old files; it never deletes them; (2) starts `make
 load-wait-critical` in the background, as it does `make usage-wait-stop`: run
@@ -660,7 +688,7 @@ The 7-day limit is shown in the status line only; no command acts on it.
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i6-build-state.md`. At milestones
+1. The lead keeps the development state in `i7-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.
@@ -675,8 +703,18 @@ repository; the lead applies it, workers follow the parts that concern them):
    (section "Usage limits" above), not by a model polling it (D-072).
 4. The lead sends messages to the documentation session only at milestones:
    task accepted or blocked, pause and resume, a new change request, a
-   question for the owner, a CI failure and its re-run (D-069), the
-   iteration result.
+   question for the owner (in this iteration also the expected markups of the
+   synthetic sets for the owner's approval, and the live check), the
+   iteration result. The lead writes the reports and the findings; recording
+   the results in the documentation repository (results, plan, change
+   requests) is a step of the documentation session, which it does from
+   `main` without a separate notice (D-092 item 5). CI failures and re-runs go
+   to the findings and the push log, not to messages.
+4a. Before it ends a session at a milestone, the lead brings its state file to
+   the current step (where the records are, what runs in the background, the
+   next step), pushes it to `records/<iteration>` and gives the owner a ready
+   phrase to start the next session (D-092 item 3). Leads are not started
+   automatically.
 5. Re-running a task's mechanical checks is done by a separate verifying agent
    with a small context, which returns exit codes and a summary. The lead
    reviews the substance (contracts, state tables, decisions, doubtful places).
@@ -685,11 +723,11 @@ repository; the lead applies it, workers follow the parts that concern them):
    a summary of failures, not the whole history.
 7. Tests, builds and runs print the result and the failures only; full logs go
    to files and are read selectively.
-8. This iteration runs the checks of its own tools and of the runner, and
-   the real runs that `acceptance-i6.md` names: no system set, no `make
-   acceptance-all`, no prod acceptance and no full run of any other set (owner
-   decisions D-067, D-080 and the decision of 2026-12-06 on the composition of
-   iteration 6). The run of one service set that the acceptance names is the
-   only run of a set that the lead makes itself.
+8. This iteration accepts **only the affected services**: the dev acceptance
+   (`make acceptance-dev SERVICE=<service>`) of `market-data`,
+   `strategy-execution`, `gateway` and `web`, each when the work on it is
+   finished and once more on the integrated code. No system set, no `make
+   acceptance-all`, no prod acceptance, no run of the sets of
+   `strategy-management` or `strategy-outcomes` (owner decisions D-080, D-094).
 9. Before the first heavy job: free disk with a margin, free cores, no planned
    reboots; a planned stop only at a milestone.

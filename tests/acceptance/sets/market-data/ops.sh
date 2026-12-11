@@ -240,6 +240,16 @@ md_drop_m3() {
     -c "delete from candles where timeframe = 'M3'"
 }
 
+# market-data-log LOG_NAME=<fact> (AC-I7-01): `docker logs` of the market-data container of the set (every start it
+# has had so far, stdout and stderr), in facts/<name>.log.
+md_log() {
+  local name container
+  name="$(md_name LOG_NAME "$@")" || return 1
+  container="$(md_env && set_compose ps -a -q market-data)" || return 1
+  [[ -n "${container}" ]] || { echo "no market-data container in the set's project" >&2; return 1; }
+  docker logs "${container}" >"${FACTS}/${name}.log" 2>&1
+}
+
 declare -A SET_OPS=(
   [market-data-configure]="md_configure"
   [market-data-start]="md_start"
@@ -253,4 +263,5 @@ declare -A SET_OPS=(
   [market-data-run]="md_run"
   [market-data-candle-facts]="md_candle_facts"
   [market-data-drop-m3]="md_drop_m3"
+  [market-data-log]="md_log"
 )

@@ -165,6 +165,11 @@ class LiveEvents:
         self._pending.pop(run_id, None)
         return len(self._released[run_id])
 
+    def add_given(self, run_id: str, events: Sequence[JsonObject]) -> None:
+        """Store events given by a test (served by REST in the order of their sequence)."""
+        self._released.setdefault(run_id, []).extend(events)
+        self._released[run_id].sort(key=lambda event: int(event["sequence"]))
+
     def detach(self, run_id: str) -> None:
         """The run ended: nothing more is published for it; its stored events remain."""
         self._pending.pop(run_id, None)

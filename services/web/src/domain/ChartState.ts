@@ -3,7 +3,9 @@ import { CandleSeries } from './CandleSeries';
 import { ConnectionState } from './ConnectionState';
 import { DataFreshness } from './DataFreshness';
 import { EventLog } from './EventLog';
+import { MarkerActions } from './MarkerActions';
 import { MarkerLayout } from './MarkerLayout';
+import { MarkerVisibility } from './MarkerVisibility';
 import { MarketSnapshot } from './MarketSnapshot';
 import { PageView, SectionStatus } from './PageView';
 import { RunState } from './RunState';
@@ -21,6 +23,7 @@ export type LiveCandleOutcome = 'applied' | 'ignored' | 'rewound';
 export class ChartState {
   private readonly series: CandleSeries;
   private readonly log = new EventLog();
+  private readonly actions = new MarkerActions();
   private readonly runs = new RunTracker();
   private source: SourceState | null = null;
   private connection = ConnectionState.idle();
@@ -32,6 +35,7 @@ export class ChartState {
     private readonly instrument: string,
     private timeframe: Timeframe,
     private readonly layout: MarkerLayout,
+    private readonly visibility: MarkerVisibility,
     private readonly freshness: DataFreshness,
   ) {
     this.series = new CandleSeries(instrument, timeframe.name);
@@ -158,7 +162,10 @@ export class ChartState {
       latest === null
         ? []
         : this.layout.place(
-            this.log.drawnOf(latest.runId, this.instrument),
+            this.visibility.filter(
+              this.actions.visible(this.log.drawnOf(latest.runId, this.instrument)),
+              this.timeframe,
+            ),
             this.series,
             this.timeframe,
           );

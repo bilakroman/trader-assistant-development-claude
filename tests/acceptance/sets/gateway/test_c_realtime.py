@@ -208,9 +208,15 @@ def test_AC_I3_11_events_of_every_type_are_relayed_and_proxied(
             f"{len(relayed)} events relayed, {len(published)} published, or not equal"
         )
         assert {str(event["type"]) for event in relayed} >= EVENT_TYPES, "not every event type was relayed"
-        for name in ("other timeframe", "other instrument"):
-            stray = Payloads.of(collectors[name].frames(), "strategy_event")
-            assert not stray, f"{name}: {len(stray)} events relayed to a subscription they do not match"
+        waiting.payloads(
+            collectors["other timeframe"], "strategy_event", len(published), "the other timeframe"
+        )
+        same_instrument = Payloads.of(collectors["other timeframe"].frames(), "strategy_event")
+        assert same_instrument == published, (
+            "contract 1.4.0: events go to every timeframe of their instrument"
+        )
+        stray = Payloads.of(collectors["other instrument"].frames(), "strategy_event")
+        assert not stray, f"{len(stray)} events relayed to the subscription of another instrument"
     finally:
         for collector in collectors.values():
             collector.__exit__(None, None, None)

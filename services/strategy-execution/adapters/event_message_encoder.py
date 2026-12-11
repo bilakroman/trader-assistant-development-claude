@@ -45,6 +45,9 @@ class StrategyEventEncoder:
             "take_profit": event.details.take_profit,
         }
         details.update({name: self._decimal(value) for name, value in optional.items() if value is not None})
+        if event.details.marker_id is not None and event.details.marker_action is not None:
+            details["marker_id"] = event.details.marker_id
+            details["marker_action"] = event.details.marker_action.value
         return details
 
     @staticmethod

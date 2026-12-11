@@ -20,8 +20,9 @@ command line that is not `ta-dev` is refused.
 | `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`), builds the images, starts the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
 (`dev-apply/prebuild.sh`: Compose does not create the mounted directory), waits for readiness, prints the page address (`http://127.0.0.1:15580/` when `web` runs) |
 | `make dev-apply SERVICE=<svc>` | Applies the working copy of one running service (`dev-apply/apply.sh` picks the script of its group, below) and prints `dev-apply: <svc> applied in N ms`; no other container restarts |
-| `make dev-status` | Containers of `ta-dev`, the secrets directory, the page address |
-| `make dev-down` | Stops and removes the containers and their anonymous volumes (the image volumes of `kafka`, which carry no project label); the named volumes (the data) and the secrets stay |
+| `make dev-status` | The registry of the users (agent, service, time), containers of `ta-dev`, the secrets directory, the page address |
+| `make dev-leave` | Releases the services of `AGENT`; when no agent is left, runs `dev-down` (below) |
+| `make dev-down` | Refused while another running agent holds a service. Stops and removes the containers and their anonymous volumes (the image volumes of `kafka`, which carry no project label); the named volumes (the data) and the secrets stay |
 | `make dev-clean [CONFIRM=1]` | Lists the containers, networks, volumes (Compose label `ta-dev`) and the secrets directory; without `CONFIRM=1` removes nothing and exits 1; with it removes exactly those, each checked again by its label |
 | `make dev-set-password` | The application account (user name and password) in the dev secrets; `make set-password` stays the working stack's |
 
@@ -42,6 +43,48 @@ time.
 `dev-stack` (Python, `devstack/`) holds the rules: `ports` (the port plan, checked: offset not 0 nor 10000, every port
 below 32768 and equal to no working or test port) and `preflight` (memory and the secret files of the selection).
 Tests: `make test-tools` (`tests/`, the scripts run on a copy with a fake `docker`).
+
+### The registry of the users
+
+Several agents use `ta-dev` at once (AGENTS.md "Rules of the tools" item 8, D-092 item 4). The commands keep a registry
+of who holds which service container.
+
+- **Where.** `registry.json` in `$DEV_REGISTRY_DIR`, else `${XDG_STATE_HOME:-~/.local/state}/ta-dev/` (outside git;
+  a lock file beside it serialises the commands). Each entry: `agent`, `service`, `since` (time), `pid` and a start
+  marker of the process that holds it.
+- **Who is the agent.** `AGENT=<name>` on the command line; the default is the name of the directory `make` runs in
+  (the worktree, for example `T-I7-02-1`). The process is `AGENT_PID=<pid>`; the default is the nearest ancestor of
+  `make` called `claude`. When none is found the command stops and asks for `AGENT_PID`. A reused pid is not taken for
+  the agent: the start time of the process is compared too.
+- **Take.** `make dev-up [SERVICES=..]` takes the application services it starts (the named ones and the application
+  services they need; kafka, postgres, redis, rabbitmq, their init containers and the observability are shared and never
+  held), `make dev-apply SERVICE=<svc>` takes that one service when it is free. Both stop before any build or restart.
+- **A refusal.** Exit 4 and the message `busy: held by another agent: <service> (agent '<name>', pid <n>, since <time>)`:
+  another running agent holds a service of your selection. Nothing was started or restarted. Wait for the holder to
+  leave, or choose a selection without that service (a service that you need and another agent holds, for example
+  `market-data` for `strategy-execution`, is also refused: the container belongs to one agent). The shared
+  infrastructure is reused: an existing `kafka` or `postgres` is not restarted for the second agent.
+- **Ended agents.** Every command (`dev-up`, `dev-apply`, `dev-status`, `dev-leave`, `dev-down`) first removes the
+  entries whose process no longer runs (it prints a line on stderr for each) and so frees their services.
+- **Release.** `make dev-leave` removes the entries of `AGENT`; if the registry is then empty it runs `dev-down`.
+  Leave when your work on the stack is finished. `make dev-down` alone is refused while another running agent
+  holds a service (exit 1); when it runs, the registry is cleared.
+- **Look.** `make dev-status` first lists agent, service, time and pid.
+
+### Logs of `ta-dev`
+
+Every service of `ta-dev` logs with the Docker driver `local` (`deploy/compose.dev.yaml`, `logging: !override {driver: local}`
+for each service; `!override` is needed because Compose would otherwise merge the gelf options into it). The working
+stack uses `gelf` to the listener `alloy`; a partial `make dev-up SERVICES=...` starts no `alloy`, and with nothing
+listening Docker lost every second line (CR-T-I7-02-1).
+
+- **Where to read.** `docker logs ta-dev-<service>-1` (or `docker compose -p ta-dev logs <service>`) shows every line,
+  in a partial start and in the whole stack alike. `dev-up` refuses to start when a service of the selection has another
+  driver (a new service must be added to `deploy/compose.dev.yaml`).
+- **Loki and Grafana.** The dev logs do not reach Loki, also when the observability runs in `ta-dev`: its Grafana shows
+  metrics, not the dev logs. This is the price of complete `docker logs`; nothing is lost that `docker logs` shows.
+- **Other projects.** The dev port plan moves `GELF_PORT` to 19701, so even a gelf container of `ta-dev` could not send to
+  the listener of the working (12201) or a test stack; with `local` nothing is sent at all.
 
 ### Apply a change (`dev-apply/`)
 

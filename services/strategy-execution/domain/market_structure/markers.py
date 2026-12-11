@@ -1,0 +1,237 @@
+"""Marker events of the chart from the changes of one timeframe (MS-38 .. MS-42)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+
+from domain.market_structure.changes import (
+    CandidateMoved,
+    CandidateReset,
+    EraseKindChanged,
+    ExternalMoved,
+    InternalFixed,
+    LevelErased,
+    LevelFixed,
+    MarkupChange,
+    TrendBreak,
+    TrendSet,
+)
+from domain.market_structure.level import StoredLevel
+from domain.market_structure.pairs import Internal
+from domain.market_structure.timeframe_markup import MarkupState
+from domain.market_structure.values import EraseKind, Side, TrendDirection
+from domain.timeframe import Timeframe
+
+ID_MINUTE_FORMAT = "%Y%m%dT%H%M"
+
+
+class MarkerAction(StrEnum):
+    """What a marker event does to the marker of its id (`details.marker_action`)."""
+
+    CREATE = "create"
+    UPDATE = "update"
+    HIDE = "hide"
+
+
+@dataclass(frozen=True)
+class MarkerEvent:
+    """One marker event: id, action, timeframe of the markup, minute (`event_time`), text."""
+
+    marker_id: str
+    action: MarkerAction
+    timeframe: Timeframe
+    minute: datetime
+    text: str
+
+
+class MarkerNames:
+    """The ids and texts of the markers of one timeframe.
+
+    Ids are `<TF>:<kind>:<YYYYMMDDTHHMM>:<role>`; texts are short and name the timeframe.
+    """
+
+    def __init__(self, timeframe: Timeframe) -> None:
+        """Name the markers of `timeframe`."""
+        self._timeframe = timeframe
+
+    def marker_id(self, kind: str, minute: datetime, role: str) -> str:
+        """Return the id of a marker of `kind` at `minute` with its `role` (side or trend direction)."""
+        return f"{self._timeframe.value}:{kind}:{minute.strftime(ID_MINUTE_FORMAT)}:{role}"
+
+    def level(self, side: Side, erase_kind: EraseKind | None) -> str:
+        """`H1 high`, or `H1 high touched` / `H1 high crossed` once erased."""
+        text = f"{self._timeframe.value} {side.value}"
+        if erase_kind is None:
+            return text
+        return f"{text} {'touched' if erase_kind is EraseKind.TOUCH else 'crossed'}"
+
+    def trend(self, direction: TrendDirection) -> str:
+        """`H1 trend down`."""
+        return f"{self._timeframe.value} trend {direction.value}"
+
+    def trend_break(self) -> str:
+        """`trend break H1`."""
+        return f"trend break {self._timeframe.value}"
+
+    def external(self) -> str:
+        """`H1 ext liq`."""
+        return f"{self._timeframe.value} ext liq"
+
+    def internal(self) -> str:
+        """`H1 int liq`."""
+        return f"{self._timeframe.value} int liq"
+
+    def candidate(self) -> str:
+        """`H1 candidate`."""
+        return f"{self._timeframe.value} candidate"
+
+
+class MarkerTranslator:
+    """Turns the changes of one timeframe into marker events and remembers the ids of the moving markers.
+
+    A level is created at the minute of its extremum; its erasing and touch -> cross update the same id at the
+    minute of the version. A moving external or candidate hides its old id and creates a new one at its new
+    minute (no events when the id does not change). An internal, the first trend and a trend break are
+    created. Pairs have no markers.
+    """
+
+    LEVEL = "level"
+    EXTERNAL = "ext"
+    INTERNAL = "int"
+    CANDIDATE = "cand"
+    TREND = "trend"
+    BREAK = "break"
+
+    def __init__(self, timeframe: Timeframe) -> None:
+        """Translate the changes of `timeframe`."""
+        self._timeframe = timeframe
+        self._names = MarkerNames(timeframe)
+        self._direction: TrendDirection | None = None
+        self._external_id: str | None = None
+        self._candidate_id: str | None = None
+
+    def translate(self, changes: Iterable[MarkupChange], minute: datetime) -> tuple[MarkerEvent, ...]:
+        """Return the marker events of the changes of one version produced in `minute`, in order."""
+        events: list[MarkerEvent] = []
+        for change in changes:
+            events.extend(self._events_of(change, minute))
+        return tuple(events)
+
+    def hidden(self, levels: Iterable[StoredLevel], minute: datetime) -> tuple[MarkerEvent, ...]:
+        """`hide` of the markers of levels that left the storage, at `minute` (MS-41)."""
+        return tuple(
+            self._event(
+                self._names.marker_id(self.LEVEL, level.minute, level.side.value),
+                MarkerAction.HIDE,
+                minute,
+                self._names.level(level.side, level.erase_kind),
+            )
+            for level in levels
+        )
+
+    def hidden_internals(self, internals: Iterable[Internal], minute: datetime) -> tuple[MarkerEvent, ...]:
+        """`hide` of the `int` markers of the pairs that left the storage, at `minute` (MS-41)."""
+        return tuple(
+            self._event(
+                self._names.marker_id(self.INTERNAL, internal.point.minute, internal.direction.value),
+                MarkerAction.HIDE,
+                minute,
+                self._names.internal(),
+            )
+            for internal in internals
+        )
+
+    def snapshot(self, state: MarkupState) -> tuple[MarkerEvent, ...]:
+        """Return `create` of everything kept, each at the minute of its place, ordered by minute (MS-26)."""
+        events = [
+            self._create(
+                self.LEVEL, level.minute, level.side.value, self._names.level(level.side, level.erase_kind)
+            )
+            for level in state.levels
+        ]
+        liquidity = state.liquidity
+        if liquidity is not None:
+            role = liquidity.trend.value
+            events.append(
+                self._create(self.TREND, liquidity.trend_since, role, self._names.trend(liquidity.trend))
+            )
+            events.extend(
+                self._create(
+                    self.INTERNAL, internal.point.minute, internal.direction.value, self._names.internal()
+                )
+                for internal in liquidity.internals
+            )
+            events.append(
+                self._create(self.EXTERNAL, liquidity.external.minute, role, self._names.external())
+            )
+            if liquidity.candidate is not None:
+                events.append(
+                    self._create(self.CANDIDATE, liquidity.candidate.minute, role, self._names.candidate())
+                )
+        return tuple(sorted(events, key=lambda event: (event.minute, event.marker_id)))
+
+    def _events_of(self, change: MarkupChange, minute: datetime) -> list[MarkerEvent]:
+        names = self._names
+        match change:
+            case LevelFixed(side=side, minute=level_minute):
+                return [self._create(self.LEVEL, level_minute, side.value, names.level(side, None))]
+            case (
+                LevelErased(side=side, minute=level_minute, kind=kind)
+                | EraseKindChanged(side=side, minute=level_minute, kind=kind)
+            ):
+                level_id = names.marker_id(self.LEVEL, level_minute, side.value)
+                return [self._event(level_id, MarkerAction.UPDATE, minute, names.level(side, kind))]
+            case TrendSet(direction=direction):
+                self._direction = direction
+                return [self._create(self.TREND, minute, direction.value, names.trend(direction))]
+            case TrendBreak(direction=direction):
+                self._direction = direction
+                return [self._create(self.BREAK, minute, direction.value, names.trend_break())]
+            case ExternalMoved(minute=place):
+                return self._move_external(place, minute)
+            case InternalFixed(minute=place):
+                return [self._create(self.INTERNAL, place, self._role(), names.internal())]
+            case CandidateMoved(minute=place):
+                return self._move_candidate(place, minute)
+            case CandidateReset():
+                return self._hide_candidate(minute)
+        return []
+
+    def _move_external(self, place: datetime, minute: datetime) -> list[MarkerEvent]:
+        new_id = self._names.marker_id(self.EXTERNAL, place, self._role())
+        if new_id == self._external_id:
+            return []
+        events = []
+        if self._external_id is not None:
+            events.append(self._event(self._external_id, MarkerAction.HIDE, minute, self._names.external()))
+        self._external_id = new_id
+        events.append(self._event(new_id, MarkerAction.CREATE, place, self._names.external()))
+        return events
+
+    def _move_candidate(self, place: datetime, minute: datetime) -> list[MarkerEvent]:
+        new_id = self._names.marker_id(self.CANDIDATE, place, self._role())
+        if new_id == self._candidate_id:
+            return []
+        events = self._hide_candidate(minute)
+        self._candidate_id = new_id
+        events.append(self._event(new_id, MarkerAction.CREATE, place, self._names.candidate()))
+        return events
+
+    def _hide_candidate(self, minute: datetime) -> list[MarkerEvent]:
+        if self._candidate_id is None:
+            return []
+        event = self._event(self._candidate_id, MarkerAction.HIDE, minute, self._names.candidate())
+        self._candidate_id = None
+        return [event]
+
+    def _role(self) -> str:
+        return "" if self._direction is None else self._direction.value
+
+    def _create(self, kind: str, place: datetime, role: str, text: str) -> MarkerEvent:
+        return self._event(self._names.marker_id(kind, place, role), MarkerAction.CREATE, place, text)
+
+    def _event(self, marker_id: str, action: MarkerAction, minute: datetime, text: str) -> MarkerEvent:
+        return MarkerEvent(marker_id, action, self._timeframe, minute, text)

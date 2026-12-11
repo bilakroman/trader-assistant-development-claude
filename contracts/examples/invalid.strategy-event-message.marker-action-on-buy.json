@@ -1,0 +1,25 @@
+{
+  "message_id": "dea5a542-ab20-559d-9f51-1163aca274c4",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-13T10:00:10.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "dea5a542-ab20-559d-9f51-1163aca274c4",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "market-structure",
+    "sequence": 6,
+    "event_time": "2026-01-05T09:15:00Z",
+    "type": "BUY",
+    "content": {
+      "text": "x"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "M5",
+      "price": "1.08",
+      "marker_id": "M5:x",
+      "marker_action": "create"
+    }
+  }
+}

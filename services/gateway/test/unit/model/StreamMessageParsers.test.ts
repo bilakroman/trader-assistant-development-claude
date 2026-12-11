@@ -80,10 +80,10 @@ describe('CandleMessageParser', () => {
 describe('StrategyEventMessageParser', () => {
   const parser = new StrategyEventMessageParser();
 
-  it('routes an event by details.instrument and details.timeframe', () => {
+  it('routes an event by details.instrument', () => {
     const message = parser.parse(eventMessage());
 
-    expect(message.subscription?.key()).toBe('strategy_events:EURUSD:M1');
+    expect(message.subscription?.key()).toBe('strategy_events:EURUSD');
     expect(JSON.parse(message.frame)).toEqual({ type: 'strategy_event', payload: EVENT_PAYLOAD });
   });
 
@@ -95,17 +95,20 @@ describe('StrategyEventMessageParser', () => {
       }),
     );
 
-    expect(message.subscription?.key()).toBe('strategy_events:EURUSD:M1');
+    expect(message.subscription?.key()).toBe('strategy_events:EURUSD');
     expect(message.frame).toContain('"extra":[1]');
   });
 
-  it('routes an event of an M3 run to the M3 subscription', () => {
-    const message = parser.parse(
-      eventMessage({ details: { ...EVENT_PAYLOAD.details, timeframe: 'M3' } }),
-    );
+  it.each(['M1', 'M3', 'M5', 'H1'])(
+    'routes an event of timeframe %s to the instrument',
+    (timeframe) => {
+      const message = parser.parse(
+        eventMessage({ details: { ...EVENT_PAYLOAD.details, timeframe } }),
+      );
 
-    expect(message.subscription?.key()).toBe('strategy_events:EURUSD:M3');
-  });
+      expect(message.subscription?.key()).toBe('strategy_events:EURUSD');
+    },
+  );
 
   it('keeps an event without details but routes it nowhere', () => {
     expect(parser.parse(eventMessage({ details: undefined })).subscription).toBeUndefined();

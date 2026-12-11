@@ -61,6 +61,12 @@ one of the strategy's extra timeframes (from iteration 3; the strategy declares
 them). Because all keys share one partition, rule 6 of `market.candles.v1`
 gives the run a consistent view: when a closed main candle arrives, every
 closed candle of the extra timeframes up to that moment has already arrived.
+From contract set 1.4.0 a run may also pass the `candle.updated` versions of
+its keys to its strategy, in the order of the topic (rule 6 of
+`market.candles.v1` keeps that order across timeframes); which versions a
+strategy receives is declared by the strategy (`design` of the development
+repository), and a strategy that declares nothing receives the closed candles
+of its main timeframe as before.
 
 ## Rules for `market.candles.v1`
 
@@ -127,11 +133,27 @@ closed candle of the extra timeframes up to that moment has already arrived.
 4. Event types from iteration 3 (the schema listed all four since 1.0.0):
    `MARKER` information mark; `BUY` and `SELL` signals, which carry
    `details.price` and may carry `details.stop_loss` and `details.take_profit`;
-   `MESSAGE` a text message. `event_time` is the `open_time` of the closed
-   candle of the run's main timeframe on which the strategy decided, and
-   `details.timeframe` is that main timeframe, also when the decision used
-   candles of extra timeframes. A strategy never uses a candle that was not
-   closed at that moment (no look-ahead).
+   `MESSAGE` a text message.
+
+5. Time and timeframe of an event (changed in contract set 1.4.0, replaces the
+   time rule of item 4 of 1.2.0 and 1.3.0): `event_time` is the `open_time` of
+   the candle of the run's main timeframe **to which the event relates**; that
+   candle may still be open (a strategy may decide on a `candle.updated`
+   version). `details.timeframe` is the timeframe **to which the event
+   relates**, which may differ from the run's main timeframe (for example an
+   event about a level of `H1` from a run whose main timeframe is `M1` carries
+   `details.timeframe` = `H1`). A strategy never uses data that had not
+   arrived at the moment of its decision (no look-ahead); the rule "only
+   closed candles" of 1.2.0 and 1.3.0 is removed. The strategies that decide
+   on closed candles of the main timeframe produce the same events as under
+   1.3.0: their events relate to that candle and that timeframe.
+6. Marker actions (new in contract set 1.4.0): a `MARKER` event may carry
+   `details.marker_id` and `details.marker_action` (`create`, `update`,
+   `hide`); `strategy-event.schema.json` defines them and `ws-protocol.md`
+   ("Marker actions") says how the page applies them. Events stay immutable:
+   an `update` or a `hide` is a new event of the same run that refers to the
+   marker of an earlier `create` by its `marker_id`. A `MARKER` event without
+   `marker_action` is a separate marker, as before.
 
 ## Rules for `strategy.runs.v1`
 

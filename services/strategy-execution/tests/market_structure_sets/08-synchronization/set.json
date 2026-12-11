@@ -1,0 +1,28 @@
+{
+ "id": "08-synchronization",
+ "title": "one moment across H1, M5 and M3 (MS-31)",
+ "instrument": "EURUSD",
+ "timeframes": [
+  "H1",
+  "M5",
+  "M3"
+ ],
+ "thresholds": {
+  "H1": {
+   "value": "0.00030",
+   "reason": "fixed threshold of the set (30 units of 0.00001); the ATR belongs to set 9"
+  },
+  "M5": {
+   "value": "0.00030",
+   "reason": "fixed threshold of the set (30 units of 0.00001); the ATR belongs to set 9"
+  },
+  "M3": {
+   "value": "0.00030",
+   "reason": "fixed threshold of the set (30 units of 0.00001); the ATR belongs to set 9"
+  }
+ },
+ "digits": 5,
+ "steps": 212,
+ "deadline_fraction": "2/3",
+ "notes": {}
+}

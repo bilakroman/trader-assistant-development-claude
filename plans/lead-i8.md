@@ -15,12 +15,13 @@ Agent: lead, Claude Sonnet 5.5   Started: 2026-12-12   Branches: `integration/i8
 
 ## Order and steps
 - [x] 1. T-I8-00: rows, pin, plan, briefs - done 2026-12-12
-- [ ] 2. Wave 1: T-I8-01-1 first; T-I8-06-1, T-I8-07-1 beside it (start in steps, usage check) - merged branches verified
-- [ ] 3. Wave 2: T-I8-02-1 (alone on stacks); 06-2, 07-2 write (no runs) - AC-I8-04..06, NC-I8-01, 02
-- [ ] 4. Wave 3: T-I8-03-1 and 05-1; then 04-1; then the runs of 06-2, 07-2 - one stack at a time
-- [ ] 5. Owner gate: bot files; lead sends the test message (AC-I8-11); from then on the lead uses the tool
+- [x] 2. Wave 1: T-I8-01-1 first; T-I8-06-1, T-I8-07-1 beside it (start in steps, usage check) - merged branches verified
+- [x] 3. Wave 2: T-I8-02-1 (alone on stacks); 06-2, 07-2 write (no runs) - AC-I8-04..06, NC-I8-01, 02
+- [x] 4. Wave 3: T-I8-03-1 and 05-1; then 04-1; then the runs of 06-2, 07-2 - one stack at a time
+- [x] 5. Owner gate: bot files; lead sends the test message (AC-I8-11); from then on the lead uses the tool
 - [ ] 6. T-I8-08: AC-I8-20 (market-data, strategy-execution, gateway, web, one at a time), one start of the whole dev stack
   with the new secrets, AC-I8-21, reports, records to main after acceptance, cleanup
+Steps 2-5 done 2026-12-12. Step 6: runs, checks and reports done; open: the owner's acceptance, records and code to main, cleanup.
 Merges: PR per task branch into `integration/i8`, merged on green CI; merges one at a time (`Makefile`, `CATALOG.md`,
 `tools/README.md` are shared). Verifier (brief T-I8-V) before each merge.
 

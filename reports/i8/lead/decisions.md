@@ -22,3 +22,4 @@
 2026-12-12: write set of T-I8-02-1 widened by tests/acceptance/measure-check.sh (mask secrets, NC-I8-02).
 2026-12-12: T-I8-02-1 DONE (4004cc0), sweep checked; start verifier 02-1-V.
 2026-12-12: T-I8-02-1-V PASS; PR #97 opened, no secret files in the diff (names checked).
+2026-12-12: PR #97 merged (6274c35), compose-check ok; start T-I8-03-1 and 05-1; stacks: only 05-1.

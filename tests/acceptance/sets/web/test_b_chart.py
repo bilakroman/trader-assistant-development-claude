@@ -14,7 +14,7 @@ from acceptance.browser import BrowserSession, ChartPage, PageState
 from acceptance.markers import MarkerAssertions
 from acceptance.pagesync import ChartSync, ReloadedHistory
 from acceptance.setconfig import SetSettings
-from acceptance.webset import ConnectionWatch, StubGateway
+from acceptance.webset import ConnectionWatch, ShownEvents, StubGateway
 
 PAGE_LOAD_BUDGET_S = 10.0
 HISTORY_CANDLES = 300
@@ -38,6 +38,8 @@ GOING_AWAY = 1001
 BUFFER_OVERFLOW = 1013
 KYIV_NAMES = ("Europe/Kyiv", "Europe/Kiev")  # D-052; the axis labels are checked manually (D-051)
 MARKERS_OPERATION = "listRunEvents"
+# The chart timeframe of the run's events (M5): the only one that shows them (ws-protocol.md, visibility).
+MARKER_TIMEFRAME = "M5"
 
 
 def _open(browser: BrowserSession, minimum: int = HISTORY_CANDLES) -> ChartPage:
@@ -64,8 +66,11 @@ def _select(page: ChartPage, timeframe: str, minimum: int) -> PageState:
     )
 
 
-def _times(events: list[dict[str, object]]) -> list[str]:
-    return [str(event["event_time"]) for event in events]
+def _markers_are_stored(state: PageState, gateway: StubGateway, run_id: str) -> bool:
+    shown = ShownEvents(gateway.stored_events(run_id))
+    return list(state.marker_times) == shown.times(state.chart_timeframe) and list(
+        state.marker_labels
+    ) == shown.labels(state.chart_timeframe)
 
 
 @pytest.mark.kind("behaviour")
@@ -164,12 +169,17 @@ def test_AC_I2_05_every_timeframe_shows_its_history_and_m5_is_live(
 def _equals_rest_and_events(page: ChartPage, gateway: StubGateway, run_id: str) -> None:
     ChartSync(page, gateway.candles, "M1").equals_rest(exact=False, timeout_s=EQUAL_TO_REST_TIMEOUT_S)
     ReloadedHistory(page, "M1").has_no_duplicates(HISTORY_CANDLES)
+    page.wait_for(
+        lambda s: _markers_are_stored(s, gateway, run_id), STATE_TIMEOUT_S, "no M5 marker on the M1 chart"
+    )
+    MarkerAssertions.select(page, MARKER_TIMEFRAME)
     shown = page.wait_for(
-        lambda s: list(s.marker_times) == _times(gateway.stored_events(run_id)),
+        lambda s: _markers_are_stored(s, gateway, run_id) and len(s.marker_times) > 0,
         STATE_TIMEOUT_S,
         "marker-times equal to the stored events",
     )
     assert len(set(shown.marker_times)) == len(shown.marker_times), f"duplicates: {shown.marker_times}"
+    MarkerAssertions.select(page, "M1")
 
 
 @pytest.mark.kind("behaviour")
@@ -232,18 +242,18 @@ def test_AC_I2_21_sections_freshness_remembered_timeframe_and_time_zone(
         lambda s: s.run_state == "running" and s.section_chart == "ok", STATE_TIMEOUT_S, "the run to start"
     )
     assert running.section_run == "ok"
+    MarkerAssertions.select(page, MARKER_TIMEFRAME)
     page.mark_as_loaded()
     gateway.upstream(MARKERS_OPERATION, available=True)
     page.wait_for(lambda s: s.section_markers == "ok", MARKERS_RECOVERY_S, "the markers section to recover")
-    stored = _times(gateway.wait_events(running.run_id, 1, EVENT_WAIT_S))
+    stored = ShownEvents(gateway.wait_events(running.run_id, 1, EVENT_WAIT_S)).times(MARKER_TIMEFRAME)
     page.wait_for(
-        lambda s: (
-            list(s.marker_times) == _times(gateway.stored_events(running.run_id)) and len(s.marker_times) > 0
-        ),
+        lambda s: _markers_are_stored(s, gateway, running.run_id) and len(s.marker_times) > 0,
         EVENT_WAIT_S,
         f"markers to appear without a reload (first stored: {stored[:1]})",
     )
     assert page.is_same_document(), "the page was reloaded"
+    MarkerAssertions.select(page, "M1")
     page.traffic.verify()
     # (b) candle publication paused while the WebSocket stays open.
     page.wait_for(lambda s: s.freshness == "fresh", STATE_TIMEOUT_S, "fresh data")

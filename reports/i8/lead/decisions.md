@@ -39,3 +39,4 @@
 2026-12-12: T-I8-07-2-V PASS; PR for 07-2; T-I8-06-V after its merge (keeps CATALOG conflicts out).
 2026-12-12: PR #101 merged (014f577); task/T-I8-06 = 06-2 + integration, merged clean (01f6cb4); start T-I8-06-V on Haiku.
 2026-12-12 18:08: T-I8-06-V (Haiku) report cross-checked with logs: true; PR for task/T-I8-06.
+2026-12-12: PR #102 merged (1d0c7cc), all tasks on integration/i8; start T-I8-08 runs by one script (AC-I8-20, dev stack), logs /tmp/ta-i8/T-I8-08/.

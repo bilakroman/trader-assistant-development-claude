@@ -4,8 +4,11 @@ import os
 import subprocess
 import sys
 import threading
+import urllib.error
 import urllib.parse
+import urllib.request
 from collections.abc import Iterator
+from http.client import HTTPMessage, IncompleteRead
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -104,7 +107,15 @@ def test_each_label_is_sent_as_label_and_text(label: str, api: FakeApi, secrets_
 
 @pytest.mark.parametrize(
     ("label", "text"),
-    [("Итог", "x"), ("", "x"), ("Пауза", ""), ("Пауза", "  "), ("Пауза", "x" * MAX_MESSAGE_CHARS)],
+    [
+        ("Итог", "x"),
+        ("", "x"),
+        ("Пауза", ""),
+        ("Пауза", "  "),
+        ("Пауза", "x" * MAX_MESSAGE_CHARS),
+        # What os.environ gives for bytes that are not UTF-8.
+        ("Пауза", "bad \udcff byte"),
+    ],
 )
 def test_bad_input_is_refused_and_nothing_is_sent(
     label: str, text: str, api: FakeApi, secrets_dir: Path
@@ -137,6 +148,26 @@ def test_a_failed_send_names_the_cause_once_without_the_token(
     assert code == 1
     assert cause in output
     assert len(api.requests) == 1
+    assert_no_secret(output)
+
+
+@pytest.mark.parametrize("failure", [ConnectionResetError(), IncompleteRead(b"")])
+def test_an_error_answer_that_is_cut_off_is_one_line_without_the_token(
+    failure: Exception, secrets_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class CutOffBody(io.BytesIO):
+        def read(self, size: int | None = -1) -> bytes:
+            raise failure
+
+    def refuse(request: urllib.request.Request, timeout: float) -> None:
+        raise urllib.error.HTTPError(request.full_url, 502, "Bad Gateway", HTTPMessage(), CutOffBody())
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+
+    code, output = run(environment(), secrets_dir, "http://127.0.0.1:1")
+
+    assert code == 1
+    assert output == f"owner-message: not sent: HTTP 502: the answer was cut off: {type(failure).__name__}\n"
     assert_no_secret(output)
 
 

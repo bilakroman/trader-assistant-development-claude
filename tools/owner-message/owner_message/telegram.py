@@ -32,7 +32,7 @@ class TelegramSender:
             with urllib.request.urlopen(request, timeout=self._timeout_s) as response:
                 answer = response.read()
         except urllib.error.HTTPError as error:
-            description = credentials.scrub(self._description(error.read()))
+            description = credentials.scrub(self._error_description(error))
             raise SendError(f"HTTP {error.code}: {description}") from None
         except urllib.error.URLError as error:
             raise SendError(f"cannot reach the Bot API: {credentials.scrub(str(error.reason))}") from None
@@ -40,6 +40,13 @@ class TelegramSender:
             raise SendError(f"the request failed: {type(error).__name__}") from None
         if not self._accepted(answer):
             raise SendError(f"the Bot API refused: {credentials.scrub(self._description(answer))}")
+
+    def _error_description(self, error: urllib.error.HTTPError) -> str:
+        try:
+            answer = error.read()
+        except (OSError, HTTPException) as failure:
+            return f"the answer was cut off: {type(failure).__name__}"
+        return self._description(answer)
 
     @staticmethod
     def _accepted(answer: bytes) -> bool:

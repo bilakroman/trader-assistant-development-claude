@@ -43,9 +43,13 @@ class Message:
     text: str
 
     def __post_init__(self) -> None:
-        """Refuse an empty or too long text."""
+        """Refuse a text that is empty, not UTF-8 or too long."""
         if not self.text.strip():
             raise RefusedInputError("the text is empty")
+        try:
+            self.text.encode("utf-8")
+        except UnicodeEncodeError:
+            raise RefusedInputError("the text is not valid UTF-8") from None
         if len(self.rendered()) > MAX_MESSAGE_CHARS:
             raise RefusedInputError(f"the message is longer than {MAX_MESSAGE_CHARS} characters")
 

@@ -7,8 +7,8 @@ One message to the owner by the Bot API of Telegram (`sendMessage`). When to sen
 make owner-message LABEL=Пауза TEXT="Достигнут порог 90 %, продолжу в 14:05."
 ```
 
-Sends `[<LABEL>] <TEXT>` once. `LABEL` is `Решение`, `Прерывание` or `Пауза`; `TEXT` is not empty and the whole
-message is at most 4096 characters. The text is sent as written, quotes and `$` included.
+Sends `[<LABEL>] <TEXT>` once. `LABEL` is `Решение`, `Прерывание` or `Пауза`; `TEXT` is valid UTF-8, not empty, and
+the whole message is at most 4096 characters. The text is sent as written, quotes and `$` included.
 
 ## Secrets
 
@@ -28,7 +28,7 @@ One line: `owner-message: sent [<LABEL>]` on stdout, or `owner-message: <kind>: 
 | --- | --- |
 | 0 | sent |
 | 1 | `not sent`: network failure, HTTP error or a refusal of the Bot API |
-| 2 | `refused`: unknown label, empty or too long text |
+| 2 | `refused`: unknown label; empty, too long or not UTF-8 text |
 | 3 | `no credentials`: a file is missing, empty or cannot be a token or a chat id |
 
 `make` reports a non-zero code as `Error <n>` with its own exit 2. There is no retry: on a failure write an entry

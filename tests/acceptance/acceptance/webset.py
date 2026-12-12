@@ -11,10 +11,15 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 
-from acceptance.browser import ChartPage
+from acceptance.browser import ChartPage, PageState
 from acceptance.candlereader import CandleReader
+from acceptance.contracts import ContractKind, ContractValidator
 from acceptance.jsontypes import JsonObject
+from acceptance.markers import ExpectedMarkers, MarkerAssertions
+from acceptance.oracle import format_utc, parse_utc
+from acceptance.oracleevents import OracleRunEvents
 from acceptance.polling import Poller
 from acceptance.rest import GatewayApi
 from acceptance.stubclient import StubClient
@@ -33,6 +38,11 @@ POLL_S = 0.2
 REQUEST_WAIT_S = 10.0
 RECONNECT_TIMEOUT_S = 90.0
 STATUS_POLL_S = 0.1
+# Visibility by chart timeframe and labels (contracts/ws-protocol.md, contract set 1.5.0).
+EVERY_CHART_TIMEFRAME = "H1"
+MARKER_TYPE = "MARKER"
+DEFAULT_MARKER_LABEL = "●"
+CUSTOM_STRATEGY = "market-structure"
 
 
 @dataclass(frozen=True)
@@ -204,6 +214,32 @@ class StubGateway:
         """Events the check built: stored for REST and, with publish, sent to the instrument's subscribers."""
         self._client.control("run-custom-events", run_id, {"events": list(events), "publish": publish})
 
+    def add_unscoped_copies(self, run_id: str, event_times: Sequence[str]) -> list[JsonObject]:
+        """Store, without publishing, one copy of the last event of each type that names no timeframe.
+
+        Such an event is drawn on every chart timeframe, so the placement rule stays checked on all of them.
+        The copies are placed at event_times (one per type); every stored event of the run is returned.
+        """
+        stored = self.stored_events(run_id)
+        by_type = {str(event["type"]): event for event in stored}
+        assert len(event_times) >= len(by_type), f"{len(by_type)} types, {len(event_times)} event times"
+        sequence = max(int(event["sequence"]) for event in stored)
+        copies: list[JsonObject] = []
+        for original, event_time in zip(by_type.values(), event_times, strict=False):
+            sequence += 1
+            details = {name: value for name, value in original["details"].items() if name != "timeframe"}
+            copies.append(
+                {
+                    **original,
+                    "event_id": OracleRunEvents.event_id(run_id, sequence),
+                    "sequence": sequence,
+                    "event_time": event_time,
+                    "details": details,
+                }
+            )
+        self.custom_events(run_id, copies, publish=False)
+        return self.stored_events(run_id)
+
     def wait_events(self, run_id: str, count: int, timeout_s: float) -> list[JsonObject]:
         """Wait until the run has at least count stored events."""
         return Poller(POLL_S).until(
@@ -260,3 +296,91 @@ class ConnectionWatch:
                 return seen
             time.sleep(STATUS_POLL_S)
         raise AssertionError(f"the page did not reconnect; statuses seen: {sorted(seen)}")
+
+
+class ShownEvents:
+    """The stored events the visibility rule draws on a chart timeframe (ws-protocol.md)."""
+
+    def __init__(self, events: Sequence[JsonObject]) -> None:
+        """events in the order of their sequence."""
+        self._events = list(events)
+
+    def on(self, timeframe: str) -> list[JsonObject]:
+        """Events of H1, of this timeframe or of no timeframe, in the order in which markers are listed."""
+        visible = [
+            event
+            for event in self._events
+            if event.get("details", {}).get("timeframe") in (None, EVERY_CHART_TIMEFRAME, timeframe)
+        ]
+        return sorted(visible, key=lambda event: parse_utc(str(event["event_time"])))
+
+    def times(self, timeframe: str) -> list[str]:
+        """The event_time values of the events drawn on the timeframe."""
+        return [str(event["event_time"]) for event in self.on(timeframe)]
+
+    def labels(self, timeframe: str) -> list[str]:
+        """The labels of the events drawn on the timeframe."""
+        return [self.label(event) for event in self.on(timeframe)]
+
+    @staticmethod
+    def label(event: JsonObject) -> str:
+        """The label of an event without marker fields: a MARKER is the default sign, another its text."""
+        if event["type"] == MARKER_TYPE:
+            return DEFAULT_MARKER_LABEL
+        text = str(event["content"]["text"])
+        timeframe = event.get("details", {}).get("timeframe")
+        return text if timeframe is None else f"{text} ({timeframe})"
+
+
+class ShownMarkers:
+    """Compares the markers of the page with the events the chart timeframe shows."""
+
+    @staticmethod
+    def equal(
+        page: ChartPage, timeframe: str, events: Sequence[JsonObject], rest_candle_times: list[str]
+    ) -> PageState:
+        """Times, candles, types, sides and labels equal the visible events on the loaded candles."""
+        shown = ShownEvents(events)
+        state = MarkerAssertions.equal(page, timeframe, shown.on(timeframe), rest_candle_times)
+        loaded = set(rest_candle_times[-state.candle_count :])
+        labels = [
+            shown.label(event)
+            for event in shown.on(timeframe)
+            if ExpectedMarkers.containing(str(event["event_time"]), timeframe) in loaded
+        ]
+        assert list(state.marker_labels) == labels, f"{timeframe}: labels {state.marker_labels} != {labels}"
+        return state
+
+
+class RunEvents:
+    """Events of one run built by a check, in the order of their sequence, validated against the contract."""
+
+    def __init__(self, run_id: str, candle_times: Sequence[str], validator: ContractValidator) -> None:
+        """candle_times are the open_time values of the chart's candles, oldest first."""
+        self._run_id = run_id
+        self._candle_times = list(candle_times)
+        self._validator = validator
+        self._sequence = 0
+
+    def candle_time(self, candles_back: int) -> str:
+        """open_time of the chart candle candles_back before the last one."""
+        return self._candle_times[-1 - candles_back]
+
+    def event(
+        self, kind: str, candles_back: int, text: str, details: JsonObject, minutes: int = 0
+    ) -> JsonObject:
+        """The next event, `minutes` after the open of its candle; details without the instrument."""
+        self._sequence += 1
+        moment = parse_utc(self.candle_time(candles_back)) + timedelta(minutes=minutes)
+        event: JsonObject = {
+            "event_id": OracleRunEvents.event_id(self._run_id, self._sequence),
+            "run_id": self._run_id,
+            "strategy_id": CUSTOM_STRATEGY,
+            "sequence": self._sequence,
+            "event_time": format_utc(moment),
+            "type": kind,
+            "content": {"text": text},
+            "details": {"instrument": INSTRUMENT, **details},
+        }
+        self._validator.validate(ContractKind.STRATEGY_EVENT, event, "stub:custom-event")
+        return event

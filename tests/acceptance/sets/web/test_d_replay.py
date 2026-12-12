@@ -16,7 +16,7 @@ from acceptance.markers import MarkerAssertions
 from acceptance.oracle import STRATEGY_IDS
 from acceptance.pagesync import ChartSync, EndOfDataWatch
 from acceptance.polling import Poller
-from acceptance.webset import StubGateway
+from acceptance.webset import ShownMarkers, StubGateway
 
 PAGE_LOAD_BUDGET_S = 15.0
 STATE_TIMEOUT_S = 60.0
@@ -33,6 +33,9 @@ TIMEFRAMES = ("M1", "M5", "M15", "H1")
 TIMEFRAME_ROUTE = ("M1", "M5", "M15", "H1", "M1")  # the page opens on M1; four switches follow
 EVENT_TYPES = {"MARKER", "BUY", "SELL", "MESSAGE"}
 ROUTE_STRATEGY = "demo-h1-direction"
+MARKER_TIMEFRAME = "M5"  # the timeframe of the demo strategies' events: no other chart shows them
+COPY_FIRST_BACK = 100  # M1 candles before the end of the data, where the copies without a timeframe stand
+COPY_SPACING = 7
 
 
 def _open(browser: BrowserSession, timeframe: str = "M1") -> ChartPage:
@@ -54,8 +57,11 @@ def _assert_source_label(state: PageState, instrument: str) -> None:
     )
 
 
-def _times(events: list[JsonObject]) -> list[str]:
-    return [str(event["event_time"]) for event in events]
+def _with_unscoped_copies(gateway: StubGateway, run_id: str) -> list[JsonObject]:
+    """The run's events and copies that name no timeframe, so that every chart timeframe shows markers."""
+    m1 = [str(c["open_time"]) for c in gateway.candles.history("M1")]
+    times = [m1[-COPY_FIRST_BACK + index * COPY_SPACING] for index in range(len(EVENT_TYPES))]
+    return gateway.add_unscoped_copies(run_id, times)
 
 
 @pytest.mark.kind("behaviour")
@@ -95,11 +101,12 @@ def test_AC_I3_09_rewind_full_load_by_itself_and_run_failed(
     gateway.replay(history_rows=FIXTURE_ROWS // 2)
     run_id = gateway.running_run()
     gateway.feed(WATCH_ROW_INTERVAL_MS)
-    page = _open(browser)
+    page = _open(browser, MARKER_TIMEFRAME)
     gateway.wait_events(run_id, 1, STATE_TIMEOUT_S)
     page.wait_for(
         lambda s: s.run_state == "running" and len(s.marker_times) >= 1, STATE_TIMEOUT_S, "a marker"
     )
+    MarkerAssertions.select(page, "M1")
     navigations = page.traffic.main_frame_navigations
     last_before = page.state().last_open_time
     stored_before = gateway.stored_events(run_id)
@@ -148,15 +155,15 @@ def test_AC_I3_09_rewind_full_load_by_itself_and_run_failed(
 def test_AC_I3_11_markers_of_each_demo_strategy_on_every_timeframe(
     browser: BrowserSession, gateway: StubGateway
 ) -> None:
-    """For each demo strategy: marker-times, -types and -sides equal the stored events on M1, M5, M15, H1."""
+    """For each demo strategy: marker-times, -types, -sides and -labels equal, on M1, M5, M15 and H1, the
+    stored events that the timeframe shows (the strategies' own events name M5, the copies none)."""
     seen: set[str] = set()
     histories: dict[str, list[str]] = {}
     for strategy in STRATEGY_IDS:
         gateway.replay()
         run_id = gateway.finished_run(strategy)
-        events = gateway.stored_events(run_id)
-        assert events, f"{strategy}: no stored event"
-        seen |= {str(event["type"]) for event in events}
+        assert gateway.stored_events(run_id), f"{strategy}: no stored event"
+        events = _with_unscoped_copies(gateway, run_id)
         if not histories:
             histories = {
                 timeframe: [str(c["open_time"]) for c in gateway.candles.history(timeframe)]
@@ -167,7 +174,9 @@ def test_AC_I3_11_markers_of_each_demo_strategy_on_every_timeframe(
         for timeframe in TIMEFRAMES:
             if timeframe != "M1":
                 MarkerAssertions.select(page, timeframe)
-            MarkerAssertions.equal(page, timeframe, events, histories[timeframe])
+            state = ShownMarkers.equal(page, timeframe, events, histories[timeframe])
+            assert state.marker_times, f"{strategy} {timeframe}: no marker"
+            seen |= set(state.marker_types)
         page.traffic.verify()
         page.close()
     assert seen >= EVENT_TYPES, f"event types never drawn: {sorted(EVENT_TYPES - seen)}"
@@ -178,7 +187,7 @@ def test_AC_I3_13_every_timeframe_in_replay_mode(browser: BrowserSession, gatewa
     """M1 -> M5 -> M15 -> H1 -> M1: REST candles, source label, no gap filled, markers, one request each."""
     gateway.replay()
     run_id = gateway.finished_run(ROUTE_STRATEGY)
-    events = gateway.stored_events(run_id)
+    events = _with_unscoped_copies(gateway, run_id)
     mark = gateway.mark()
     page = _open(browser)
     state = page.wait_for(lambda s: bool(s.data_source), PAGE_LOAD_BUDGET_S, "source-label")
@@ -205,7 +214,8 @@ def test_AC_I3_13_every_timeframe_in_replay_mode(browser: BrowserSession, gatewa
             f"{timeframe}: {shown.candle_count} candles on the chart, REST holds {len(history)} "
             f"(page limit {limit}): a gap was filled"
         )
-        MarkerAssertions.equal(page, timeframe, events, [str(c["open_time"]) for c in history])
+        times = [str(c["open_time"]) for c in history]
+        assert ShownMarkers.equal(page, timeframe, events, times).marker_times, f"{timeframe}: no marker"
         _assert_source_label(shown, INSTRUMENT)
         assert not shown.synthetic_label_visible, "synthetic-label is visible on replayed data"
     MarkerAssertions.select(page, "H1")

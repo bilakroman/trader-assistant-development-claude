@@ -140,6 +140,8 @@ STATE_SCRIPT = """
     markerSides: list("marker-sides"),
     markerTexts: positional("marker-texts"),
     markerTimeframes: positional("marker-timeframes"),
+    markerColours: list("marker-colours"),
+    markerTooltips: (text("marker-tooltips") || "").split(" | ").filter((p) => p !== ""),
     sourceLabel: text("source-label"),
     dataSource: attr("source-label", "data-source"),
     dataInstrument: attr("source-label", "data-instrument"),
@@ -193,6 +195,8 @@ class PageState:
     replay_cursor_time: str = ""
     replay_finished: bool = False
     timeframe_buttons: tuple[str, ...] = ()
+    marker_colours: tuple[str, ...] = ()
+    marker_tooltips: tuple[str, ...] = ()
 
     @classmethod
     def from_page(cls, raw: JsonObject) -> PageState:
@@ -235,6 +239,8 @@ class PageState:
             replay_cursor_time=raw.get("replayCursorTime") or "",
             replay_finished=bool(raw.get("replayFinished", False)),
             timeframe_buttons=tuple(raw.get("timeframeButtons", [])),
+            marker_colours=tuple(raw.get("markerColours", [])),
+            marker_tooltips=tuple(raw.get("markerTooltips", [])),
         )
 
     @classmethod

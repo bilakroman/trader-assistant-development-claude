@@ -5,9 +5,11 @@ the switcher shows M1, M3, M5, M15, H1 in this order, the remembered timeframe a
 (placement, D-046: the marker sits on the chart candle whose interval contains `event_time`; an M5 event at
 10:05 is drawn on the M3 candle of 10:03). The stub gateway serves the replay of the EURUSD fixture with the
 oracle's candles of every timeframe (M3 included) and the stored events of a finished run of
-demo-h1-direction. Every event of demo-h1-direction falls on a full hour, which is also the start of an M3
-candle; the not nested case of the placement rule (10:05 on 10:03) is therefore shown with the events of a
-finished run of demo-buy (BUY markers at five past the hour) on a new page, which opens on the remembered M3.
+demo-h1-direction. The events of the demo strategies name M5 and are drawn only on M5 (contract set 1.5.0,
+visibility), so copies of them that name no timeframe stand on every chart. Every event of demo-h1-direction
+falls on a full hour, which is also the start of an M3 candle; the not nested case of the placement rule
+(10:05 on 10:03) is therefore shown with a copy of a demo-buy event at a minute inside an M3 candle, on a new
+page, which opens on the remembered M3.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from acceptance.jsontypes import JsonObject
 from acceptance.markers import ExpectedMarkers, MarkerAssertions
 from acceptance.oracle import DEMO_BUY, M3, parse_utc
 from acceptance.pagesync import ChartSync
-from acceptance.webset import StubGateway
+from acceptance.webset import ShownMarkers, StubGateway
 
 PAGE_LOAD_BUDGET_S = 15.0
 SWITCH_SETTLE_S = 1.0
@@ -31,6 +33,9 @@ ROUTE_STRATEGY = "demo-h1-direction"
 BUTTON_ORDER = ("M1", "M3", "M5", "M15", "H1")
 ROUTE = ("M1", "M3", "M5", "M15", "H1", "M3")  # the page opens on M1; five switches follow
 M3_MINUTES = 3
+INSIDE_M3 = 2  # minute % 3 of a time inside an M3 candle, such as 10:05 in the candle of 10:03
+COPY_TYPES = 4
+COPY_WINDOW = slice(-200, -60)  # M1 candles that every chart timeframe holds
 
 
 def _open(browser: BrowserSession) -> ChartPage:
@@ -62,6 +67,13 @@ class M3Placement:
             )
 
 
+def _with_unscoped_copies(gateway: StubGateway, run_id: str) -> list[JsonObject]:
+    """The run's events and copies that name no timeframe, each at a time inside an M3 candle."""
+    m1 = [str(c["open_time"]) for c in gateway.candles.history("M1")[COPY_WINDOW]]
+    inside = [moment for moment in m1 if parse_utc(moment).minute % M3_MINUTES == INSIDE_M3]
+    return gateway.add_unscoped_copies(run_id, inside[::5][:COPY_TYPES])
+
+
 def _assert_chart_equals_stub(page: ChartPage, gateway: StubGateway, timeframe: str, limit: int) -> None:
     history = gateway.candles.history(timeframe)
     shown = ChartSync(page, gateway.candles, timeframe).equals_rest(exact=True)
@@ -82,8 +94,8 @@ def test_AC_I4_12_m3_on_the_page(browser: BrowserSession, gateway: StubGateway) 
     switch, no events request, the chart equals the stub's candles, markers by the placement rule; M3 kept."""
     gateway.replay()
     run_id = gateway.finished_run(ROUTE_STRATEGY)
-    events = gateway.stored_events(run_id)
-    assert events, f"{ROUTE_STRATEGY}: no stored event"
+    assert gateway.stored_events(run_id), f"{ROUTE_STRATEGY}: no stored event"
+    events = _with_unscoped_copies(gateway, run_id)
     mark = gateway.mark()
     page = _open(browser)
     buttons = page.state().timeframe_buttons
@@ -106,7 +118,7 @@ def test_AC_I4_12_m3_on_the_page(browser: BrowserSession, gateway: StubGateway) 
         limit = int(requests[0].query_value("limit") or DEFAULT_PAGE_LIMIT)
         _assert_chart_equals_stub(page, gateway, timeframe, limit)
         times = [str(c["open_time"]) for c in gateway.candles.history(timeframe)]
-        MarkerAssertions.equal(page, timeframe, events, times)
+        assert ShownMarkers.equal(page, timeframe, events, times).marker_times, f"{timeframe}: no marker"
     page.reload()
     remembered = page.wait_for(
         lambda s: s.candle_count > 0 and s.chart_timeframe != "", PAGE_LOAD_BUDGET_S, "the reloaded chart"
@@ -117,12 +129,12 @@ def test_AC_I4_12_m3_on_the_page(browser: BrowserSession, gateway: StubGateway) 
     page.traffic.verify()
     page.close()
     gateway.replay()
-    buys = gateway.stored_events(gateway.finished_run(DEMO_BUY))
+    buys = _with_unscoped_copies(gateway, gateway.finished_run(DEMO_BUY))
     page = _open(browser)
     # A new page opens in a fresh browser context with empty local storage, so it starts on the default
     # timeframe; remembering M3 is checked by the reload above (CR-T-I4-10-2).
     MarkerAssertions.select(page, M3)
     times = [str(c["open_time"]) for c in gateway.candles.history(M3)]
-    state = MarkerAssertions.equal(page, M3, buys, times)
+    state = ShownMarkers.equal(page, M3, buys, times)
     M3Placement.assert_not_nested_case(state, buys)
     page.traffic.verify()

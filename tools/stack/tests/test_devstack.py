@@ -12,6 +12,7 @@ from devstack.cli import EXIT_ERROR, EXIT_MEMORY, EXIT_OK, Application
 from devstack.ports import EPHEMERAL_PORT_START, HostPort, PortPlan, PortPlanError
 from devstack.preflight import DEV_LOG_DRIVER, MIB, ComposeSelection, MemInfo, MemoryBudget, PreflightError
 from devstack.registry import ProcfsProbe, Registry, SystemClock
+from devstack.restart import RestartPlan
 
 STACK = Path(__file__).resolve().parent.parent
 # The commands under test here never touch the registry; this one points at a directory that is never created.
@@ -171,6 +172,74 @@ def test_preflight_with_force_starts_above_the_margin(tmp_path: Path) -> None:
 
     assert code == EXIT_OK
     assert "starting anyway (FORCE=1)" in stderr
+
+
+def test_a_selection_without_services_keeps_the_others(tmp_path: Path) -> None:
+    selection = ComposeSelection.from_config(config(tmp_path, {"kafka": 640, "web": 48}))
+
+    rest = selection.without(["kafka", "unknown"])
+
+    assert rest.names() == ["web"]
+    assert rest.memory_limit_mib() == 48
+
+
+def test_budget_fits_when_nothing_is_requested_below_the_margin(tmp_path: Path) -> None:
+    selection = ComposeSelection.from_config(config(tmp_path, {"a": 1000}))
+
+    assert MemoryBudget(500).fits(selection.without(["a"]), MemInfo(100))
+
+
+def test_preflight_does_not_count_the_running_services(tmp_path: Path) -> None:
+    document = config(tmp_path, {"kafka": 640, "market-data": 256})
+
+    code, stdout, stderr = run_preflight(document, meminfo(tmp_path, 800), "--running", "kafka\nweb")
+
+    assert code == EXIT_OK, stderr
+    assert "services: kafka, market-data" in stdout
+    assert "already running, not counted: kafka\n" in stdout
+    assert "sum of the memory limits 256 MiB; MemAvailable 800 MiB" in stdout
+
+
+def test_preflight_counts_what_does_not_run_yet(tmp_path: Path) -> None:
+    document = config(tmp_path, {"kafka": 640, "market-data": 256})
+
+    code, _, _ = run_preflight(document, meminfo(tmp_path, 800), "--running", "market-data")
+
+    assert code == EXIT_MEMORY
+
+
+def test_preflight_checks_the_secrets_of_running_services_too(tmp_path: Path) -> None:
+    document = config(tmp_path, {"gateway": 192}, {"gateway": ["app_account"]})
+
+    code, _, stderr = run_preflight(document, meminfo(tmp_path, 4000), "--running", "gateway")
+
+    assert code == EXIT_ERROR
+    assert "app_account" in stderr
+
+
+def test_the_named_services_with_a_container_are_recreated_and_no_dependency_is() -> None:
+    plan = RestartPlan(["kafka", "market-data", "gateway"])
+
+    assert plan.recreated(["web", "market-data", "gateway"]) == ["gateway", "market-data"]
+
+
+def test_a_shared_service_is_never_recreated() -> None:
+    assert RestartPlan(["kafka", "postgres"]).recreated(["kafka", "postgres"]) == []
+
+
+def test_nothing_is_recreated_without_named_services() -> None:
+    assert RestartPlan(["market-data"]).recreated([]) == []
+
+
+@pytest.mark.parametrize(("named", "expected"), [(["market-data", "web"], "market-data\n"), ([], "\n")])
+def test_restart_command_prints_the_services_to_recreate(named: list[str], expected: str) -> None:
+    stdout = io.StringIO()
+    application = Application(io.StringIO(), stdout, io.StringIO(), Path("/nonexistent"), *NO_REGISTRY)
+
+    code = application.run(["restart", "--existing", "kafka\nmarket-data", *named])
+
+    assert code == EXIT_OK
+    assert stdout.getvalue() == expected
 
 
 def test_preflight_names_a_missing_application_account(tmp_path: Path) -> None:

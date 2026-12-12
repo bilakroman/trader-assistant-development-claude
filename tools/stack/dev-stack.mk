@@ -54,19 +54,26 @@ define DEV_PAGE_HINT
 	@[ -f $(DEV_SECRETS_DIR)/app_account ] || echo "dev: no application account yet: make dev-set-password"
 endef
 
-dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need) or the whole stack; FORCE=1 past the memory check
+dev-up: ## Start ta-dev with debug: SERVICES="<svc> ..." (with what they need; restarts them when up) or all; FORCE=1 past the memory check
 	$(DEV_CHECK)
 	@$(foreach s,$(DEV_SRC_SERVICES),test -d $(call dev_src_dir,$(s))/services/$(s) || \
 	  { echo "dev-up: $(call dev_src_var,$(s))=$(call dev_src_dir,$(s)) has no services/$(s)" >&2; exit 1; };)
 	@$(MAKE) --no-print-directory secrets SECRETS_DIR=$(DEV_SECRETS_DIR)
-	@set -o pipefail; $(DEV_COMPOSE) config --format json $(DEV_SELECTION) | \
-	  $(DEV_STACK) preflight --margin-mib $(DEV_MEMORY_MARGIN_MIB) $(if $(filter 1,$(FORCE)),--force)
+	@set -o pipefail; running=$$($(DEV_COMPOSE) ps --status running --services) && \
+	  $(DEV_COMPOSE) config --format json $(DEV_SELECTION) | \
+	  $(DEV_STACK) preflight --margin-mib $(DEV_MEMORY_MARGIN_MIB) --running "$$running" $(if $(filter 1,$(FORCE)),--force)
 	@set -o pipefail; started=$$($(DEV_COMPOSE) config --format json $(DEV_SELECTION) | $(DEV_STACK) services) && \
 	  $(DEV_CLAIM) $$started && \
 	  $(DEV_APPLY)/prebuild.sh $$started
 	@echo "dev-up: building the images of $(or $(DEV_SELECTION),the whole stack) (project $(DEV_PROJECT))"
 	@$(DEV_COMPOSE) build --with-dependencies $(DEV_SELECTION)
-	@if $(DEV_COMPOSE) up -d $(DEV_SELECTION); then \
+	@# With SERVICES: start what is missing without recreating anything, then recreate the named services that
+	@# had a container (TD-16), so that no dependency restarts. Without SERVICES: a plain `up -d`.
+	@existing=$$($(DEV_COMPOSE) ps --all --services) && \
+	  recreate=$$($(DEV_STACK) restart --existing "$$existing" $(DEV_SELECTION)) || exit 1; \
+	if $(DEV_COMPOSE) up -d $(if $(DEV_SELECTION),--no-recreate) $(DEV_SELECTION) && \
+	  { [ -z "$$recreate" ] || { echo "dev-up: restarting $$recreate" && \
+	    $(DEV_COMPOSE) up -d --no-deps --force-recreate $$recreate; }; }; then \
 	  COMPOSE="$(DEV_COMPOSE)" WAIT_TIMEOUT_S=$(WAIT_TIMEOUT_S) deploy/wait-ready.sh; \
 	else \
 	  COMPOSE="$(DEV_COMPOSE)" WAIT_TIMEOUT_S=$(FAILED_UP_WAIT_S) deploy/wait-ready.sh; \

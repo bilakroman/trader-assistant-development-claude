@@ -1,0 +1,11 @@
+#!/bin/sh
+# One message to the owner by the Bot API of Telegram; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+# OWNER_MESSAGE_SECRETS_DIR replaces the directory of the work secrets for tests of the tool.
+if [ -z "${OWNER_MESSAGE_SECRETS_DIR:-}" ]; then
+  root=$("$here/../stack/secrets-root.sh")
+  OWNER_MESSAGE_SECRETS_DIR=$root/work
+fi
+export OWNER_MESSAGE_SECRETS_DIR
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m owner_message "$@"

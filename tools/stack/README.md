@@ -26,7 +26,7 @@ remove it with `make clean-test` when no other agent has a test project.
 **Parallel test stacks are not independent.** They share the images of the host (fixed tags
 `trader-assistant/*:local`), its memory and CPU, and `clean-test` removes all of them; `ta-test` also has fixed host
 ports and fixed secrets directory, so two runs of it cannot run at once. In iteration 7 two service sets failed while
-other agents built and ran stacks (`reports/i7-findings.md`, row 15: the image of a running container was gone; the
+other agents built and ran stacks (`reports/i7-findings.md`, row 10: the image of a running container was gone; the
 cause stayed open).
 
 ## What to know before using the dev stack

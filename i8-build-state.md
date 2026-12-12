@@ -10,7 +10,7 @@ T-I8-00 DONE: d7ac7e0 pushed to integration/i8 (contracts 0, selftest 76 passed)
 No worker started.
 
 ## Background
-Collector `LOAD_TAG=i8` (pid 1732) runs. The two monitors of the planning session end with it: start again
+Collector `LOAD_TAG=i8` (pid 1732) runs. The planning session stopped its two monitors: start
 `make load-wait-critical` and `make usage-wait-stop` (logs `/tmp/ta-i8/lead/`).
 
 ## Owner

@@ -1,0 +1,1 @@
+2026-12-12 14:44:10 plan: detached worktree of task/T-I8-07-1; run make lint-web test-web boundaries-web; check write set and clean tree; wait-sweep; report to main. Reason: brief T-I8-V (plan kept here, no files on the task branch).

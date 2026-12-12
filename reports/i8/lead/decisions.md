@@ -10,3 +10,5 @@
 | 14:36 | verifier T-I8-06-V on Haiku as a trial, own brief with success lines; others stay on Sonnet | owner; weak control is the risk |
 2026-12-12 14:39 CET: lead session started; push CI of d7ac7e0 green (run 48980002928), usage 33 %; monitors load-wait-critical and usage-wait-stop restarted.
 2026-12-12 14:39 CET: start T-I8-01-1, 06-1, 07-1 together on Sonnet; reason: write sets do not overlap, usage below thresholds.
+2026-12-12: T-I8-07-1 report DONE (5566773), sweep clean; start verifier on Sonnet.
+2026-12-12: T-I8-06-1 DONE (6d39275); sweep lists only its own 'tail -3', not a leftover. Finding on_history: recorded (findings 2), not fixed, outside the tasks.

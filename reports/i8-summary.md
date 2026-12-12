@@ -49,8 +49,8 @@ None.
 - Possible bug in the market structure module: marker events of versions queued during a history read are probably never
   published (findings 2; owner: later iteration).
 - Go 1.26.12 pin in `market-data`, a separate pull request (findings 5).
-- Old secret files in `deploy/secrets/` and `~/.claude/ta-dev/` are still on disk; deleted only with the owner's consent,
-  after the merge to `main` (findings 7).
+- Old secret files: deleted on 2026-12-12 after the merge, with the owner's consent (21 files in `deploy/secrets/`, the
+  templates stay; `~/.claude/ta-dev/`); each had an identical copy in `secrets/` (findings 7).
 - Two gaps in the new web checks (findings 10).
 - The new marker colours and tooltips are checked by the web set, not looked at on a real chart by a person.
 

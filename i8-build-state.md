@@ -10,4 +10,4 @@ FINISHED. Accepted by the owner 2026-12-12; code and records merged into `main` 
 (owner's instruction). Cleanup done (`reports/i8-summary.md`).
 
 ## Next step
-None. Open items: `reports/i8-summary.md`, "Open". Ask the owner about deleting the old secret files (findings 7).
+None. Open items: `reports/i8-summary.md`, "Open". Old secret files deleted (findings 7).

@@ -16,6 +16,7 @@ from domain.market_structure.slots import M1_STEP
 from domain.market_structure.timeframe_versions import TimeframeVersions, VersionOrigin
 from domain.market_structure.version_builder import VersionFeed
 from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncident
 
 
 class StructureRun(LiveSupervision):
@@ -92,6 +93,10 @@ class StructureRun(LiveSupervision):
         for candle in queued:
             self.on_version(candle)
         return self._release()
+
+    def version_incidents(self) -> list[VersionIncident]:
+        """Return and forget the missed, late and recovered versions of all timeframes."""
+        return [incident for versions in self._versions.values() for incident in versions.incidents()]
 
     def synchronized_moment(self) -> datetime | None:
         """Return the newest M1 minute up to which every timeframe is resolved (MS-31), None before any."""

@@ -123,17 +123,17 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 
 ### Internal targets
 
-| Tool | What it does | Result |
-| --- | --- | --- |
-| `make integration-run` | internal: the test steps of `integration` | as `integration` (read) |
-| `make replay-flow-run` | internal: the steps of `integration-replay` | as `integration-replay` (read) |
-| `make outage-run` | internal: the steps of `outage-strategy-execution` | as that target (read) |
-| `make test-secrets` | internal: throwaway secrets of a test project | secret files; refuses other projects (read) |
-| `make test-stack-up` | internal: `test-secrets` and `up` for a test project | as `up` (read) |
-| `make acceptance-image` | internal: builds the acceptance image | a Docker image |
-| `make secrets-image` | internal: builds the secrets image | a Docker image |
-| `make ci-image-names` | internal (CI): names of the toolchain images | one line on stdout; 0 |
-| `make ci-image-<name>` | internal (CI): builds or pulls one image with the Actions cache | a Docker image; needs the CI builder (read) |
+| Tool | What it does | Use it when | How | Result | Bg | Details |
+| --- | --- | --- | --- | --- | --- | --- |
+| `make integration-run` | internal: the test steps of `integration` | never directly | run by `integration` | as `integration` (read) | - | [stack](stack/README.md) |
+| `make replay-flow-run` | internal: the steps of `integration-replay` | never directly | run by `integration-replay` | as `integration-replay` (read) | - | [stack](stack/README.md) |
+| `make outage-run` | internal: the steps of `outage-strategy-execution` | never directly | run by that target | as that target (read) | - | [stack](stack/README.md) |
+| `make test-secrets` | internal: throwaway secrets of a test project | never directly | run by `test-stack-up` | secret files; refuses other projects (read) | - | [stack](stack/README.md) |
+| `make test-stack-up` | internal: `test-secrets` and `up` for a test project | never directly | run by `test-up`, `integration` | as `up` (read) | - | [stack](stack/README.md) |
+| `make acceptance-image` | internal: builds the acceptance image | never directly | run by the `acceptance-*` targets | a Docker image | - | `tests/acceptance/CATALOG.md` |
+| `make secrets-image` | internal: builds the secrets image | never directly | run by the `secrets` targets | a Docker image | - | [secrets](secrets/README.md) |
+| `make ci-image-names` | internal: names of the toolchain images (CI) | never directly | run by the CI workflow | one line on stdout; 0 | - | [CI rules](elements/CI-RULES.md) |
+| `make ci-image-<name>` | internal: builds or pulls one image with the Actions cache (CI) | never directly | run by the CI workflow | a Docker image; needs the CI builder (read) | - | [CI rules](elements/CI-RULES.md) |
 
 ## Directories and files of `tools/`
 

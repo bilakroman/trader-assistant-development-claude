@@ -3,7 +3,7 @@
 # Never prints a password: only the path of the file that holds it.
 set -euo pipefail
 
-SECRETS_DIR="${SECRETS_DIR:-deploy/secrets}"
+SECRETS_DIR="${SECRETS_DIR:-$("$(dirname "${BASH_SOURCE[0]}")/../tools/stack/secrets-root.sh")/deploy/prod}"
 FORMAT='%-12s %-34s %-8s %s\n'
 
 printf "${FORMAT}" COMPONENT ENDPOINT USER PASSWORD_FILE

@@ -122,4 +122,5 @@ services:
       SET_CANDLE_INTERVAL_MS: ${SET_CANDLE_INTERVAL_MS:-2000}
     volumes:
       - ${SET_RUN_DIR:?set by run-set.sh}:/run-data
+      - ${SECRETS_PATH:?set by run-set.sh}:/run-data/secrets:ro
       - ${ACCEPTANCE_ROOT:?set by run-set.sh}/tests/fixtures/histdata:/fixtures:ro

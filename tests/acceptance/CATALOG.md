@@ -204,3 +204,28 @@ its id, its kind, and how it runs, which step of the iteration gate covers it, o
 | NC-I7-03 | gate | - | tool | gate step: the tests of `strategy-execution`: less history than ATR 14 needs on one timeframe; the markup of that timeframe starts only when enough live candles arrived: scenario `short-history` of set 9, `services/strategy-execution/tests/unit/test_market_structure_warm_up_sets.py` | sets: brief T-I7-04-3; code: T-I7-04-1, T-I7-04-2 |
 | NC-I7-04 | gate | - | tool | gate step: the check of the tools of iteration 7, T-I7-01: every command that changes a container (`dev-up`, `dev-apply`) refuses a busy service; `State.StartedAt` of the first agent's container unchanged | brief T-I7-01-1 |
 | NC-I7-05 | gate | - | tool | gate step: the tests of `strategy-execution`: a demo strategy on a stream with `candle.updated` is called on closed candles of its main timeframe only | brief T-I7-04-1 |
+| AC-I8-01 | gate | - | tool | gate step: `make contracts` and `make acceptance-selftest` on the first commit of `integration/i8` (contracts 1.5.0 and the version pin) | the lead, T-I8-00 |
+| AC-I8-02 | gate | - | tool | gate step: the common list of tools is compared with `make help` and `ls tools/`, T-I8-01 | brief T-I8-01-1 |
+| AC-I8-03 | gate | - | tool | gate step: the tools are run as described, T-I8-01 | brief T-I8-01-V |
+| AC-I8-04 | gate | - | tool | gate step: the layout of `secrets/`: `git check-ignore`, `git status`, listing of names, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
+| AC-I8-05 | gate | - | tool | gate step: checksums of the old and the copied secret files, names and equality only, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
+| AC-I8-06 | gate | - | tool | gate step: every stack reads the new place: `make check-secrets`, `make dev-up` from a fresh working copy, one integration target and its removal, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
+| AC-I8-07 | gate | - | tool | gate step: the message tool: `make test-tools` with a fake API, the target with a wrong token file, T-I8-03 | brief T-I8-03-1 |
+| AC-I8-08 | gate | - | tool | gate step: the description of the message tool: common list, `make help`, README, T-I8-03 | brief T-I8-03-1 |
+| AC-I8-09 | gate | - | tool | gate step: `make dev-up` restarts a service of a running dev stack; a service held by another agent is refused, T-I8-04 | brief T-I8-04-1 |
+| AC-I8-10 | gate | - | tool | gate step: `make integration-market-data` against a test stack (TD-12), T-I8-05 | brief T-I8-05-1 |
+| AC-I8-11 | owner | - | manual | owner, manual: the owner puts the two files of the bot in place, the lead sends a test message, the owner confirms that it arrived, T-I8-03 | the lead |
+| AC-I8-12 | gate | - | tool | gate step: one info line for a REST request of `market-data` with its correlation id (TD-15), T-I8-05 | set test: brief T-I8-05-1 |
+| AC-I8-13 | gate | - | tool | gate step: unit tests over late, missed and recovered versions; `/metrics` and the log in the dev acceptance of `strategy-execution`, T-I8-06 | brief T-I8-06-1; set test: T-I8-06-2 |
+| AC-I8-14 | gate | - | tool | gate step: unit tests of the encoder and the schema of 1.5.0 (marker fields), T-I8-06 | brief T-I8-06-1 |
+| AC-I8-15 | gate | - | tool | gate step: position, label, colour of markers in the dev acceptance of `web`, T-I8-07 | set test: brief T-I8-07-2 |
+| AC-I8-16 | gate | - | tool | gate step: groups of markers in the dev acceptance of `web`, T-I8-07 | set test: brief T-I8-07-2 |
+| AC-I8-17 | gate | - | tool | gate step: `update` and regrouping, live and after a reload, T-I8-07 | set test: brief T-I8-07-2 |
+| AC-I8-18 | gate | - | tool | gate step: visibility of markers by chart timeframe, T-I8-07 | set test: brief T-I8-07-2 |
+| AC-I8-19 | gate | - | tool | gate step: the dev acceptance of `web` passes, the 14 old checks among them, T-I8-07 | brief T-I8-07-2 |
+| AC-I8-20 | gate | - | tool | gate step: dev acceptance of `market-data`, `strategy-execution`, `gateway`, `web` on the integrated code, one at a time | the lead, T-I8-08 |
+| AC-I8-21 | gate | - | tool | gate step: `git diff origin/main` of the strategies and the market structure module: only the framework parts of TD-17 and of the marker fields | the lead, T-I8-08 |
+| NC-I8-01 | gate | - | tool | gate step: the guards refuse a dev target with a prod, test or outside directory and a test stack with the prod or dev directory, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
+| NC-I8-02 | gate | - | tool | gate step: no file of `secrets/` is visible to a container that mounts the working copy or to an image build context, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
+| NC-I8-03 | gate | - | tool | gate step: the bot token appears in no output, log, process argument or container environment, T-I8-03 | brief T-I8-03-1 |
+| NC-I8-04 | gate | - | tool | gate step: a `BUY` and a `MESSAGE` with the marker fields are drawn as before, T-I8-07 | set test: brief T-I8-07-2 |

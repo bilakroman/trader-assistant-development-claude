@@ -9,3 +9,4 @@
 | 6 | `make clean-test` removes every `ta-test*` project; `make -n lint` fails in `boundaries` (dry run only) | T-I8-01-1 | behaviour as is | documented, not changed | minor | none |
 | 7 | Old real secret files stay in `<main copy>/deploy/secrets/` and `~/.claude/ta-dev/`, visible to containers that mount the main copy | T-I8-02-1 | copied, not moved, as the brief says | ask the owner to allow deleting them after the merge to `main` | none | until then a secret changed in an old place does not reach `secrets/` |
 | 8 | Workers passed the 200k hand-back point (T-I8-02-1 239k, T-I8-07-2 196k, T-I8-01-1 199k counted tokens) | lead, task notices | they finished without handing back | note for the resources report | none | cost only |
+| 9 | A count in a worker's report did not match its log (31 vs 30 PASS) | T-I8-05-1-V | the verifier compared with the log | noted in the PR; no rerun needed | none | none |

@@ -30,5 +30,6 @@ coverage/
 .DS_Store
 
 # Secrets: real files are never committed, only the *.example templates
+/secrets/
 /deploy/secrets/*
 !/deploy/secrets/*.example

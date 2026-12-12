@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Negative access checks of iteration 2 against the running stack: what an account must NOT be able to do.
-# Run `make up` first. Passwords are read from deploy/secrets and travel only through environment
-# variables of docker exec / mounted files, never through an argument list.
+# Run `make up` first. Passwords are read from SECRETS_DIR (default: secrets/deploy/prod) and travel only through
+# environment variables of docker exec / mounted files, never through an argument list.
 set -uo pipefail
 
 PROJECT="${PROJECT:-trader-assistant}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SECRETS_DIR="${ROOT}/deploy/secrets"
+SECRETS_DIR="$(realpath -m "${SECRETS_DIR:-$("${ROOT}/tools/stack/secrets-root.sh")/deploy/prod}")"
 NETWORK="${PROJECT}_backend"
 KAFKA_IMAGE="${KAFKA_IMAGE:-apache/kafka:4.0.0}"
 CLIENT_TIMEOUT_S=60

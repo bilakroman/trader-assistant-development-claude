@@ -3,7 +3,7 @@
 `make infra-check` checks what an account must **not** be able to do in a running stack (databases, Kafka,
 RabbitMQ, Redis, administrator endpoints on `127.0.0.1`). Start the stack first (`make up`).
 
-It reads the passwords from `deploy/secrets/` of the working copy, whatever `SECRETS_DIR` is, and uses the host ports
+It reads the passwords from `SECRETS_DIR` (default: `secrets/deploy/prod/` of the main working copy) and uses the host ports
 of the working stack; `PROJECT` only picks the containers and the network. It is therefore meant for the working
 stack. It starts throwaway client containers (pulling their images when missing) and tries to create a Kafka topic and
 a Redis key that must be refused.

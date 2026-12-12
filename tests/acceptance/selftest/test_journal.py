@@ -58,6 +58,7 @@ RUN_WAIT_S = 60
 POLL_S = 0.1
 SUITE_FILES = ("run-set.sh", "run-sets.sh", "journal.sh", "journal-blocks.txt")
 SAMPLE_SET = "strategy-outcomes"
+SECRETS_HELPER = "tools/stack/secrets-root.sh"
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,13 @@ class JournalShell:
         (self.monitor / "load-2026-12-06-i6.csv").write_text("time,load1\n", encoding="utf-8")
 
 
+def _secrets_of_tree(repository: Path, root: Path) -> None:
+    """Make the tree a git repository with the helper that finds its secrets/ (the runner puts them there)."""
+    (root / "tools" / "stack").mkdir(parents=True)
+    shutil.copy2(repository / SECRETS_HELPER, root / SECRETS_HELPER)
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+
+
 class SuiteCopy:
     """The runner files and one set in a temporary tree, with a stand-in for docker on PATH."""
 
@@ -135,6 +143,7 @@ class SuiteCopy:
         for name in SUITE_FILES:
             shutil.copy2(suite_dir / name, self.suite / name)
         shutil.copytree(suite_dir / "sets" / SAMPLE_SET, self.suite / "sets" / SAMPLE_SET)
+        _secrets_of_tree(suite_dir.parents[1], root)
         self.history = root / "history"
         self._bin = root / "bin"
         self._bin.mkdir()

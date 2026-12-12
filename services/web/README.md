@@ -25,7 +25,8 @@ and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`)
 All `data-testid` selectors of the iteration 2 acceptance document are implemented (login, timeframe, run,
 markers, section status, freshness, time zone). The page talks only to its own origin (`/api/`, `/ws`).
 The iteration 3 selectors `timeframe-H1`, `source-label`, `replay-cursor`, `replay-finished`, `marker-types` and
-`marker-sides` are implemented too (`marker-tooltips` is an extra hidden element).
+`marker-sides` are implemented too (`marker-tooltips` and, for contract set 1.5.0,
+`marker-colours` are extra hidden elements; every list has one entry per drawn marker, a group being one).
 
 ## Runtime configuration
 

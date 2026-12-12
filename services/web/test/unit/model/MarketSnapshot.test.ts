@@ -15,7 +15,7 @@ const marker = (
   candleTime: string,
   text: string,
   type = 'MARKER',
-  appearance = MarkerAppearance.MARKER,
+  appearance = MarkerAppearance.marker('above', null),
 ): PlacedMarker =>
   new PlacedMarker(
     new StrategyEvent(
@@ -24,6 +24,7 @@ const marker = (
     candleTime,
     Date.parse(candleTime),
     appearance,
+    `label ${text}`,
     `tip ${text}`,
   );
 
@@ -43,6 +44,7 @@ describe('MarketSnapshot', () => {
     expect(snapshot.markerTimeframes()).toBe('');
     expect(snapshot.markerTypes()).toBe('');
     expect(snapshot.markerSides()).toBe('');
+    expect(snapshot.markerColours()).toBe('');
   });
 
   it('describes the last candle', () => {
@@ -69,7 +71,7 @@ describe('MarketSnapshot', () => {
     expect(snapshot.markerCount).toBe(2);
     expect(snapshot.markerTimes()).toBe('2026-01-05T00:05:00Z,2026-01-05T00:10:00Z');
     expect(snapshot.markerCandleTimes()).toBe('2026-01-05T00:00:00Z,2026-01-05T00:00:00Z');
-    expect(snapshot.markerLabels()).toBe('candle 5 (H1),candle 10 (H1)');
+    expect(snapshot.markerLabels()).toBe('label candle 5,label candle 10');
     expect(snapshot.markerTexts()).toBe('candle 5,candle 10');
     expect(snapshot.markerTimeframes()).toBe('H1,H1');
   });
@@ -110,6 +112,7 @@ describe('MarketSnapshot, event types and sides', () => {
 
     expect(snapshot.markerTypes()).toBe('BUY,SELL,MESSAGE,MARKER');
     expect(snapshot.markerSides()).toBe('below,above,above,above');
+    expect(snapshot.markerColours()).toBe('#22c55e,#ef4444,#94a3b8,#94a3b8');
     expect(snapshot.markerTooltips()).toBe('tip a | tip b | tip c | tip d');
   });
 });

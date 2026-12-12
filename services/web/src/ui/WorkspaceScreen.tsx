@@ -102,6 +102,9 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
       <span hidden data-testid="marker-sides">
         {snapshot.markerSides()}
       </span>
+      <span hidden data-testid="marker-colours">
+        {snapshot.markerColours()}
+      </span>
       <span hidden data-testid="marker-tooltips">
         {snapshot.markerTooltips()}
       </span>

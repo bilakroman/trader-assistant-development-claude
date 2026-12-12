@@ -21,3 +21,4 @@
 2026-12-12 15:0x: PR #96 merged (41b55bf); start T-I8-02-1 alone on stacks, Sonnet.
 2026-12-12: write set of T-I8-02-1 widened by tests/acceptance/measure-check.sh (mask secrets, NC-I8-02).
 2026-12-12: T-I8-02-1 DONE (4004cc0), sweep checked; start verifier 02-1-V.
+2026-12-12: T-I8-02-1-V PASS; PR #97 opened, no secret files in the diff (names checked).

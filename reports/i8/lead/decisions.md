@@ -41,3 +41,4 @@
 2026-12-12 18:08: T-I8-06-V (Haiku) report cross-checked with logs: true; PR for task/T-I8-06.
 2026-12-12: PR #102 merged (1d0c7cc), all tasks on integration/i8; start T-I8-08 runs by one script (AC-I8-20, dev stack), logs /tmp/ta-i8/T-I8-08/.
 2026-12-12 19:05: T-I8-08 runs all PASS; AC-I8-21 PASS by the diff; reports written; monitors stopped; stop for the owner's acceptance.
+2026-12-12: owner: collect everything into the iteration branch and merge by one pull request (acceptance and «вливай»); records/i8 merged into integration/i8 instead of a separate records PR.

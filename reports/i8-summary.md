@@ -1,5 +1,6 @@
 # Iteration 8 summary (lead, 2026-12-12)
-Status: all tasks done, merged into `integration/i8` (1d0c7cc); **waiting for the owner's acceptance**. Code is not yet in `main`.
+Status: all tasks done, merged into `integration/i8` (1d0c7cc); FINISHED. The owner accepted on 2026-12-12 and asked to merge code and records into
+`main` by one pull request (from `integration/i8`).
 
 ## Result
 | Work | PR | Checks |
@@ -52,6 +53,11 @@ None.
   after the merge to `main` (findings 7).
 - Two gaps in the new web checks (findings 10).
 - The new marker colours and tooltips are checked by the web set, not looked at on a real chart by a person.
+
+## Cleanup
+Removed: the worktrees of the tasks and verifiers, their local branches, `/tmp/ta-i8` logs (the T-I8-08 step summary is
+in `reports/i8/lead/`); the worktree `i8-int` after the merge. Kept: GitHub branches, `ta-dev` volumes, images (all
+reusable), history of runs, collector CSV.
 
 Findings: `reports/i8-findings.md`. Resources: `reports/i8-resources.md`. Logs: `reports/i8/` (decision logs per agent,
 incident log `reports/i8/incidents.md`).

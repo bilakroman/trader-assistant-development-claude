@@ -13,6 +13,41 @@ Three Compose projects never meet (`docs/design-i6.md`, TD-6 (a)):
 with a secrets directory outside the repository and outside the test secrets; a `PROJECT=` or `DEV_PROJECT=` on the
 command line that is not `ta-dev` is refused.
 
+## The test project (`test-stack.mk`)
+
+| Command | What it does | Result |
+| --- | --- | --- |
+| `make test-up` | creates throwaway secrets and starts `ta-test` on the test ports | the output of `make up`; the stack stays |
+| `make clean-test` | removes **every** `ta-test*` project (also the running sets of other agents) and its secrets | `removing project <name>` lines; exit 0, 1 when a removal failed |
+
+`make integration`, `integration-replay` and `outage-strategy-execution` start `ta-test` and leave it running;
+remove it with `make clean-test` when no other agent has a test project.
+
+**Parallel test stacks are not independent.** They share the images of the host (fixed tags
+`trader-assistant/*:local`), its memory and CPU, and `clean-test` removes all of them; `ta-test` also has fixed host
+ports and fixed secrets directory, so two runs of it cannot run at once. In iteration 7 two service sets failed while
+other agents built and ran stacks (`reports/i7-findings.md`, row 10: the image of a running container was gone; the
+cause stayed open).
+
+## What to know before using the dev stack
+
+- **`dist/` of `gateway` and `web`.** The dev overlays mount `services/<service>/dist` and do not create it
+  (`create_host_path: false`). `make dev-up` builds it for the services it starts. `make acceptance-dev
+  SERVICE=gateway|web` does not: in a fresh working copy build it first, from the root of that working copy:
+  `DEV_COMPOSE=true tools/stack/dev-apply/prebuild.sh gateway web`. It prints
+  `dev-apply: gateway compiled (the container is not running) in N ms` and `dev-apply: web built in N ms; ...`,
+  exit 0.
+- **What `make clean` removes.** The containers, the networks and the named volumes (the data) of `PROJECT`, by
+  default the production project `trader-assistant`. It does not remove images, `dist/`, secret files or
+  `tests/acceptance/.runs/`; `make down` keeps the volumes too. Neither touches `ta-dev` (use `dev-down`,
+  `dev-clean`).
+- **The dev password without a terminal.** `make dev-set-password` reads three lines from stdin (user name,
+  password, password again):
+  `p=$(cat <password file>); printf '%s\n%s\n%s\n' <user name> "$p" "$p" | make dev-set-password`
+  (it prints `account '<name>' written`). Set it before `make dev-up`: the gateway reads it at start; the effect on
+  an already running gateway was not checked.
+- **Results and background use** of each command are in [`../README.md`](../README.md).
+
 ## The dev project (`dev-stack.mk`)
 
 | Command | What it does |

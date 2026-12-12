@@ -26,3 +26,10 @@ Notes and limits:
 
 Tests (`make test-tools`) contain one passing and one failing fixture service per language in
 `tests/fixtures/`.
+
+## Result and background use
+
+One line per run, `check-boundaries: <n> service(s), <m> violation(s)`, after the `path:line: message` lines of the
+violations; `make boundaries` adds a total line. `make boundaries-<service>` checks one service; an unknown name
+prints the services (`make` exits 2). Exit 0 clean, 1 violations (`make` reports `Error 1`). The repository is
+mounted read-only; no file is written. It is short: no background needed.

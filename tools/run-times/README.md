@@ -57,3 +57,9 @@ their shares unchanged. The history of CI runs is `${RUN_HISTORY_DIR:-~/.claude/
   after the last step; so the seconds of all blocks equal the job time. Jobs that run in parallel overlap in the CSV and
   give `WARNING` lines of the report; the CI of this repository has one job.
 - A run or step that is not complete (no conclusion) is an error.
+
+## Result and background use
+
+A table on stdout; `make ci-times ... OUT=<dir>` also writes one CSV file. Exit 0; an error (unknown run, existing
+CSV file, failed query) prints `run-times: <reason>` and ends with 1 (`make` exits 2). `make ci-times` without `RUN`
+stops with a `make` error. Both are short: no background needed.

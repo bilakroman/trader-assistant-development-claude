@@ -58,6 +58,11 @@ export class MarketSnapshot {
     return this.markers.map((marker) => marker.appearance.side).join(LIST_SEPARATOR);
   }
 
+  /** Comma-separated drawn colours (`#rrggbb`) of the drawn markers, in marker order. */
+  markerColours(): string {
+    return this.markers.map((marker) => marker.appearance.colour).join(LIST_SEPARATOR);
+  }
+
   /** Tooltip texts of the drawn markers, in marker order, separated by " | ". */
   markerTooltips(): string {
     return this.markers.map((marker) => marker.tooltip).join(TOOLTIP_SEPARATOR);

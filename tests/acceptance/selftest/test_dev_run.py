@@ -26,6 +26,7 @@ LOAD_AT_LIMIT = "5.00 4.00 3.00 2/300 12345\n"
 EXIT_REFUSED = 1
 EXIT_USAGE = 2
 SUITE_FILES = ("run-set.sh", "journal.sh", "journal-blocks.txt")
+SECRETS_HELPER = "tools/stack/secrets-root.sh"
 # docker: records every call; `image inspect` knows the dev image only with DEV_IMAGE_ID; the rest succeeds.
 DOCKER_STAND_IN = """#!/bin/sh
 echo "$@" >>"$DOCKER_CALLS"
@@ -60,6 +61,9 @@ class DevRunCopy:
                 self.suite / "sets" / name,
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
+        (root / "tools" / "stack").mkdir(parents=True)
+        shutil.copy2(repository / SECRETS_HELPER, root / SECRETS_HELPER)
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
         (root / "deploy" / "dev").mkdir(parents=True)
         shutil.copy2(
             repository / "deploy" / "dev" / f"{SERVICE}.yaml", root / "deploy" / "dev" / f"{SERVICE}.yaml"

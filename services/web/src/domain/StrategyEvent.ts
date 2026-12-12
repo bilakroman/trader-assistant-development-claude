@@ -1,4 +1,5 @@
 import { InvalidModelError } from './errors';
+import { MarkerPresentation } from './MarkerPresentation';
 
 export type MarkerActionName = 'create' | 'update' | 'hide';
 const MARKER_ACTIONS: readonly MarkerActionName[] = ['create', 'update', 'hide'];
@@ -72,6 +73,7 @@ export class StrategyEvent {
   /**
    * This event drawn where `placing` stands: it keeps its own text, details and sequence but takes the
    * identity and the event_time of the event that created the marker (an update does not move it).
+   * Presentation fields it does not carry are those the marker had.
    */
   placedAs(placing: StrategyEvent): StrategyEvent {
     return new StrategyEvent({
@@ -82,8 +84,13 @@ export class StrategyEvent {
       event_time: placing.eventTime,
       type: this.type,
       content: { text: this.text },
-      details: this.details,
+      details: MarkerPresentation.carried(placing.details, this.details),
     });
+  }
+
+  /** How a MARKER is drawn; meaningless for the other types, which ignore these fields. */
+  get presentation(): MarkerPresentation {
+    return new MarkerPresentation(this.details);
   }
 
   belongsToRun(runId: string): boolean {

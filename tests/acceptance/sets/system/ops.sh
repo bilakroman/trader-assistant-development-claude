@@ -169,7 +169,7 @@ sys_work_make() {
   local offset="${SYS_WORK_PORT_OFFSET}"
   (
     unset COMPOSE "${SYS_STACK_KEYS[@]}" GENERATOR_CANDLE_INTERVAL_MS
-    make -C "${ROOT}" --no-print-directory "PROJECT=${SYS_WORK_PROJECT}" "SECRETS_DIR=${RUN_DIR}/work-secrets" \
+    make -C "${ROOT}" --no-print-directory "PROJECT=${SYS_WORK_PROJECT}" "SECRETS_DIR=$(sys_work_secrets_dir)" \
       LOCAL_ENV_FILE= "WEB_PORT=$((8080 + offset))" "GRAFANA_PORT=$((3000 + offset))" \
       "PROMETHEUS_PORT=$((9090 + offset))" "RABBITMQ_UI_PORT=$((15672 + offset))" "POSTGRES_PORT=$((5432 + offset))" \
       "REDIS_PORT=$((6379 + offset))" "KAFKA_ADMIN_PORT=$((9094 + offset))" "KAFKA_UI_PORT=$((8081 + offset))" \
@@ -177,10 +177,14 @@ sys_work_make() {
   )
 }
 
+# The throwaway secrets of the simulated working project: those of a test stack (SECRETS_ROOT is set by run-set.sh).
+sys_work_secrets_dir() { echo "${SECRETS_ROOT}/deploy/test/${SYS_WORK_PROJECT}"; }
+
 sys_work_secrets() {
   local password
-  mkdir -p "${RUN_DIR}/work-secrets"
-  chmod 700 "${RUN_DIR}/work-secrets"
+  local directory
+  directory="$(sys_work_secrets_dir)"
+  (umask 077 && mkdir -p "${directory}") && chmod 700 "${directory}" || return 1
   password="$(head -c 18 /dev/urandom | base64 | tr -d '/+=\n')"
   sys_work_make secrets && printf '%s\n%s\n%s\n' work "${password}" "${password}" | sys_work_make set-password
 }
@@ -212,7 +216,7 @@ sys_work_dump() {
 
 # A later `make up` of the working project with its own secrets (its volumes already hold the marker files).
 sys_work_up() { sys_work_secrets && sys_work_make up; }
-sys_work_remove() { sys_work_make clean; }
+sys_work_remove() { sys_work_make clean && rm -rf -- "${SECRETS_ROOT:?}/deploy/test/${SYS_WORK_PROJECT:?}"; }
 
 # Containers, volumes and networks that are not test projects: make clean-test must leave them as they are.
 sys_other_objects() {

@@ -38,3 +38,4 @@
 2026-12-12: T-I8-07-3 DONE (c170c06): web 31/0, gateway 23/0 on first run; start verifier 07-2-V.
 2026-12-12: T-I8-07-2-V PASS; PR for 07-2; T-I8-06-V after its merge (keeps CATALOG conflicts out).
 2026-12-12: PR #101 merged (014f577); task/T-I8-06 = 06-2 + integration, merged clean (01f6cb4); start T-I8-06-V on Haiku.
+2026-12-12 18:08: T-I8-06-V (Haiku) report cross-checked with logs: true; PR for task/T-I8-06.

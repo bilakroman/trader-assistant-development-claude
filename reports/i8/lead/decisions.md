@@ -8,3 +8,5 @@
 | 14:4x | catalogue rows as `gate` rows first; briefs with set tests turn them into set rows | self-check needs tests for set rows |
 | 14:5x | briefs: Sonnet only, web code and web checks by different agents, secrets root = main copy | owner; D-053; design-i8 "Secrets" |
 | 14:36 | verifier T-I8-06-V on Haiku as a trial, own brief with success lines; others stay on Sonnet | owner; weak control is the risk |
+2026-12-12 14:39 CET: lead session started; push CI of d7ac7e0 green (run 48980002928), usage 33 %; monitors load-wait-critical and usage-wait-stop restarted.
+2026-12-12 14:39 CET: start T-I8-01-1, 06-1, 07-1 together on Sonnet; reason: write sets do not overlap, usage below thresholds.

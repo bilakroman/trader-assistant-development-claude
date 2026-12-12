@@ -11,6 +11,7 @@ from domain.market_structure.minute_tape import MinuteTape
 from domain.market_structure.slots import TimeframeSlots
 from domain.market_structure.version_builder import VersionBuilder, VersionFeed
 from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncident, VersionIncidentKind
 
 DEFAULT_EXPECTATIONS_KEPT = timedelta(hours=1)
 
@@ -159,6 +160,7 @@ class TimeframeVersions:
         self._kept = kept
         self._expected: list[ExpectedVersion] = []
         self._current = CurrentCandle()
+        self._incidents: list[VersionIncident] = []
 
     @property
     def timeframe(self) -> Timeframe:
@@ -190,11 +192,13 @@ class TimeframeVersions:
     def on_real(self, version: Candle) -> RealVersionOutcome:
         """Take a real version of the timeframe; return what goes into the markup."""
         if self._current.is_older(version):
+            self._note_if_late(self._matching(version))
             return RealVersionOutcome((), True)
         index = self._matching(version)
         if index is None:
             return RealVersionOutcome((), False)
         expected = self._expected[index]
+        self._note_if_late(index)
         if any(later.is_real() for later in self._expected[index + 1 :]):
             return RealVersionOutcome((), True)
         feeds = [
@@ -209,6 +213,11 @@ class TimeframeVersions:
             return RealVersionOutcome(tuple(feeds), True)
         feeds.extend(self._late(version, expected, self._expected[index + 1 :]))
         return RealVersionOutcome(tuple(feeds), True)
+
+    def incidents(self) -> list[VersionIncident]:
+        """Return and forget the missed, late and recovered versions seen since the last call."""
+        incidents, self._incidents = self._incidents, []
+        return incidents
 
     def expire(self, moment: datetime) -> list[VersionFeed]:
         """Restore every unresolved expected version whose deadline passed at `moment` (MS-33)."""
@@ -243,6 +252,13 @@ class TimeframeVersions:
                 return index
         return None
 
+    def _note_if_late(self, index: int | None) -> None:
+        if index is not None and self._expected[index].is_late():
+            self._note(VersionIncidentKind.LATE, self._expected[index])
+
+    def _note(self, kind: VersionIncidentKind, expected: ExpectedVersion) -> None:
+        self._incidents.append(VersionIncident(kind, self._timeframe, expected.minute))
+
     def _late(
         self, version: Candle, expected: ExpectedVersion, later: list[ExpectedVersion]
     ) -> list[VersionFeed]:
@@ -262,11 +278,13 @@ class TimeframeVersions:
         return [self._take(version, minute)]
 
     def _restore(self, expected: ExpectedVersion) -> list[VersionFeed]:
+        self._note(VersionIncidentKind.MISSED, expected)
         version = self._rebuilt(expected.minute)
         if version is None or self._current.is_older(version):
             expected.resolve(VersionOrigin.NOTHING_TO_RESTORE)
             return []
         expected.resolve(VersionOrigin.RESTORED)
+        self._note(VersionIncidentKind.RECOVERED, expected)
         return [self._take(version, expected.minute)]
 
     def _rebuilt(self, minute: datetime) -> Candle | None:

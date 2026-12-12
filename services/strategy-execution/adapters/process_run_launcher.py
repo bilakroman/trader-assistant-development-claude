@@ -16,6 +16,8 @@ from application.run_launcher import RunLauncher, RunReport, RunStatus
 from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from domain.run import Run
+from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncidentKind
 
 FORCE_KILL_WAIT_S = 2.0
 
@@ -56,13 +58,19 @@ class ProcessRunLauncher(RunLauncher):
         self._max_live_runs = max_live_runs
         self._context = multiprocessing.get_context("spawn")
         self._counters = SharedRunCounters(
-            self._context.Value("q", 0), {role: self._context.Value("q", 0) for role in TimeframeRole}
+            self._context.Value("q", 0),
+            {role: self._context.Value("q", 0) for role in TimeframeRole},
+            {
+                (kind, timeframe): self._context.Value("q", 0)
+                for kind in VersionIncidentKind
+                for timeframe in Timeframe
+            },
         )
         self._processes: dict[uuid.UUID, _RunProcess] = {}
 
     @property
     def counters(self) -> SharedRunCounters:
-        """Counters of the events published and the candles processed by the runs."""
+        """Counters of the events, candles and version incidents of the runs."""
         return self._counters
 
     def launch(self, run: Run) -> None:

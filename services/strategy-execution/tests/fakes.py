@@ -20,6 +20,7 @@ from domain.history_request import HistoryRequest
 from domain.run import Run
 from domain.run_status import RunStatusReport
 from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncidentKind
 
 
 class FakeLauncher(RunLauncher):
@@ -70,12 +71,16 @@ class RecordingMetrics(CommandMetrics, RunMetrics):
         self.commands: list[tuple[CommandType, CommandResult]] = []
         self.events = 0
         self.candles: list[TimeframeRole] = []
+        self.versions: list[tuple[VersionIncidentKind, Timeframe]] = []
 
     def command_handled(self, command_type: CommandType, result: CommandResult) -> None:
         self.commands.append((command_type, result))
 
     def event_published(self) -> None:
         self.events += 1
+
+    def version_incident(self, kind: VersionIncidentKind, timeframe: Timeframe) -> None:
+        self.versions.append((kind, timeframe))
 
     def candle_processed(self, role: TimeframeRole) -> None:
         self.candles.append(role)

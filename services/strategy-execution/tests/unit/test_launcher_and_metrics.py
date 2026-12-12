@@ -22,6 +22,8 @@ from application.run_metrics import RunMetrics
 from application.run_worker import RunWorker
 from application.signals import ReadinessSignal, StopSignal
 from domain.run import Run
+from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncidentKind
 
 WAIT_S = 20.0
 RUN_ID = uuid.UUID("6f1c2a9e-3b7d-4c55-9a51-2d0f8e4b7c11")
@@ -34,6 +36,7 @@ class WaitingWorker(RunWorker):
     def execute(self, run: Run, stop: StopSignal, readiness: ReadinessSignal, metrics: RunMetrics) -> None:
         readiness.mark_ready()
         metrics.event_published()
+        metrics.version_incident(VersionIncidentKind.LATE, Timeframe.M5)
         while not stop.is_set():
             time.sleep(0.05)
 
@@ -72,6 +75,8 @@ def test_launched_run_becomes_consuming_counts_events_and_stops_gracefully() -> 
     launcher.stop(RUN_ID, 10.0)
 
     assert launcher.counters.events_total() == 1
+    assert launcher.counters.version_incidents_total(VersionIncidentKind.LATE, Timeframe.M5) == 1
+    assert launcher.counters.version_incidents_total(VersionIncidentKind.LATE, Timeframe.M3) == 0
     assert launcher.report(RUN_ID).status is RunStatus.NOT_LAUNCHED
 
 
@@ -117,7 +122,17 @@ def test_stopping_an_unknown_run_does_nothing() -> None:
 
 
 def test_metrics_page_has_the_design_metrics_and_the_runtime_defaults() -> None:
-    metrics = PrometheusMetrics(lambda: 1, lambda: 7, lambda role: 3 if role is TimeframeRole.MAIN else 5)
+    incidents = {
+        (VersionIncidentKind.MISSED, Timeframe.M5): 2,
+        (VersionIncidentKind.LATE, Timeframe.M3): 4,
+        (VersionIncidentKind.RECOVERED, Timeframe.H1): 6,
+    }
+    metrics = PrometheusMetrics(
+        lambda: 1,
+        lambda: 7,
+        lambda role: 3 if role is TimeframeRole.MAIN else 5,
+        lambda kind, timeframe: incidents.get((kind, timeframe), 0),
+    )
     metrics.command_handled(CommandType.RUN_START, CommandResult.STARTED)
     metrics.request_served("GET", "/metrics", 200, 0.01)
 
@@ -127,6 +142,10 @@ def test_metrics_page_has_the_design_metrics_and_the_runtime_defaults() -> None:
     assert "strategy_events_published_total 7.0" in page
     assert 'run_candles_processed_total{timeframe_role="main"} 3.0' in page
     assert 'run_candles_processed_total{timeframe_role="extra"} 5.0' in page
+    assert 'market_structure_missed_versions_total{timeframe="M5"} 2.0' in page
+    assert 'market_structure_late_versions_total{timeframe="M3"} 4.0' in page
+    assert 'market_structure_recoveries_total{timeframe="H1"} 6.0' in page
+    assert 'market_structure_recoveries_total{timeframe="M5"} 0.0' in page
     assert 'run_commands_total{result="started",type="run.start"} 1.0' in page
     assert 'http_requests_total{method="GET",route="/metrics",status="200"} 1.0' in page
     assert "http_request_duration_seconds_bucket" in page

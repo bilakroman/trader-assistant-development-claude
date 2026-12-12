@@ -8,6 +8,7 @@ from datetime import datetime
 from domain.candle import Candle
 from domain.event_draft import EventDraft
 from domain.history_request import HistoryRequest
+from domain.version_incident import VersionIncident
 
 
 class LiveSupervision(ABC):
@@ -19,6 +20,7 @@ class LiveSupervision(ABC):
     2. when no candle arrived within a poll, the run calls `on_moment` with the current instant, so that a
        deadline can pass without a new candle; then it serves `requests` again.
     The drafts returned are published as the drafts of `on_candle`.
+    After these calls the run takes the `version_incidents` to count and log them.
     """
 
     @abstractmethod
@@ -32,3 +34,7 @@ class LiveSupervision(ABC):
     @abstractmethod
     def on_history(self, request: HistoryRequest, candles: list[Candle]) -> list[EventDraft]:
         """Take the closed candles of one answered live request; return the drafts it releases."""
+
+    @abstractmethod
+    def version_incidents(self) -> list[VersionIncident]:
+        """Return and forget the missed, late and recovered versions seen since the last call."""

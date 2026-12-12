@@ -33,3 +33,4 @@
 2026-12-12: owner confirmed the test message arrived: AC-I8-11 PASS. From now on the lead uses make owner-message (from the worktree i8-int) by AGENTS 'Telling the owner'.
 2026-12-12: T-I8-05-1-V PASS; PR opened; T-I8-04-1 resumed for the real check.
 2026-12-12: T-I8-04-1 DONE (18f8aaa); start verifier 04-1-V.
+2026-12-12: T-I8-04-1-V PASS; PR opened; T-I8-06-2 resumed for the dev acceptance run (stacks its own).

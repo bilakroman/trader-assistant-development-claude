@@ -80,9 +80,9 @@ def test_AC_I7_01_market_data_logs_service_started(
     """After a restart the new part of the log has one start line (level info), before any request.
 
     The log of a container keeps every start, so the lines written by this restart are the ones after the
-    lines read before it. The first request is the first line with method, path template and status; health and metrics
-    requests are not logged above debug, so the readiness wait of the restart adds no such line. The start
-    line must come before it (the service logs no request before it listens).
+    lines read before it. The first request is the first line with method, path template and status; health
+    and metrics requests are not logged above debug, so the readiness wait of the restart adds no such line.
+    The start line must come before it (the service logs no request before it listens).
     """
     log = ContainerLog(bridge, host_facts)
     before = log.lines("start-line-before")

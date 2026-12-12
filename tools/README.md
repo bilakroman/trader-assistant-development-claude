@@ -114,6 +114,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `make load-collector-stop` | stops the collector | at the end | `make load-collector-stop` | `collector stopped`; 0 | - | [load-monitor](load-monitor/README.md) |
 | `make load-collector-status` | whether it runs, newest file, cleanup request | to check the collector | `make load-collector-status` | lines on stdout; 0 also when not running | - | [load-monitor](load-monitor/README.md) |
 | `make load-wait-critical` | ends once on critical load | the lead, while work runs | `make load-wait-critical` | result line; 0 critical, 1 error, 3 six hours passed, 4 collector stopped | as it is | [load-monitor](load-monitor/README.md) |
+| `make owner-message` | one message to the owner by the Telegram Bot API | only when `AGENTS.md`, "Telling the owner", says so | `make owner-message LABEL=Решение\|Прерывание\|Пауза TEXT="..."` | one line, no file; 0 sent, 1 send failed, 2 refused label or text, 3 token or chat id unusable; no retry; needs network | - | [owner-message](owner-message/README.md) |
 | `make run-times` | time of a run by blocks | to analyse the duration of runs | `make run-times RUN=<id\|path\|latest\|list> [COMPARE=..] [LOAD=1]` | table on stdout, read only; 0 / 1 | - | [run-times](run-times/README.md) |
 | `make ci-times` | steps of a CI run as CSV | to analyse CI time | `make ci-times RUN=<run id> [OUT=<dir>] [FROM_FILE=<json>]` | CSV on stdout; with `OUT` also `<dir>/ci-<id>.csv`, never overwritten (1) | - | [run-times](run-times/README.md) |
 
@@ -155,6 +156,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `infra-check/` | `infra-check` | [README](infra-check/README.md) |
 | `load-monitor/` | `load-collector-*`, `load-wait-critical` | [README](load-monitor/README.md) |
 | `measure/` | `measure` | [README](measure/README.md) |
+| `owner-message/` | `owner-message` | [README](owner-message/README.md) |
 | `pip-audit/` | `audit` | [README](pip-audit/README.md) |
 | `run-times/` | `run-times`, `ci-times` | [README](run-times/README.md) |
 | `secrets/` | `secrets`, `set-password`, `check-secrets` | [README](secrets/README.md) |

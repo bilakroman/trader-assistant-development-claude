@@ -9,6 +9,8 @@ PROJECT ?= $(or $(COMPOSE_PROJECT_NAME),trader-assistant)
 LOCAL_ENV_FILE ?= deploy/.env
 ENV_FILES := --env-file deploy/.env.example $(if $(wildcard $(LOCAL_ENV_FILE)),--env-file $(LOCAL_ENV_FILE))
 export COMPOSE = docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
+# The text of `make owner-message` is free text: make must not expand it for the environment of any command.
+unexport LABEL TEXT
 # Every secret used in the work lives under `secrets/` of the main working copy (docs/design-i8.md, "Secrets"): the same
 # directory from every working copy. `secrets/deploy/prod` is the working stack's.
 SECRETS_ROOT := $(shell tools/stack/secrets-root.sh)
@@ -55,7 +57,7 @@ dir_of_tools := tools
 include tools/stack/test-stack.mk
 include tools/stack/dev-stack.mk
 
-.PHONY: dev-up dev-apply dev-status dev-down dev-leave dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: dev-up dev-apply dev-status dev-down dev-leave dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical owner-message run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -276,6 +278,15 @@ load-collector-status: ## Show whether the load collector runs, its newest file 
 
 load-wait-critical: ## Run in the background: ends with 0 on critical load (D-082), 1 error, 3 after 6 h without it, 4 collector stopped
 	@timeout 22200 $(LOAD_MONITOR) wait-critical
+
+# tools/owner-message: one message to the owner by the Bot API of Telegram (D-102). LABEL and TEXT reach the tool in
+# the environment and unexpanded, so quotes and `$$` in the text are sent as written; the token and the chat id are read
+# by the tool from secrets/work and are never an argument.
+OWNER_MESSAGE := tools/owner-message/owner-message
+owner-message: export OWNER_MESSAGE_LABEL = $(value LABEL)
+owner-message: export OWNER_MESSAGE_TEXT = $(value TEXT)
+owner-message: ## Send one message to the owner: LABEL=Решение|Прерывание|Пауза TEXT="..."; 0 sent, 1 send failed, 2 refused, 3 no credentials
+	@$(OWNER_MESSAGE)
 
 # tools/run-times: the time of runs by named blocks (TD-7). RUN is a run id, a path, latest, <set>:latest or list;
 # COMPARE is a space-separated list of runs to compare with; LOAD=1 adds the host load and memory per block.

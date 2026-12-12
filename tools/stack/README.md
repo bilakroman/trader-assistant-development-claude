@@ -57,7 +57,7 @@ cause stayed open).
 
 | Command | What it does |
 | --- | --- |
-| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`), builds the images, starts the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
+| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`; running services are not counted), builds the images, starts (and, with `SERVICES`, restarts: below) the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
 (`dev-apply/prebuild.sh`: Compose does not create the mounted directory), waits for readiness, prints the page address (`http://127.0.0.1:15580/` when `web` runs) |
 | `make dev-apply SERVICE=<svc>` | Applies the working copy of one running service (`dev-apply/apply.sh` picks the script of its group, below) and prints `dev-apply: <svc> applied in N ms`; no other container restarts |
 | `make dev-status` | The registry of the users (agent, service, time), containers of `ta-dev`, the secrets directory, the page address |
@@ -70,6 +70,19 @@ Debug is on: `deploy/compose.dev.yaml` sets `LOG_LEVEL: debug` for every service
 `mem_limit` or `cpus`; the sum `dev-up` prints includes the one-shot `*-init` containers (whole stack: 3376 MiB of
 the permanent containers + 320 MiB of `kafka-init` and `rabbitmq-init`).
 
+### `dev-up` on a running stack
+
+- **Memory.** The limits of the services of the selection that already run are not added to the request (their memory
+  is missing from `MemAvailable` already); `dev-up` lists them as `already running, not counted`. A selection that
+  runs completely is never refused for memory. The secret files and log drivers of the whole selection are still checked.
+- **With `SERVICES=`.** Every named service that has a container (running or stopped) is recreated
+  (`up -d --no-deps --force-recreate`, the line `dev-up: restarting <names>`), so it takes the current image,
+  configuration and `DEV_SRC_*`. Dependencies and other services are not restarted: missing and stopped ones are
+  started, running ones keep their container even when `dev-up` rebuilt their image. A shared service (`kafka`,
+  `postgres`, the observability, ...) is never recreated, also when named.
+- **Without `SERVICES=`.** Nothing is forced: a plain `up -d`, which recreates only what Compose finds changed.
+- **The registry** is asked first: a service held by another agent is refused (exit 4) before any build or restart.
+
 ### The working copy of a service
 
 Each service runs on the code of a working copy chosen by `DEV_SRC_<SERVICE>` (upper case, dashes as underscores:
@@ -81,7 +94,8 @@ as absolute paths to Compose; the per-service files `deploy/dev/<service>.yaml` 
 time.
 
 `dev-stack` (Python, `devstack/`) holds the rules: `ports` (the port plan, checked: offset not 0 nor 10000, every port
-below 32768 and equal to no working or test port) and `preflight` (memory and the secret files of the selection).
+below 32768 and equal to no working or test port), `preflight` (memory and the secret files of the selection) and
+`restart` (which of the named services `dev-up` recreates).
 Tests: `make test-tools` (`tests/`, the scripts run on a copy with a fake `docker`).
 
 ### The registry of the users

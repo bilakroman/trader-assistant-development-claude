@@ -89,7 +89,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | --- | --- | --- | --- | --- | --- | --- |
 | `make test-up` | starts `ta-test` on throwaway secrets and test ports | before `integration-<service>` | `make test-up` | as `up`; the stack stays (read) | yes | [stack](stack/README.md) |
 | `make clean-test` | removes **every** `ta-test*` project, also the running sets of other agents | only when no other agent has a test project | `make clean-test` | `removing project <p>` lines; 0; 1 a removal failed (read) | - | [stack](stack/README.md) |
-| `make dev-up` | starts the shared `ta-dev` with debug, builds `dist/` of `gateway` and `web`, records your services | to work on a service in a stack | `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | services, sum of memory limits, `all containers are ready`, page address; 1 failed or refused project, 3 memory, 4 service held by another agent | yes | [stack](stack/README.md) |
+| `make dev-up` | starts the shared `ta-dev` with debug, builds `dist/` of `gateway` and `web`, records your services; restarts the services named in `SERVICES=` that already have a container, not their dependencies or shared services | to work on a service in a stack, or to restart it | `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | services, sum of memory limits, `all containers are ready`, page address; 1 failed or refused project, 3 memory, 4 service held by another agent | yes | [stack](stack/README.md) |
 | `make dev-apply` | applies the working copy of one running service | after a change | `make dev-apply SERVICE=<svc>` | `dev-apply: <svc> applied in N ms` (`web`: `web built in N ms`); 0; 2 no such service; 4 held by another agent | - | [stack](stack/README.md), `deploy/dev/<svc>.md` |
 | `make dev-status` | users, containers, secrets directory, page address | before using the dev stack | `make dev-status` | registry lines and `compose ps`; 0; drops entries of ended agents | - | [stack](stack/README.md) |
 | `make dev-leave` | releases your services; the last agent runs `dev-down` | when your work on the stack ends | `make dev-leave` | registry change, containers removed when you were the last; 0 | - | [stack](stack/README.md) |
@@ -114,6 +114,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `make load-collector-stop` | stops the collector | at the end | `make load-collector-stop` | `collector stopped`; 0 | - | [load-monitor](load-monitor/README.md) |
 | `make load-collector-status` | whether it runs, newest file, cleanup request | to check the collector | `make load-collector-status` | lines on stdout; 0 also when not running | - | [load-monitor](load-monitor/README.md) |
 | `make load-wait-critical` | ends once on critical load | the lead, while work runs | `make load-wait-critical` | result line; 0 critical, 1 error, 3 six hours passed, 4 collector stopped | as it is | [load-monitor](load-monitor/README.md) |
+| `make owner-message` | one message to the owner by the Telegram Bot API | only when `AGENTS.md`, "Telling the owner", says so | `make owner-message LABEL=Решение\|Прерывание\|Пауза TEXT="..."` | one line, no file; 0 sent, 1 send failed, 2 refused label or text, 3 token or chat id unusable; no retry; needs network | - | [owner-message](owner-message/README.md) |
 | `make run-times` | time of a run by blocks | to analyse the duration of runs | `make run-times RUN=<id\|path\|latest\|list> [COMPARE=..] [LOAD=1]` | table on stdout, read only; 0 / 1 | - | [run-times](run-times/README.md) |
 | `make ci-times` | steps of a CI run as CSV | to analyse CI time | `make ci-times RUN=<run id> [OUT=<dir>] [FROM_FILE=<json>]` | CSV on stdout; with `OUT` also `<dir>/ci-<id>.csv`, never overwritten (1) | - | [run-times](run-times/README.md) |
 
@@ -155,6 +156,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `infra-check/` | `infra-check` | [README](infra-check/README.md) |
 | `load-monitor/` | `load-collector-*`, `load-wait-critical` | [README](load-monitor/README.md) |
 | `measure/` | `measure` | [README](measure/README.md) |
+| `owner-message/` | `owner-message` | [README](owner-message/README.md) |
 | `pip-audit/` | `audit` | [README](pip-audit/README.md) |
 | `run-times/` | `run-times`, `ci-times` | [README](run-times/README.md) |
 | `secrets/` | `secrets`, `set-password`, `check-secrets` | [README](secrets/README.md) |

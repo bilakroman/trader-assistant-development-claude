@@ -1,5 +1,6 @@
 """What `make dev-up` checks before it starts anything: memory, secrets and log driver of the selection."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -64,6 +65,11 @@ class ComposeSelection:
         total = sum(service.memory_limit_bytes for service in self._services)
         return -(-total // MIB)
 
+    def without(self, names: Iterable[str]) -> "ComposeSelection":
+        """Return the selection without the services in `names`."""
+        left_out = set(names)
+        return ComposeSelection([service for service in self._services if service.name not in left_out])
+
     def services_without_log_driver(self, driver: str) -> list[str]:
         """Return the names of the services whose log driver is not `driver`, sorted."""
         return [service.name for service in self._services if service.log_driver != driver]
@@ -97,7 +103,10 @@ class MemInfo:
 
 
 class MemoryBudget:
-    """The limits of what starts must fit in MemAvailable minus a margin (docs/design-i6.md, "Resources")."""
+    """The limits of what starts must fit in MemAvailable minus a margin (docs/design-i6.md, "Resources").
+
+    What already runs is not part of the request: MemAvailable lacks its memory already (TD-16).
+    """
 
     def __init__(self, margin_mib: int) -> None:
         """Fail fast on a negative margin."""
@@ -110,5 +119,9 @@ class MemoryBudget:
         return self._margin_mib
 
     def fits(self, selection: ComposeSelection, memory: MemInfo) -> bool:
-        """Tell whether the sum of the limits is at most MemAvailable minus the margin."""
-        return selection.memory_limit_mib() <= memory.available_mib() - self._margin_mib
+        """Tell whether the sum of the limits is at most MemAvailable minus the margin.
+
+        A selection that asks for no memory always fits, also on a host already below the margin.
+        """
+        requested = selection.memory_limit_mib()
+        return requested == 0 or requested <= memory.available_mib() - self._margin_mib

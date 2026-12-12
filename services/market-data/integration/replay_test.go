@@ -31,7 +31,7 @@ const (
 	historyLimitText = "1000"
 )
 
-var aggregateMinutes = map[string]int{"M5": 5, "M15": 15, "H1": 60}
+var aggregateMinutes = map[string]int{"M3": 3, "M5": 5, "M15": 15, "H1": 60}
 
 func replayEnv(rate, onRestart string, extra map[string]string) map[string]string {
 	env := map[string]string{
@@ -216,7 +216,7 @@ func assertReplayStream(t *testing.T, messages []message, rows []fixtureRow) {
 	states := map[string]*keyState{}
 	seenM1 := map[time.Time]bool{}
 	var latestM1 time.Time
-	rank := map[string]int{"M1": 0, "M5": 1, "M15": 2, "H1": 3}
+	rank := map[string]int{"M1": 0, "M3": 1, "M5": 2, "M15": 3, "H1": 4}
 	groupRank, lastM1, flushing := 0, lastM1Index(messages), false
 	for index, current := range messages {
 		timeframe, openTime := current.Payload.Timeframe, parseOpenTime(t, current.Payload.OpenTime)
@@ -562,7 +562,7 @@ func firstOfTimeframe(messages []message, timeframe string) string {
 func assertHistoryStopsAtTheCursor(t *testing.T, service *runningService, fixture *replayFixture) {
 	t.Helper()
 	histories := map[string][]payload{}
-	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
+	for _, timeframe := range []string{"M1", "M3", "M5", "M15", "H1"} {
 		histories[timeframe] = historyOf(t, service, fixture.instrument, timeframe, fixture.candle)
 	}
 	cursor := parseOpenTime(t, service.source(t, fixture.source).CursorTime)

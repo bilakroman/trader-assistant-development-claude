@@ -24,6 +24,7 @@ import (
 const (
 	candlesTopic       = "market.candles.v1"
 	historyM1          = 4500
+	historyM3          = 1500
 	historyM5          = 900
 	historyM15         = 300
 	historyH1          = 75
@@ -235,7 +236,7 @@ func TestMarketDataHistoryStreamRulesAndRestart(t *testing.T) {
 	elapsed := first.waitReady(t, firstStartDeadline)
 	t.Logf("first start with an empty database was ready after %s", elapsed)
 	assertHistoryRows(t, schema, instrument)
-	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
+	for _, timeframe := range []string{"M1", "M3", "M5", "M15", "H1"} {
 		assertHistoryEndpoint(t, first.baseURL, instrument, timeframe, candleSchema)
 	}
 	assertNotFound(t, first.baseURL, "GBPUSD", "M1", errorSchema)
@@ -280,8 +281,8 @@ func assertHistoryRows(t *testing.T, schema, instrument string) {
 		counts[timeframe] = count
 	}
 	rows.Close()
-	if counts["M1"] != historyM1 || counts["M5"] != historyM5 || counts["M15"] != historyM15 || counts["H1"] != historyH1 {
-		t.Errorf("history rows %v, want M1 %d M5 %d M15 %d H1 %d", counts, historyM1, historyM5, historyM15, historyH1)
+	if counts["M1"] != historyM1 || counts["M3"] != historyM3 || counts["M5"] != historyM5 || counts["M15"] != historyM15 || counts["H1"] != historyH1 {
+		t.Errorf("history rows %v, want M1 %d M3 %d M5 %d M15 %d H1 %d", counts, historyM1, historyM3, historyM5, historyM15, historyH1)
 	}
 }
 
@@ -361,9 +362,9 @@ func databaseState(t *testing.T, schema, instrument string) (time.Time, map[stri
 
 // expectedHistoryItems is what the default request returns after the first start: the 300 most recent candles, or all
 // of them when there are fewer (75 closed H1 candles of the history and the one in progress).
-var expectedHistoryItems = map[string]int{"M1": defaultListLimit, "M5": defaultListLimit, "M15": defaultListLimit, "H1": historyH1 + 1}
+var expectedHistoryItems = map[string]int{"M1": defaultListLimit, "M3": defaultListLimit, "M5": defaultListLimit, "M15": defaultListLimit, "H1": historyH1 + 1}
 
-var timeframeMinutes = map[string]int{"M1": 1, "M5": 5, "M15": 15, "H1": 60}
+var timeframeMinutes = map[string]int{"M1": 1, "M3": 3, "M5": 5, "M15": 15, "H1": 60}
 
 func parseOpenTime(t *testing.T, text string) time.Time {
 	t.Helper()
@@ -419,7 +420,7 @@ func assertStreamRules(t *testing.T, messages []message) {
 	}
 }
 
-// assertAggregation checks rule 6: every M5 and M15 version equals the aggregate of the M1 versions seen before it.
+// assertAggregation checks rule 6: every M3, M5 and M15 version equals the aggregate of the M1 versions seen before it.
 func assertAggregation(t *testing.T, messages []message) {
 	t.Helper()
 	latest := map[time.Time]payload{}
@@ -441,7 +442,7 @@ func assertAggregation(t *testing.T, messages []message) {
 		}
 		checked[got.Timeframe]++
 	}
-	if checked["M5"] == 0 || checked["M15"] == 0 {
+	if checked["M3"] == 0 || checked["M5"] == 0 || checked["M15"] == 0 {
 		t.Errorf("aggregates checked: %v", checked)
 	}
 }
@@ -506,7 +507,7 @@ func assertRestartContinues(t *testing.T, messages []message, restartIndex int, 
 	if want := lastClosed.Add(time.Minute); !firstM1.Equal(want) {
 		t.Errorf("first M1 candle after the restart opens at %s, want %s", firstM1, want)
 	}
-	for _, timeframe := range []string{"M1", "M5", "M15", "H1"} {
+	for _, timeframe := range []string{"M1", "M3", "M5", "M15", "H1"} {
 		if first, seen := firstBySeq[timeframe]; seen && first != highest[timeframe]+1 {
 			t.Errorf("%s: first sequence after the restart is %d, want %d", timeframe, first, highest[timeframe]+1)
 		}

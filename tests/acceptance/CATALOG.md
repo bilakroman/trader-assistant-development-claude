@@ -213,9 +213,9 @@ its id, its kind, and how it runs, which step of the iteration gate covers it, o
 | AC-I8-07 | gate | - | tool | gate step: the message tool: `make test-tools` with a fake API, the target with a wrong token file, T-I8-03 | brief T-I8-03-1 |
 | AC-I8-08 | gate | - | tool | gate step: the description of the message tool: common list, `make help`, README, T-I8-03 | brief T-I8-03-1 |
 | AC-I8-09 | gate | - | tool | gate step: `make dev-up` restarts a service of a running dev stack; a service held by another agent is refused, T-I8-04 | brief T-I8-04-1 |
-| AC-I8-10 | gate | - | tool | gate step: `make integration-market-data` against a test stack (TD-12), T-I8-05 | brief T-I8-05-1 |
+| AC-I8-10 | gate | - | tool | gate step: `make integration-market-data` against a test stack, then `make clean-test` (TD-12: the test lacked M3 and now checks it too), T-I8-05 | brief T-I8-05-1 |
 | AC-I8-11 | owner | - | manual | owner, manual: the owner puts the two files of the bot in place, the lead sends a test message, the owner confirms that it arrived, T-I8-03 | the lead |
-| AC-I8-12 | gate | - | tool | gate step: one info line for a REST request of `market-data` with its correlation id (TD-15), T-I8-05 | set test: brief T-I8-05-1 |
+| AC-I8-12 | market-data | `sets/market-data/test_f_start_line.py::test_AC_I8_12_market_data_logs_a_rest_request_with_its_correlation_id` | behaviour | dev acceptance of `market-data`: a REST request sent with its own correlation id, one `request served` line at info with that id, method, path template and status in the log of the container (TD-15), T-I8-05 | set test: brief T-I8-05-1 |
 | AC-I8-13 | gate | - | tool | gate step: unit tests over late, missed and recovered versions; `/metrics` and the log in the dev acceptance of `strategy-execution`, T-I8-06 | brief T-I8-06-1; set test: T-I8-06-2 |
 | AC-I8-14 | gate | - | tool | gate step: unit tests of the encoder and the schema of 1.5.0 (marker fields), T-I8-06 | brief T-I8-06-1 |
 | AC-I8-15 | gate | - | tool | gate step: position, label, colour of markers in the dev acceptance of `web`, T-I8-07 | set test: brief T-I8-07-2 |

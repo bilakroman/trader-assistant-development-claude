@@ -1,0 +1,3 @@
+16:08 - Running services (ps --status running) are left out of the memory sum only; secrets and log driver checks keep the whole selection; an all-running selection always fits.
+16:08 - With SERVICES=: 'up -d --no-recreate' for the selection, then 'up -d --no-deps --force-recreate' for named services that already had a container (a stopped one too, else it would start on the old image). Without SERVICES=: unchanged 'up -d'.
+16:08 - A shared service (kafka, postgres, observability) named in SERVICES= is not force-recreated: AGENTS.md "Rules of the tools" item 8 (reused, not started again), and the registry cannot refuse it. Lead told.

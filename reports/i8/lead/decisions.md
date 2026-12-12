@@ -27,3 +27,6 @@
 2026-12-12: T-I8-03-1-V PASS with two minor findings (tracebacks); sent back to the worker to fix.
 2026-12-12: T-I8-03-1 findings fixed (99a0ed7); PR #98.
 2026-12-12: T-I8-05-1 DONE (9d0d84e); start verifier 05-1-V (stacks) and 04-1 code without stack.
+2026-12-12: agreed with T-I8-04-1: shared services named in SERVICES= are not force-recreated (AGENTS 'Rules of the tools' 8); check design-i8 TD-16 wording in review.
+2026-12-12: T-I8-04-1 PARTIAL (f192fea), code and unit tests; real check after 05-1-V frees the stacks.
+2026-12-12 16:3x: owner gave the bot token in the session; saved to secrets/work/ with the chat id (mode 600); test message sent (AC-I8-11), waiting for the owner's confirmation of receipt.

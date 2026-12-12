@@ -1,0 +1,2 @@
+2026-12-12 16:07:37 plan: at 9d0d84e run lint/test/boundaries-market-data, acceptance-selftest, style checks, integration-market-data (test-up, clean-test), acceptance-dev market-data; review test diff. Reason: brief T-I8-V, Verify of T-I8-05-1; heavy jobs one at a time.
+2026-12-12 16:08:02 decision: all heavy steps in one background script (one wait, one notice), exit code of each kept in /tmp/ta-i8/T-I8-05-1-V/summary.txt

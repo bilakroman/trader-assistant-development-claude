@@ -16,14 +16,14 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i7.md` - what iteration 7 changes, and `/docs/market-structure.md`
-   - the requirements of the market structure module (`MS-n`); where
-   `design-i7.md` differs from `/docs/design-i6.md` .. `/docs/design-i3.md` or
-   `/docs/design.md`, it wins; the earlier files still hold for everything it
-   does not change.
-4. `/docs/acceptance-i7.md` - how iteration 7 is accepted; `/docs/acceptance.md`,
-   `/docs/acceptance-i3.md` .. `/docs/acceptance-i6.md` keep the checks of
-   iterations 1 .. 6, which run in the acceptance sets or are checks of tools
+3. `/docs/design-i8.md` - what iteration 8 changes; `/docs/market-structure.md`
+   - the requirements of the market structure module, which this iteration does
+   not change. Where `design-i8.md` differs from `/docs/design-i7.md` ..
+   `/docs/design-i3.md` or `/docs/design.md`, it wins; the earlier files still
+   hold for everything it does not change.
+4. `/docs/acceptance-i8.md` - how iteration 8 is accepted; `/docs/acceptance.md`,
+   `/docs/acceptance-i3.md` .. `/docs/acceptance-i7.md` keep the checks of
+   iterations 1 .. 7, which run in the acceptance sets or are checks of tools
    (`/tests/acceptance/CATALOG.md` says where).
 5. This file.
 
@@ -58,9 +58,16 @@ guess: file a change request (below).
    Configuration comes from environment variables; a committed `.env.example`
    holds safe defaults only. Secrets come from files: a variable
    `<NAME>_FILE` names the file (a Compose secret under `/run/secrets/`), the
-   service reads it at start. Real secret files live in `deploy/secrets/`,
-   which is git-ignored; only `*.example` templates are committed. Tests
-   generate their own throwaway secrets.
+   service reads it at start. Every real password, token and key used in the
+   work on the project lives in the one directory `secrets/` in the root of the
+   project, which is git-ignored (owner decision D-101):
+   `secrets/deploy/<environment>/` (`prod`, `dev`, `test`, others as they appear) holds
+   the secrets of an environment, and one directory beside `deploy` holds the
+   secrets needed for the work on the project (`docs/design-i8.md`,
+   "Secrets"). Only the `*.example` templates are committed, in
+   `deploy/secrets/`. Never print, log or copy the content of a secret into a
+   report, a brief or a message. Tests generate their own throwaway secrets, in
+   `secrets/deploy/test/<project>/`, and remove them with their stack.
 7. **No new components.** Do not add services, containers, databases, brokers
    or external SaaS dependencies that the task does not name.
 8. **Pin everything.** Dependencies are locked with the ecosystem's lock file.
@@ -140,6 +147,15 @@ Agent: <role, model>   Started: <date>   Branch: <branch>
 ## Deviations
 <step number, what differed, why; "none">
 ```
+
+## Tools: read the list first
+
+Before you choose a tool, and before you write your own construction (a loop, a
+script, a chain of commands), read the common list of tools of the repository
+(`tools/README.md` until T-I8-01 names another place; owner decision D-096): for
+each tool it says when to use it, how, and in what form it gives its result. A
+task that adds or changes a tool updates its description and the list in the
+same task.
 
 ## Code standards
 
@@ -274,7 +290,10 @@ Owner decisions D-082, D-083 and D-084 of the documentation repository.
    each service.
 3. **Global settings.** `contracts/**` and `deploy/**` are not changed during
    an iteration without the owner's agreement; when they are, the lead runs the
-   checks of every unit. Development tools and intermediate code (`tools`,
+   checks of every unit. In iteration 8 the owner agreed, with this package, to
+   the contract set 1.5.0 and to the changes of `deploy/` that the new layout of
+   the secrets needs (`design-i8.md`, "Secrets"); anything else is a change
+   request. Development tools and intermediate code (`tools`,
    `Makefile`, the shared acceptance code and the like) are not global
    settings: only their own checks run (`lint-tools`, `test-tools`, the style
    check of the acceptance code, D-076); `Makefile` has no checks of its own,
@@ -300,6 +319,58 @@ Owner decisions D-082, D-083 and D-084 of the documentation repository.
    item 5) until the measurements of the time blocks (D-081) are used to
    decide otherwise.
 
+## Logs, waiting, trackers and messages
+
+Owner decision D-095 of the documentation repository.
+
+1. **Decision log.** Every agent keeps its own log of decisions: time,
+   decision, reason, so that the order of events can be followed. The lead
+   collects the logs into one set and hands it over with the results of the
+   iteration. Before work starts the lead proposes the directory of the logs to
+   the owner for approval, and names it in the message that reports the
+   iteration complete.
+2. **Waiting.** Use the existing tools (`make ci-wait`, `wait-for`,
+   `usage-wait-*`, `load-wait-critical`, a background command with a notice).
+   An own construction (a loop, `sleep`) is allowed only if the tool does not
+   give the needed result or needs excessive processing. Before choosing, judge
+   what the tool returns and whether the needed data can be taken from it. Write
+   into the decision log: (a) a tool judged unfit, what was needed and why the
+   tool alone did not fit; (b) a tool used whose result did not give what was
+   expected, so the data were collected by an own script: the same description.
+3. **Incident log.** The lead keeps a separate log of incidents and abnormal
+   situations, with the cause and the consequences of each; it is part of the
+   results of the iteration.
+4. **Trackers at the start.** When work starts the lead checks that the usage
+   limit tracker and the load tracker run, and starts a missing one before the
+   first task. A failure to start is an incident and the owner is told.
+5. **One addressee.** The brief of every worker and verifying agent names the
+   lead as the only addressee of its messages (a required field). No agent
+   writes to another session, the documentation session among them.
+
+## Telling the owner
+
+Owner decisions D-102 of the documentation repository; applies once the tool of
+T-I8-03 is accepted. The lead sends the message, by the `make` command of that
+tool.
+
+Send a message when both hold: the work is stopped or cannot go further without
+the owner; the agent cannot go on by itself (the owner takes the decision, or
+the agent cannot remove the cause).
+
+| Label | When |
+| --- | --- |
+| `[Решение]` | A question that the owner decides by the rules of the project: consent for Opus, a contradiction in the sources, work beyond the task, the word «вливай» |
+| `[Прерывание]` | The work stopped and will not resume without the owner: the trackers failed to start, a CI failure that cannot be removed, a lost access |
+| `[Пауза]` | The pause threshold of the 5-hour limit is reached (90 %); the message gives the time when work goes on (five minutes after the window resets) |
+
+Do not send one for: a normal wait for CI or load, a question the agent settles
+from the documents itself, an interim result. Waiting for the reset after a
+`[Пауза]` needs no further message. One message per situation, again only if the
+situation changes. Form: the label and one or two lines in Russian (what happened
+and what is needed from the owner; for `[Пауза]`, what happened and when work
+goes on), without context or links. If sending fails: an entry in the incident
+log and a message in the session.
+
 ## Briefs for workers
 
 The lead's way of giving work to a worker or a verifying agent. The aim is
@@ -320,6 +391,8 @@ context grow (owner request for iteration 5).
    ## Why
    2-5 lines: the debt or requirement in the lead's words, with its source
    (task file section, decision id).
+
+   Messages: only to the lead <name>.
 
    ## Read
    The exact files and sections or line ranges, in reading order, and the
@@ -442,17 +515,17 @@ Consequences that the lead and the workers apply:
    runs `make wait-sweep` after each report as a step of accepting it.
    Leftovers, and any result `stuck`, `timeout` or `error` of a wait, are a
    finding with its cause (item 4).
-2. **Working records go to `records/<iteration>`.** T-I7-00 creates the branch
-   `records/i7`. Plans, state files, reports, findings and push logs are
-   written there, not to `integration/i7` or `main` (a push of them would run
+2. **Working records go to `records/<iteration>`.** T-I8-00 creates the branch
+   `records/i8`. Plans, state files, reports, findings and push logs are
+   written there, not to `integration/i8` or `main` (a push of them would run
    CI for nothing). The records are merged into `main` after the owner accepts
    the iteration. Nothing is pushed to a base branch while its own push run of
    CI is going (`wait-for ci-run`). Once, by hand, before the acceptance, the
    cache of every image is warmed by one full run.
-3. **The lead keeps a push log** `reports/i7-pushes.md`: time, branch, commit,
+3. **The lead keeps a push log** `reports/i8-pushes.md`: time, branch, commit,
    reason, the CI run, what it built, the result. The iteration report
    judges the effect of the rule from it.
-4. **A findings file from the first day:** `reports/i7-findings.md`, one row per
+4. **A findings file from the first day:** `reports/i8-findings.md`, one row per
    case with the columns: case, where found, what happened, decision, for the
    documentation repository, **consequences** (time lost or other). The
    iteration report is built from three files: summary, resources, findings.
@@ -462,7 +535,7 @@ Consequences that the lead and the workers apply:
 5. **`make` reports a failed recipe with exit code 2.** The real code of the
    command (3, 4, 1 and so on) is in the line `Error N` and in the message;
    read them before judging the result.
-6. **The load collector starts in T-I7-00**, at the start of the iteration
+6. **The load collector starts in T-I8-00**, at the start of the iteration
    (`make load-collector-start`), and the monitor with it ("Host load" below).
    The default tag names no iteration; the lead's plan sets the tag of the
    iteration (D-092 item 2).
@@ -595,13 +668,22 @@ delegates each task to a worker agent and verifies every report by re-running
 the task's verification commands itself; a worker's claim alone is never
 accepted.
 
-Model choice. A cheaper model is used only when the task justifies it: the lead
-expects that model to complete the task with full quality. Cost alone is never
-the reason. The task's `Complexity` field is the starting point: `simple` may
+Model choice. At most one agent on Opus works at a time: the lead, if it runs
+on Opus; workers and verifying agents run on Sonnet or a smaller model (owner
+decision D-095). The lead starts an agent on Opus only for a task with a large
+context and a hard analysis, and only with the owner's consent, each time,
+naming the task and the reason. A cheaper model than Sonnet is used only when
+the task justifies it: the lead expects that model to complete the task with
+full quality. The task's `Complexity` field is the starting point: `simple` may
 go to a small model, `standard` to a mid-tier model, `design` stays with the
-lead. If a worker's result fails verification twice, the lead reassigns the
-task to a more capable model instead of iterating further, and records this in
-the iteration report.
+lead. If a worker's result fails verification twice, the lead does not
+iterate further with the same brief: it splits or rewrites the brief, or asks
+the owner for an agent on Opus, and records this in the iteration report.
+
+Order of the work. The lead starts workers in waves by the steps of its plan,
+and each worker commits after each step. A worker that finds something unclear
+asks early, before it builds on a guess. Development starts in a new session of
+the lead after T-I8-00.
 
 Completing an iteration. Recording the results is a mandatory step: an
 iteration is not done, and is not reported as done, until the lead has
@@ -625,14 +707,14 @@ runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
-Planning. Before it delegates anything the lead plans (`design-i7.md`,
+Planning. Before it delegates anything the lead plans (`design-i8.md`,
 "Planning duty of the lead"): `plans/lead-i<n>.md` with the plan of each work
 item, the order and the parallel sets, and `plans/briefs/` with one brief per
 agent ("Briefs for workers"). The paths and the files of every brief are the
 lead's decision (D-090). A worker is never started from a task file alone.
 
 Host load. The lead (1) starts the collector when the iteration starts, in
-T-I7-00 (`make load-collector-start`; a second start does
+T-I8-00 (`make load-collector-start`; a second start does
 nothing) and tells the owner if `make load-collector-status` shows a cleanup
 request for old files; it never deletes them; (2) starts `make
 load-wait-critical` in the background, as it does `make usage-wait-stop`: run
@@ -688,7 +770,7 @@ The 7-day limit is shown in the status line only; no command acts on it.
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i7-build-state.md`. At milestones
+1. The lead keeps the development state in `i8-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.

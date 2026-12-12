@@ -95,6 +95,37 @@
             "update",
             "hide"
           ]
+        },
+        "marker_position": {
+          "description": "From contract set 1.5.0, MARKER events; see ws-protocol.md \"Marker presentation\". Where the marker stands on its candle; absent: above the high.",
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "center",
+            ""
+          ]
+        },
+        "marker_group": {
+          "description": "From contract set 1.5.0, MARKER events; see ws-protocol.md \"Marker presentation\". Group code; markers of one candle, one position and one exact code are shown as one.",
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^([A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*)?$"
+        },
+        "marker_symbol": {
+          "description": "From contract set 1.5.0, MARKER events; see ws-protocol.md \"Marker presentation\". Drawn as is.",
+          "type": "string",
+          "maxLength": 8
+        },
+        "marker_text": {
+          "description": "From contract set 1.5.0, MARKER events; see ws-protocol.md \"Marker presentation\". Short name, drawn when there is no symbol.",
+          "type": "string",
+          "maxLength": 50
+        },
+        "marker_color": {
+          "description": "From contract set 1.5.0, MARKER events; see ws-protocol.md \"Marker presentation\". Colour of the drawn marker.",
+          "type": "string",
+          "pattern": "^(#[0-9A-Fa-f]{6})?$"
         }
       },
       "dependentRequired": {

@@ -1,0 +1,25 @@
+{
+  "message_id": "46b62653-10d5-5299-ab8a-8fb4697df912",
+  "type": "strategy.event",
+  "schema_version": 1,
+  "produced_at": "2026-11-13T10:00:10.020Z",
+  "producer": "strategy-execution",
+  "payload": {
+    "event_id": "46b62653-10d5-5299-ab8a-8fb4697df912",
+    "run_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "strategy_id": "market-structure",
+    "sequence": 4,
+    "event_time": "2026-01-05T07:31:00Z",
+    "type": "MARKER",
+    "content": {
+      "text": "H1 low 1.08102 touch"
+    },
+    "details": {
+      "instrument": "EURUSD",
+      "timeframe": "H1",
+      "marker_id": "H1:level:20260105T0504:high",
+      "marker_action": "update",
+      "marker_color": "#EF4444"
+    }
+  }
+}

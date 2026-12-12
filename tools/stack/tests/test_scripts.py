@@ -10,9 +10,12 @@ from pathlib import Path
 import pytest
 
 STACK = Path(__file__).resolve().parent.parent
-SCRIPTS = ("dev-guard.sh", "clean-dev.sh", "guard.sh", "clean-test.sh")
+SCRIPTS = ("dev-guard.sh", "clean-dev.sh", "guard.sh", "clean-test.sh", "secrets-root.sh")
 FAKE_DOCKER = Path(__file__).resolve().parent / "fake_docker.py"
-TEST_SECRETS_ROOT = "/tmp/trader-assistant-test-secrets"
+# The tools image has no git: `git rev-parse --git-common-dir` answers with the .git of the main working copy.
+FAKE_GIT = """#!/bin/sh
+echo "$FAKE_GIT_COMMON_DIR"
+"""
 
 
 class Sandbox:
@@ -29,15 +32,21 @@ class Sandbox:
         docker = bin_dir / "docker"
         shutil.copy2(FAKE_DOCKER, docker)
         docker.chmod(docker.stat().st_mode | stat.S_IXUSR)
+        git = bin_dir / "git"
+        git.write_text(FAKE_GIT, encoding="utf-8")
+        git.chmod(0o755)
+        self.main = root / "main"
         self.state = root / "docker-state.json"
         self.log = root / "docker.log"
         self.log.touch()
-        self.secrets = root / "home" / "ta-dev" / "secrets"
+        self.deploy_secrets = self.main / "secrets" / "deploy"
+        self.secrets = self.deploy_secrets / "dev"
         self._env = {
             **os.environ,
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             "FAKE_DOCKER_STATE": str(self.state),
             "FAKE_DOCKER_LOG": str(self.log),
+            "FAKE_GIT_COMMON_DIR": str(self.main / ".git"),
         }
         self.objects({}, {}, {})
 
@@ -116,21 +125,39 @@ def test_dev_guard_accepts_a_requested_dev_project(sandbox: Sandbox) -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_the_secrets_directory_is_that_of_the_main_working_copy(sandbox: Sandbox) -> None:
+    result = sandbox.run("secrets-root.sh")
+
+    assert result.stdout == f"{sandbox.main}/secrets\n"
+
+
 @pytest.mark.parametrize(
-    ("secrets", "reason"),
+    "secrets",
     [
-        ("{root}/deploy/secrets", "inside the repository"),
-        ("{root}/deploy/secrets/../dev-secrets", "inside the repository"),
-        ("{root}", "inside the repository"),
-        (f"{TEST_SECRETS_ROOT}", "under the test secrets"),
-        (f"{TEST_SECRETS_ROOT}/ta-dev", "under the test secrets"),
+        "{deploy}/prod",
+        "{deploy}/test/ta-dev",
+        "{deploy}/dev/../prod",
+        "{deploy}/dev/sub",
+        "{root}/deploy/secrets",
+        "{main}/elsewhere",
     ],
 )
-def test_dev_guard_refuses_a_bad_secrets_directory(sandbox: Sandbox, secrets: str, reason: str) -> None:
-    result = sandbox.run("dev-guard.sh", "ta-dev", secrets.format(root=sandbox.root))
+def test_dev_guard_accepts_only_the_dev_secrets_directory(sandbox: Sandbox, secrets: str) -> None:
+    chosen = secrets.format(deploy=sandbox.deploy_secrets, root=sandbox.root, main=sandbox.main)
+
+    result = sandbox.run("dev-guard.sh", "ta-dev", chosen)
 
     assert result.returncode == 1
-    assert reason in result.stderr
+    assert "not the dev secrets directory" in result.stderr
+
+
+def test_dev_guard_refuses_a_dev_directory_that_links_to_prod(sandbox: Sandbox) -> None:
+    (sandbox.deploy_secrets / "prod").mkdir(parents=True)
+    sandbox.secrets.symlink_to(sandbox.deploy_secrets / "prod")
+
+    result = sandbox.run("dev-guard.sh", "ta-dev", str(sandbox.secrets))
+
+    assert result.returncode == 1
 
 
 def test_dev_guard_needs_both_arguments(sandbox: Sandbox) -> None:
@@ -140,29 +167,42 @@ def test_dev_guard_needs_both_arguments(sandbox: Sandbox) -> None:
     assert "usage" in result.stderr
 
 
-def test_test_guard_refuses_the_dev_project(sandbox: Sandbox, tmp_path: Path) -> None:
-    result = sandbox.run("guard.sh", "ta-dev", str(tmp_path / "test-secrets"))
+def test_test_guard_refuses_the_dev_project(sandbox: Sandbox) -> None:
+    result = sandbox.run("guard.sh", "ta-dev", str(sandbox.deploy_secrets / "test" / "ta-dev"))
 
     assert result.returncode == 1
     assert "dev project" in result.stderr
 
 
-def test_test_guard_still_accepts_a_test_project(sandbox: Sandbox, tmp_path: Path) -> None:
-    result = sandbox.run("guard.sh", "ta-test-x", str(tmp_path / "test-secrets"))
+def test_test_guard_accepts_the_directory_of_its_own_project(sandbox: Sandbox) -> None:
+    result = sandbox.run("guard.sh", "ta-test-x", str(sandbox.deploy_secrets / "test" / "ta-test-x"))
 
     assert result.returncode == 0, result.stderr
 
 
-def test_clean_test_leaves_the_dev_project_alone(sandbox: Sandbox, tmp_path: Path) -> None:
-    mixed_projects(sandbox)
+@pytest.mark.parametrize("secrets", ["prod", "dev", "test/ta-test-y", "test", "test/ta-test-x/../../prod"])
+def test_test_guard_refuses_every_other_secrets_directory(sandbox: Sandbox, secrets: str) -> None:
+    result = sandbox.run("guard.sh", "ta-test-x", str(sandbox.deploy_secrets / secrets))
 
-    result = sandbox.run("clean-test.sh", str(tmp_path / "test-secrets"))
+    assert result.returncode == 1
+    assert "secrets directory" in result.stderr
+
+
+def test_clean_test_leaves_the_dev_project_alone(sandbox: Sandbox) -> None:
+    mixed_projects(sandbox)
+    for directory in ("prod", "dev", "test/ta-test-x"):
+        (sandbox.deploy_secrets / directory).mkdir(parents=True)
+
+    result = sandbox.run("clean-test.sh")
 
     assert result.returncode == 0, result.stderr
     remaining = sandbox.remaining()
     assert remaining["containers"] == {"ta-dev-postgres-1": "ta-dev", "prod-1": "trader-assistant"}
     assert remaining["networks"] == {"ta-dev_backend": "ta-dev"}
     assert "ta-dev" not in sandbox.log.read_text(encoding="utf-8")
+    assert not (sandbox.deploy_secrets / "test" / "ta-test-x").exists()
+    assert (sandbox.deploy_secrets / "prod").is_dir()
+    assert (sandbox.deploy_secrets / "dev").is_dir()
 
 
 def test_dev_clean_without_confirmation_lists_and_removes_nothing(sandbox: Sandbox) -> None:

@@ -7,7 +7,7 @@
 WORKING_PROJECT := trader-assistant
 TEST_PROJECT ?= ta-test
 TEST_PORT_OFFSET ?= 10000
-TEST_SECRETS_ROOT ?= /tmp/trader-assistant-test-secrets
+TEST_SECRETS_ROOT = $(SECRETS_ROOT)/deploy/test
 TEST_SECRETS_DIR = $(TEST_SECRETS_ROOT)/$(TEST_PROJECT)
 TEST_ACCOUNT_NAME := test
 
@@ -41,7 +41,7 @@ test-secrets:
 test-stack-up: test-secrets up
 
 clean-test: ## Remove every ta-test* project (containers, networks, volumes) and its throwaway secrets
-	tools/stack/clean-test.sh $(TEST_SECRETS_ROOT)
+	tools/stack/clean-test.sh
 
 test-up: ## Start the ta-test stack on throwaway secrets and the test ports (host port = working port + 10000) and wait for it
 	$(call TEST_RUN,test-stack-up)

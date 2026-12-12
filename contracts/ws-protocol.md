@@ -98,9 +98,14 @@ run, which is the active run if there is one, otherwise the last stored run.
   `run` messages: a `run` message with a different `run_id` and state
   `starting` makes that run the latest one.
 - A marker is drawn for every `MARKER` event of the latest run whose
-  `details.instrument` equals the chart's, whatever the chart's timeframe and
-  whatever the event's `details.timeframe`; events that carry a
-  `marker_action` follow "Marker actions" below.
+  `details.instrument` equals the chart's and whose timeframe the chart
+  timeframe allows: an event of `H1` on every chart timeframe, of `M5` only on
+  `M5`, of `M3` only on `M3`, an event with no or an unknown
+  `details.timeframe` on every chart timeframe. The rule changes neither the
+  subscription nor the list of events: the page receives and keeps all of them;
+  changing the chart timeframe places the markers again, and a reload gives the
+  same picture. Events that carry a `marker_action` follow "Marker actions"
+  below.
 - Events of other runs are ignored.
 
 Placement (decision D-046), one rule for every timeframe: the marker is drawn
@@ -116,8 +121,8 @@ contains the event's `event_time`. For the strategy of iteration 2
 | not nested (M5 -> M3, from contract set 1.3.0) | the candle whose interval contains `event_time`, e.g. an event at 10:05 is drawn on the M3 candle of 10:03 |
 
 Several markers on one candle are expected on any timeframe. Each is drawn as
-a separate marker with its own label (the candle count of `content.text`),
-stacked so that none hides another; markers are never merged or dropped. If a
+a separate marker, stacked so that none hides another, except the markers of
+one group ("Marker presentation"); none is dropped. If a
 marker's candle is not in the loaded range, the marker is kept and appears
 when the candle is loaded. Rules specific to showing markers across
 timeframes come after the MVP.
@@ -190,11 +195,27 @@ picture after a reload:
   `marker_id` replaces the marker.
 - A `MARKER` event without `marker_action` is drawn as a separate marker, as
   before 1.4.0.
-- Every drawn event shows the timeframe to which it relates
-  (`details.timeframe`) in its label, so that the events of different
-  timeframes of one run can be told apart on any chart timeframe.
+- The tooltip of an event names the timeframe to which it relates
+  (`details.timeframe`); from 1.5.0 the label of a `MARKER` follows "Marker
+  presentation".
 - Rules that show markers as lines, and an event structure beyond these two
   fields of `details`, come later.
+
+## Marker presentation (contract set 1.5.0)
+
+For `MARKER` events, with or without `marker_action`. The other types are drawn
+as before and ignore these fields.
+
+| What | Rule |
+| --- | --- |
+| Position | `marker_position`: `above` the high, `below` the low, `center` of the candle body. Absent: `above` |
+| Label | The first non-empty of `marker_symbol` and `marker_text`; when both are absent, `●`. The label is the drawn marker itself: no other shape is drawn under it. `content.text` is not a label |
+| Colour | `marker_color`; absent: the neutral colour of markers before 1.5.0 |
+| Empty value | An empty string is a value of the field. A marker is drawn by the state it has after the `update`: an empty position, symbol, short name, colour or group is shown as an absent one |
+| Tooltip | `content.text` of the event (with its timeframe, as before); it is always shown there |
+| Group | Markers with the same chart candle, position and `marker_group` (exact code; a parent code does not include a child) are shown as one marker. A marker without `marker_group` is never grouped |
+| Order in a group | By the `event_time` of the event that created the marker, then by its `sequence`. The label and colour of the group are those of the first; the tooltip holds the texts of all, each on its own line, in this order |
+| Changes | `update` replaces `content.text` and the fields it carries, keeps the others (`streams.md` rule 7) and never moves the marker to another candle. A marker whose position or group changed leaves its group and joins the other; both are drawn again from their new members |
 
 ## Event types and market source state (contract set 1.2.0)
 
@@ -207,7 +228,7 @@ Drawing, one rule for every timeframe:
 | --- | --- | --- |
 | `BUY` | green arrow pointing up, below the candle | `content.text`; `details.price` in the tooltip with `stop_loss` and `take_profit` when present |
 | `SELL` | red arrow pointing down, above the candle | as `BUY` |
-| `MARKER` | neutral circle above the candle | `content.text` |
+| `MARKER` | from 1.5.0 "Marker presentation" | from 1.5.0 "Marker presentation" |
 | `MESSAGE` | neutral speech-bubble mark above the candle | `content.text`, full text in the tooltip |
 | unknown type | neutral circle, never dropped (rule 5 of `README.md`) | `content.text` |
 

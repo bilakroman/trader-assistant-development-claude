@@ -114,6 +114,14 @@ sets = []
 reason = "tool not used by a set (run-times)"
 
 [[element]]
+name = "tool-owner-message"
+paths = ["tools/owner-message/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools"]
+sets = []
+reason = "tool not used by a set (owner-message)"
+
+[[element]]
 name = "tools-other"
 paths = ["tools/**"]
 checks = ["lint-tools", "test-tools"]

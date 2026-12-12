@@ -28,6 +28,8 @@ EXTRA_FIELDS = (
     "instrument",
     "timeframe",
     "warm_up",
+    "kind",
+    "minute",
     "result",
     "error",
 )

@@ -7,20 +7,44 @@ validated against the current event schema by `RunEventStream`; here the fields 
 `event_time` is the minute of the event (MS-39, MS-40), `details.timeframe` is the timeframe the event
 relates to, `marker_id` and `marker_action` are present on every event, and an `update` or a `hide` names a
 marker created before it in the same run (streams.md, events rule 6).
+
+AC-I8-13 (TD-17, docs/acceptance-i8.md): the same strategy, with one M5 version held back until its deadline
+has passed and published afterwards; `/metrics` and the `version incident` log lines of the run agree by
+kind and timeframe.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import time
 import uuid
+from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
+import httpx
 import pytest
 
+from acceptance.account import SecretFiles
+from acceptance.bridge import HostBridge
+from acceptance.candlefeed import CANDLES_TOPIC, CandleFeed
+from acceptance.contracts import ContractValidator
 from acceptance.executorset import ExecutorRun, ManagementPlayer, MarketPlayer, RunEventStream
+from acceptance.hostfacts import HostFacts
 from acceptance.jsontypes import JsonObject
-from acceptance.oracle import parse_utc
+from acceptance.kafka import KafkaCredentials, KafkaPublisher
+from acceptance.oracle import (
+    AGGREGATED_WITH_M3,
+    M1,
+    CsvFixture,
+    OracleMessage,
+    StreamOracle,
+    parse_utc,
+)
+from acceptance.polling import Poller
+from acceptance.setconfig import SetSettings
+from acceptance.stubclient import StubClient
 
 INSTRUMENT = "EURUSD"
 STRATEGY_ID = "market-structure"
@@ -34,6 +58,28 @@ EVENTS_TIMEOUT_S = 120.0
 START_AFTER = datetime.fromisoformat("2025-03-10T18:00:00+00:00")
 END_AFTER = datetime.fromisoformat("2025-03-10T22:00:00+00:00")
 MARKER_ID_PATTERN = re.compile(r"^(H1|M5|M3):")
+FIXTURE = "EURUSD_M1_utc.csv"
+MARKET_DATA_ACCOUNT = "market-data"
+MARKET_DATA_SECRET = "kafka_market_data_password"
+METRICS_URL = "http://strategy-execution:8080/metrics"
+METRICS_TIMEOUT_S = 5.0
+LOG_BRIDGE_TIMEOUT_S = 60.0
+INCIDENT_TIMEOUT_S = 60.0
+INCIDENT_POLL_S = 1.0
+INCIDENT_MESSAGE = "version incident"
+HELD_TIMEFRAME = "M5"
+HELD_AFTER = timedelta(minutes=5)
+# The minute of the held version in its M5 candle: not the first (the candle exists), not the last (closed).
+HELD_MINUTE_OF_CANDLE = 2
+M5_MINUTES = 5
+# The deadline of a version is a fraction of the interval between the last two M1 versions (MS-33): the two
+# minutes before the held one are published this far apart, so that the interval is known and short.
+M1_INTERVAL_S = 1.0
+INCIDENT_METRICS = {
+    "missed": "market_structure_missed_versions_total",
+    "late": "market_structure_late_versions_total",
+    "recovered": "market_structure_recoveries_total",
+}
 
 
 class MarkerEventChecks:
@@ -133,3 +179,167 @@ def test_AC_I7_08_market_structure_events_have_time_timeframe_and_marker_fields(
     assert timedelta(0) < last_minute - parse_utc(str(warm_up[0]["event_time"])), (
         "the warm-up shows no history"
     )
+
+
+class HoldingFeed(CandleFeed):
+    """The oracle's stream from which single messages can be held back and published later."""
+
+    def publish_positions(self, positions: Sequence[int], next_index: int) -> None:
+        """Publish exactly the messages at `positions`; the feed then continues at `next_index`."""
+        self._publisher.publish_all(CANDLES_TOPIC, [self._record(position) for position in positions])
+        self._position = next_index
+
+
+class HeldVersion:
+    """One M5 version to hold back: where its M1 group starts and ends in the stream."""
+
+    def __init__(self, messages: Sequence[OracleMessage], after: datetime) -> None:
+        """Choose the first suitable M1 minute later than `after`.
+
+        Its close differs from the closes of the earlier minutes of its M5 candle, so the version held back
+        fits no other expected version (the module matches by candle, close and range).
+        """
+        starts = [index for index, message in enumerate(messages) if message.candle.timeframe == M1]
+        for place in range(HELD_MINUTE_OF_CANDLE, len(starts) - 1):
+            group = [messages[i].candle for i in starts[place - HELD_MINUTE_OF_CANDLE : place + 1]]
+            moment = group[-1].open_time
+            if moment <= after or moment.minute % M5_MINUTES != HELD_MINUTE_OF_CANDLE:
+                continue
+            if group[-1].open_time - group[0].open_time != timedelta(minutes=HELD_MINUTE_OF_CANDLE):
+                continue
+            if group[-1].close in (candle.close for candle in group[:-1]):
+                continue
+            self.minute = moment
+            self.earlier_start = starts[place - 1]
+            self.start, self.end = starts[place], starts[place + 1]
+            self.position = next(
+                i for i in range(self.start, self.end) if messages[i].candle.timeframe == HELD_TIMEFRAME
+            )
+            return
+        raise AssertionError(f"the data has no suitable {HELD_TIMEFRAME} version after {after}")
+
+    def others(self) -> list[int]:
+        """The positions of the M1 group without the held version."""
+        return [index for index in range(self.start, self.end) if index != self.position]
+
+
+class IncidentMetrics:
+    """The version incident counters of strategy-execution's /metrics, by (kind, timeframe)."""
+
+    def read(self) -> dict[tuple[str, str], int]:
+        """Every sample of the three counters; a counter or a marked timeframe that is absent fails."""
+        response = httpx.get(METRICS_URL, timeout=METRICS_TIMEOUT_S)
+        assert response.status_code == 200, f"/metrics answered {response.status_code}"
+        samples: dict[tuple[str, str], int] = {}
+        for kind, name in INCIDENT_METRICS.items():
+            pattern = re.compile(rf'^{name}\{{timeframe="([^"]+)"\}} (\S+)$', re.MULTILINE)
+            for timeframe, value in pattern.findall(response.text):
+                samples[(kind, timeframe)] = int(float(value))
+            absent = sorted(t for t in MARKED_TIMEFRAMES if (kind, t) not in samples)
+            assert not absent, f"/metrics has no {name} for {absent}"
+        return samples
+
+
+class IncidentLog:
+    """The `version incident` lines of one run in the log of strategy-execution."""
+
+    def __init__(self, text: str, run_id: str) -> None:
+        """Read the JSON lines of `text` (each may carry the prefix of Compose)."""
+        records = [self._record(line) for line in text.splitlines()]
+        self._lines = [
+            record
+            for record in records
+            if record.get("message") == INCIDENT_MESSAGE and record.get("run_id") == run_id
+        ]
+
+    def counts(self) -> Counter[tuple[str, str]]:
+        """Lines by (kind, timeframe)."""
+        return Counter((str(line["kind"]), str(line["timeframe"])) for line in self._lines)
+
+    def kinds_of(self, timeframe: str, minute: datetime) -> set[str]:
+        """The kinds logged for the expected version of `minute`."""
+        return {
+            str(line["kind"])
+            for line in self._lines
+            if line["timeframe"] == timeframe and parse_utc(str(line["minute"])) == minute
+        }
+
+    def levels(self) -> set[str]:
+        """The levels of the lines."""
+        return {str(line["level"]) for line in self._lines}
+
+    @staticmethod
+    def _record(line: str) -> JsonObject:
+        start = line.find("{")
+        if start < 0:
+            return {}
+        try:
+            decoded = json.loads(line[start:])
+        except json.JSONDecodeError:
+            return {}
+        return decoded if isinstance(decoded, dict) else {}
+
+
+@pytest.fixture
+def holding_feed(
+    set_settings: SetSettings, secret_files: SecretFiles, validator: ContractValidator
+) -> HoldingFeed:
+    """The oracle's stream with M3, as the session's feed, with its own position and sequences."""
+    credentials = KafkaCredentials(MARKET_DATA_ACCOUNT, secret_files.read(MARKET_DATA_SECRET))
+    rows = CsvFixture(set_settings.fixture_dir / FIXTURE).rows
+    publisher = KafkaPublisher(set_settings.kafka_bootstrap, credentials)
+    messages = StreamOracle(rows, AGGREGATED_WITH_M3).messages
+    return HoldingFeed(publisher, validator, INSTRUMENT, messages)
+
+
+@pytest.mark.kind("behaviour")
+def test_AC_I8_13_version_incidents_are_counted_in_metrics_and_log(
+    management: ManagementPlayer,
+    stubs: dict[str, StubClient],
+    holding_feed: HoldingFeed,
+    events: RunEventStream,
+    bridge: HostBridge,
+    host_facts: HostFacts,
+) -> None:
+    """An M5 version published after its deadline is counted as missed, recovered and late; the counters of
+    `/metrics` grow by exactly the run's `version incident` log lines, by kind and timeframe."""
+    market = MarketPlayer(stubs["market-data"], holding_feed, INSTRUMENT)
+    start = holding_feed.boundary_after(START_AFTER)
+    held = HeldVersion(holding_feed.messages, START_AFTER + HELD_AFTER)
+    market.replay_from(start)
+    metrics = IncidentMetrics()
+    before = metrics.read()
+    run = StructureRun(management, STRATEGY_ID, INSTRUMENT)
+    run.start_running(RUNNING_WITHIN_S)
+    try:
+        assert events.settled(run.run_id, 1, EVENTS_TIMEOUT_S), "the warm-up showed no marker"
+        market.advance_to(held.earlier_start)
+        time.sleep(M1_INTERVAL_S)
+        market.advance_to(held.start)
+        time.sleep(M1_INTERVAL_S)
+        holding_feed.publish_positions(held.others(), held.end)
+        missed = ("missed", HELD_TIMEFRAME)
+        Poller(INCIDENT_POLL_S).until_true(
+            lambda: metrics.read()[missed] > before[missed],
+            INCIDENT_TIMEOUT_S,
+            f"a missed {HELD_TIMEFRAME} version in /metrics",
+        )
+        late = ("late", HELD_TIMEFRAME)
+        late_before = metrics.read()[late]
+        holding_feed.publish_positions([held.position], held.end)
+        Poller(INCIDENT_POLL_S).until_true(
+            lambda: metrics.read()[late] > late_before,
+            INCIDENT_TIMEOUT_S,
+            f"a late {HELD_TIMEFRAME} version in /metrics",
+        )
+    finally:
+        run.stop(STOPPED_WITHIN_S)
+    after = metrics.read()
+    bridge.perform("executor-logs", LOG_BRIDGE_TIMEOUT_S, {"FACT": "ac-i8-13"})
+    log = IncidentLog(host_facts.text("ac-i8-13.log"), run.run_id)
+    assert log.kinds_of(HELD_TIMEFRAME, held.minute) == set(INCIDENT_METRICS), (
+        f"the held version of {held.minute} is logged as {log.kinds_of(HELD_TIMEFRAME, held.minute)}"
+    )
+    assert log.levels() == {"info"}, f"levels of the incident lines: {log.levels()}"
+    grown = Counter({key: after[key] - before[key] for key in after if after[key] != before[key]})
+    assert grown == log.counts(), f"/metrics grew by {dict(grown)}, the log has {dict(log.counts())}"

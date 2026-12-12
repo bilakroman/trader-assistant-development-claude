@@ -46,3 +46,8 @@ use it are in `CI-RULES.md`.
 
 `make lint-tools` and `make test-tools`. The test with a real temporary git repository is skipped where `git` is not
 installed (the toolchain image has none); it runs on the host with `python3 -m pytest` in this directory.
+
+## Result and background use
+
+Text on stdout only; nothing is run or written. Exit 0, or 2 when the list or the changed paths cannot be read
+(`make` then exits 2). It is short: no background needed.

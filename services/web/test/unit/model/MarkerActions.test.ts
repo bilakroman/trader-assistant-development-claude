@@ -184,4 +184,60 @@ describe('MarkerActions', () => {
 
     expect(texts(live)).toEqual(texts(events));
   });
+
+  it('an update keeps the presentation fields it does not carry', () => {
+    const create = act('create', 'a', 'level', '2026-01-05T00:10:00Z', {
+      marker_position: 'below',
+      marker_group: 'g',
+      marker_symbol: 'S',
+      marker_text: 'short',
+      marker_color: '#111111',
+    });
+    const first = act('update', 'a', 'once', '2026-01-05T00:20:00Z', { marker_color: '#222222' });
+    const second = act('update', 'a', 'twice', '2026-01-05T00:30:00Z', {
+      marker_position: 'center',
+    });
+
+    expect(actions.visible([create, first, second])[0]?.details).toMatchObject({
+      marker_position: 'center',
+      marker_group: 'g',
+      marker_symbol: 'S',
+      marker_text: 'short',
+      marker_color: '#222222',
+    });
+  });
+
+  it('an empty string in an update replaces the value', () => {
+    const create = act('create', 'a', 'level', '2026-01-05T00:10:00Z', {
+      marker_group: 'g',
+      marker_symbol: 'S',
+    });
+    const update = act('update', 'a', 'level', '2026-01-05T00:20:00Z', {
+      marker_group: '',
+      marker_symbol: '',
+    });
+
+    const presentation = actions.visible([create, update])[0]?.presentation;
+
+    expect([presentation?.group, presentation?.label]).toEqual([null, '●']);
+  });
+
+  it('a create does not inherit the fields of the marker it replaces', () => {
+    const events = [
+      act('create', 'a', 'first', '2026-01-05T00:10:00Z', { marker_symbol: 'S' }),
+      act('create', 'a', 'second', '2026-01-05T00:10:00Z'),
+    ];
+
+    expect(actions.visible(events)[0]?.presentation.label).toBe('●');
+  });
+
+  it('orders markers of one time by the sequence of their create, not of their update', () => {
+    const events = [
+      act('create', 'a', 'first', '2026-01-05T00:10:00Z'),
+      act('create', 'b', 'second', '2026-01-05T00:10:00Z'),
+      act('update', 'a', 'first updated', '2026-01-05T00:30:00Z'),
+    ];
+
+    expect(texts(events)).toEqual(['first updated', 'second']);
+  });
 });

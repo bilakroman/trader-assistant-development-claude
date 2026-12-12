@@ -95,7 +95,7 @@ describe('MarkerLayout, run timeframe -> chart timeframe (ws-protocol.md)', () =
       '2026-01-05T00:00:00Z',
       '2026-01-05T00:00:00Z',
     ]);
-    expect(placed.map((marker) => marker.label)).toEqual([
+    expect(placed.map((marker) => marker.tooltip)).toEqual([
       'candle 5 (H1)',
       'candle 10 (H1)',
       'candle 15 (H1)',
@@ -151,7 +151,7 @@ describe('MarkerLayout, drawing by event type (ws-protocol.md, "Event types")', 
     expect(placedOfType('BUY').appearance).toMatchObject({
       side: 'below',
       shape: 'arrowUp',
-      colour: 'green',
+      colour: '#22c55e',
     });
   });
 
@@ -159,15 +159,15 @@ describe('MarkerLayout, drawing by event type (ws-protocol.md, "Event types")', 
     expect(placedOfType('SELL').appearance).toMatchObject({
       side: 'above',
       shape: 'arrowDown',
-      colour: 'red',
+      colour: '#ef4444',
     });
   });
 
-  it('MARKER: neutral circle above the candle', () => {
+  it('MARKER without fields: a neutral label above the candle', () => {
     expect(placedOfType('MARKER').appearance).toMatchObject({
       side: 'above',
-      shape: 'circle',
-      colour: 'neutral',
+      shape: 'label',
+      colour: '#94a3b8',
     });
   });
 
@@ -175,14 +175,18 @@ describe('MarkerLayout, drawing by event type (ws-protocol.md, "Event types")', 
     expect(placedOfType('MESSAGE').appearance).toMatchObject({
       side: 'above',
       shape: 'bubble',
-      colour: 'neutral',
+      colour: '#94a3b8',
     });
   });
 
   it('an unknown type is a neutral circle above the candle and is never dropped', () => {
     const marker = placedOfType('FUTURE_TYPE');
 
-    expect(marker.appearance).toMatchObject({ side: 'above', shape: 'circle', colour: 'neutral' });
+    expect(marker.appearance).toMatchObject({
+      side: 'above',
+      shape: 'circle',
+      colour: '#94a3b8',
+    });
     expect(marker.label).toBe('future_type (M5)');
   });
 
@@ -190,8 +194,8 @@ describe('MarkerLayout, drawing by event type (ws-protocol.md, "Event types")', 
     expect(placedOfType('constructor').appearance).toBe(MarkerAppearance.UNKNOWN);
   });
 
-  it('the label of every type is content.text and the timeframe of the event', () => {
-    for (const type of ['BUY', 'SELL', 'MARKER', 'MESSAGE', 'OTHER']) {
+  it('the label of every type but MARKER is content.text and the timeframe of the event', () => {
+    for (const type of ['BUY', 'SELL', 'MESSAGE', 'OTHER']) {
       expect(placedOfType(type).label).toBe(`${type.toLowerCase()} (M5)`);
     }
   });
@@ -294,5 +298,147 @@ describe('MarkerLayout, tooltip text', () => {
   it('MARKER and an unknown type show the text and no prices', () => {
     expect(placedOfType('MARKER', { price: '1.1' }).tooltip).toBe('marker (M5)');
     expect(placedOfType('OTHER', { price: '1.1' }).tooltip).toBe('other (M5)');
+  });
+});
+
+const RECORDED_AT = '2026-01-05T00:00:00Z';
+
+const markerWith = (
+  id: string,
+  details: Record<string, unknown> = {},
+  eventTime = RECORDED_AT,
+): StrategyEvent =>
+  new StrategyEvent(
+    Fixtures.event({
+      event_id: id,
+      event_time: eventTime,
+      content: { text: id },
+      details: { instrument: 'EURUSD', timeframe: 'M5', ...details },
+    }),
+  );
+
+const placeOnM5 = (events: readonly StrategyEvent[]) =>
+  layout.place(events, seriesOf(Timeframe.M5, RECORDED_AT, 10), Timeframe.M5);
+
+describe('MarkerLayout, marker presentation (contract set 1.5.0)', () => {
+  it.each([
+    [undefined, 'above'],
+    ['', 'above'],
+    ['above', 'above'],
+    ['below', 'below'],
+    ['center', 'center'],
+  ])('marker_position %s is drawn %s', (position, side) => {
+    const [marker] = placeOnM5([markerWith('a', { marker_position: position })]);
+
+    expect(marker?.appearance.side).toBe(side);
+  });
+
+  it.each([
+    [{ marker_symbol: 'S', marker_text: 'short' }, 'S'],
+    [{ marker_symbol: '', marker_text: 'short' }, 'short'],
+    [{ marker_text: 'short' }, 'short'],
+    [{ marker_symbol: '', marker_text: '' }, '●'],
+    [{}, '●'],
+  ])('the label of %o is %s, never content.text', (details, label) => {
+    const [marker] = placeOnM5([markerWith('a', details)]);
+
+    expect([marker?.label, marker?.appearance.shape]).toEqual([label, 'label']);
+  });
+
+  it.each([
+    [{ marker_color: '#AA00ff' }, '#AA00ff'],
+    [{ marker_color: '' }, '#94a3b8'],
+    [{}, '#94a3b8'],
+  ])('the colour of %o is %s', (details, colour) => {
+    const [marker] = placeOnM5([markerWith('a', details)]);
+
+    expect(marker?.appearance.colour).toBe(colour);
+  });
+
+  it('the tooltip is content.text with its timeframe, or alone when there is none', () => {
+    const placed = placeOnM5([
+      markerWith('a', { marker_symbol: 'S' }),
+      markerWith('b', { timeframe: undefined }),
+    ]);
+
+    expect(placed.map((marker) => marker.tooltip)).toEqual(['a (M5)', 'b']);
+  });
+
+  it('BUY, SELL, MESSAGE and unknown types ignore the five fields and are never grouped', () => {
+    const fields = {
+      marker_position: 'center',
+      marker_group: 'g',
+      marker_symbol: 'S',
+      marker_text: 't',
+      marker_color: '#000000',
+    };
+    const events = ['BUY', 'BUY', 'MESSAGE', 'SELL', 'OTHER'].map(
+      (type, index) =>
+        new StrategyEvent(
+          Fixtures.event({
+            event_id: String(index),
+            type,
+            content: { text: type },
+            details: { instrument: 'EURUSD', ...fields },
+          }),
+        ),
+    );
+
+    const placed = placeOnM5(events);
+
+    expect(placed.map((marker) => [marker.label, marker.appearance.side])).toEqual([
+      ['BUY', 'below'],
+      ['BUY', 'below'],
+      ['MESSAGE', 'above'],
+      ['SELL', 'above'],
+      ['OTHER', 'above'],
+    ]);
+  });
+});
+
+describe('MarkerLayout, groups (contract set 1.5.0)', () => {
+  it('shows markers of one candle, position and code as one, with the look of the first', () => {
+    const placed = placeOnM5([
+      markerWith('first', {
+        marker_group: 'level.low',
+        marker_symbol: '1',
+        marker_color: '#111111',
+      }),
+      markerWith('second', {
+        marker_group: 'level.low',
+        marker_symbol: '2',
+        marker_color: '#222222',
+        marker_position: 'above',
+      }),
+    ]);
+
+    expect(placed.map((m) => [m.id, m.label, m.appearance.colour, m.tooltip])).toEqual([
+      ['first', '1', '#111111', 'first (M5)\nsecond (M5)'],
+    ]);
+  });
+
+  it('keeps apart another code, a parent code, another position, another candle and no code', () => {
+    const placed = placeOnM5([
+      markerWith('a', { marker_group: 'level.low' }),
+      markerWith('b', { marker_group: 'level' }),
+      markerWith('c', { marker_group: 'level.high' }),
+      markerWith('d', { marker_group: 'level.low', marker_position: 'below' }),
+      markerWith('e', { marker_group: 'level.low' }, '2026-01-05T00:05:00Z'),
+      markerWith('f'),
+      markerWith('g', { marker_group: '' }),
+      markerWith('h', { marker_group: '' }),
+    ]);
+
+    expect(placed.map((marker) => marker.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+  });
+
+  it('lists a group where its first member stands, members in the given order', () => {
+    const placed = placeOnM5([
+      markerWith('a', { marker_group: 'g' }),
+      markerWith('b'),
+      markerWith('c', { marker_group: 'g' }),
+    ]);
+
+    expect(placed.map((marker) => marker.tooltip)).toEqual(['a (M5)\nc (M5)', 'b (M5)']);
   });
 });

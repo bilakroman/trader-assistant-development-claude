@@ -16,6 +16,8 @@ from application.candle_metrics import TimeframeRole
 from application.command_metrics import CommandMetrics
 from application.commands import CommandResult, CommandType
 from application.http_metrics import HttpMetrics
+from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncidentKind
 
 
 class _EventsPublishedCollector(Collector):
@@ -45,6 +47,35 @@ class _CandlesProcessedCollector(Collector):
         yield family
 
 
+class _VersionIncidentsCollector(Collector):
+    """Reports the missed, late and recovered versions of all run processes, by timeframe."""
+
+    _FAMILIES = {
+        VersionIncidentKind.MISSED: (
+            "market_structure_missed_versions",
+            "Versions that did not arrive in time.",
+        ),
+        VersionIncidentKind.LATE: (
+            "market_structure_late_versions",
+            "Versions that arrived after they were missed.",
+        ),
+        VersionIncidentKind.RECOVERED: (
+            "market_structure_recoveries",
+            "Missed versions rebuilt from lower timeframes.",
+        ),
+    }
+
+    def __init__(self, total: Callable[[VersionIncidentKind, Timeframe], int]) -> None:
+        self._total = total
+
+    def collect(self) -> Iterable[Metric]:
+        for kind, (name, description) in self._FAMILIES.items():
+            family = CounterMetricFamily(name, description, labels=["timeframe"])
+            for timeframe in Timeframe:
+                family.add_metric([timeframe.value], float(self._total(kind, timeframe)))
+            yield family
+
+
 class PrometheusMetrics(CommandMetrics, HttpMetrics):
     """Owns the registry; renders it for `/metrics`."""
 
@@ -53,6 +84,7 @@ class PrometheusMetrics(CommandMetrics, HttpMetrics):
         live_runs: Callable[[], int],
         events_published: Callable[[], int],
         candles_processed: Callable[[TimeframeRole], int],
+        version_incidents: Callable[[VersionIncidentKind, Timeframe], int],
     ) -> None:
         """Receive the functions that read the current values of the gauge and the cross-process counters."""
         self._registry = CollectorRegistry()
@@ -61,6 +93,7 @@ class PrometheusMetrics(CommandMetrics, HttpMetrics):
         GCCollector(registry=self._registry)
         self._registry.register(_EventsPublishedCollector(events_published))
         self._registry.register(_CandlesProcessedCollector(candles_processed))
+        self._registry.register(_VersionIncidentsCollector(version_incidents))
         runs_active = Gauge(
             "runs_active", "Run processes that are starting or running.", registry=self._registry
         )

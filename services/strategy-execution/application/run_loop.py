@@ -127,12 +127,27 @@ class RunLoop:
         if self._supervision is not None and self._supervisor is not None:
             for draft in self._supervisor.after_candle(self._supervision):
                 self._publish(draft)
+            self._report_versions(self._supervision)
 
     def _idle(self) -> None:
         if self._supervision is None or self._supervisor is None:
             return
         for draft in self._supervisor.on_idle(self._supervision):
             self._publish(draft)
+        self._report_versions(self._supervision)
+
+    def _report_versions(self, supervision: LiveSupervision) -> None:
+        for incident in supervision.version_incidents():
+            self._metrics.version_incident(incident.kind, incident.timeframe)
+            self._logger.info(
+                "version incident",
+                extra={
+                    "run_id": str(self._run.run_id),
+                    "kind": incident.kind.value,
+                    "timeframe": incident.timeframe.value,
+                    "minute": incident.minute.isoformat(),
+                },
+            )
 
     def _role(self, candle: Candle) -> TimeframeRole:
         return TimeframeRole.MAIN if candle.timeframe == self._strategy.timeframe else TimeframeRole.EXTRA

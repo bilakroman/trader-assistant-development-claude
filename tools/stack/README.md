@@ -4,20 +4,60 @@ Three Compose projects never meet (`docs/design-i6.md`, TD-6 (a)):
 
 | Project | Name | Host ports | Secrets | Commands |
 | --- | --- | --- | --- | --- |
-| Production | `trader-assistant` | working ports (8080, ...) | `deploy/secrets/` | `make up`, `down`, `clean` |
-| Dev | `ta-dev` | working port + 7500 (8080 -> 15580) | `~/.claude/ta-dev/secrets/` (`DEV_SECRETS_DIR`) | `make dev-*` |
-| Test | `ta-test`, `ta-test-<set>` | working port + 10000 | `/tmp/trader-assistant-test-secrets/<project>` | runner, `make clean-test` |
+| Production | `trader-assistant` | working ports (8080, ...) | `secrets/deploy/prod/` | `make up`, `down`, `clean` |
+| Dev | `ta-dev` | working port + 7500 (8080 -> 15580) | `secrets/deploy/dev/` (`DEV_SECRETS_DIR`) | `make dev-*` |
+| Test | `ta-test`, `ta-test-<set>` | working port + 10000 | `secrets/deploy/test/<project>/` | runner, `make clean-test` |
 
-`guard.sh` lets the test commands act only on a test project (it refuses `ta-dev` and `trader-assistant`);
+`secrets/` is that of the **main working copy**, printed by `secrets-root.sh` from any working copy (it takes the
+parent of `git rev-parse --git-common-dir`): no working copy has its own copy of a secret file. Containers that mount
+a whole working copy get an empty directory in its place.
+
+`guard.sh` lets the test commands act only on a test project (it refuses `ta-dev` and `trader-assistant`) and only on
+the directory `secrets/deploy/test/<that project>/`;
 `clean-test.sh` selects only the test projects by label. `dev-guard.sh` lets the dev commands act only on `ta-dev`
-with a secrets directory outside the repository and outside the test secrets; a `PROJECT=` or `DEV_PROJECT=` on the
+with the secrets directory `secrets/deploy/dev/` only; a `PROJECT=` or `DEV_PROJECT=` on the
 command line that is not `ta-dev` is refused.
+
+## The test project (`test-stack.mk`)
+
+| Command | What it does | Result |
+| --- | --- | --- |
+| `make test-up` | creates throwaway secrets and starts `ta-test` on the test ports | the output of `make up`; the stack stays |
+| `make clean-test` | removes **every** `ta-test*` project (also the running sets of other agents) and its secrets | `removing project <name>` lines; exit 0, 1 when a removal failed |
+
+`make integration`, `integration-replay` and `outage-strategy-execution` start `ta-test` and leave it running;
+remove it with `make clean-test` when no other agent has a test project.
+
+**Parallel test stacks are not independent.** They share the images of the host (fixed tags
+`trader-assistant/*:local`), its memory and CPU, and `clean-test` removes all of them; `ta-test` also has fixed host
+ports and fixed secrets directory, so two runs of it cannot run at once. In iteration 7 two service sets failed while
+other agents built and ran stacks (`reports/i7-findings.md`, row 10: the image of a running container was gone; the
+cause stayed open).
+
+## What to know before using the dev stack
+
+- **`dist/` of `gateway` and `web`.** The dev overlays mount `services/<service>/dist` and do not create it
+  (`create_host_path: false`). `make dev-up` builds it for the services it starts. `make acceptance-dev
+  SERVICE=gateway|web` does not: in a fresh working copy build it first, from the root of that working copy:
+  `DEV_COMPOSE=true tools/stack/dev-apply/prebuild.sh gateway web`. It prints
+  `dev-apply: gateway compiled (the container is not running) in N ms` and `dev-apply: web built in N ms; ...`,
+  exit 0.
+- **What `make clean` removes.** The containers, the networks and the named volumes (the data) of `PROJECT`, by
+  default the production project `trader-assistant`. It does not remove images, `dist/`, secret files or
+  `tests/acceptance/.runs/`; `make down` keeps the volumes too. Neither touches `ta-dev` (use `dev-down`,
+  `dev-clean`).
+- **The dev password without a terminal.** `make dev-set-password` reads three lines from stdin (user name,
+  password, password again):
+  `p=$(cat <password file>); printf '%s\n%s\n%s\n' <user name> "$p" "$p" | make dev-set-password`
+  (it prints `account '<name>' written`). Set it before `make dev-up`: the gateway reads it at start; the effect on
+  an already running gateway was not checked.
+- **Results and background use** of each command are in [`../README.md`](../README.md).
 
 ## The dev project (`dev-stack.mk`)
 
 | Command | What it does |
 | --- | --- |
-| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`), builds the images, starts the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
+| `make dev-up [SERVICES="<svc> ..."] [FORCE=1]` | Creates the missing dev secrets, prints the services, the sum of their `mem_limit` and `MemAvailable`, stops with exit 3 when the sum exceeds `MemAvailable` minus 500 MiB (unless `FORCE=1`; running services are not counted), builds the images, starts (and, with `SERVICES`, restarts: below) the named services with what they need (`depends_on`) or the whole stack, compiles `gateway` and builds `web` into their `dist/` first when they are among the started services
 (`dev-apply/prebuild.sh`: Compose does not create the mounted directory), waits for readiness, prints the page address (`http://127.0.0.1:15580/` when `web` runs) |
 | `make dev-apply SERVICE=<svc>` | Applies the working copy of one running service (`dev-apply/apply.sh` picks the script of its group, below) and prints `dev-apply: <svc> applied in N ms`; no other container restarts |
 | `make dev-status` | The registry of the users (agent, service, time), containers of `ta-dev`, the secrets directory, the page address |
@@ -30,6 +70,19 @@ Debug is on: `deploy/compose.dev.yaml` sets `LOG_LEVEL: debug` for every service
 `mem_limit` or `cpus`; the sum `dev-up` prints includes the one-shot `*-init` containers (whole stack: 3376 MiB of
 the permanent containers + 320 MiB of `kafka-init` and `rabbitmq-init`).
 
+### `dev-up` on a running stack
+
+- **Memory.** The limits of the services of the selection that already run are not added to the request (their memory
+  is missing from `MemAvailable` already); `dev-up` lists them as `already running, not counted`. A selection that
+  runs completely is never refused for memory. The secret files and log drivers of the whole selection are still checked.
+- **With `SERVICES=`.** Every named service that has a container (running or stopped) is recreated
+  (`up -d --no-deps --force-recreate`, the line `dev-up: restarting <names>`), so it takes the current image,
+  configuration and `DEV_SRC_*`. Dependencies and other services are not restarted: missing and stopped ones are
+  started, running ones keep their container even when `dev-up` rebuilt their image. A shared service (`kafka`,
+  `postgres`, the observability, ...) is never recreated, also when named.
+- **Without `SERVICES=`.** Nothing is forced: a plain `up -d`, which recreates only what Compose finds changed.
+- **The registry** is asked first: a service held by another agent is refused (exit 4) before any build or restart.
+
 ### The working copy of a service
 
 Each service runs on the code of a working copy chosen by `DEV_SRC_<SERVICE>` (upper case, dashes as underscores:
@@ -41,7 +94,8 @@ as absolute paths to Compose; the per-service files `deploy/dev/<service>.yaml` 
 time.
 
 `dev-stack` (Python, `devstack/`) holds the rules: `ports` (the port plan, checked: offset not 0 nor 10000, every port
-below 32768 and equal to no working or test port) and `preflight` (memory and the secret files of the selection).
+below 32768 and equal to no working or test port), `preflight` (memory and the secret files of the selection) and
+`restart` (which of the named services `dev-up` recreates).
 Tests: `make test-tools` (`tests/`, the scripts run on a copy with a fake `docker`).
 
 ### The registry of the users

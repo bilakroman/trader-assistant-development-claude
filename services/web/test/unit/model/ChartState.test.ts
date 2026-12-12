@@ -364,7 +364,7 @@ describe('ChartState, events of every timeframe and marker actions', () => {
       }),
     );
 
-  it('draws on the M5 chart the M5 and H1 events, each labelled with its own timeframe', () => {
+  it('draws on the M5 chart the M5 and H1 events, each named with its own timeframe', () => {
     const { state, history } = setup();
     state.applyHistory(history('M5'));
     state.applyRun(run());
@@ -375,7 +375,7 @@ describe('ChartState, events of every timeframe and marker actions', () => {
       timed('m3', 3, 'M3', '2026-01-05T00:15:00Z'),
     ]);
 
-    expect(state.view().snapshot.markerLabels()).toBe('m5 (M5),h1 (H1)');
+    expect(state.view().snapshot.markerTooltips()).toBe('m5 (M5) | h1 (H1)');
   });
 
   it('a reload (all events at once) and the live flow (one by one) give the same picture', () => {
@@ -397,9 +397,9 @@ describe('ChartState, events of every timeframe and marker actions', () => {
       live.state.applyEvent(event);
     }
 
-    expect(reloaded.state.view().snapshot.markerLabels()).toBe('update-a (H1),plain (M5)');
-    expect(live.state.view().snapshot.markerLabels()).toBe(
-      reloaded.state.view().snapshot.markerLabels(),
+    expect(reloaded.state.view().snapshot.markerTooltips()).toBe('update-a (H1) | plain (M5)');
+    expect(live.state.view().snapshot.markerTooltips()).toBe(
+      reloaded.state.view().snapshot.markerTooltips(),
     );
     expect(live.state.view().snapshot.markerCandleTimes()).toBe(
       reloaded.state.view().snapshot.markerCandleTimes(),
@@ -432,7 +432,7 @@ describe('ChartState, events of every timeframe and marker actions', () => {
     state.applyHistory(history('M15'));
 
     const snapshot = state.view().snapshot;
-    expect([snapshot.markerLabels(), snapshot.markerCandleTimes()]).toEqual([
+    expect([snapshot.markerTooltips(), snapshot.markerCandleTimes()]).toEqual([
       'update-a (H1)',
       '2026-01-05T00:30:00Z',
     ]);
@@ -447,16 +447,16 @@ describe('ChartState, events of every timeframe and marker actions', () => {
       timed('m3', 2, 'M3', '2026-01-05T00:15:00Z'),
       timed('h1', 3, 'H1', '2026-01-05T00:20:00Z'),
     ]);
-    const labels: string[] = [state.view().snapshot.markerLabels()];
+    const tooltips: string[] = [state.view().snapshot.markerTooltips()];
 
     state.selectTimeframe(Timeframe.M3);
     state.applyHistory(history('M3'));
-    labels.push(state.view().snapshot.markerLabels());
+    tooltips.push(state.view().snapshot.markerTooltips());
     state.selectTimeframe(Timeframe.H1);
     state.applyHistory(history('H1', 5));
-    labels.push(state.view().snapshot.markerLabels());
+    tooltips.push(state.view().snapshot.markerTooltips());
 
-    expect(labels).toEqual(['m5 (M5),h1 (H1)', 'm3 (M3),h1 (H1)', 'h1 (H1)']);
+    expect(tooltips).toEqual(['m5 (M5) | h1 (H1)', 'm3 (M3) | h1 (H1)', 'h1 (H1)']);
   });
 
   it('a hide of an M5 marker seen on M3 does not break the M5 picture after switching back', () => {
@@ -475,6 +475,6 @@ describe('ChartState, events of every timeframe and marker actions', () => {
     state.selectTimeframe(Timeframe.M5);
     state.applyHistory(history('M5'));
 
-    expect([onM3, state.view().snapshot.markerLabels()]).toEqual([0, 'create-b (M5)']);
+    expect([onM3, state.view().snapshot.markerTooltips()]).toEqual([0, 'create-b (M5)']);
   });
 });

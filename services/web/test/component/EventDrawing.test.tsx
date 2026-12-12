@@ -89,7 +89,7 @@ describe('Event drawing by type on every timeframe', () => {
       expect(page.text('marker-sides')).toBe(EXPECTED_SIDES);
       expect(page.text('marker-candle-times')).toBe(candleTimes[timeframe.name]);
       expect(page.text('marker-labels')).toBe(
-        'buy now (H1),sell now (H1),candle 15 (H1),the direction of H1 is long (H1),sell again (H1),something new (H1)',
+        'buy now (H1),sell now (H1),●,the direction of H1 is long (H1),sell again (H1),something new (H1)',
       );
       expect(page.text('marker-texts')).toBe(
         'buy now,sell now,candle 15,the direction of H1 is long,sell again,something new',
@@ -111,12 +111,12 @@ describe('Event drawing by type on every timeframe', () => {
         appearance.colour,
       ]),
     ).toEqual([
-      ['BUY', 'below', 'arrowUp', 'green'],
-      ['SELL', 'above', 'arrowDown', 'red'],
-      ['MARKER', 'above', 'circle', 'neutral'],
-      ['MESSAGE', 'above', 'bubble', 'neutral'],
-      ['SELL', 'above', 'arrowDown', 'red'],
-      ['FUTURE_TYPE', 'above', 'circle', 'neutral'],
+      ['BUY', 'below', 'arrowUp', '#22c55e'],
+      ['SELL', 'above', 'arrowDown', '#ef4444'],
+      ['MARKER', 'above', 'label', '#94a3b8'],
+      ['MESSAGE', 'above', 'bubble', '#94a3b8'],
+      ['SELL', 'above', 'arrowDown', '#ef4444'],
+      ['FUTURE_TYPE', 'above', 'circle', '#94a3b8'],
     ]);
   });
 
@@ -210,7 +210,7 @@ describe('Marker actions and timeframes of one run (contract set 1.4.0)', () => 
 
     expect(page.text('marker-texts')).toBe('A touched,plain');
     expect(page.text('marker-timeframes')).toBe('H1,M5');
-    expect(page.text('marker-labels')).toBe('A touched (H1),plain (M5)');
+    expect(page.text('marker-labels')).toBe('●,●');
     expect(page.text('marker-candle-times')).toBe('2026-01-05T00:10:00Z,2026-01-05T00:20:00Z');
   });
 
@@ -228,8 +228,75 @@ describe('Marker actions and timeframes of one run (contract set 1.4.0)', () => 
       });
     }
 
-    expect(page.text('marker-labels')).toBe('A touched (H1),plain (M5)');
+    expect(page.text('marker-labels')).toBe('●,●');
     expect(page.text('marker-candle-times')).toBe('2026-01-05T00:10:00Z,2026-01-05T00:20:00Z');
+  });
+});
+
+describe('Marker groups of one run (contract set 1.5.0)', () => {
+  const PRESENTATION_EVENTS: [number, string, Record<string, unknown>][] = [
+    [1, 'A', { marker_id: 'a', marker_action: 'create', marker_group: 'g', marker_symbol: 'A' }],
+    [2, 'B', { marker_id: 'b', marker_action: 'create', marker_group: 'g', marker_symbol: 'B' }],
+    [3, 'C', { marker_id: 'c', marker_action: 'create', marker_group: 'g', marker_text: 'C' }],
+    [4, 'A2', { marker_id: 'a', marker_action: 'update', marker_color: '#111111' }],
+    [5, 'B2', { marker_id: 'b', marker_action: 'update', marker_position: 'center' }],
+    [6, 'C', { marker_id: 'c', marker_action: 'hide' }],
+  ];
+  const recordOf = (sequence: number, text: string, details: object) => ({
+    run_id: RUN,
+    sequence,
+    type: 'MARKER',
+    event_time: '2026-01-05T00:10:00Z',
+    content: { text },
+    details: { ...DETAILS, ...details },
+  });
+  const expectPicture = (page: ScreenFixture): void => {
+    expect(page.text('marker-labels')).toBe('A,B');
+    expect(page.text('marker-sides')).toBe('above,center');
+    expect(page.text('marker-colours')).toBe('#111111,#94a3b8');
+    expect(page.text('marker-tooltips')).toBe('A2 (H1) | B2 (H1)');
+    expect(page.attribute('chart', 'data-marker-count')).toBe('2');
+  };
+
+  it('after a reload', async () => {
+    const page = new ScreenFixture();
+    page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
+    for (const [sequence, text, details] of PRESENTATION_EVENTS) {
+      page.harness.gateway.addEvent(recordOf(sequence, text, details));
+    }
+    await page.open();
+    await page.harness.settle();
+
+    expectPicture(page);
+  });
+
+  it('live, with the groups redrawn at every step', async () => {
+    const page = new ScreenFixture();
+    page.harness.gateway.addRun({ run_id: RUN, state: 'running' });
+    await page.open();
+    await page.harness.settle();
+    const send = async ([sequence, text, details]: (typeof PRESENTATION_EVENTS)[number]) =>
+      page.serverSends({
+        type: 'strategy_event',
+        payload: {
+          event_id: `0b1f3f0e-5c27-5d0e-8f55-6d1d2d6d7c0${String(sequence)}`,
+          strategy_id: 'market-structure',
+          ...recordOf(sequence, text, details),
+        },
+      });
+
+    for (const event of PRESENTATION_EVENTS.slice(0, 3)) {
+      await send(event);
+    }
+
+    expect(page.text('marker-labels')).toBe('A');
+    expect(page.text('marker-tooltips')).toBe('A (H1)\nB (H1)\nC (H1)');
+
+    for (const event of PRESENTATION_EVENTS.slice(3)) {
+      await send(event);
+    }
+
+    expectPicture(page);
   });
 });
 

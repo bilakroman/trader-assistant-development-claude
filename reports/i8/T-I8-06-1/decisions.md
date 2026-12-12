@@ -1,0 +1,4 @@
+- 2026-12-12 14:50: incidents are facts recorded in TimeframeVersions and drained through LiveSupervision.version_incidents(); the run loop counts and logs them - keeps the domain pure.
+- 2026-12-12 14:50: a late real version is counted per arrival, also on the older-candle and "real later already taken" paths ("taken or not"); module behaviour unchanged.
+- 2026-12-12 14:50: metrics list all timeframes of Timeframe (0 where nothing happens) - no coupling of the adapters to the strategy's marked list.
+- 2026-12-12 15:00: found, not changed: StructureRun.on_history drops the drafts returned by on_version for queued candles - rules of the module are "do not touch"; reported to the lead.

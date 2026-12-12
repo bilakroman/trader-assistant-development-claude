@@ -1,0 +1,2 @@
+- 2026-12-12 15:51:32 decision: detached worktree at 1a4ead5; repeat lint-tools, test-tools, wrong-token target; no stack, fake token only. reason: brief T-I8-V
+- 2026-12-12 15:52:38 decision: T-I8-03-1 PASS; report two minor non-leaking tracebacks as findings. reason: all verify commands as expected; no strace on host, argv/env read from /proc

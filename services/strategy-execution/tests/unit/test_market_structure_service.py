@@ -32,6 +32,7 @@ from domain.market_structure.threshold import AtrSettings
 from domain.strategy import Strategy
 from domain.strategy_context import StrategyContext
 from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncident, VersionIncidentKind
 from entrypoints.market_structure_settings import MarketStructureEnvironment, MarketStructureSettingsError
 from entrypoints.settings import ConfigurationError, Settings
 from entrypoints.strategy_catalog_factory import BuiltInStrategies
@@ -67,6 +68,7 @@ class SupervisedProbe(Strategy, LiveSupervision):
         self.answers: list[tuple[HistoryRequest, list[Candle]]] = []
         self._requests: list[HistoryRequest] = []
         self._asked = False
+        self.incidents: list[VersionIncident] = []
 
     def live_supervision(self) -> LiveSupervision:
         return self
@@ -92,6 +94,10 @@ class SupervisedProbe(Strategy, LiveSupervision):
     def on_history(self, request: HistoryRequest, candles: list[Candle]) -> list[EventDraft]:
         self.answers.append((request, candles))
         return [draft(f"history {len(candles)}")]
+
+    def version_incidents(self) -> list[VersionIncident]:
+        incidents, self.incidents = self.incidents, []
+        return incidents
 
 
 def empty_context(strategy: Strategy) -> StrategyContext:
@@ -159,6 +165,46 @@ def test_the_run_loop_serves_a_supervised_strategy() -> None:
 
     assert [event.content.text for event in harness.publisher.events] == ["history 1", "moment", "moment"]
     assert probe.moments == [NOW, NOW]
+
+
+def test_the_run_loop_counts_and_logs_each_version_incident_once() -> None:
+    probe = SupervisedProbe()
+    probe.incidents = [
+        VersionIncident(VersionIncidentKind.MISSED, Timeframe.M5, FIRST_HOUR),
+        VersionIncident(VersionIncidentKind.RECOVERED, Timeframe.M5, FIRST_HOUR),
+    ]
+    harness = RunHarness(probe, [m1(4), None], {Timeframe.M1: []})
+    harness.range_history = FakeRangeHistory({Timeframe.M1: [m1(0)]})
+    logger = logging.getLogger(f"versions-{uuid.uuid4()}")
+    logger.setLevel(logging.INFO)
+    handler = RecordingHandler()
+    logger.addHandler(handler)
+    loop = RunLoop(
+        harness.run,
+        probe,
+        harness.source,
+        WarmUp(
+            harness.history, "EURUSD", TimeRangeWarmUpRunner(harness.range_history, harness.start, "EURUSD")
+        ),
+        harness.publisher,
+        harness.metrics,
+        harness.readiness,
+        harness.stop,
+        logger,
+        LiveSupervisor(harness.range_history, FixedClock(), "EURUSD"),
+    )
+
+    loop.execute()
+
+    assert harness.metrics.versions == [
+        (VersionIncidentKind.MISSED, Timeframe.M5),
+        (VersionIncidentKind.RECOVERED, Timeframe.M5),
+    ]
+    lines = [line for line in handler.lines if line["message"] == "version incident"]
+    assert [(line["kind"], line["timeframe"], line["minute"], line["level"]) for line in lines] == [
+        ("missed", "M5", FIRST_HOUR.isoformat(), "info"),
+        ("recovered", "M5", FIRST_HOUR.isoformat(), "info"),
+    ]
 
 
 def test_a_supervised_strategy_without_a_supervisor_is_rejected() -> None:

@@ -154,6 +154,15 @@ of its main timeframe as before.
    an `update` or a `hide` is a new event of the same run that refers to the
    marker of an earlier `create` by its `marker_id`. A `MARKER` event without
    `marker_action` is a separate marker, as before.
+7. Marker presentation (new in contract set 1.5.0): a `MARKER` event may carry
+   `details.marker_position`, `details.marker_group`, `details.marker_symbol`,
+   `details.marker_text` and `details.marker_color`
+   (`strategy-event.schema.json`; drawing: `ws-protocol.md`, "Marker
+   presentation"). An `update` may carry only the fields that change: an absent
+   field of these five keeps the value the marker had. Every other field is
+   sent as before, on every event: `content.text`, `details.instrument`,
+   `details.timeframe`, `marker_id`, `marker_action`. An empty string is a value
+   like any other: it replaces the previous value of the field.
 
 ## Rules for `strategy.runs.v1`
 

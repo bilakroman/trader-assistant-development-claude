@@ -29,6 +29,7 @@ from domain.market_structure.timeframe_versions import (
 )
 from domain.market_structure.version_builder import VersionBuilder, VersionFeed
 from domain.timeframe import Timeframe
+from domain.version_incident import VersionIncident, VersionIncidentKind
 
 D = Decimal
 BASE = datetime(2026, 1, 5, 10, 0, tzinfo=UTC)
@@ -622,6 +623,111 @@ def test_open_versions_extend_per_candle_and_close_at_the_last_slot() -> None:
         (minute(3), D("1.1"), D("1.1"), False),
     ]
     assert [feed.minute for feed in feeds] == [minute(index) for index in range(4)]
+
+
+# --- TD-17: missed, late and recovered versions
+
+
+MISSED, LATE, RECOVERED = VersionIncidentKind.MISSED, VersionIncidentKind.LATE, VersionIncidentKind.RECOVERED
+
+
+def cases(versions: TimeframeVersions) -> list[tuple[VersionIncidentKind, datetime]]:
+    return [(incident.kind, incident.minute) for incident in versions.incidents()]
+
+
+def test_versions_in_time_are_no_incident() -> None:
+    single = Single()
+    single.m1(0, "1.10")
+    single.real(0)
+
+    assert single.versions.incidents() == []
+
+
+def test_a_version_restored_at_its_deadline_is_missed_and_recovered_once() -> None:
+    single = Single()
+    single.m1(0, "1.10")
+    single.real(0)
+    single.m1(1, "1.20")
+
+    single.versions.expire(published(5))
+    single.versions.expire(published(6))
+
+    assert cases(single.versions) == [(MISSED, minute(1)), (RECOVERED, minute(1))]
+    assert single.versions.incidents() == []
+
+
+def test_a_version_skipped_by_a_later_real_one_is_missed_and_recovered() -> None:
+    single = Single()
+    single.m1(0, "1.10")
+    single.m1(1, "1.20")
+
+    single.real(1)
+
+    assert cases(single.versions) == [(MISSED, minute(0)), (RECOVERED, minute(0))]
+
+
+def test_a_version_with_nothing_to_restore_is_missed_only() -> None:
+    single = Single()
+    single.versions.expect(m1(0, "1.10"), published(0))
+
+    single.versions.expire(published(5))
+
+    assert cases(single.versions) == [(MISSED, minute(0))]
+
+
+@pytest.mark.parametrize("late_versions", [True, False])
+def test_a_late_version_is_counted_whether_it_is_taken_or_not(late_versions: bool) -> None:
+    single = Single(late_versions)
+    single.m1(0, "1.10")
+    single.real(0)
+    single.m1(1, "1.20")
+    single.tape.record(m1(1, "1.15"))
+    single.versions.expire(published(5))
+    single.versions.incidents()
+
+    feeds = single.real(1)
+
+    assert bool(feeds) is late_versions
+    assert cases(single.versions) == [(LATE, minute(1))]
+
+
+def test_a_late_version_after_the_real_later_one_is_counted() -> None:
+    single = Single()
+    single.m1(0, "1.10")
+    single.m1(1, "1.20")
+    single.real(1)
+    single.versions.incidents()
+
+    single.real(0)
+
+    assert cases(single.versions) == [(LATE, minute(0))]
+
+
+def test_a_late_version_of_an_older_candle_is_counted() -> None:
+    single = Single()
+    single.m1(4, "1.10")
+    single.versions.expire(published(4, timedelta(seconds=2)))
+    single.m1(5, "1.20")
+    single.real(5)
+    single.versions.incidents()
+
+    feeds = single.real(4)
+
+    assert feeds == []
+    assert cases(single.versions) == [(LATE, minute(4))]
+
+
+def test_the_run_reports_the_incidents_of_every_timeframe() -> None:
+    rig = Rig()
+    rig.minute(0, "1.1000")
+    rig.minute(1, "1.1100", skip=(M3, M5))
+
+    rig.run.on_moment(published(5))
+
+    assert rig.run.version_incidents() == [
+        VersionIncident(kind, timeframe, minute(1)) for timeframe in (M5, M3) for kind in (MISSED, RECOVERED)
+    ]
+    assert rig.run.version_incidents() == []
 
 
 def test_timeframe_versions_name_their_timeframe() -> None:

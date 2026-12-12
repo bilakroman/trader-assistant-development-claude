@@ -22,6 +22,15 @@ Python service: runs strategies, one OS process per run, started and stopped by 
   with from/to paged by 1000 otherwise; only candles complete by the start moment), and publishes the drafts of
   `finish()` before the first live candle. Events carry `details.marker_id` and `details.marker_action` when the
   strategy sets them.
+- Contract set 1.5.0: `details.marker_position`, `marker_group`, `marker_symbol`, `marker_text` and `marker_color`
+  are optional, validated as the schema says and sent only when set (an empty string is set); no strategy sets them.
+- `/metrics` besides the runtime defaults: `runs_active`, `run_commands_total` (`type`, `result`),
+  `strategy_events_published_total`, `run_candles_processed_total` (`timeframe_role`), `http_requests_total` and
+  `http_request_duration_seconds` (`method`, `route`, `status`), and per `timeframe`, over all runs,
+  `market_structure_missed_versions_total` (no real version by its deadline, or skipped by a later one),
+  `market_structure_late_versions_total` (a real version of a missed one arrived, taken or not) and
+  `market_structure_recoveries_total` (a missed version rebuilt from a lower timeframe). The warm-up is not
+  counted. Each case is also one info log line `version incident` (`run_id`, `timeframe`, `minute`, `kind`).
 - Strategies (`domain/`): `every-fifth-candle`, `demo-buy`, `demo-sell`, `demo-message`, `demo-h1-direction`, all on
   `M5`, and `market-structure` (`domain/market_structure/`, main timeframe `M1`, below); a new one is a class plus one
   line in `entrypoints/strategy_catalog_factory.py`.

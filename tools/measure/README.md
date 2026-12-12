@@ -12,3 +12,10 @@ The work is split so that no container touches the Docker socket (AGENTS.md rule
    table. It has no Docker access.
 
 Example for the 5-minute window of AC-I1-09: `MEASURE_SAMPLES=60 MEASURE_INTERVAL_S=5 make measure`.
+
+## Result and background use
+
+A table on stdout (container, memory average, maximum and limit, CPU average, maximum and limit); no file.
+`make measure PROJECT=<project>` picks another project (for example `ta-dev`). Exit 0; `no containers of this
+project` ends with 1 (`make` exits 2). The default window is about half a minute or more; a long window
+(`MEASURE_SAMPLES`) may run in the background.

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from ta_secrets.__main__ import Application, Terminal
 from ta_secrets.catalogue import APP_ACCOUNT_FILE, PROMETHEUS_WEB_FILE, SecretCatalogue
 from ta_secrets.commands import GenerateSecrets, InvalidAccountInputError, SetAccountPassword
 from ta_secrets.hashing import Argon2idHasher, BcryptHasher
@@ -52,3 +53,14 @@ def test_set_password_rejects_an_unusable_user_name(tmp_path: Path, user_name: s
 def test_set_password_rejects_a_short_password(tmp_path: Path) -> None:
     with pytest.raises(InvalidAccountInputError):
         SetAccountPassword(SecretStore(tmp_path), Argon2idHasher()).execute("owner", lambda: "short")
+
+
+def test_check_names_a_missing_file_in_the_directory_the_caller_knows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    application = Application(SecretStore(tmp_path), Terminal(), Path("/project/secrets/deploy/dev"))
+
+    code = application.run(["check"])
+
+    assert code == 1
+    assert "missing secret file /project/secrets/deploy/dev/app_account" in capsys.readouterr().err

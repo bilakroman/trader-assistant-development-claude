@@ -1,8 +1,8 @@
-"""AC-I4-14, the part without a stack: the contract set 1.4.0 and its examples, read by the library's
+"""AC-I4-14, the part without a stack: the contract set 1.5.0 and its examples, read by the library's
 validator.
 
 `make contracts` (contracts/validate.py) stays the gate step; this check proves that the validator every set
-uses (acceptance/contracts.py) loads the schemas of 1.4.0, accepts the M3 examples and every valid example of
+uses (acceptance/contracts.py) loads the schemas of 1.5.0, accepts the M3 examples and every valid example of
 the sets 1.0.0 .. 1.2.0, and rejects the invalid ones. No Docker, no stack.
 """
 
@@ -15,7 +15,7 @@ import pytest
 
 from acceptance.contracts import ContractKind, ContractValidator, ContractViolationError, ValidationLedger
 
-CONTRACT_SET = "Contract set version: `1.4.0`."
+CONTRACT_SET = "Contract set version: `1.5.0`."
 INVALID_PREFIX = "invalid."
 SCHEMA_SUFFIX = ".schema.json"
 M3_EXAMPLES = ("candle-message.closed.histdata-m3.json", "candle-message.closed.synthetic-m3.json")
@@ -29,7 +29,7 @@ def contracts_dir(suite_dir: Path) -> Path:
 
 @pytest.mark.kind("tool")
 def test_AC_I4_14_contract_examples_validate_with_the_library(contracts_dir: Path, tmp_path: Path) -> None:
-    """Set 1.4.0; every valid example (M3 included) validates, every invalid one is rejected."""
+    """Set 1.5.0; every valid example (M3 included) validates, every invalid one is rejected."""
     assert CONTRACT_SET in (contracts_dir / "README.md").read_text(encoding="utf-8")
     validator = ContractValidator(contracts_dir, ValidationLedger(tmp_path / "ledger.jsonl"))
     kinds = {kind.value: kind for kind in ContractKind}

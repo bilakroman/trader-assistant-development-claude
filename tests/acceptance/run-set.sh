@@ -8,7 +8,8 @@
 #                                    the checks of the kinds behaviour and dev only, `compose-check --service`
 #
 # A service set runs in its own Compose project ta-test-<set>: deploy/compose.yaml, sets/common/compose.service-set.yaml
-# (no host port, local logs, the stubs) and sets/<set>/compose.yaml, on throwaway secrets in the run directory. The
+# (no host port, local logs, the stubs) and sets/<set>/compose.yaml, on throwaway secrets in
+# secrets/deploy/test/<project> of the main working copy, removed with the project. The
 # system set runs in ta-test on the test ports (working port + 10000), as in iteration 3. sets/<set>/set.env says what to
 # build and start. The project is ALWAYS removed with its volumes and networks on exit, on a failure and on SIGINT or
 # SIGTERM (trap), and a leftover project of the same name is removed at start; only ta-test* names are ever touched.
@@ -177,7 +178,9 @@ RUN_NAME="${SET}"
 RUN_DIR="${ACCEPTANCE_DIR}/.runs/${RUN_NAME}"
 LOGS="${RUN_DIR}/logs"
 FACTS="${RUN_DIR}/facts"
-SECRETS="${RUN_DIR}/secrets"
+# The throwaway secrets of the project, removed with it.
+SECRETS_ROOT="$("${ROOT}/tools/stack/secrets-root.sh")" || { echo "cannot find the secrets directory" >&2; exit "${EXIT_USAGE}"; }
+SECRETS="${SECRETS_ROOT}/deploy/test/${PROJECT}"
 BRIDGE="${RUN_DIR}/bridge"
 SUMMARY="${RUN_DIR}/summary.txt"
 JOURNAL="${RUN_DIR}/journal.csv"
@@ -265,7 +268,7 @@ if ((REMOVE_ONLY)); then
   mkdir -p "${LOGS}"
   remove_project
   leftover="$(project_objects)"
-  [[ -z "${leftover}" ]] && { say "project ${PROJECT} removed"; exit 0; }
+  [[ -z "${leftover}" ]] && { rm -rf -- "${SECRETS:?}"; say "project ${PROJECT} removed"; exit 0; }
   echo "${leftover}" >&2
   exit 1
 fi
@@ -282,8 +285,11 @@ CHILD=""
 BACKGROUND=()
 
 rm -rf "${RUN_DIR}"
-mkdir -p "${LOGS}" "${FACTS}" "${SECRETS}" "${BRIDGE}" "${RUN_DIR}/data" "${RUN_DIR}/stubs" "${RUN_DIR}/account"
-chmod 700 "${SECRETS}" "${RUN_DIR}/account"
+# run-data/secrets is the empty mount point of the secrets in the acceptance container.
+mkdir -p "${LOGS}" "${FACTS}" "${BRIDGE}" "${RUN_DIR}/data" "${RUN_DIR}/stubs" "${RUN_DIR}/account" "${RUN_DIR}/secrets"
+chmod 700 "${RUN_DIR}/account"
+rm -rf -- "${SECRETS:?}"
+(umask 077 && mkdir -p "${SECRETS}") && chmod 700 "${SECRETS}" || { echo "cannot create ${SECRETS}" >&2; exit 1; }
 journal_init "${JOURNAL}" "${RUN_ID}" "${SET}" "${LOGS}/journal.log"
 
 # step NAME COMMAND...: a long step in the background, so that SIGINT and SIGTERM are handled at once (bash runs a trap
@@ -520,6 +526,8 @@ on_exit() {
     if [[ -n "${leftovers}" ]]; then
       say "objects of ${PROJECT} could not be removed: ${leftovers}"
       STATUS=1
+    else
+      rm -rf -- "${SECRETS:?}"
     fi
   fi
   journal_end stop-cleanup "$([[ -z "${leftovers}" ]] && echo ok || echo failed)"

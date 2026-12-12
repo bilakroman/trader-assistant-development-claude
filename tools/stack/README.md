@@ -4,13 +4,18 @@ Three Compose projects never meet (`docs/design-i6.md`, TD-6 (a)):
 
 | Project | Name | Host ports | Secrets | Commands |
 | --- | --- | --- | --- | --- |
-| Production | `trader-assistant` | working ports (8080, ...) | `deploy/secrets/` | `make up`, `down`, `clean` |
-| Dev | `ta-dev` | working port + 7500 (8080 -> 15580) | `~/.claude/ta-dev/secrets/` (`DEV_SECRETS_DIR`) | `make dev-*` |
-| Test | `ta-test`, `ta-test-<set>` | working port + 10000 | `/tmp/trader-assistant-test-secrets/<project>` | runner, `make clean-test` |
+| Production | `trader-assistant` | working ports (8080, ...) | `secrets/deploy/prod/` | `make up`, `down`, `clean` |
+| Dev | `ta-dev` | working port + 7500 (8080 -> 15580) | `secrets/deploy/dev/` (`DEV_SECRETS_DIR`) | `make dev-*` |
+| Test | `ta-test`, `ta-test-<set>` | working port + 10000 | `secrets/deploy/test/<project>/` | runner, `make clean-test` |
 
-`guard.sh` lets the test commands act only on a test project (it refuses `ta-dev` and `trader-assistant`);
+`secrets/` is that of the **main working copy**, printed by `secrets-root.sh` from any working copy (it takes the
+parent of `git rev-parse --git-common-dir`): no working copy has its own copy of a secret file. Containers that mount
+a whole working copy get an empty directory in its place.
+
+`guard.sh` lets the test commands act only on a test project (it refuses `ta-dev` and `trader-assistant`) and only on
+the directory `secrets/deploy/test/<that project>/`;
 `clean-test.sh` selects only the test projects by label. `dev-guard.sh` lets the dev commands act only on `ta-dev`
-with a secrets directory outside the repository and outside the test secrets; a `PROJECT=` or `DEV_PROJECT=` on the
+with the secrets directory `secrets/deploy/dev/` only; a `PROJECT=` or `DEV_PROJECT=` on the
 command line that is not `ta-dev` is refused.
 
 ## The test project (`test-stack.mk`)

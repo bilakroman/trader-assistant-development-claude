@@ -42,8 +42,10 @@ class Terminal:
 class Application:
     """Dispatches the command line."""
 
-    def __init__(self, store: SecretStore, terminal: Terminal) -> None:
+    def __init__(self, store: SecretStore, terminal: Terminal, display_directory: Path) -> None:
+        """display_directory is the directory as the caller knows it: it names the files in messages."""
         self._store = store
+        self._display_directory = display_directory
         self._terminal = terminal
 
     def run(self, arguments: list[str]) -> int:
@@ -62,7 +64,7 @@ class Application:
     def _check(self) -> int:
         missing = [name for name in SecretCatalogue().required_names() if not self._store.exists(name)]
         for name in missing:
-            print(f"missing secret file deploy/secrets/{name}", file=sys.stderr)
+            print(f"missing secret file {self._display_directory / name}", file=sys.stderr)
         if not missing:
             return 0
         print("run `make secrets` and `make set-password` first", file=sys.stderr)
@@ -83,4 +85,5 @@ class Application:
 
 if __name__ == "__main__":
     directory = Path(os.environ.get("SECRETS_DIR", DEFAULT_DIRECTORY))
-    sys.exit(Application(SecretStore(directory), Terminal()).run(sys.argv[1:]))
+    display_directory = Path(os.environ.get("SECRETS_DISPLAY_DIR", str(directory)))
+    sys.exit(Application(SecretStore(directory), Terminal(), display_directory).run(sys.argv[1:]))

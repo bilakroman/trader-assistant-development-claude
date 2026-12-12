@@ -15,6 +15,10 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 - **(read)** - described by reading the code, not run: the command starts or removes a whole stack, changes the host
   or GitHub, or deletes data.
 - `PROJECT` is the Compose project; its default is the production project `trader-assistant`.
+- **Secrets** are in `secrets/` of the main working copy, the same from every working copy (git-ignored; printed by
+  `tools/stack/secrets-root.sh`): `secrets/deploy/prod/` (default of `SECRETS_DIR`), `secrets/deploy/dev/` (`ta-dev`),
+  `secrets/deploy/test/<project>/` (throwaway, removed with the test stack), `secrets/work/` (secrets of the work on the
+  project). Never copy them into a working copy, never print a content.
 
 ## Start here
 
@@ -48,7 +52,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | Tool | What it does | Use it when | How | Result | Bg | Details |
 | --- | --- | --- | --- | --- | --- | --- |
 | `make integration` | integration and smoke tests of all services on `ta-test` | when a task or brief names it | `make integration` | test output; 0 pass; **`ta-test` stays running** (read) | yes | [stack](stack/README.md) |
-| `make integration-<service>` | integration tests of one service on a running test project (not listed by `make help`) | after `make test-up` | `make integration-market-data PROJECT=ta-test SECRETS_DIR=<its secrets>` | test output; 1 with `test run refused: ...` for a project that is not `ta-test*` (refusal run; tests read) | yes | [stack](stack/README.md) |
+| `make integration-<service>` | integration tests of one service on a running test project (not listed by `make help`) | after `make test-up` | `make integration-market-data PROJECT=ta-test SECRETS_DIR=<root>/deploy/test/ta-test` (`<root>`: `tools/stack/secrets-root.sh`) | test output; 1 with `test run refused: ...` for a project that is not `ta-test*` (refusal run; tests read) | yes | [stack](stack/README.md) |
 | `make integration-replay` | replay-mode `ta-test`, one run of every demo strategy | when a task names it | `make integration-replay` | `== <strategy>` blocks; 0 pass; the stack stays (read) | yes | [stack](stack/README.md) |
 | `make outage-strategy-execution` | stops RabbitMQ for 5 s during a run and checks the executor | when a task names it | `make outage-strategy-execution` | test output; 0 pass; the stack stays (read) | yes | [stack](stack/README.md) |
 | `make acceptance-plan` | which acceptance sets the change needs and why | before choosing sets | `make acceptance-plan BASE=<ref>` | stdout, runs no set; 0, 2 cannot compare | - | `tests/acceptance/CATALOG.md` |

@@ -1,12 +1,12 @@
 # The developer's permanent project ta-dev (docs/design-i6.md, TD-6 (a)). Included by the Makefile; see
 # tools/stack/README.md.
 #
-# Every dev target asks tools/stack/dev-guard.sh first: it accepts only ta-dev and a secrets directory outside the
-# repository and outside the test secrets. A project given on the command line (PROJECT= or DEV_PROJECT=) that is not
+# Every dev target asks tools/stack/dev-guard.sh first: it accepts only ta-dev and the secrets directory
+# secrets/deploy/dev. A project given on the command line (PROJECT= or DEV_PROJECT=) that is not
 # ta-dev is refused (NC-I6-03). The production project and the test projects are never used here.
 
 DEV_PROJECT := ta-dev
-DEV_SECRETS_DIR ?= $(HOME)/.claude/ta-dev/secrets
+DEV_SECRETS_DIR ?= $(SECRETS_ROOT)/deploy/dev
 # Host port = working port + DEV_PORT_OFFSET (8080 -> 15580); the plan is checked by tools/stack/dev-stack ports.
 DEV_PORT_OFFSET := 7500
 DEV_MEMORY_MARGIN_MIB := 500

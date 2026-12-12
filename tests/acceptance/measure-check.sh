@@ -39,8 +39,11 @@ docker inspect --format '{{json .}}' "${containers[@]}" >"${FACTS}/inspect.json"
 cp "${FACTS}/measure.md" "${OUT}/measure.md"
 cat "${OUT}/measure.md"
 
+# The container gets an empty directory in place of the secrets/ of the working copy (NC-I8-02).
+mask=()
+[[ ! -d "${ROOT}/secrets" ]] || mask=(--tmpfs /repo/secrets)
 docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
-  -e "MEASURE_FACTS_DIR=/repo/tests/acceptance/.runs/measure/facts" -v "${ROOT}:/repo:ro" -w /repo/tests/acceptance \
+  -e "MEASURE_FACTS_DIR=/repo/tests/acceptance/.runs/measure/facts" -v "${ROOT}:/repo:ro" "${mask[@]}" -w /repo/tests/acceptance \
   "${ACCEPTANCE_IMAGE}" python -m pytest -p no:cacheprovider --confcutdir=gate -o addopts= -q gate
 code=$?
 echo "AC-I2-15: $([[ ${code} -eq 0 ]] && echo PASS || echo FAIL); table: ${OUT}/measure.md"

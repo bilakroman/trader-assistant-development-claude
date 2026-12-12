@@ -858,49 +858,50 @@ services:
       - ./.env.example:/deploy/.env.example:ro
     networks: [backend]
 
+# SECRETS_PATH is set by make and by the runners; the default is the working stack's directory of the main working copy.
 secrets:
   postgres_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/postgres_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/postgres_admin_password
   db_market_data_password:
-    file: ${SECRETS_PATH:-./secrets}/db_market_data_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/db_market_data_password
   db_strategy_management_password:
-    file: ${SECRETS_PATH:-./secrets}/db_strategy_management_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/db_strategy_management_password
   db_strategy_outcomes_password:
-    file: ${SECRETS_PATH:-./secrets}/db_strategy_outcomes_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/db_strategy_outcomes_password
   kafka_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_admin_password
   kafka_market_data_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_market_data_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_market_data_password
   kafka_strategy_execution_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_execution_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_strategy_execution_password
   kafka_strategy_management_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_management_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_strategy_management_password
   kafka_strategy_outcomes_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_strategy_outcomes_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_strategy_outcomes_password
   kafka_gateway_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_gateway_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_gateway_password
   rabbitmq_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/rabbitmq_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/rabbitmq_admin_password
   rabbitmq_strategy_management_password:
-    file: ${SECRETS_PATH:-./secrets}/rabbitmq_strategy_management_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/rabbitmq_strategy_management_password
   rabbitmq_strategy_execution_password:
-    file: ${SECRETS_PATH:-./secrets}/rabbitmq_strategy_execution_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/rabbitmq_strategy_execution_password
   redis_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/redis_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/redis_admin_password
   redis_gateway_password:
-    file: ${SECRETS_PATH:-./secrets}/redis_gateway_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/redis_gateway_password
   kafka_ui_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/kafka_ui_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/kafka_ui_admin_password
   grafana_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/grafana_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/grafana_admin_password
   prometheus_admin_password:
-    file: ${SECRETS_PATH:-./secrets}/prometheus_admin_password
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/prometheus_admin_password
   prometheus_web.yml:
-    file: ${SECRETS_PATH:-./secrets}/prometheus_web.yml
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/prometheus_web.yml
   app_account:
-    file: ${SECRETS_PATH:-./secrets}/app_account
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/app_account
   session_signing_key:
-    file: ${SECRETS_PATH:-./secrets}/session_signing_key
+    file: ${SECRETS_PATH:-../secrets/deploy/prod}/session_signing_key
 
 volumes:
   kafka-data: {}

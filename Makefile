@@ -9,6 +9,12 @@ PROJECT ?= $(or $(COMPOSE_PROJECT_NAME),trader-assistant)
 LOCAL_ENV_FILE ?= deploy/.env
 ENV_FILES := --env-file deploy/.env.example $(if $(wildcard $(LOCAL_ENV_FILE)),--env-file $(LOCAL_ENV_FILE))
 export COMPOSE = docker compose -p $(PROJECT) -f deploy/compose.yaml $(ENV_FILES)
+# Every secret used in the work lives under `secrets/` of the main working copy (docs/design-i8.md, "Secrets"): the same
+# directory from every working copy. `secrets/deploy/prod` is the working stack's.
+SECRETS_ROOT := $(shell tools/stack/secrets-root.sh)
+$(if $(SECRETS_ROOT),,$(error cannot find the secrets directory: not a git working copy))
+# Containers that mount the whole working copy at /repo get an empty directory in place of its secrets/ (NC-I8-02).
+SECRETS_MASK = $(if $(wildcard $(CURDIR)/secrets),--tmpfs /repo/secrets)
 # Directory of the secret files, as an absolute path for Compose and for the containers that mount it.
 export SECRETS_PATH = $(abspath $(SECRETS_DIR))
 # The host directory with the histdata CSV files: the environment or the command line wins over deploy/.env (empty when unset).
@@ -90,7 +96,7 @@ contracts: ## Validate the contract set (contracts/validate.py)
 	@$(call ENSURE_IMAGE,contracts)
 	docker run --rm -v $(CURDIR)/contracts:/contracts:ro -w /contracts $(CONTRACTS_IMAGE) python validate.py
 
-BOUNDARIES_RUN = docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
+BOUNDARIES_RUN = docker run --rm $(DEV_USER) -v $(CURDIR):/repo:ro $(SECRETS_MASK) -w /repo -e PYTHONDONTWRITEBYTECODE=1 \
   -e PYTHONPATH=tools/check-boundaries $(PYTHON_IMAGE) python -m boundaries
 
 $(addprefix boundaries-,$(SERVICES)): boundaries-%:
@@ -182,7 +188,7 @@ ACCEPTANCE_IMAGE := trader-assistant/acceptance:local
 ALL_ACCEPTANCE_SETS := market-data strategy-execution strategy-management strategy-outcomes gateway web system
 # A container of the acceptance image without network and without a stack; the repository is mounted read-only.
 ACCEPTANCE_TOOL = docker run --rm -i --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -e DOCS_DIR=/repo/docs -e PYTHONPATH=/repo/tools/elements \
-  -v $(CURDIR):/repo:ro -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
+  -v $(CURDIR):/repo:ro $(SECRETS_MASK) -w /repo/tests/acceptance $(ACCEPTANCE_IMAGE)
 # The changed paths of the working copy against BASE: committed since the merge base, uncommitted, untracked.
 ACCEPTANCE_CHANGES = { git diff --name-only $(BASE)...HEAD && git diff --name-only HEAD && git ls-files --others --exclude-standard; }
 
@@ -224,7 +230,7 @@ acceptance-measure: acceptance-image ## AC-I2-15 at the gate: make measure of PR
 	@PROJECT=$(PROJECT) tests/acceptance/measure-check.sh
 
 acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acceptance/CATALOG.md from the code
-	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo -w /repo/tests/acceptance \
+	@docker run --rm --network none $(DEV_USER) -e PYTHONDONTWRITEBYTECODE=1 -v $(CURDIR):/repo $(SECRETS_MASK) -w /repo/tests/acceptance \
 	  $(ACCEPTANCE_IMAGE) python -m acceptance.setcatalog write /repo/docs
 
 agent-status: ## Read-only status of the Claude Code agents: states, background tasks, plans, stuck work (ARGS=--line)
@@ -302,7 +308,7 @@ measure: ## Sample memory and CPU of the running containers and print a table
 # --- Iteration 2: secrets, checks, administrator access ---------------------------------------------------------------
 
 SECRETS_IMAGE := trader-assistant-secrets:local
-SECRETS_DIR := deploy/secrets
+SECRETS_DIR := $(SECRETS_ROOT)/deploy/prod
 GOVULNCHECK_VERSION := v1.1.4
 GOVULNCHECK_IMAGE := trader-assistant-govulncheck:local
 # pip-audit itself is pinned, with hashes, in tools/pip-audit/requirements.txt (the helper image of the audit).
@@ -318,17 +324,17 @@ TTY_FLAG := $(shell [ -t 0 ] && echo -t)
 secrets-image:
 	@$(call ENSURE_IMAGE,secrets)
 
-secrets: secrets-image ## Create every missing file in deploy/secrets/ with a random value (never overwrites)
-	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+secrets: secrets-image ## Create every missing file in secrets/deploy/prod/ with a random value (never overwrites)
+	@(umask 077 && mkdir -p $(SECRETS_DIR)) && chmod 700 $(SECRETS_DIR)
 	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets $(SECRETS_IMAGE) generate
 
-set-password: secrets-image ## Ask for the application user name and password, write deploy/secrets/app_account (Argon2id)
-	@mkdir -p $(SECRETS_DIR) && chmod 700 $(SECRETS_DIR)
+set-password: secrets-image ## Ask for the application user name and password, write secrets/deploy/prod/app_account (Argon2id)
+	@(umask 077 && mkdir -p $(SECRETS_DIR)) && chmod 700 $(SECRETS_DIR)
 	@docker run --rm -i $(TTY_FLAG) $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets $(SECRETS_IMAGE) set-password
 
 check-secrets: secrets-image
-	@mkdir -p $(SECRETS_DIR)
-	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
+	@(umask 077 && mkdir -p $(SECRETS_DIR))
+	@docker run --rm $(DEV_USER) -e SECRETS_DIR=/secrets -e SECRETS_DISPLAY_DIR=$(SECRETS_PATH) -v $(SECRETS_PATH):/secrets:ro $(SECRETS_IMAGE) check
 
 # Rendered twice: with the default ports and with every host port shifted by the test offset, which proves that the ports come from the variables.
 compose-check: ## Check the rendered Compose configuration against the containers table; SERVICE=<name> checks one service only
@@ -339,10 +345,10 @@ compose-check: ## Check the rendered Compose configuration against the container
 	  python -m compose_check --shifted /shifted.json --port-offset $(TEST_PORT_OFFSET) $(if $(SERVICE),--service $(SERVICE))
 
 infra-check: ## Negative access checks against the running stack (run `make up` first)
-	PROJECT=$(PROJECT) tools/infra-check/run.sh
+	PROJECT=$(PROJECT) SECRETS_DIR=$(SECRETS_PATH) tools/infra-check/run.sh
 
 admin-info: ## Print the administrator endpoints, user names and password file paths (never passwords)
-	@deploy/admin-info.sh
+	@SECRETS_DIR=$(SECRETS_PATH) deploy/admin-info.sh
 
 admin-tools-up: check-secrets ## Start the optional admin-tools profile (Kafka UI on 127.0.0.1:8081)
 	$(COMPOSE) --profile admin-tools up -d kafka-ui
@@ -355,7 +361,7 @@ audit: ## Vulnerability scan of every lock file (govulncheck, pip-audit, npm aud
 	$(call ENSURE_IMAGE,govulncheck)
 	docker run --rm $(AUDIT_USER) -e GOPATH=/tmp/go -e GOCACHE=/tmp/gocache -v $(CURDIR)/services/market-data:/src:ro -w /src $(GOVULNCHECK_IMAGE) govulncheck ./...
 	$(call ENSURE_IMAGE,pip-audit)
-	docker run --rm $(AUDIT_USER) -v $(CURDIR):/repo:ro -w /repo $(PIP_AUDIT_IMAGE) \
+	docker run --rm $(AUDIT_USER) -v $(CURDIR):/repo:ro $(SECRETS_MASK) -w /repo $(PIP_AUDIT_IMAGE) \
 	  sh -c 'for f in $(PIP_AUDIT_LOCK_FILES); do \
 	    echo "== pip-audit $$f"; pip-audit -r $$f --disable-pip --no-deps --progress-spinner off || exit 1; done'
 	for unit in gateway web; do \

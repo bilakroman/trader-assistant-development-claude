@@ -19,3 +19,5 @@
 2026-12-12: T-I8-07-2 PARTIAL as intended (151c1a3); web and gateway runs after T-I8-02.
 2026-12-12: T-I8-01-1-V PASS (sample); lead fixed one row reference; PR #96.
 2026-12-12 15:0x: PR #96 merged (41b55bf); start T-I8-02-1 alone on stacks, Sonnet.
+2026-12-12: write set of T-I8-02-1 widened by tests/acceptance/measure-check.sh (mask secrets, NC-I8-02).
+2026-12-12: T-I8-02-1 DONE (4004cc0), sweep checked; start verifier 02-1-V.

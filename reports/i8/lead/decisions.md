@@ -23,3 +23,6 @@
 2026-12-12: T-I8-02-1 DONE (4004cc0), sweep checked; start verifier 02-1-V.
 2026-12-12: T-I8-02-1-V PASS; PR #97 opened, no secret files in the diff (names checked).
 2026-12-12: PR #97 merged (6274c35), compose-check ok; start T-I8-03-1 and 05-1; stacks: only 05-1.
+2026-12-12: T-I8-03-1 DONE (1a4ead5); start verifier 03-1-V.
+2026-12-12: T-I8-03-1-V PASS with two minor findings (tracebacks); sent back to the worker to fix.
+2026-12-12: T-I8-03-1 findings fixed (99a0ed7); PR #98.

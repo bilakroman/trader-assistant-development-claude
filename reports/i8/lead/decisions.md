@@ -37,3 +37,4 @@
 2026-12-12: T-I8-06-2 DONE (e1e861c, s-e dev PASS 19/19); start fresh worker T-I8-07-3 for web/gateway runs (old one at 196k); then T-I8-06-V.
 2026-12-12: T-I8-07-3 DONE (c170c06): web 31/0, gateway 23/0 on first run; start verifier 07-2-V.
 2026-12-12: T-I8-07-2-V PASS; PR for 07-2; T-I8-06-V after its merge (keeps CATALOG conflicts out).
+2026-12-12: PR #101 merged (014f577); task/T-I8-06 = 06-2 + integration, merged clean (01f6cb4); start T-I8-06-V on Haiku.

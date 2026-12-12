@@ -8,3 +8,4 @@
 | 2026-12-12 | integration/i8 | bd7bd9c | merge of PR #98 (T-I8-03-1) | 48988360351 | tools | success |
 | 2026-12-12 | integration/i8 | 7313da2 | merge of PR #99 (T-I8-05-1) | 48992553517 | market-data | success |
 | 2026-12-12 | integration/i8 | 6d7a127 | merge of PR #100 (T-I8-04-1) | 48992928054 | tools | success |
+| 2026-12-12 | integration/i8 | 014f577 | merge of PR #101 (T-I8-07-2) | 48999775932 | none (acceptance files) | success |

@@ -1,0 +1,2 @@
+2026-12-12 17:22 created detached worktree of c170c06; run selftest, prebuild, web, gateway as one background chain (one wait, one notice); reason: brief T-I8-V, T-I8-07-3 Verify
+2026-12-12 17:47 selftest, prebuild, web (31/31), gateway (23/23) passed at first run, AC-I3-09 not repeated; diff of tests/acceptance reviewed, no weakening beyond the rules of 1.5.0; wait judged: background task notice, no wait tool needed

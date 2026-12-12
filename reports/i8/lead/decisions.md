@@ -32,3 +32,4 @@
 2026-12-12 16:3x: owner gave the bot token in the session; saved to secrets/work/ with the chat id (mode 600); test message sent (AC-I8-11), waiting for the owner's confirmation of receipt.
 2026-12-12: owner confirmed the test message arrived: AC-I8-11 PASS. From now on the lead uses make owner-message (from the worktree i8-int) by AGENTS 'Telling the owner'.
 2026-12-12: T-I8-05-1-V PASS; PR opened; T-I8-04-1 resumed for the real check.
+2026-12-12: T-I8-04-1 DONE (18f8aaa); start verifier 04-1-V.

@@ -15,3 +15,4 @@
 2026-12-12: write set of T-I8-07-2 widened by tests/acceptance/acceptance/browser.py (additive); reason: hidden lists marker-colours/-tooltips need reading; no other brief writes it.
 2026-12-12: owner decided: on_history (findings 2) is a possible bug, fix in a later iteration.
 2026-12-12: T-I8-06-2 PARTIAL as intended (3f08f1d, not run on a stack); acceptance run after T-I8-02.
+2026-12-12: T-I8-01-1 DONE (e2cd69c); findings 3-6 recorded; audit is non-blocking in CI. Start verifier 01-1-V.

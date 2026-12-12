@@ -15,10 +15,9 @@ import time
 import pytest
 
 from acceptance.browser import BrowserSession, ChartPage, PageState
-from acceptance.jsontypes import JsonObject
 from acceptance.markers import ExpectedMarkers, MarkerAssertions
 from acceptance.setconfig import SetSettings
-from acceptance.webset import StubGateway
+from acceptance.webset import ShownEvents, StubGateway
 
 PAGE_LOAD_BUDGET_S = 10.0
 HISTORY_CANDLES = 300
@@ -31,12 +30,16 @@ NEXT_MARKER_CANDLES = 5
 MARKER_WAIT_S = 90.0
 SWITCH_SETTLE_S = 1.0
 STRATEGY_TIMEFRAME = "M5"
-SWITCHES = ("M5", "M15", "M1", "M5")
+# The chart is on M5 before these switches: M5 -> M15 -> M1 -> M5.
+SWITCHES = ("M15", "M1", "M5")
 CYCLE = ("M15", "M1", "M5")
 
 
-def _times(events: list[JsonObject]) -> list[str]:
-    return [str(event["event_time"]) for event in events]
+def _markers_are_stored(state: PageState, gateway: StubGateway, run_id: str) -> bool:
+    shown = ShownEvents(gateway.stored_events(run_id))
+    return list(state.marker_times) == shown.times(state.chart_timeframe) and list(
+        state.marker_labels
+    ) == shown.labels(state.chart_timeframe)
 
 
 def _open(browser: BrowserSession) -> ChartPage:
@@ -51,9 +54,7 @@ def _open(browser: BrowserSession) -> ChartPage:
 
 
 def _markers_equal(page: ChartPage, gateway: StubGateway, run_id: str, description: str) -> PageState:
-    return page.wait_for(
-        lambda s: list(s.marker_times) == _times(gateway.stored_events(run_id)), STATE_TIMEOUT_S, description
-    )
+    return page.wait_for(lambda s: _markers_are_stored(s, gateway, run_id), STATE_TIMEOUT_S, description)
 
 
 @pytest.mark.kind("behaviour")
@@ -80,6 +81,7 @@ def test_AC_I2_06_run_start_on_the_page_shows_the_run_and_its_markers(
     assert subscribed and subscribed[-1]["timeframe"] == STRATEGY_TIMEFRAME, (
         f"the page does not follow the run's events on M5 (D-047): {subscribed}"
     )
+    MarkerAssertions.select(page, STRATEGY_TIMEFRAME)
     gateway.wait_events(run_id, 2, EVENT_WAIT_S)
     shown = _markers_equal(page, gateway, run_id, "marker-times equal to the events")
     assert len(shown.marker_times) >= 2
@@ -98,6 +100,7 @@ def test_AC_I2_07_run_stop_keeps_the_markers_and_the_next_run_starts_clean(
     gateway.wait_events(old_id, 1, EVENT_WAIT_S)
     page = _open(browser)
     page.wait_for(lambda s: s.run_id == old_id and s.run_state == "running", STATE_TIMEOUT_S, "the run")
+    MarkerAssertions.select(page, STRATEGY_TIMEFRAME)
     mark = gateway.mark()
     clicked = time.monotonic()
     page.click("run-stop")
@@ -145,6 +148,7 @@ def _active_run_page(browser: BrowserSession, gateway: StubGateway) -> tuple[Cha
     run_id = gateway.running_run()
     gateway.wait_events(run_id, 2, EVENT_WAIT_S)
     page = _open(browser)
+    MarkerAssertions.select(page, STRATEGY_TIMEFRAME)
     _markers_equal(page, gateway, run_id, "markers")
     return page, run_id
 
@@ -194,6 +198,7 @@ def test_AC_I2_20_markers_across_timeframes_one_candles_request_per_switch(
     # From here on the rows come at T, so that the run's markers stay inside the 300 M1 candles of the chart.
     gateway.feed(set_settings.candle_interval_ms)
     page = _open(browser)
+    MarkerAssertions.select(page, STRATEGY_TIMEFRAME)
     known = len(gateway.stored_events(run_id))
     page.wait_for(lambda s: len(s.marker_times) >= known, PAGE_LOAD_BUDGET_S, "the stored markers")
     position = 0
@@ -213,19 +218,20 @@ def test_AC_I2_20_markers_across_timeframes_one_candles_request_per_switch(
             f"{timeframe}: candle requests: {calls.describe()}"
         )
         assert not calls.operation("listRunEvents"), f"{timeframe}: events were requested: {calls.describe()}"
-        events = gateway.stored_events(run_id)
-        expected_times = _times(events)
         state = page.wait_for(
-            lambda s, wanted=expected_times: list(s.marker_times) == wanted,  # type: ignore[misc]
+            lambda s: _markers_are_stored(s, gateway, run_id),
             STATE_TIMEOUT_S,
-            f"{timeframe}: marker-times equal to the events",
+            f"{timeframe}: markers equal to the events the timeframe shows",
         )
-        expected_candles = [ExpectedMarkers.containing(moment, timeframe) for moment in expected_times]
+        events = gateway.stored_events(run_id)
+        expected_candles = [
+            ExpectedMarkers.containing(moment, timeframe) for moment in ShownEvents(events).times(timeframe)
+        ]
         assert list(state.marker_candle_times) == expected_candles, (
             f"{timeframe}: {state.marker_candle_times} != {expected_candles}"
         )
-        assert len(state.marker_labels) == len(expected_times), f"{timeframe}: labels {state.marker_labels}"
-        published_during = len(events) > known
+        # A new marker counts once it was seen on a chart that shows it (M5).
+        published_during = published_during or (timeframe == STRATEGY_TIMEFRAME and len(events) > known)
         position += 1
     assert published_during, "no marker was published while the timeframe was switched"
     page.traffic.verify()
@@ -241,13 +247,15 @@ def test_NC_I2_04_failed_run_is_shown_with_its_markers_and_a_new_start_works(
     run_id = gateway.running_run()
     gateway.wait_events(run_id, 1, EVENT_WAIT_S)
     page = _open(browser)
+    MarkerAssertions.select(page, STRATEGY_TIMEFRAME)
     markers = page.wait_for(
         lambda s: s.run_state == "running" and len(s.marker_times) >= 1, STATE_TIMEOUT_S, "markers"
     ).marker_times
     gateway.run_state(run_id, "failed", "process_exited")
     failed = page.wait_for(lambda s: s.run_state == "failed", STATE_TIMEOUT_S, "the run to fail")
     assert failed.run_reason == "process_exited", failed.run_reason
-    assert failed.marker_times == tuple(_times(gateway.stored_events(run_id))), "the markers changed"
+    stored = ShownEvents(gateway.stored_events(run_id)).times(STRATEGY_TIMEFRAME)
+    assert failed.marker_times == tuple(stored), "the markers changed"
     assert set(markers) <= set(failed.marker_times), "the markers disappeared"
     page.wait_for(lambda s: not s.start_disabled, STATE_TIMEOUT_S, "start enabled")
     mark = gateway.mark()

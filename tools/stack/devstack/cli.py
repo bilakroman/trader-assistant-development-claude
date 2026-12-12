@@ -1,4 +1,4 @@
-"""Command line of tools/stack/dev-stack: `ports`, `preflight` and `services` (see tools/stack/README.md)."""
+"""Command line of tools/stack/dev-stack: ports, preflight, services, restart, registry (see README.md)."""
 
 import argparse
 import json
@@ -16,6 +16,7 @@ from devstack.registry import (
     ServiceBusyError,
     SystemClock,
 )
+from devstack.restart import RestartPlan
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -71,6 +72,8 @@ class Application:
                 return self._services()
             if options.command == "registry":
                 return self._registry_command(options)
+            if options.command == "restart":
+                return self._restart(options)
             return self._preflight(options)
         except (PortPlanError, PreflightError, RegistryError, OSError, json.JSONDecodeError) as error:
             print(f"dev-stack: {error}", file=self._stderr)
@@ -89,6 +92,14 @@ class Application:
         )
         preflight.add_argument("--margin-mib", type=int, required=True)
         preflight.add_argument("--force", action="store_true")
+        preflight.add_argument(
+            "--running", default="", help="the running services, separated by white space: not counted"
+        )
+        restart = commands.add_parser("restart", help="the named services that dev-up recreates, on one line")
+        restart.add_argument(
+            "--existing", required=True, help="the services that have a container, separated by white space"
+        )
+        restart.add_argument("services", nargs="*", metavar="SERVICE", help="the services named by SERVICES=")
         commands.add_parser(
             "services", help="the service names of a compose config read from stdin, one per line"
         )
@@ -183,18 +194,27 @@ class Application:
             print(name, file=self._stdout)
         return EXIT_OK
 
+    def _restart(self, options: argparse.Namespace) -> int:
+        plan = RestartPlan(options.existing.split())
+        print(" ".join(plan.recreated(options.services)), file=self._stdout)
+        return EXIT_OK
+
     def _preflight(self, options: argparse.Namespace) -> int:
         selection = ComposeSelection.from_config(json.load(self._stdin))
         memory = MemInfo.parse(self._meminfo.read_text(encoding="utf-8"))
         budget = MemoryBudget(options.margin_mib)
         print(f"dev-up: services: {', '.join(selection.names())}", file=self._stdout)
+        running = sorted(set(options.running.split()) & set(selection.names()))
+        if running:
+            print(f"dev-up: already running, not counted: {', '.join(running)}", file=self._stdout)
+        requested = selection.without(running)
         print(
-            f"dev-up: sum of the memory limits {selection.memory_limit_mib()} MiB; "
+            f"dev-up: sum of the memory limits {requested.memory_limit_mib()} MiB; "
             f"MemAvailable {memory.available_mib()} MiB; margin {budget.margin_mib()} MiB",
             file=self._stdout,
         )
         self._stdout.flush()
-        if not budget.fits(selection, memory):
+        if not budget.fits(requested, memory):
             return self._over_budget(options.force)
         return self._secrets(selection) or self._log_driver(selection)
 

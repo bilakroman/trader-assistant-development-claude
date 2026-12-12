@@ -16,3 +16,5 @@
 2026-12-12: owner decided: on_history (findings 2) is a possible bug, fix in a later iteration.
 2026-12-12: T-I8-06-2 PARTIAL as intended (3f08f1d, not run on a stack); acceptance run after T-I8-02.
 2026-12-12: T-I8-01-1 DONE (e2cd69c); findings 3-6 recorded; audit is non-blocking in CI. Start verifier 01-1-V.
+2026-12-12: T-I8-07-2 PARTIAL as intended (151c1a3); web and gateway runs after T-I8-02.
+2026-12-12: T-I8-01-1-V PASS (sample); lead fixed one row reference; PR #96.

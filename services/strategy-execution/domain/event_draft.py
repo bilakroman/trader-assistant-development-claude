@@ -12,6 +12,12 @@ from domain.errors import InvalidEventError
 
 MAX_TEXT_LENGTH = 500
 MARKER_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
+MARKER_POSITIONS = frozenset({"above", "below", "center", ""})
+MARKER_GROUP_PATTERN = re.compile(r"([A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*)?")
+MARKER_COLOR_PATTERN = re.compile(r"(#[0-9A-Fa-f]{6})?")
+MAX_MARKER_GROUP_LENGTH = 128
+MAX_MARKER_SYMBOL_LENGTH = 8
+MAX_MARKER_TEXT_LENGTH = 50
 
 
 class EventType(Enum):
@@ -53,6 +59,9 @@ class EventDetails:
     `timeframe` is the timeframe to which the event relates, set by the strategy (rule 5). `marker_id` and
     `marker_action` come together or not at all (rule 6); an update or a hide names the `marker_id` of an
     earlier create of the same run.
+
+    The five presentation fields (rule 7) are optional: None is not sent, so that an update keeps the value
+    the marker had; an empty string is a value and is sent.
     """
 
     instrument: str
@@ -62,15 +71,38 @@ class EventDetails:
     take_profit: Decimal | None = None
     marker_id: str | None = None
     marker_action: MarkerAction | None = None
+    marker_position: str | None = None
+    marker_group: str | None = None
+    marker_symbol: str | None = None
+    marker_text: str | None = None
+    marker_color: str | None = None
 
     def __post_init__(self) -> None:
-        """Reject a marker id without an action or the reverse, and an id the contract does not allow."""
+        """Reject a marker id without an action or the reverse, and a value the contract does not allow."""
         if (self.marker_id is None) != (self.marker_action is None):
             raise InvalidEventError("marker_id and marker_action come together")
         if self.marker_id is not None and MARKER_ID_PATTERN.fullmatch(self.marker_id) is None:
             raise InvalidEventError(
                 f"marker_id {self.marker_id!r} does not match {MARKER_ID_PATTERN.pattern}"
             )
+        self._check_presentation()
+
+    def _check_presentation(self) -> None:
+        if self.marker_position is not None and self.marker_position not in MARKER_POSITIONS:
+            raise InvalidEventError(f"marker_position {self.marker_position!r} is not a position")
+        for name, value, pattern in (
+            ("marker_group", self.marker_group, MARKER_GROUP_PATTERN),
+            ("marker_color", self.marker_color, MARKER_COLOR_PATTERN),
+        ):
+            if value is not None and pattern.fullmatch(value) is None:
+                raise InvalidEventError(f"{name} {value!r} does not match {pattern.pattern}")
+        for name, value, limit in (
+            ("marker_group", self.marker_group, MAX_MARKER_GROUP_LENGTH),
+            ("marker_symbol", self.marker_symbol, MAX_MARKER_SYMBOL_LENGTH),
+            ("marker_text", self.marker_text, MAX_MARKER_TEXT_LENGTH),
+        ):
+            if value is not None and len(value) > limit:
+                raise InvalidEventError(f"{name} is longer than {limit} characters")
 
     def acts_on_a_marker(self) -> bool:
         """Tell whether the details create, update or hide a marker."""

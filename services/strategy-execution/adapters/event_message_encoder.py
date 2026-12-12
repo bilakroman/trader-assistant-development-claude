@@ -48,6 +48,14 @@ class StrategyEventEncoder:
         if event.details.marker_id is not None and event.details.marker_action is not None:
             details["marker_id"] = event.details.marker_id
             details["marker_action"] = event.details.marker_action.value
+        presentation = {
+            "marker_position": event.details.marker_position,
+            "marker_group": event.details.marker_group,
+            "marker_symbol": event.details.marker_symbol,
+            "marker_text": event.details.marker_text,
+            "marker_color": event.details.marker_color,
+        }
+        details.update({name: value for name, value in presentation.items() if value is not None})
         return details
 
     @staticmethod

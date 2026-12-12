@@ -675,6 +675,97 @@ def test_encoder_writes_the_marker_fields_and_the_message_satisfies_the_contract
     }
 
 
+def marker_message(action: MarkerAction, presentation: dict[str, str]) -> Message:
+    run = Run(RUN_ID, "version-probe", "EURUSD", "M1", {})
+    run.start()
+    details = EventDetails(
+        "EURUSD",
+        "H1",
+        marker_id="m1",
+        marker_action=action,
+        marker_position=presentation.get("marker_position"),
+        marker_group=presentation.get("marker_group"),
+        marker_symbol=presentation.get("marker_symbol"),
+        marker_text=presentation.get("marker_text"),
+        marker_color=presentation.get("marker_color"),
+    )
+    event = run.assign(EventDraft(EventType.MARKER, candle(4).open_time, EventContent("H1 high"), details))
+    message: Message = json.loads(StrategyEventEncoder().encode(event, FixedClock().now()))
+    return message
+
+
+PRESENTATION = [
+    ("marker_position", "above"),
+    ("marker_position", "below"),
+    ("marker_position", "center"),
+    ("marker_position", ""),
+    ("marker_group", "level.H1_1-a"),
+    ("marker_group", "g" * 128),
+    ("marker_group", ""),
+    ("marker_symbol", "\u25b2" * 8),
+    ("marker_symbol", ""),
+    ("marker_text", "t" * 50),
+    ("marker_text", ""),
+    ("marker_color", "#0aF9b1"),
+    ("marker_color", ""),
+]
+
+
+@pytest.mark.parametrize(("field", "value"), PRESENTATION)
+def test_each_marker_presentation_field_is_sent_and_satisfies_the_contract(field: str, value: str) -> None:
+    message = marker_message(MarkerAction.CREATE, {field: value})
+
+    assert SCHEMAS.errors(EVENT_SCHEMA, message) == []
+    assert message["payload"]["details"] == {
+        "instrument": "EURUSD",
+        "timeframe": "H1",
+        "marker_id": "m1",
+        "marker_action": "create",
+        field: value,
+    }
+
+
+def test_an_update_carries_only_the_set_presentation_fields_an_empty_string_among_them() -> None:
+    message = marker_message(MarkerAction.UPDATE, {"marker_symbol": "", "marker_color": "#FF0000"})
+
+    assert SCHEMAS.errors(EVENT_SCHEMA, message) == []
+    assert message["payload"]["details"] == {
+        "instrument": "EURUSD",
+        "timeframe": "H1",
+        "marker_id": "m1",
+        "marker_action": "update",
+        "marker_symbol": "",
+        "marker_color": "#FF0000",
+    }
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("marker_position", "left"),
+        ("marker_group", "a..b"),
+        ("marker_group", ".a"),
+        ("marker_group", "a b"),
+        ("marker_group", "g" * 129),
+        ("marker_symbol", "s" * 9),
+        ("marker_text", "t" * 51),
+        ("marker_color", "#FFF"),
+        ("marker_color", "red"),
+        ("marker_color", "#FF0000\n"),
+    ],
+)
+def test_an_invalid_marker_presentation_value_is_refused_by_domain_and_contract(
+    field: str, value: str
+) -> None:
+    message = marker_message(MarkerAction.CREATE, {})
+    message["payload"]["details"][field] = value
+
+    with pytest.raises(InvalidEventError, match=field):
+        marker_message(MarkerAction.CREATE, {field: value})
+    if value != "#FF0000\n":
+        assert SCHEMAS.errors(EVENT_SCHEMA, message) != []
+
+
 def test_the_contract_and_the_domain_agree_that_a_marker_action_belongs_to_a_marker() -> None:
     message = json.loads(StrategyEventEncoder().encode(marker_event()[0], FixedClock().now()))  # type: ignore[arg-type]
     message["payload"]["type"] = "MESSAGE"

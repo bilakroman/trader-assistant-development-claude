@@ -18,4 +18,4 @@ Log directories and `secrets/work/` agreed. Bot files after T-I8-02 is merged.
 
 ## Next step
 Start the trackers' monitors, read the push CI of d7ac7e0, `make usage-check`, start T-I8-01-1 (then T-I8-06-1 and
-T-I8-07-1) with `model: sonnet`.
+T-I8-07-1) with `model: sonnet`. Only T-I8-06-V runs on Haiku (trial, plan "Trial of a cheaper verifier").

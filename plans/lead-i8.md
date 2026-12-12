@@ -57,8 +57,13 @@ rebase. 03-1 and 04-1 are serialized (Makefile, tools list). Heavy jobs have log
 
 ## Decisions of the lead
 Names: `tools/owner-message/`, `make owner-message`. Secrets root = main working copy of any worktree (brief 02-1).
-Test hooks of web (07-1 item 4). Counter definitions and metric names (06-1). All workers Sonnet, at most 3 at once
+Test hooks of web (07-1 item 4). Counter definitions and metric names (06-1). All workers Sonnet (trial: verifier T-I8-06-V on Haiku), at most 3 at once
 (owner: no Opus; usage thresholds).
 
 ## Deviations
 none
+
+## Trial of a cheaper verifier (owner, 2026-12-12)
+T-I8-06-V runs on Haiku by its own brief. The lead checks every success line of its report against the logs (`grep`).
+A false PASS, a missed failure, a changed file or a broken rule: back to Sonnet for all verifiers, and a row in the
+findings. The result of the trial is a row in the findings either way.

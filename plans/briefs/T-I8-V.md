@@ -1,4 +1,4 @@
-# Brief T-I8-<task>-V: verifying agent (one per task, the lead names the task and branch in the call)
+# Brief T-I8-<task>-V: verifying agent (one per task, the lead names the task and branch in the call; T-I8-06 has its own)
 Agent: verifier, Sonnet
 Read first: tools/wait/AGENT-RULES.md, then plans/briefs/_common-i8.md.
 In your own worktree of the task branch repeat the commands of the "Verify" section of `plans/briefs/<task>-*.md`; do not

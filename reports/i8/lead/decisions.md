@@ -30,3 +30,4 @@
 2026-12-12: agreed with T-I8-04-1: shared services named in SERVICES= are not force-recreated (AGENTS 'Rules of the tools' 8); check design-i8 TD-16 wording in review.
 2026-12-12: T-I8-04-1 PARTIAL (f192fea), code and unit tests; real check after 05-1-V frees the stacks.
 2026-12-12 16:3x: owner gave the bot token in the session; saved to secrets/work/ with the chat id (mode 600); test message sent (AC-I8-11), waiting for the owner's confirmation of receipt.
+2026-12-12: owner confirmed the test message arrived: AC-I8-11 PASS. From now on the lead uses make owner-message (from the worktree i8-int) by AGENTS 'Telling the owner'.

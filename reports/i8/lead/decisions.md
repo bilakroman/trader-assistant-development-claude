@@ -34,3 +34,4 @@
 2026-12-12: T-I8-05-1-V PASS; PR opened; T-I8-04-1 resumed for the real check.
 2026-12-12: T-I8-04-1 DONE (18f8aaa); start verifier 04-1-V.
 2026-12-12: T-I8-04-1-V PASS; PR opened; T-I8-06-2 resumed for the dev acceptance run (stacks its own).
+2026-12-12: T-I8-06-2 DONE (e1e861c, s-e dev PASS 19/19); start fresh worker T-I8-07-3 for web/gateway runs (old one at 196k); then T-I8-06-V.

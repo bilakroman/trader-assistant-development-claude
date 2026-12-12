@@ -26,3 +26,4 @@
 2026-12-12: T-I8-03-1 DONE (1a4ead5); start verifier 03-1-V.
 2026-12-12: T-I8-03-1-V PASS with two minor findings (tracebacks); sent back to the worker to fix.
 2026-12-12: T-I8-03-1 findings fixed (99a0ed7); PR #98.
+2026-12-12: T-I8-05-1 DONE (9d0d84e); start verifier 05-1-V (stacks) and 04-1 code without stack.

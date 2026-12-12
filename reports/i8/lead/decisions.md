@@ -18,3 +18,4 @@
 2026-12-12: T-I8-01-1 DONE (e2cd69c); findings 3-6 recorded; audit is non-blocking in CI. Start verifier 01-1-V.
 2026-12-12: T-I8-07-2 PARTIAL as intended (151c1a3); web and gateway runs after T-I8-02.
 2026-12-12: T-I8-01-1-V PASS (sample); lead fixed one row reference; PR #96.
+2026-12-12 15:0x: PR #96 merged (41b55bf); start T-I8-02-1 alone on stacks, Sonnet.

@@ -479,7 +479,7 @@ def test_ci_run_failed_names_the_failing_jobs() -> None:
 
     assert world.run("ci-run", "77") == 10
     assert "RESULT=failed code=10" in world.result_line()
-    assert "job 'test': completed/failure, step 'Run tests' completed" in "\n".join(world.lines)
+    assert "job 'test': completed/failure, failed steps: 'Run tests'" in "\n".join(world.lines)
 
 
 def test_ci_run_cancelled_is_failed() -> None:
@@ -599,6 +599,116 @@ def test_ci_run_invalid_gh_repo_is_an_error() -> None:
     world = World(environment={"GH_REPO": "not a repo"})
 
     assert world.run("ci-run", "77") == 1
+
+
+API = f"gh api repos/{REPOSITORY}"
+SHA = "a1b2c3d" + "0" * 33
+RUNS = f"{API}/actions/workflows/ci.yaml/runs?head_sha={SHA}"
+
+
+def runs_json(*ids: int) -> str:
+    return json.dumps({"total_count": len(ids), "workflow_runs": [{"id": run_id} for run_id in ids]})
+
+
+def commit_world(listed: Answer, run: Answer, jobs: Answer | None = None) -> World:
+    answers: dict[str, Answer] = {
+        f"{API}/commits/a1b2c3d": ok(json.dumps({"sha": SHA})),
+        f"{API}/pulls/12": ok(json.dumps({"head": {"sha": SHA}})),
+        RUNS: listed,
+        JOBS: jobs or ok(jobs_json()),
+        RUN: run,
+    }
+    return World(answers=answers, environment=dict(GH, **SCALED))
+
+
+def requested(world: World) -> list[str]:
+    return [" ".join(call) for call in world.runner.calls]
+
+
+def test_ci_run_by_commit_waits_for_a_run_that_appears_late() -> None:
+    world = commit_world(
+        lambda now: ok(runs_json() if now < 30 else runs_json(77)),
+        lambda now: ok(run_json("in_progress", None) if now < 50 else run_json("completed", "success")),
+    )
+
+    code = world.run("ci-run", "--commit", "a1b2c3d")
+
+    assert code == 0
+    assert world.lines[0].startswith("wait-for: waiting for ci-run commit a1b2c3d (poll 10 s")
+    assert world.result_line() == (
+        "wait-for: RESULT=done code=0 waited=50s ci-run commit a1b2c3d run 77: "
+        "attempt 1 completed, conclusion success, https://example/run"
+    )
+
+
+def test_ci_run_by_commit_takes_the_newest_run_of_any_event() -> None:
+    world = commit_world(ok(runs_json(50, 77, 60)), ok(run_json("completed", "success")))
+
+    assert world.run("ci-run", "--commit", "a1b2c3d") == 0
+    assert "commit a1b2c3d run 77:" in world.result_line()
+    assert RUNS in requested(world)
+
+
+def test_ci_run_by_pull_request_waits_for_the_pull_request_run_of_its_head() -> None:
+    world = commit_world(ok(runs_json(77)), ok(run_json("completed", "success")))
+
+    code = world.run("ci-run", "--pr", "12")
+
+    assert code == 0
+    assert f"{API}/pulls/12" in requested(world)
+    assert f"{RUNS}&event=pull_request" in requested(world)
+    assert "ci-run pr 12 (commit a1b2c3d) run 77: " in world.result_line()
+
+
+def test_ci_run_by_pull_request_failure_names_jobs_steps_and_the_link() -> None:
+    steps: list[tuple[str, str, str | None]] = [
+        ("Lint", "completed", "success"),
+        ("Test", "completed", "failure"),
+        ("Audit", "completed", "skipped"),
+    ]
+    jobs = jobs_json(("checks", "completed", "failure", steps), ("images", "completed", "success", []))
+    world = commit_world(ok(runs_json(77)), ok(run_json("completed", "failure")), ok(jobs))
+
+    code = world.run("ci-run", "--pr", "12")
+
+    assert code == 10
+    assert "https://example/run" in world.result_line()
+    assert world.lines[2:] == ["wait-for:   job 'checks': completed/failure, failed steps: 'Test'"]
+
+
+def test_ci_run_that_never_appears_is_stuck_and_says_so() -> None:
+    world = commit_world(ok(runs_json()), ok(run_json("queued", None)))
+
+    code = world.run("ci-run", "--commit", "a1b2c3d")
+
+    assert code == 5
+    assert any(f"no run of ci.yaml for commit {SHA}" in line for line in world.lines)
+
+
+@pytest.mark.parametrize("option", [("--commit", "a1b2c3d"), ("--pr", "12")])
+def test_ci_run_unknown_commit_or_pull_request_is_an_error(option: tuple[str, str]) -> None:
+    world = World(answers={API: CommandResult(1, "", "gh: Not Found (HTTP 404)")}, environment=GH)
+
+    assert world.run("ci-run", *option) == 1
+    assert "gh: Not Found (HTTP 404)" in world.result_line()
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        (),
+        ("77", "--pr", "12"),
+        ("--commit", "a1b2c3d", "--pr", "12"),
+        ("--commit", "main"),
+        ("--pr", "0"),
+        ("--pr", "12", "--attempt", "2"),
+    ],
+)
+def test_ci_run_bad_arguments(arguments: tuple[str, ...]) -> None:
+    world = World(environment=GH)
+
+    assert world.run("ci-run", *arguments) == 1
+    assert "bad arguments" in world.result_line()
 
 
 # --- container ---------------------------------------------------------------------------------------------

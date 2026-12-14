@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { GetCandles } from '../application/GetCandles';
 import { GetMarketSource } from '../application/GetMarketSource';
 import { OutcomesProxy } from '../application/OutcomesProxy';
+import { ReplayProxy } from '../application/ReplayProxy';
 import { RunsProxy } from '../application/RunsProxy';
 import { Logger, UpstreamService } from '../application/ports';
 import { AccessModule } from './AccessModule';
@@ -15,6 +16,7 @@ import {
   LOGGER,
   MARKET_DATA_SERVICE,
   OUTCOMES_PROXY,
+  REPLAY_PROXY,
   RUNS_PROXY,
   STRATEGY_MANAGEMENT_SERVICE,
   STRATEGY_OUTCOMES_SERVICE,
@@ -29,6 +31,12 @@ import {
       provide: GET_MARKET_SOURCE,
       useFactory: (marketData: UpstreamService, logger: Logger): GetMarketSource =>
         new GetMarketSource(marketData, logger),
+      inject: [MARKET_DATA_SERVICE, LOGGER],
+    },
+    {
+      provide: REPLAY_PROXY,
+      useFactory: (marketData: UpstreamService, logger: Logger): ReplayProxy =>
+        new ReplayProxy(marketData, logger),
       inject: [MARKET_DATA_SERVICE, LOGGER],
     },
     {

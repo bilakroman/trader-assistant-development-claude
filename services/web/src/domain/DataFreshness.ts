@@ -22,14 +22,16 @@ export class FreshnessReading {
 /**
  * Freshness of the chart stream (D-048, design-i3.md): delayed when no candle message arrived for
  * more than max(floor, three update intervals). Before the first message the age counts from the
- * moment the stream was started. Once the replay has finished nothing more will come: the reading
- * is fresh and its age stays where it was when the end became known. A replay that is silent is
- * not reported delayed before the source has been read again, because it may just have finished.
+ * moment the stream was started. While the replay is paused or once it has finished nothing is
+ * expected: the reading is fresh and its age stays where it was when this became known. After a
+ * resume the age counts from the moment the resume became known. A replay that is silent is not
+ * reported delayed before the source has been read again, because it may just have finished.
  */
 export class DataFreshness {
   private lastUpdateMs: number;
   private lastSourceCheckMs: number | null = null;
   private replay = false;
+  private paused = false;
   private frozenAgeSeconds: number | null = null;
 
   constructor(
@@ -56,15 +58,19 @@ export class DataFreshness {
     this.lastUpdateMs = this.clock.nowMs();
   }
 
-  /** The source was read: remember whether the replay is over. */
+  /** The source was read: remember whether the replay is paused or over. */
   observeSource(source: SourceState): void {
     this.lastSourceCheckMs = this.clock.nowMs();
     this.replay = source.isReplay();
-    if (!source.isFinished()) {
+    if (source.isPaused() || source.isFinished()) {
+      this.frozenAgeSeconds ??= this.ageSeconds();
+    } else {
+      if (this.paused) {
+        this.restart();
+      }
       this.frozenAgeSeconds = null;
-    } else if (this.frozenAgeSeconds === null) {
-      this.frozenAgeSeconds = this.ageSeconds();
     }
+    this.paused = source.isPaused();
   }
 
   /** True when the stream is silent beyond the threshold in a replay whose state is not known since. */

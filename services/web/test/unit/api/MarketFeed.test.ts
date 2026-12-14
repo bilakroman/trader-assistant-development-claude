@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SourceState } from '../../../src/domain/SourceState';
 import { Timeframe } from '../../../src/domain/Timeframe';
 import { PageHarness, UPDATE_INTERVAL_MS } from '../../support/PageHarness';
 import { Fixtures } from '../../support/fixtures';
@@ -580,6 +581,32 @@ describe('MarketFeed, end of a replay and freshness', () => {
     await harness.settle();
 
     expect(harness.gateway.requestsMatching('GET /api/v1/source')).toHaveLength(2);
+  });
+});
+
+describe('MarketFeed, replay pause', () => {
+  it('does not apply a poll that was sent before the answer of an own request', async () => {
+    const { harness, feed } = start();
+    harness.gateway.source = REPLAY_RUNNING;
+    await harness.connect();
+
+    harness.scheduler.runNext();
+    feed.applySource(SourceState.fromRecord({ ...REPLAY_RUNNING, state: 'paused' }));
+    await harness.settle();
+
+    expect(harness.view.source?.isPaused()).toBe(true);
+  });
+
+  it('picks up a pause made elsewhere with the next poll', async () => {
+    const { harness } = start();
+    harness.gateway.source = REPLAY_RUNNING;
+    await harness.connect();
+
+    harness.gateway.source = { ...REPLAY_RUNNING, state: 'paused' };
+    harness.scheduler.runNext();
+    await harness.settle();
+
+    expect(harness.view.isReplayPaused()).toBe(true);
   });
 });
 

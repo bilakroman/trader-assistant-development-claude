@@ -4,11 +4,13 @@ import { ConnectionState } from '../domain/ConnectionState';
 import { PageView } from '../domain/PageView';
 import { ReconnectBackoff } from '../domain/ReconnectBackoff';
 import { RunState } from '../domain/RunState';
+import { SourceState } from '../domain/SourceState';
 import { Timeframe } from '../domain/Timeframe';
 import { BufferedStream } from './BufferedStream';
 import { CandlesClient } from './CandlesClient';
 import { UnauthorizedError } from './errors';
 import { EventsClient } from './EventsClient';
+import { ReplaySink } from './ReplayControl';
 import { RunSink } from './RunControl';
 import { RunsClient } from './RunsClient';
 import { ScheduledCall, Scheduler } from './Scheduler';
@@ -44,7 +46,7 @@ type LiveMessage = Extract<ServerMessage, { kind: 'run' | 'strategy_event' }>;
  * every subscription is confirmed, replace the state, apply the buffer, then apply live messages.
  * The chart, run and markers sections load, fail and retry independently (D-048).
  */
-export class MarketFeed implements SocketListener, RunSink {
+export class MarketFeed implements SocketListener, RunSink, ReplaySink {
   private readonly candleStream = new BufferedStream<Candle>((candle) => {
     if (this.state.applyLiveCandle(candle) === 'rewound') {
       this.restartAfterRewind();
@@ -178,6 +180,14 @@ export class MarketFeed implements SocketListener, RunSink {
     if (this.state.applyRun(run)) {
       this.followStrategyTimeframe(run);
     }
+    this.publish();
+  }
+
+  /** The answer of an own pause or resume request; a poll sent before it is no longer applied. */
+  applySource(source: SourceState): void {
+    this.sourceGeneration += 1;
+    this.sourceCheckRunning = false;
+    this.state.applySource(source);
     this.publish();
   }
 

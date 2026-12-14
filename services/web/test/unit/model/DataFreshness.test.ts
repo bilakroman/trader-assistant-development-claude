@@ -78,7 +78,7 @@ describe('DataFreshness', () => {
 });
 
 const FLOOR_MS = 5000;
-const replaySource = (state: 'running' | 'finished') =>
+const replaySource = (state: 'running' | 'paused' | 'finished') =>
   SourceState.fromRecord({
     mode: 'replay',
     source: 'histdata',
@@ -149,6 +149,44 @@ describe('DataFreshness, floor and end of replay (design-i3.md)', () => {
     clock.advance(FLOOR_MS + 1);
     freshness.observeSource(replaySource('running'));
 
+    expect(freshness.reading().delayed).toBe(true);
+  });
+
+  it('is never delayed while the replay is paused and keeps the age of that moment', () => {
+    const { clock, freshness } = replay();
+    clock.advance(3000);
+    freshness.observeSource(replaySource('paused'));
+
+    clock.advance(60_000);
+    freshness.observeSource(replaySource('paused'));
+
+    expect(freshness.reading().label).toBe('fresh');
+    expect(freshness.reading().ageSeconds).toBe(3);
+    expect(freshness.needsSourceCheck()).toBe(false);
+  });
+
+  it('counts the age from the resume, not from the last candle before the pause', () => {
+    const { clock, freshness } = replay();
+    freshness.observeSource(replaySource('paused'));
+    clock.advance(60_000);
+
+    freshness.observeSource(replaySource('running'));
+
+    expect(freshness.reading().delayed).toBe(false);
+    expect(freshness.reading().ageSeconds).toBe(0);
+  });
+
+  it('is delayed again when no candle follows a resume and the source still says running', () => {
+    const { clock, freshness } = replay();
+    freshness.observeSource(replaySource('paused'));
+    clock.advance(60_000);
+    freshness.observeSource(replaySource('running'));
+
+    clock.advance(FLOOR_MS + 1);
+    const mustCheck = freshness.needsSourceCheck();
+    freshness.observeSource(replaySource('running'));
+
+    expect(mustCheck).toBe(true);
     expect(freshness.reading().delayed).toBe(true);
   });
 

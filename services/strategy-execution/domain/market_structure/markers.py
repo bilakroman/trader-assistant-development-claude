@@ -40,7 +40,7 @@ class MarkerAction(StrEnum):
 
 @dataclass(frozen=True)
 class MarkerEvent:
-    """One marker event: id, action, timeframe of the markup, minute (`event_time`), text, look of a create."""
+    """One marker event: id, action, timeframe, minute (`event_time`), text; a create has an appearance."""
 
     marker_id: str
     action: MarkerAction
@@ -149,10 +149,7 @@ class MarkerTranslator:
 
     def snapshot(self, state: MarkupState) -> tuple[MarkerEvent, ...]:
         """Return `create` of everything kept, each at the minute of its place, ordered by minute (MS-26)."""
-        events = [
-            self._create_level(level.minute, level.side, level.erase_kind)
-            for level in state.levels
-        ]
+        events = [self._create_level(level.minute, level.side, level.erase_kind) for level in state.levels]
         liquidity = state.liquidity
         if liquidity is not None:
             role = liquidity.trend.value

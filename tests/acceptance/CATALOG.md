@@ -239,7 +239,7 @@ its id, its kind, and how it runs, which step of the iteration gate covers it, o
 | AC-I9-08 | gate | - | tool | gate step: no burst after a resume, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
 | AC-I9-09 | gate | - | tool | gate step: all versions of the last minute are published before the answer to a pause, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
 | AC-I9-10 | gate | - | tool | gate step: the marker fields of MS-43..47 in unit tests and the dev acceptance of `strategy-execution`, T-I9-04 | brief T-I9-04-1; set test: brief T-I9-04-2 |
-| AC-I9-11 | gate | - | tool | gate step: unit test of the versions queued while a lost range is read (TD-19), T-I9-04 | brief T-I9-04-1 |
+| AC-I9-11 | gate | - | tool | gate step: unit test of the versions queued while a lost range is read (TD-19), T-I9-04: `services/strategy-execution/tests/unit/test_market_structure_queued_versions.py` in `make test-strategy-execution` (failed before the fix) | brief T-I9-04-1 |
 | AC-I9-12 | gate | - | tool | gate step: a pause longer than any deadline changes no event and counter of the module, T-I9-04 | brief T-I9-04-1; set test: brief T-I9-04-2 |
 | AC-I9-13 | gate | - | tool | gate step: the two requests through `gateway`, its dev acceptance, T-I9-05 | set test: brief T-I9-05-3 |
 | AC-I9-14 | gate | - | tool | gate step: the pause control on the page, dev acceptance of `web`, T-I9-05 | set test: brief T-I9-05-3 |

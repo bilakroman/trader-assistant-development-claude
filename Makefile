@@ -58,7 +58,7 @@ dir_of_tools := tools
 include tools/stack/test-stack.mk
 include tools/stack/dev-stack.mk
 
-.PHONY: dev-up dev-apply dev-status dev-down dev-leave dev-clean dev-set-password agent-status agent-status-watch ci-wait wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical owner-message agent-log run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
+.PHONY: dev-up dev-apply dev-status dev-down dev-leave dev-clean dev-set-password agent-status agent-status-watch wait-for wait-sweep usage-statusline-install usage-check usage-wait-stop usage-wait-resume load-collector-start load-collector-stop load-collector-status load-wait-critical owner-message agent-log run-times ci-times ci-image-names ci-cache-report ci-cache-clean integration-replay replay-flow-run import-histdata replay-reset integration-run outage-run acceptance-image acceptance-plan acceptance-set acceptance-dev acceptance-system acceptance-all acceptance-selftest acceptance-catalog acceptance-measure secrets secrets-image set-password check-secrets compose-check audit admin-info admin-tools-up admin-tools-down infra-check help up down clean contracts lint test integration acceptance measure boundaries $(addprefix boundaries-,$(SERVICES)) elements-plan outage-strategy-execution $(addprefix lint-,$(DEV_UNITS)) $(addprefix test-,$(DEV_UNITS)) $(addprefix integration-,$(SERVICES))
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -239,14 +239,6 @@ acceptance-catalog: acceptance-image ## Regenerate the Tests column of tests/acc
 agent-status: ## Read-only status of the Claude Code agents: states, background tasks, plans, stuck work (ARGS=--line)
 	@tools/agent-status/agent-status $(ARGS)
 
-# tools/ci-wait/ci-wait.sh waits until the CI run of the pull request's head exists, then watches its checks (D-071).
-# The target carries its own timeout (the watch itself has none), so it is run as is: no outer `timeout`, and no pipe
-# such as `| tail`, which would replace its exit code with the pipe's (D-072). Exit 124: CI_WAIT_TIMEOUT passed.
-CI_WAIT_INTERVAL ?= 5
-CI_WAIT_TIMEOUT ?= 3600
-ci-wait: ## Wait for the CI of pull request PR (default: current branch's), check every CI_WAIT_INTERVAL s (5), give up after CI_WAIT_TIMEOUT s (3600, exit 124); prints the result
-	@CI_WAIT_INTERVAL=$(CI_WAIT_INTERVAL) timeout $(CI_WAIT_TIMEOUT) tools/ci-wait/ci-wait.sh $(PR)
-
 # tools/usage-limit: the five-hour usage limit of the account (D-042). The status line of every Claude Code session
 # writes the limits to a shared file; the lead's commands below only read it and use no model tokens while they wait.
 # Each wait carries its own outer timeout, so a hang ends as a failure (D-071); run the targets as they are: no outer
@@ -313,10 +305,10 @@ ci-times: ## Steps of a CI run as CSV: make ci-times RUN=<run id> [OUT=<dir>] [F
 # Run the targets as they are: no outer `timeout` (WAIT_MAX_S is the tool's own safety time) and no pipe (D-072).
 # make turns a non-zero exit into its own exit 2 ("Error N"): the result line is the authoritative result.
 WAIT_FOR := tools/wait/wait-for
-wait-for: ## One wait, one result: WAIT="pid N|file P|ci-run ID|container NAME|probe -- CMD" [RESULT_FILE=]; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout
+wait-for: ## One wait, one result: WAIT="pid N|file P|ci-run ID|ci-run --pr N|ci-run --commit SHA|container NAME|probe -- CMD" [RESULT_FILE=]; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout
 	@$(if $(WAIT),,$(error WAIT="<subcommand> <arguments>" is required; see tools/wait/README.md))$(WAIT_FOR) $(if $(RESULT_FILE),--result-file $(RESULT_FILE)) $(WAIT)
 
-wait-sweep: ## Processes whose working directory is under DIR (never this tool or its ancestors); exit 6 when some; KILL=1 ends them by pid
+wait-sweep: ## Processes whose working directory is under DIR (never this tool, its ancestors or the readers of its output); exit 6 when some; KILL=1 ends them by pid
 	@$(if $(DIR),,$(error DIR=<directory> is required))$(WAIT_FOR) sweep $(DIR) $(if $(KILL),--kill)
 
 AGENT_STATUS_INTERVAL ?= 30

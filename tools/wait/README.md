@@ -21,23 +21,44 @@ make wait-sweep DIR=<directory> [KILL=1]
 | --- | --- | --- |
 | `pid <N> [--log FILE]` | the process ends (a zombie has ended too) | `done` (exit 0). The exit code of a process that is not the tool's child cannot be known |
 | `file <path> [--log FILE]` | the file exists | `done` |
-| `ci-run <run-id> [--attempt N]` | the run (or that attempt) has status `completed` | `done` only for conclusion `success`; any other conclusion `failed` (10) with the unsuccessful jobs |
+| `ci-run <run-id> [--attempt N]` \| `ci-run --commit <sha>` \| `ci-run --pr <number>` | the run exists and has status `completed` | `done` only for conclusion `success`; any other conclusion `failed` (10) with the unsuccessful jobs |
 | `container <name>` | the container is `exited` or `dead` | `done` for exit code 0, `failed` (10) otherwise; the container's exit code is in the result line |
 | `probe [--progress-from-output] [--log FILE] -- <argv...>` | the command exits 0 | exit 0 true (`done`), exit 10 "not yet", **any other exit code ends the wait with `error`** |
 | `sweep <directory> [--kill]` | at once | `done` (0) when no process is left, `leftovers` (6) with the list; `--kill` ends them and exits 0 |
 
 Checks before waiting: the first look is made before the loop. A `pid` that does not exist, a `probe` whose first exit
-code is not 0 or 10, a `ci-run` that `gh` cannot read (also a run id that does not exist) and a `container` that
-`docker inspect` does not know end the wait at once with `error`.
+code is not 0 or 10, a `ci-run` that `gh` cannot read (also a run id, commit or pull request that does not exist)
+and a `container` that `docker inspect` does not know end the wait at once with `error`.
 
-`ci-run` reads `gh api repos/<repo>/actions/runs/<id>` (with `--attempt N`: `.../attempts/<N>`) and its `/jobs`.
+`ci-run` takes the run in one of three ways:
+
+| Form | The run waited for | Use it |
+| --- | --- | --- |
+| `ci-run <run-id>` | that run; with `--attempt N` that attempt | a run whose id is known (a re-run, a dispatched run) |
+| `ci-run --commit <sha>` | the newest run of the CI workflow (`ci.yaml`) for the commit, of any event; `<sha>` is 7 to 40 hex digits | after a merge or a push to a base branch (`--commit <merge sha>`), and right after any push |
+| `ci-run --pr <number>` | the newest `pull_request` run of the head commit of the pull request | the checks of a pull request |
+
+After a merge use `--commit <merge sha>`: `--pr` still means the head commit of the pull request, not the merge.
+Right after a push GitHub may still report the previous head of a pull request: use
+`--commit $(git rev-parse HEAD)` then. A pull request from a base branch also has a push run of its head commit,
+which runs no check: `--pr` never takes it.
+
+A run that does not exist yet (the first seconds after a push or a merge) is waited for. No run at all (a commit
+that is not built, for example `[skip ci]`) ends the wait as `stuck` after `WAIT_STUCK_MIN_S`, at the latest after
+`WAIT_MAX_S`. A failed run is reported with its link in the result line and one line per unsuccessful job with the
+names of its failed steps.
+
+It reads `gh api repos/<repo>/actions/runs/<id>` (with `--attempt N`: `.../attempts/<N>`) and its `/jobs`.
 The repository comes from `GH_REPO`, else from the `origin` remote. The fields `status`, `conclusion`, `run_attempt`,
 `html_url`, `jobs[].name|status|conclusion|steps` and `steps[].name|status|conclusion` must be present; a missing
 field or an answer that is not JSON is an `error`, never "not yet" (finding 8 of `reports/i5-findings.md`: a wait on
 a field that does not exist waited 57 minutes for a finished run).
 
 `sweep` finds processes by their working directory (`/proc/<pid>/cwd` under `<directory>`), never by command-line
-text, and never lists the tool itself or its ancestors (the shell, `make`, the agent that started it). `--kill` sends
+text, and never lists the tool itself or its ancestors (the shell, `make`, the agent that started it). It also leaves
+out the pipeline that reads its output (`make wait-sweep DIR=. | tail -3`): the processes that hold the read end of
+the pipe of its standard output or error (`/proc/<pid>/fd`), those that read the output of these, and so on, each
+with its ancestors and descendants. `--kill` sends
 SIGTERM by pid, SIGKILL after 5 s to those left, and ends with `error` if one survives.
 
 ## The result line and the exit codes
@@ -105,7 +126,8 @@ Every value must be a positive number; anything else is an `error`. Tests and ma
   stuck in a socket read) looks idle; give `--log` for such a process, or wait for the event itself (`ci-run`).
 - `file` without `--log` has no progress source: it ends as `stuck` after `WAIT_STUCK_MIN_S`.
 - `ci-run` follows the latest attempt when `--attempt` is not given; a re-run started after the run completed is not
-  waited for. Jobs beyond the first 100 of a run are not read.
+  waited for. Jobs beyond the first 100 of a run are not read. With `--commit` and `--pr` the run is chosen when it
+  first appears; a run created later for the same commit is not followed.
 - `container` reads cgroup v2 only; on cgroup v1 it falls back to the process tree.
 - A probe runs at most 120 s; a probe that hangs longer is an `error`.
 - `sweep` finds only processes whose working directory it can read (the user's own processes).
@@ -113,4 +135,5 @@ Every value must be a positive number; anything else is an `error`. Tests and ma
 ## Tests
 
 `make lint-tools` and `make test-tools` (in the `dev-tools` image). The tests inject the clock, the process table, the
-command runner, the files and the cgroup reader; no process is started.
+command runner (a fake GitHub), the files and the cgroup reader. Only the tests of the host adapters and of `sweep`
+in a real pipeline start processes.

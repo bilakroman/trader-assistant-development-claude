@@ -328,7 +328,7 @@ GOVULNCHECK_IMAGE := trader-assistant-govulncheck:local
 PIP_AUDIT_LOCK_FILES := services/strategy-execution/requirements.txt tools/secrets/requirements.txt \
   tools/contracts/requirements.txt tools/pip-audit/requirements.txt
 NODE_IMAGE := node:22.23.5-bookworm-slim
-GO_IMAGE := golang:1.26.11-bookworm
+GO_IMAGE := golang:1.26.12-bookworm
 COMPOSER_IMAGE := composer:2.8.12
 AUDIT_USER := --user $(shell id -u):$(shell id -g) -e HOME=/tmp --cpus $(DEV_CPUS)
 # Passwords are typed into the container's standard input only; with a terminal they are hidden.

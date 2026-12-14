@@ -21,7 +21,7 @@ func newReplayIngestor(t *testing.T, feed *fakeProvider, store *fakeStore) (*Can
 	store.events, fixture.publisher.events = &fixture.events, &fixture.events
 	served, counters := testServed(t, "M5", "M15", "H1"), NewSequenceCounters()
 	fixture.status = newStatus(t, "replay")
-	ingestor, err := NewCandleIngestor(feed, fixedStartup{next: testStart}, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, testLogger())
+	ingestor, err := NewCandleIngestor(feed, fixedStartup{next: testStart}, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, NewReplayControl(fixture.status, testLogger()), testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

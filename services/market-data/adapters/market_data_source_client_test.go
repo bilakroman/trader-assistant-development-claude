@@ -40,6 +40,14 @@ func TestRule7ARunningReplayOfTheInstrumentIsReported(t *testing.T) {
 	}
 }
 
+func TestRule7APausedReplayOfTheInstrumentIsReportedAsRunning(t *testing.T) {
+	body := `{"mode":"replay","source":"histdata","instrument":"EURUSD","state":"paused"}`
+
+	if !runningFor(t, body, 200, "EURUSD") {
+		t.Error("a paused replay must refuse the import")
+	}
+}
+
 func TestRule7AFinishedReplayAGeneratorAndOtherAnswersAreNotRunningReplays(t *testing.T) {
 	cases := map[string]struct {
 		body   string

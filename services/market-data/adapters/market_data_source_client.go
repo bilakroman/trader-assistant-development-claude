@@ -12,7 +12,7 @@ import (
 
 const sourceRequestTimeout = 3 * time.Second
 
-// MarketDataSourceClient asks the running market-data service whether its replay is running (rule 7 of the import).
+// MarketDataSourceClient asks the running market-data service whether its replay is active (rule 7 of the import).
 type MarketDataSourceClient struct {
 	baseURL string
 	client  *http.Client
@@ -23,8 +23,9 @@ func NewMarketDataSourceClient(baseURL string) *MarketDataSourceClient {
 	return &MarketDataSourceClient{baseURL: strings.TrimRight(baseURL, "/"), client: &http.Client{Timeout: sourceRequestTimeout}}
 }
 
-// Running tells whether GET /api/v1/source answers a replay of the instrument in the state running. A market-data
-// that does not answer is not running.
+// Running tells whether GET /api/v1/source answers a replay of the instrument in the state running or paused: a
+// paused replay goes on from its cursor, so its data must not change either. A market-data that does not answer is
+// not running.
 func (c *MarketDataSourceClient) Running(ctx context.Context, instrument domain.Instrument) (bool, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/v1/source", nil)
 	if err != nil {
@@ -46,5 +47,6 @@ func (c *MarketDataSourceClient) Running(ctx context.Context, instrument domain.
 	if err := json.NewDecoder(response.Body).Decode(&source); err != nil {
 		return false, nil //nolint:nilerr // an answer that is not a source state is not a running replay
 	}
-	return source.Mode == "replay" && source.Instrument == instrument.String() && source.State == "running", nil
+	return source.Mode == "replay" && source.Instrument == instrument.String() &&
+		(source.State == "running" || source.State == "paused"), nil
 }

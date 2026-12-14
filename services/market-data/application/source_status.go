@@ -9,6 +9,7 @@ import (
 
 const (
 	stateRunning  = "running"
+	statePaused   = "paused"
 	stateFinished = "finished"
 )
 
@@ -24,11 +25,12 @@ type SourceSnapshot struct {
 }
 
 // SourceStatus is the state of the market data source, answered from memory (rule 8 of the replay): the mode, the
-// replay cursor and the bounds of the imported data. Only a replay has a cursor and can finish.
+// replay cursor and the bounds of the imported data. Only a replay has a cursor, can be paused and can finish.
 type SourceStatus struct {
 	mutex      sync.RWMutex
 	mode       domain.MarketMode
 	instrument domain.Instrument
+	paused     bool
 	finished   bool
 	cursor     time.Time
 	first      time.Time
@@ -54,6 +56,27 @@ func (s *SourceStatus) Advance(cursor time.Time) {
 	s.cursor = cursor.UTC()
 }
 
+// Pause records that nothing more is published until a resume.
+func (s *SourceStatus) Pause() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.paused = true
+}
+
+// Resume records that the publication goes on.
+func (s *SourceStatus) Resume() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.paused = false
+}
+
+// Finished tells whether a replay published its last candle.
+func (s *SourceStatus) Finished() bool {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	return s.finished
+}
+
 // Finish records that a replay published its last candle and closed the pending aggregates.
 func (s *SourceStatus) Finish() {
 	s.mutex.Lock()
@@ -66,6 +89,7 @@ func (s *SourceStatus) Rewind() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.finished = false
+	s.paused = false
 	s.cursor = time.Time{}
 }
 
@@ -82,8 +106,11 @@ func (s *SourceStatus) Snapshot() SourceSnapshot {
 	if !s.mode.IsReplay() {
 		return snapshot
 	}
-	if s.finished {
+	switch {
+	case s.finished:
 		snapshot.State = stateFinished
+	case s.paused:
+		snapshot.State = statePaused
 	}
 	snapshot.CursorTime = formatOptionalTime(s.cursor)
 	snapshot.DataFirstTime = formatOptionalTime(s.first)

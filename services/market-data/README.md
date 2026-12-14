@@ -7,7 +7,7 @@ smoke test (`integration/`, franz-go).
 
 ## Toolchain convention
 
-- `go.mod` / `go.sum`: the lock. Go 1.26 (`golang:1.26.11-bookworm`), franz-go.
+- `go.mod` / `go.sum`: the lock. Go 1.26 (`golang:1.26.12-bookworm`), franz-go.
 - `Dockerfile`, target `dev`: toolchain image (Go, golangci-lint v2.15.0, pre-downloaded modules); the Makefile
   builds it with this directory as context and mounts the directory at `/work`.
 - `make lint-market-data` runs `dev/lint.sh`: `gofmt`, `go vet`, `golangci-lint` (`.golangci.yml`).
@@ -53,3 +53,10 @@ an M1 version are published as `M3`, `M5`, `M15`, `H1` whatever the order of `MA
 `M1,M3,M5,M15,H1`). The service exits at start when the variable lists a value outside the contract enum or lacks `M1`
 (NC-I4-01). `AggregateBackfill` builds the M3 candles of a database of iteration 3 from its stored M1 candles; the
 timeframe column is plain `text`, so no migration is needed.
+
+## Iteration 9 (T-I9-03)
+
+The replay can be paused (`POST /api/v1/source/pause`, `/resume`; `streams.md`, candles rule 10). `application.ReplayControl`
+owns the pause: the ingestion does every store and publish through a `FeedRun`, a pause ends the run and answers once the
+work in hand is done, and a resume opens a new run that reads the feed again from the candle after the last published one,
+so the pace counts from the resume. The pause is kept in memory only. The import refuses a paused replay as a running one.

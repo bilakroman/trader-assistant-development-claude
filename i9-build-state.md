@@ -8,9 +8,9 @@ Plan: `plans/lead-i9.md`. Briefs: `plans/briefs/T-I9-*.md`, `_common-i9.md`. Log
 `reports/i9-findings.md`; push log `reports/i9-pushes.md`.
 
 ## Status
-T-I9-00 done. No worker started. Load collector runs (tag `i9`); the monitors belong to the planning session.
+T-I9-00 done. Wave 1 running (background agents of the lead session): T-I9-01-1, T-I9-03-1, T-I9-04-1. Monitors
+`load-wait-critical` and `usage-wait-stop` started by this session; load collector runs (tag `i9`).
 
 ## Next step
-1. Start `make load-wait-critical` and `make usage-wait-stop` in the background; `make load-collector-status`;
-   `make usage-check`.
-2. Plan, step 2: start T-I9-01-1, T-I9-03-1, T-I9-04-1 (Sonnet, each told to read its brief).
+On each worker report: `make wait-sweep DIR=../ta-worktrees/<brief>`, check the report, commit its decision log.
+Then plan step 3: verifier 01-V, PR and merge of 01.

@@ -11,6 +11,17 @@ marker created before it in the same run (streams.md, events rule 6).
 AC-I8-13 (TD-17, docs/acceptance-i8.md): the same strategy, with one M5 version held back until its deadline
 has passed and published afterwards; `/metrics` and the `version incident` log lines of the run agree by
 kind and timeframe.
+
+AC-I9-10 (market-structure.md MS-43, MS-44): every `create` has the symbol, position, colour and group of its
+row and no `marker_text`; an `update` or a `hide` carries none of them. The row is taken from the description
+of the marker (MS-47: unchanged) and, for a liquidity, from the trend at the end of its `marker_id`. The
+events are validated against the current event schema (contract set 1.6.0) by `RunEventStream`, as everywhere
+here.
+
+AC-I9-12: the candles stop for longer than any deadline of the run and go on. The set has no market-data: the
+pause is the silence of the test's publisher. Both this run and the run without a pause publish one M1 minute
+with its aggregates at a steady pace, so that the deadlines (a fraction of the interval, MS-33) are far longer
+than the spread inside one minute.
 """
 
 from __future__ import annotations
@@ -80,6 +91,43 @@ INCIDENT_METRICS = {
     "late": "market_structure_late_versions_total",
     "recovered": "market_structure_recoveries_total",
 }
+LOOK_FIELDS = ("marker_symbol", "marker_position", "marker_color", "marker_group", "marker_text")
+# The table of MS-43, by (row, side); a field that is absent here is not sent.
+LEVEL_LOOK = {"marker_color": "#1E88E5", "marker_group": "levels.regular"}
+LIQUIDITY_LOOK = {"marker_color": "#FB8C00", "marker_group": "levels.liquidity"}
+HIGH_SHAPE = {"marker_symbol": "\u25bd", "marker_position": "above"}
+LOW_SHAPE = {"marker_symbol": "\u25b3", "marker_position": "below"}
+MARKER_ROWS = {
+    ("level", "high"): {**HIGH_SHAPE, **LEVEL_LOOK},
+    ("level", "low"): {**LOW_SHAPE, **LEVEL_LOOK},
+    ("liquidity", "high"): {**HIGH_SHAPE, **LIQUIDITY_LOOK},
+    ("liquidity", "low"): {**LOW_SHAPE, **LIQUIDITY_LOOK},
+    ("trend", ""): {"marker_symbol": "\u25cf", "marker_color": "#FDD835", "marker_group": "trends"},
+}
+# The descriptions of the markers (MS-47): the kind of a `create` by its text.
+MARKER_TEXTS = {
+    "level": re.compile(r"^(?:H1|M5|M3) (high|low)(?: touched| crossed)?$"),
+    "ext": re.compile(r"^(?:H1|M5|M3) ext liq$"),
+    "int": re.compile(r"^(?:H1|M5|M3) int liq$"),
+    "cand": re.compile(r"^(?:H1|M5|M3) candidate$"),
+    "trend": re.compile(r"^(?:H1|M5|M3) trend (?:up|down)$"),
+    "break": re.compile(r"^trend break (?:H1|M5|M3)$"),
+}
+# MS-44: the side of a liquidity marker by the trend at which it was placed.
+LIQUIDITY_SIDES = {
+    ("ext", "down"): "low",
+    ("int", "down"): "high",
+    ("cand", "down"): "high",
+    ("ext", "up"): "high",
+    ("int", "up"): "low",
+    ("cand", "up"): "low",
+}
+# AC-I9-12: an hour of M1 minutes, one every MINUTE_PACE_S; the deadline is then about 0.33 s and the pause in
+# the middle is thirty times as long.
+PAUSE_END_AFTER = datetime.fromisoformat("2025-03-10T19:00:00+00:00")
+MINUTE_PACE_S = 0.5
+PAUSE_AFTER_MINUTES = 30
+PAUSE_S = 10.0
 
 
 class MarkerEventChecks:
@@ -343,3 +391,148 @@ def test_AC_I8_13_version_incidents_are_counted_in_metrics_and_log(
     assert log.levels() == {"info"}, f"levels of the incident lines: {log.levels()}"
     grown = Counter({key: after[key] - before[key] for key in after if after[key] != before[key]})
     assert grown == log.counts(), f"/metrics grew by {dict(grown)}, the log has {dict(log.counts())}"
+
+
+class MarkerLookChecks:
+    """The presentation fields of the events of one run (MS-43 .. MS-45)."""
+
+    def __init__(self, events: list[JsonObject]) -> None:
+        """Check `events`."""
+        self._events = events
+        self.kinds: set[str] = set()
+        self.rows: set[tuple[str, str]] = set()
+
+    def assert_all(self) -> None:
+        """A `create` has exactly the fields of its row; an `update` and a `hide` have none."""
+        for event in self._events:
+            details = event["details"]
+            sent = {name: details[name] for name in LOOK_FIELDS if name in details}
+            if details["marker_action"] != "create":
+                assert not sent, f"{details['marker_action']} carries {sent}: {event}"
+                continue
+            kind, row = self._row_of(event)
+            assert sent == MARKER_ROWS[row], f"the {kind} of the row {row} carries {sent}: {event}"
+            self.kinds.add(kind)
+            self.rows.add(row)
+
+    @staticmethod
+    def _row_of(event: JsonObject) -> tuple[str, tuple[str, str]]:
+        text = str(event["content"]["text"])
+        kinds = [kind for kind, pattern in MARKER_TEXTS.items() if pattern.match(text)]
+        assert len(kinds) == 1, f"the description names no marker of MS-43: {event}"
+        kind = kinds[0]
+        if kind == "level":
+            return kind, (kind, MARKER_TEXTS[kind].sub(r"\1", text))
+        if kind in ("trend", "break"):
+            return kind, ("trend", "")
+        trend = str(event["details"]["marker_id"]).rsplit(":", 1)[-1]
+        assert (kind, trend) in LIQUIDITY_SIDES, f"marker_id does not end with the trend: {event}"
+        return kind, ("liquidity", LIQUIDITY_SIDES[(kind, trend)])
+
+
+@pytest.mark.kind("behaviour")
+def test_AC_I9_10_every_created_marker_has_the_fields_of_its_row(
+    management: ManagementPlayer, market: MarketPlayer, events: RunEventStream
+) -> None:
+    """Over a warm-up and four live hours every row of the table is created at both sides with its symbol,
+    position, colour and group, without `marker_text`; no `update` and no `hide` changes the look."""
+    feed = market.feed
+    start = feed.boundary_after(START_AFTER)
+    end = feed.boundary_after(END_AFTER)
+    market.replay_from(start)
+    run = StructureRun(management, STRATEGY_ID, INSTRUMENT)
+    run.start_running(RUNNING_WITHIN_S)
+    try:
+        warm_up = events.settled(run.run_id, 1, EVENTS_TIMEOUT_S)
+        assert warm_up, "the warm-up showed no marker"
+        market.advance_to(end)
+        published = events.settled(run.run_id, len(warm_up) + 1, EVENTS_TIMEOUT_S)
+    finally:
+        run.stop(STOPPED_WITHIN_S)
+    checks = MarkerLookChecks(published)
+    checks.assert_all()
+    assert checks.kinds == set(MARKER_TEXTS), f"kinds of markers created: {sorted(checks.kinds)}"
+    assert checks.rows == set(MARKER_ROWS), f"rows of the table created: {sorted(checks.rows)}"
+    actions = {str(event["details"]["marker_action"]) for event in published}
+    assert actions == MARKER_ACTIONS, f"actions seen: {sorted(actions)}"
+
+
+class PacedReplay:
+    """A run of `market-structure` fed one M1 minute with its aggregates at a time, at a steady pace."""
+
+    def __init__(
+        self,
+        management: ManagementPlayer,
+        market: MarketPlayer,
+        stub: StubClient,
+        events: RunEventStream,
+    ) -> None:
+        """Play through `market`; `stub` is the market-data stub that records the history requests."""
+        self._management = management
+        self._market = market
+        self._stub = stub
+        self._events = events
+
+    def play(self, pause_s: float) -> list[JsonObject]:
+        """Play the window with a silence of `pause_s` in the middle; return the events without their ids.
+
+        Fails when the history is asked after the warm-up, when the run does not stay `running`, or when a
+        counter of missed, late or recovered versions grows.
+        """
+        feed = self._market.feed
+        start = feed.boundary_after(START_AFTER)
+        end = feed.boundary_after(PAUSE_END_AFTER)
+        minutes = [
+            index
+            for index, message in enumerate(feed.messages)
+            if start < index <= end and message.candle.timeframe == M1
+        ]
+        self._market.replay_from(start)
+        metrics = IncidentMetrics()
+        before = metrics.read()
+        run = StructureRun(self._management, STRATEGY_ID, INSTRUMENT)
+        run.start_running(RUNNING_WITHIN_S)
+        try:
+            warm_up = self._events.settled(run.run_id, 1, EVENTS_TIMEOUT_S)
+            assert warm_up, "the warm-up showed no marker"
+            requests = self._stub.request_count()
+            before_pause = 0
+            for number, boundary in enumerate(minutes, start=1):
+                self._market.advance_to(boundary)
+                time.sleep(MINUTE_PACE_S)
+                if number == PAUSE_AFTER_MINUTES:
+                    before_pause = len(self._events.of(run.run_id))
+                    time.sleep(pause_s)
+            published = self._events.settled(run.run_id, len(warm_up) + 1, EVENTS_TIMEOUT_S)
+            assert self._stub.request_count() == requests, (
+                f"the history was asked: {self._stub.requests(requests)}"
+            )
+            states = [status.state for status in self._management.of_run(run.run_id)]
+            assert states == ["running"], f"states of the run: {states}"
+        finally:
+            run.stop(STOPPED_WITHIN_S)
+        assert len(warm_up) < before_pause < len(published), "no marker before or after the pause"
+        after = metrics.read()
+        assert after == before, f"version incidents grew from {before} to {after}"
+        MarkerLookChecks(published).assert_all()
+        return [
+            {name: value for name, value in event.items() if name not in ("event_id", "run_id")}
+            for event in published
+        ]
+
+
+@pytest.mark.kind("behaviour")
+def test_AC_I9_12_a_pause_longer_than_any_deadline_changes_nothing(
+    management: ManagementPlayer,
+    market: MarketPlayer,
+    stubs: dict[str, StubClient],
+    events: RunEventStream,
+) -> None:
+    """The same candles with and without a silence in the middle give the same events; no version is missed,
+    late or recovered, the history is not asked and the run stays `running`."""
+    replay = PacedReplay(management, market, stubs["market-data"], events)
+
+    steady = replay.play(0.0)
+    paused = replay.play(PAUSE_S)
+
+    assert paused == steady, f"{len(steady)} events without the pause, {len(paused)} with it"

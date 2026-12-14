@@ -9,3 +9,4 @@
 2026-12-14T12:12:39Z lead: wave 1 started (T-I9-01-1, T-I9-03-1, T-I9-04-1, Sonnet); usage 20 %, disk 12 GB.
 2026-12-14T12:22:08Z lead: PR 104 (T-I9-01) merged after green CI and 01-V PASS; TD-19 unreachable in service: fix kept, finding 3.
 2026-12-14T12:39:37Z lead: PR 105 (T-I9-02) merged after green CI and 02-V PASS; T-I9-02 accepted: CI waits by wait-for ci-run only from now.
+2026-12-14T12:57:42Z lead: 05-2: AC-I9-17(b) input H4 bypasses only details.timeframe validation (option A); web MarkerVisibility fix goes to the 05-1 worker when a slot is free.

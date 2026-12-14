@@ -1,0 +1,1 @@
+2026-12-14T12:57:29Z T-I9-05-2: AC-I9-17(b): contract enum forbids an unknown details.timeframe; asked lead, default option A (stubs tolerate it only for that control call), reason: consumer tolerance can only be tested with an out-of-contract value

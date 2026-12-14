@@ -1,0 +1,7 @@
+# Decision log, lead, iteration 9 (times UTC)
+2026-12-14T11:57:53Z lead: owner approved log directories reports/i9/<brief>/ and reports/i9/incidents.md.
+2026-12-14T11:57:53Z lead: load collector and monitors were not running at session start; started (tag i9); not an incident (start succeeded).
+2026-12-14T12:02:14Z lead: paused replay refuses the import like running (brief 03-1), else import over a paused replay.
+2026-12-14T12:02:14Z lead: no code change expected in strategy-execution for the pause; a test decides (brief 04-1).
+2026-12-14T12:02:14Z lead: wait-for --pr means the PR head run; after a merge --commit.
+2026-12-14T12:02:14Z lead: T-I9-00 done; development starts in a new session (memory rule).

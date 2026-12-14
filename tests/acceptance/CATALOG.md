@@ -234,7 +234,7 @@ its id, its kind, and how it runs, which step of the iteration gate covers it, o
 | AC-I9-03 | gate | - | tool | gate step: `make wait-sweep` in a pipeline reports no reader of its own output, a real leftover is still found and ended (TD-22), T-I9-02 | brief T-I9-02-1 |
 | AC-I9-04 | gate | - | tool | gate step: `wait-for ci-run` by commit and by pull request: tools tests with a fake GitHub and one real run of each (TD-23), T-I9-02 | brief T-I9-02-1; the real runs: the lead |
 | AC-I9-05 | gate | - | tool | gate step: `git grep -n ci-wait` outside `docs/`, `tasks/`, `reports/`, `plans/` finds nothing, T-I9-02 | brief T-I9-02-1 |
-| AC-I9-06 | gate | - | tool | gate step: `make audit` with go1.26.12 (TD-20), T-I9-03 | brief T-I9-03-1 |
+| AC-I9-06 | gate | - | tool | gate step: `make audit` passes its Go scan with go1.26.12 (`services/market-data/Dockerfile` and `GO_IMAGE` of `Makefile`, `go.mod` requirements unchanged) without GO-2026-7049, -7051, -7052 (TD-20), T-I9-03 | brief T-I9-03-1 |
 | AC-I9-07 | gate | - | tool | gate step: pause and resume in the dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
 | AC-I9-08 | gate | - | tool | gate step: no burst after a resume, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
 | AC-I9-09 | gate | - | tool | gate step: all versions of the last minute are published before the answer to a pause, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |

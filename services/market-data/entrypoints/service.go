@@ -69,7 +69,8 @@ func NewService(config Config, logger *slog.Logger) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	ingestor, err := application.NewCandleIngestor(feed, startup, store, publisher, counters, metrics, served, status, logger)
+	control := application.NewReplayControl(status, logger)
+	ingestor, err := application.NewCandleIngestor(feed, startup, store, publisher, counters, metrics, served, status, control, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +78,7 @@ func NewService(config Config, logger *slog.Logger) (*Service, error) {
 	handler := NewRouter(
 		NewCandlesHandler(application.NewCandleHistory(store, served), problems),
 		NewSourceHandler(status),
+		NewReplayControlHandler(control, problems),
 		NewImportedCandlesHandler(application.NewImportedCandleHistory(imported, config.Mode), problems),
 		NewHealthHandler(application.NewReadiness(ingestor, store, publisher)),
 		metrics.Handler(),

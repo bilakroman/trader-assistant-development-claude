@@ -67,7 +67,7 @@ func newObservedRouter(t *testing.T, loaded bool, pingErr error) (http.Handler, 
 	metricsBody := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("up 1\n")) })
 	source, imported := newReplayHandlers(t, "generator", problems, nil)
 	router := NewRouter(
-		NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, imported,
+		NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, nil, imported,
 		NewHealthHandler(application.NewReadiness(state(loaded), ping{nil}, ping{pingErr})),
 		metricsBody, problems, NewCorrelationMiddleware(fixedIDs{}, logger), NewRequestMetricsMiddleware(observer))
 	return router, logs, observer
@@ -267,7 +267,7 @@ func TestCandlesServeAStoredM3Stream(t *testing.T) {
 	served, _ := domain.NewServedStreams(instrument, []domain.Timeframe{m3})
 	problems := NewProblemWriter()
 	source, imported := newReplayHandlers(t, "generator", problems, nil)
-	router := NewRouter(NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, imported,
+	router := NewRouter(NewCandlesHandler(application.NewCandleHistory(store, served), problems), source, nil, imported,
 		NewHealthHandler(application.NewReadiness(state(true), ping{nil}, ping{nil})), http.NotFoundHandler(), problems,
 		NewCorrelationMiddleware(fixedIDs{}, slog.New(slog.NewTextHandler(io.Discard, nil))), NewRequestMetricsMiddleware(&recordingObserver{}))
 

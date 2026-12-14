@@ -77,7 +77,9 @@ func newReplayRouter(t *testing.T, modeCode string, candles []domain.Candle) (ht
 	problems := NewProblemWriter()
 	source, imported, status := newReplayHandlersWithStatus(t, modeCode, problems, candles)
 	metrics := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
-	router := NewRouter(nil, source, imported, nil, metrics, problems, NewCorrelationMiddleware(fixedIDs{}, slog.New(slog.NewTextHandler(io.Discard, nil))), NewRequestMetricsMiddleware(&recordingObserver{}))
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	replay := NewReplayControlHandler(application.NewReplayControl(status, quiet), problems)
+	router := NewRouter(nil, source, replay, imported, nil, metrics, problems, NewCorrelationMiddleware(fixedIDs{}, quiet), NewRequestMetricsMiddleware(&recordingObserver{}))
 	return router, status
 }
 
@@ -190,5 +192,56 @@ func TestImportedCandlesServeM3AggregatedFromTheImportedM1Candles(t *testing.T) 
 		if items[position]["open_time"] != want || items[position]["timeframe"] != "M3" || items[position]["is_closed"] != true {
 			t.Errorf("item %d: %v", position, items[position])
 		}
+	}
+}
+
+func post(router http.Handler, target string) *httptest.ResponseRecorder {
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, target, nil))
+	return recorder
+}
+
+func TestPauseAndResumeAnswerTheSourceStateAndAreIdempotent(t *testing.T) {
+	router, status := newReplayRouter(t, "replay", nil)
+	status.Advance(testStart().Add(5 * time.Minute))
+
+	for _, step := range []struct{ target, state string }{
+		{"/api/v1/source/pause", "paused"},
+		{"/api/v1/source/pause", "paused"},
+		{"/api/v1/source/resume", "running"},
+		{"/api/v1/source/resume", "running"},
+	} {
+		response := post(router, step.target)
+		body := decodeObject(t, response)
+		if response.Code != 200 || body["state"] != step.state || body["cursor_time"] != "2026-01-05T00:05:00Z" ||
+			response.Header().Get("Content-Type") != "application/json" {
+			t.Errorf("%s: %d %v", step.target, response.Code, body)
+		}
+	}
+}
+
+func TestPauseAndResumeOfAGeneratorOrAFinishedReplayAreAConflict(t *testing.T) {
+	generator, _ := newReplayRouter(t, "generator", nil)
+	finished, status := newReplayRouter(t, "replay", nil)
+	status.Finish()
+
+	for name, router := range map[string]http.Handler{"generator": generator, "finished": finished} {
+		for _, target := range []string{"/api/v1/source/pause", "/api/v1/source/resume"} {
+			response := post(router, target)
+			body := decodeObject(t, response)
+			if response.Code != 409 || body["code"] != "CONFLICT" || body["correlation_id"] != fixedID || body["retryable"] != false {
+				t.Errorf("%s %s: %d %v", name, target, response.Code, body)
+			}
+		}
+	}
+}
+
+func TestPauseWithGetIsNotFound(t *testing.T) {
+	router, _ := newReplayRouter(t, "replay", nil)
+
+	response := get(router, "/api/v1/source/pause", nil)
+
+	if response.Code != 404 {
+		t.Errorf("%d", response.Code)
 	}
 }

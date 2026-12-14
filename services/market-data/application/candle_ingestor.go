@@ -38,6 +38,7 @@ type CandleIngestor struct {
 	metrics     IngestMetrics
 	served      domain.ServedStreams
 	status      *SourceStatus
+	control     *ReplayControl
 	logger      *slog.Logger
 	next        time.Time
 	prepared    atomic.Bool
@@ -45,14 +46,15 @@ type CandleIngestor struct {
 
 // NewCandleIngestor wires the ingestor; counters are shared with the startup.
 func NewCandleIngestor(feed CandleFeed, startup FeedStartup, store CandleStore, publisher CandlePublisher,
-	counters *SequenceCounters, metrics IngestMetrics, served domain.ServedStreams, status *SourceStatus, logger *slog.Logger) (*CandleIngestor, error) {
+	counters *SequenceCounters, metrics IngestMetrics, served domain.ServedStreams, status *SourceStatus, control *ReplayControl, logger *slog.Logger) (*CandleIngestor, error) {
 	aggregation, err := NewCandleAggregation(served.Aggregated())
 	if err != nil {
 		return nil, err
 	}
 	return &CandleIngestor{
 		feed: feed, startup: startup, store: store, publisher: publisher, aggregation: aggregation,
-		counters: counters, metrics: metrics, served: served, status: status, logger: logger,
+		counters: counters, metrics: metrics, served: served, status: status,
+		control: control, logger: logger,
 	}, nil
 }
 
@@ -78,27 +80,51 @@ func (i *CandleIngestor) HistoryLoaded() bool {
 
 // Run stores and publishes every version of the feed until ctx ends or the data ends. At the end of the data the
 // pending aggregates are closed and the source becomes finished (rule 9 of streams.md); the process stays alive.
+// While the source is paused nothing is published; a resume takes the feed up again at the next candle (rule 10).
 func (i *CandleIngestor) Run(ctx context.Context) error {
 	if !i.prepared.Load() {
 		return ErrNotPrepared
 	}
-	candles := i.feed.Live(ctx, i.next)
-	for first := range candles {
-		batch, open := i.collect(first, candles)
-		if err := i.ingest(ctx, batch); err != nil {
+	for {
+		run, err := i.control.NextRun(ctx)
+		if err != nil {
+			return nil //nolint:nilerr // ctx ended while paused: a graceful stop
+		}
+		ended, err := i.follow(ctx, run)
+		run.Close()
+		if ended || err != nil {
 			return err
 		}
-		if !open {
+	}
+}
+
+// follow ingests the feed from the next candle until the run is over. ended is false when a pause ended the run.
+func (i *CandleIngestor) follow(ctx context.Context, run *FeedRun) (ended bool, err error) {
+	candles := i.feed.Live(run.Context(), i.next)
+	for first := range candles {
+		batch, open := i.collect(first, candles)
+		ran, err := run.Do(func() error { return i.ingest(ctx, batch) })
+		if err != nil {
+			return true, err
+		}
+		if !ran || !open {
 			break
 		}
 	}
+	// Candles read ahead by a run that a pause cancelled are dropped: the next run reads them again and paces them
+	// from its own start. Draining also waits until the feed has ended, so it is not running when it is started again.
+	for range candles {
+	}
 	if err := i.feed.Err(); err != nil {
-		return fmt.Errorf("feed: %w", err)
+		return true, fmt.Errorf("feed: %w", err)
 	}
-	if ctx.Err() != nil || !i.status.EndsWithData() {
-		return nil
+	if ctx.Err() != nil {
+		return true, nil
 	}
-	return i.finish(ctx)
+	if !i.status.EndsWithData() {
+		return true, nil
+	}
+	return run.Do(func() error { return i.finish(ctx) })
 }
 
 func (i *CandleIngestor) finish(ctx context.Context) error {
@@ -185,6 +211,8 @@ func (i *CandleIngestor) ingest(ctx context.Context, batch []domain.Candle) erro
 		}
 		versions = append(append(versions, candle), aggregated...)
 	}
+	// The position moves on also when the store fails: the aggregation has the candles already.
+	i.next = batch[len(batch)-1].OpenTime().Add(domain.BaseTimeframeDuration)
 	if !i.storeThenPublish(context.WithoutCancel(ctx), versions) {
 		return nil
 	}

@@ -68,3 +68,21 @@ func TestSourceStatusRewindClearsCursorAndFinishedState(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestAPausedReplayReportsPausedUntilItIsResumedOrRewoundAndAFinishedOneStaysFinished(t *testing.T) {
+	status := newStatus(t, "replay")
+
+	status.Pause()
+	paused := status.Snapshot().State
+	status.Resume()
+	resumed := status.Snapshot().State
+	status.Pause()
+	status.Rewind()
+	rewound := status.Snapshot().State
+	status.Finish()
+	status.Pause()
+
+	if paused != "paused" || resumed != "running" || rewound != "running" || status.Snapshot().State != "finished" || !status.Finished() {
+		t.Errorf("%s %s %s %s", paused, resumed, rewound, status.Snapshot().State)
+	}
+}

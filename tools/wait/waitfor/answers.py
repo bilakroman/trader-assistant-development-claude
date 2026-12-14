@@ -38,6 +38,10 @@ class JsonObject:
             raise WaitError(f"{self._where}: field {key!r} is not an integer")
         return value
 
+    def child(self, key: str) -> JsonObject:
+        """Return the object field `key`."""
+        return JsonObject(self._field(key), f"{self._where}.{key}")
+
     def objects(self, key: str) -> list[JsonObject]:
         """Return the list-of-objects field `key`."""
         value = self._field(key)

@@ -27,6 +27,9 @@ IO_FIELDS = ("rchar", "wchar")
 CPU_USAGE_FIELD = "usage_usec"
 IO_BYTE_FIELDS = ("rbytes", "wbytes")
 UNIFIED_HIERARCHY_PREFIX = "0::"
+PIPE_PREFIX = "pipe:"
+FLAGS_FIELD = "flags:"
+OUTPUT_DESCRIPTORS = ("1", "2")
 
 
 class SignalInterruptError(WaitError):
@@ -101,6 +104,7 @@ class ProcProcessTable:
         if len(fields) <= START_INDEX:
             return None
         command = " ".join(part for part in raw_command.decode(errors="replace").split("\0") if part)
+        input_pipes, output_pipes = self._pipes(entry)
         return ProcessInfo(
             pid=pid,
             parent_pid=int(fields[PARENT_INDEX]),
@@ -110,7 +114,38 @@ class ProcProcessTable:
             age_s=max(uptime - int(fields[START_INDEX]) / self._ticks_per_s, 0.0),
             working_directory=self._cwd(entry),
             command=command or f"[{name}]",
+            input_pipes=input_pipes,
+            output_pipes=output_pipes,
         )
+
+    def _pipes(self, entry: Path) -> tuple[frozenset[str], frozenset[str]]:
+        """Return the pipes held for reading, and those that are written to as standard output or error."""
+        inputs: set[str] = set()
+        outputs: set[str] = set()
+        try:
+            descriptors = os.listdir(entry / "fd")
+        except OSError:
+            return frozenset(), frozenset()
+        for descriptor in descriptors:
+            try:
+                target = os.readlink(entry / "fd" / descriptor)
+                if not target.startswith(PIPE_PREFIX):
+                    continue
+                access = self._access_mode(entry / "fdinfo" / descriptor)
+            except (OSError, ValueError):
+                continue
+            if access == os.O_RDONLY:
+                inputs.add(target)
+            elif descriptor in OUTPUT_DESCRIPTORS:
+                outputs.add(target)
+        return frozenset(inputs), frozenset(outputs)
+
+    @staticmethod
+    def _access_mode(info: Path) -> int:
+        for line in info.read_text(encoding="ascii").splitlines():
+            if line.startswith(FLAGS_FIELD):
+                return int(line.removeprefix(FLAGS_FIELD), 8) & os.O_ACCMODE
+        raise ValueError(f"{info} has no flags")
 
     @staticmethod
     def _io(entry: Path) -> int | None:

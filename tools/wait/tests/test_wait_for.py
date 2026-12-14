@@ -4,7 +4,10 @@ import io
 import json
 import os
 import signal
+import subprocess
+import sys
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -476,7 +479,7 @@ def test_ci_run_failed_names_the_failing_jobs() -> None:
 
     assert world.run("ci-run", "77") == 10
     assert "RESULT=failed code=10" in world.result_line()
-    assert "job 'test': completed/failure, step 'Run tests' completed" in "\n".join(world.lines)
+    assert "job 'test': completed/failure, failed steps: 'Run tests'" in "\n".join(world.lines)
 
 
 def test_ci_run_cancelled_is_failed() -> None:
@@ -596,6 +599,116 @@ def test_ci_run_invalid_gh_repo_is_an_error() -> None:
     world = World(environment={"GH_REPO": "not a repo"})
 
     assert world.run("ci-run", "77") == 1
+
+
+API = f"gh api repos/{REPOSITORY}"
+SHA = "a1b2c3d" + "0" * 33
+RUNS = f"{API}/actions/workflows/ci.yaml/runs?head_sha={SHA}"
+
+
+def runs_json(*ids: int) -> str:
+    return json.dumps({"total_count": len(ids), "workflow_runs": [{"id": run_id} for run_id in ids]})
+
+
+def commit_world(listed: Answer, run: Answer, jobs: Answer | None = None) -> World:
+    answers: dict[str, Answer] = {
+        f"{API}/commits/a1b2c3d": ok(json.dumps({"sha": SHA})),
+        f"{API}/pulls/12": ok(json.dumps({"head": {"sha": SHA}})),
+        RUNS: listed,
+        JOBS: jobs or ok(jobs_json()),
+        RUN: run,
+    }
+    return World(answers=answers, environment=dict(GH, **SCALED))
+
+
+def requested(world: World) -> list[str]:
+    return [" ".join(call) for call in world.runner.calls]
+
+
+def test_ci_run_by_commit_waits_for_a_run_that_appears_late() -> None:
+    world = commit_world(
+        lambda now: ok(runs_json() if now < 30 else runs_json(77)),
+        lambda now: ok(run_json("in_progress", None) if now < 50 else run_json("completed", "success")),
+    )
+
+    code = world.run("ci-run", "--commit", "a1b2c3d")
+
+    assert code == 0
+    assert world.lines[0].startswith("wait-for: waiting for ci-run commit a1b2c3d (poll 10 s")
+    assert world.result_line() == (
+        "wait-for: RESULT=done code=0 waited=50s ci-run commit a1b2c3d run 77: "
+        "attempt 1 completed, conclusion success, https://example/run"
+    )
+
+
+def test_ci_run_by_commit_takes_the_newest_run_of_any_event() -> None:
+    world = commit_world(ok(runs_json(50, 77, 60)), ok(run_json("completed", "success")))
+
+    assert world.run("ci-run", "--commit", "a1b2c3d") == 0
+    assert "commit a1b2c3d run 77:" in world.result_line()
+    assert RUNS in requested(world)
+
+
+def test_ci_run_by_pull_request_waits_for_the_pull_request_run_of_its_head() -> None:
+    world = commit_world(ok(runs_json(77)), ok(run_json("completed", "success")))
+
+    code = world.run("ci-run", "--pr", "12")
+
+    assert code == 0
+    assert f"{API}/pulls/12" in requested(world)
+    assert f"{RUNS}&event=pull_request" in requested(world)
+    assert "ci-run pr 12 (commit a1b2c3d) run 77: " in world.result_line()
+
+
+def test_ci_run_by_pull_request_failure_names_jobs_steps_and_the_link() -> None:
+    steps: list[tuple[str, str, str | None]] = [
+        ("Lint", "completed", "success"),
+        ("Test", "completed", "failure"),
+        ("Audit", "completed", "skipped"),
+    ]
+    jobs = jobs_json(("checks", "completed", "failure", steps), ("images", "completed", "success", []))
+    world = commit_world(ok(runs_json(77)), ok(run_json("completed", "failure")), ok(jobs))
+
+    code = world.run("ci-run", "--pr", "12")
+
+    assert code == 10
+    assert "https://example/run" in world.result_line()
+    assert world.lines[2:] == ["wait-for:   job 'checks': completed/failure, failed steps: 'Test'"]
+
+
+def test_ci_run_that_never_appears_is_stuck_and_says_so() -> None:
+    world = commit_world(ok(runs_json()), ok(run_json("queued", None)))
+
+    code = world.run("ci-run", "--commit", "a1b2c3d")
+
+    assert code == 5
+    assert any(f"no run of ci.yaml for commit {SHA}" in line for line in world.lines)
+
+
+@pytest.mark.parametrize("option", [("--commit", "a1b2c3d"), ("--pr", "12")])
+def test_ci_run_unknown_commit_or_pull_request_is_an_error(option: tuple[str, str]) -> None:
+    world = World(answers={API: CommandResult(1, "", "gh: Not Found (HTTP 404)")}, environment=GH)
+
+    assert world.run("ci-run", *option) == 1
+    assert "gh: Not Found (HTTP 404)" in world.result_line()
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        (),
+        ("77", "--pr", "12"),
+        ("--commit", "a1b2c3d", "--pr", "12"),
+        ("--commit", "main"),
+        ("--pr", "0"),
+        ("--pr", "12", "--attempt", "2"),
+    ],
+)
+def test_ci_run_bad_arguments(arguments: tuple[str, ...]) -> None:
+    world = World(environment=GH)
+
+    assert world.run("ci-run", *arguments) == 1
+    assert "bad arguments" in world.result_line()
 
 
 # --- container ---------------------------------------------------------------------------------------------
@@ -749,6 +862,95 @@ def test_sweep_kill_reports_survivors_as_error(tmp_path: Path) -> None:
 
     assert world.run("sweep", str(tmp_path), "--kill") == 1
     assert "survived SIGKILL: [300]" in world.result_line()
+
+
+def piped(pid: int, parent: int, directory: Path, reads: str, writes: str | None = None) -> ProcessInfo:
+    """A process under `directory` that reads the pipe `reads` and writes its output to the pipe `writes`."""
+    return replace(
+        process(pid, parent=parent, cwd=str(directory)),
+        input_pipes=frozenset({reads}),
+        output_pipes=frozenset({writes} if writes else ()),
+    )
+
+
+def pipeline_processes(directory: Path) -> list[ProcessInfo]:
+    """`sweep | sh -c 'cat | tail'` run by the shell 200, and a leftover (300) with a pipe of its own."""
+    tool = replace(process(500, parent=200, cwd=str(directory)), output_pipes=frozenset({"pipe:[1]"}))
+    wrapper = piped(601, 200, directory, "pipe:[1]")
+    return [
+        process(200, cwd=str(directory), command="bash"),
+        tool,
+        wrapper,
+        piped(602, 601, directory, "pipe:[1]", "pipe:[2]"),
+        piped(603, 601, directory, "pipe:[2]"),
+        process(604, parent=603, cwd=str(directory), command="pager helper"),
+        piped(300, 1, directory, "pipe:[9]", "pipe:[8]"),
+    ]
+
+
+def test_sweep_leaves_out_the_processes_that_read_its_output(tmp_path: Path) -> None:
+    world = World(lambda now: pipeline_processes(tmp_path))
+
+    code = world.run("sweep", str(tmp_path))
+
+    assert code == 6
+    assert "1 processes left" in world.result_line()
+    assert [line for line in world.lines if " pid " in line] == [
+        "wait-for:   pid 300 S cpu 0.0s age 60s: sleep 100"
+    ]
+
+
+def test_sweep_kill_ends_no_process_that_reads_its_output(tmp_path: Path) -> None:
+    alive = {300}
+    world = World(lambda now: [p for p in pipeline_processes(tmp_path) if p.pid != 300 or 300 in alive])
+    world.table.on_signal = lambda pid, number: alive.discard(pid)
+
+    assert world.run("sweep", str(tmp_path), "--kill") == 0
+    assert world.table.signals == [(300, signal.SIGTERM)]
+
+
+def test_sweep_does_not_leave_out_what_an_ancestor_that_reads_its_output_started(tmp_path: Path) -> None:
+    harness = replace(process(100, cwd="/elsewhere"), input_pipes=frozenset({"pipe:[1]"}))
+    tool = replace(process(500, parent=100, cwd=str(tmp_path)), output_pipes=frozenset({"pipe:[1]"}))
+    leftover = process(300, parent=100, cwd=str(tmp_path))
+    world = World(lambda now: [harness, tool, leftover])
+
+    assert world.run("sweep", str(tmp_path)) == 6
+
+
+def sweep_in_a_pipeline(directory: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    """Run the real tool as `sweep <directory> | cat | tail -20`, every process of it inside `directory`."""
+    package = Path(__file__).resolve().parents[1]
+    script = f'"$0" -m waitfor sweep . {" ".join(options)} 2>&1 | cat | tail -n 20'
+    return subprocess.run(
+        ["sh", "-c", script, sys.executable],
+        cwd=directory,
+        env={**os.environ, "PYTHONPATH": str(package), "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+
+
+def test_real_pipeline_reports_no_reader_of_its_own_output(tmp_path: Path) -> None:
+    done = sweep_in_a_pipeline(tmp_path)
+
+    assert "RESULT=done code=0" in done.stdout, done.stdout
+
+
+def test_real_pipeline_still_finds_and_ends_a_leftover(tmp_path: Path) -> None:
+    with subprocess.Popen(["sleep", "60"], cwd=tmp_path) as leftover:
+        try:
+            listed = sweep_in_a_pipeline(tmp_path)
+            ended = sweep_in_a_pipeline(tmp_path, "--kill")
+
+            assert "RESULT=leftovers code=6" in listed.stdout, listed.stdout
+            assert "1 processes left" in listed.stdout and f"pid {leftover.pid} " in listed.stdout
+            assert "1 processes ended (1 by TERM, 0 by KILL)" in ended.stdout, ended.stdout
+            assert leftover.wait(timeout=10) == -signal.SIGTERM
+        finally:
+            leftover.kill()
 
 
 def test_sweep_of_a_missing_directory_is_an_error(tmp_path: Path) -> None:

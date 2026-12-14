@@ -56,7 +56,7 @@ awaited like any other (below).
    with the code or at the end of the iteration.
 3. **Never push to a base branch while its push run is running.** The new push cancels the running one (`concurrency:
    cancel-in-progress`), and its cache is left half warm. Wait for the run first with the waiting tool (`tools/wait`,
-   `ci-run`) or `make ci-wait`, run as they are, in the background.
+   `ci-run`, by run id or `--commit <sha>`), run as it is, in the background.
 4. **Read before pushing again.** A base branch is not pushed twice in a row while the result of the first push run is
    unread: read its result (green, failed, cancelled), handle a failure as any CI failure (AGENTS.md hard rule 12: no
    automatic retry, a re-run by hand only for a cause outside the code), then push.

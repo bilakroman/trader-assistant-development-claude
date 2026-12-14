@@ -26,11 +26,11 @@ Agent: lead, Claude Sonnet 5.5   Started: 2026-12-14   Branches: `integration/i9
 
 ## Order and steps
 - [x] 1. T-I9-00: rows, pin, records branch, plan, briefs, state file - done 2026-12-14
-- [ ] 2. Wave 1: T-I9-01-1, T-I9-03-1, T-I9-04-1
-- [ ] 3. 01-V, PR and merge of 01 (first: the log tool is then used by all; 03-1 then changes `Makefile`)
-- [ ] 4. Wave 2: T-I9-02-1 (after 01 merged), T-I9-05-1; 04-2 and 03-2 when 04-1 / 03-1 are committed (dev runs one at a time)
-- [ ] 5. 02-V, 03-V, 04-V; PR and merge of 02, 03, 04, one at a time
-- [ ] 6. T-I9-05-2 (after 03 merged and 05-1 committed), 05-V, PR and merge of 05
+- [x] 2. Wave 1: T-I9-01-1, T-I9-03-1, T-I9-04-1 - done 2026-12-14
+- [x] 3. 01-V, PR and merge of 01 - done 2026-12-14 (PR 104)
+- [x] 4. Wave 2: 02-1, 05-1, 04-2, 03-2 - done 2026-12-14; dev runs one at a time
+- [x] 5. 02-V, 03-V, 04-V; PR and merge of 02, 04, 03 - done 2026-12-14 (PR 105, 106, 107)
+- [x] 6. 05-2 (runs by 05-3), 05-V, PR and merge of 05 - done 2026-12-14 (PR 108)
 - [ ] 7. T-I9-06: warm-up of the CI cache by one full run, AC-I9-18 (market-data, strategy-execution, gateway, web, one at a
   time), live check AC-I9-19, transcripts (AC-I9-20), reports, records to main after acceptance, cleanup
 Merges: PR per task into `integration/i9` (acceptance branches 03-2, 04-2, 05-2 go in the PR of their task), merged on

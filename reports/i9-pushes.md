@@ -6,3 +6,4 @@
 | 2026-12-14T12:40:18Z | integration/i9 | b3f241d | merge of PR 105 (T-I9-02); PR CI 49287828522 success | 49288240619 | tools images | success |
 | 2026-12-14T17:37:39Z | integration/i9 | f40bfb0 | merge of PR 106 (T-I9-04); PR CI 49349336482 success | 49349899229 | strategy-execution image | success |
 | 2026-12-14T18:27:53Z | integration/i9 | 2e6bdb4 | merge of PR 107 (T-I9-03); PR CI 49358040042 success | 49359627219 | market-data and tools images | success |
+| 2026-12-14T18:53:13Z | integration/i9 | 1905d83 | merge of PR 108 (T-I9-05); PR CI 49364546293 success | 49365360287 | gateway and web images | success |

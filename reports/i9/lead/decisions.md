@@ -15,3 +15,5 @@
 2026-12-14T15:56:23Z lead: RESUME after the window reset. cross-spawn lock update committed on task/T-I9-05-1. Heavy runs: 03-2, then 05-2 (fresh worker).
 2026-12-14T17:36:57Z lead: PR 106 (T-I9-04) merged after green CI and 04-V PASS.
 2026-12-14T18:23:47Z lead: PR 107 (T-I9-03) merged after green CI and 03-V PASS; CATALOG conflict resolved by keeping each task's rows.
+2026-12-14T18:51:44Z lead: PR 108 (T-I9-05) merged after green CI and 05-V PASS. All tasks T-I9-01..05 are on integration/i9; T-I9-06 next.
+2026-12-14T18:53:13Z lead: Milestone: integration done (1905d83). Handover to a new lead session for T-I9-06.

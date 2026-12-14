@@ -229,3 +229,27 @@ its id, its kind, and how it runs, which step of the iteration gate covers it, o
 | NC-I8-02 | gate | - | tool | gate step: no file of `secrets/` is visible to a container that mounts the working copy or to an image build context, T-I8-02 | brief T-I8-02-1; verifier T-I8-02-V |
 | NC-I8-03 | gate | - | tool | gate step: the bot token appears in no output, log, process argument or container environment, T-I8-03 | brief T-I8-03-1 |
 | NC-I8-04 | web | `sets/web/test_g_presentation.py::test_NC_I8_04_marker_fields_on_other_types_are_ignored` | behaviour | browser check of the web set: `BUY`, `SELL`, `MESSAGE` with all five marker fields have the side, colour, label and tooltip of the same types without them and are not grouped | brief T-I8-07-2 |
+| AC-I9-01 | gate | - | tool | gate step: `make contracts` and `make acceptance-selftest` on the first commit of `integration/i9` (contracts 1.6.0 and the version pin) | the lead, T-I9-00 |
+| AC-I9-02 | gate | - | tool | gate step: the log tool: `make test-tools`, two calls and two processes at once from a worktree, its description, T-I9-01 | brief T-I9-01-1 |
+| AC-I9-03 | gate | - | tool | gate step: `make wait-sweep` in a pipeline reports no reader of its own output, a real leftover is still found and ended (TD-22), T-I9-02 | brief T-I9-02-1 |
+| AC-I9-04 | gate | - | tool | gate step: `wait-for ci-run` by commit and by pull request: tools tests with a fake GitHub and one real run of each (TD-23), T-I9-02 | brief T-I9-02-1; the real runs: the lead |
+| AC-I9-05 | gate | - | tool | gate step: `git grep -n ci-wait` outside `docs/`, `tasks/`, `reports/`, `plans/` finds nothing, T-I9-02 | brief T-I9-02-1 |
+| AC-I9-06 | gate | - | tool | gate step: `make audit` with go1.26.12 (TD-20), T-I9-03 | brief T-I9-03-1 |
+| AC-I9-07 | gate | - | tool | gate step: pause and resume in the dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
+| AC-I9-08 | gate | - | tool | gate step: no burst after a resume, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
+| AC-I9-09 | gate | - | tool | gate step: all versions of the last minute are published before the answer to a pause, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
+| AC-I9-10 | gate | - | tool | gate step: the marker fields of MS-43..47 in unit tests and the dev acceptance of `strategy-execution`, T-I9-04 | brief T-I9-04-1; set test: brief T-I9-04-2 |
+| AC-I9-11 | gate | - | tool | gate step: unit test of the versions queued while a lost range is read (TD-19), T-I9-04 | brief T-I9-04-1 |
+| AC-I9-12 | gate | - | tool | gate step: a pause longer than any deadline changes no event and counter of the module, T-I9-04 | brief T-I9-04-1; set test: brief T-I9-04-2 |
+| AC-I9-13 | gate | - | tool | gate step: the two requests through `gateway`, its dev acceptance, T-I9-05 | set test: brief T-I9-05-3 |
+| AC-I9-14 | gate | - | tool | gate step: the pause control on the page, dev acceptance of `web`, T-I9-05 | set test: brief T-I9-05-3 |
+| AC-I9-15 | gate | - | tool | gate step: pause and runs, dev acceptance of `web`, T-I9-05 | set test: brief T-I9-05-3 |
+| AC-I9-16 | gate | - | tool | gate step: a restart of `market-data` forgets the pause, its dev acceptance, T-I9-03 | set test: brief T-I9-03-2 |
+| AC-I9-17 | gate | - | tool | gate step: the two checks of TD-21, dev acceptance of `web`, T-I9-05 | set test: brief T-I9-05-3 |
+| AC-I9-18 | gate | - | tool | gate step: dev acceptance of `market-data`, `strategy-execution`, `gateway`, `web` on the integrated code, one at a time | the lead, T-I9-06 |
+| AC-I9-19 | owner | - | manual | owner, manual: the live check of markers and the pause in a browser on the whole dev stack in replay mode with `market-structure` | the lead prepares it, T-I9-06 |
+| AC-I9-20 | gate | - | tool | gate step: the transcripts of the iteration are in `transcripts/i9` and ignored by git (D-106) | the lead, T-I9-06 |
+| NC-I9-01 | gate | - | tool | gate step: pause and resume refused with 409 in generator mode and after `finished`, dev acceptance of `market-data`, T-I9-03 | set test: brief T-I9-03-2 |
+| NC-I9-02 | gate | - | tool | gate step: no control in generator mode and no use after `finished`, dev acceptance of `web`, T-I9-05 | set test: brief T-I9-05-3 |
+| NC-I9-03 | gate | - | tool | gate step: both requests to `gateway` without a session answer 401, T-I9-05 | set test: brief T-I9-05-3 |
+| NC-I9-04 | gate | - | tool | gate step: the log tool refuses an empty text, a line break and no log, T-I9-01 | brief T-I9-01-1 |

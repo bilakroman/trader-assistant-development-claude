@@ -33,3 +33,6 @@ coverage/
 /secrets/
 /deploy/secrets/*
 !/deploy/secrets/*.example
+
+# Transcripts of agent sessions (D-106): local only
+/transcripts/

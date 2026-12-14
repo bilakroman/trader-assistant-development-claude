@@ -7,20 +7,13 @@ Plan: `plans/lead-i9.md`. Briefs: `plans/briefs/T-I9-*.md`, `_common-i9.md`. Log
 `../ta-worktrees/<brief>`. Decision logs `reports/i9/<brief>/`; incidents `reports/i9/incidents.md`; findings
 `reports/i9-findings.md`; push log `reports/i9-pushes.md`.
 
-## Status (milestone: integration done, 2026-12-14)
-T-I9-01..05 merged into `integration/i9` 1905d83 (PR 104, 105, 106, 107, 108); push runs green. Each task verified by a
-separate agent; dev acceptance on the task branches: market-data 37, strategy-execution 21, gateway 26, web 37, all
-passed. No worker is running. Findings: `reports/i9-findings.md` 1..11; incidents: `reports/i9/incidents.md`.
-Owner decision (finding 7): `cross-spawn` updated in PR 108; `tar` is tech debt for 2026-12-21.
+## Status (milestone: waiting for the owner's live check AC-I9-19, 2026-12-14)
+T-I9-01..05 merged into `integration/i9` 1905d83. T-I9-06: CI cache warm-up 49373508688 success; AC-I9-18 passed on
+1905d83 (`reports/T-I9-06-V.md`: 37, 21, 26, 37). Live stack `ta-dev` is up (AGENT=lead-i9) from `i9-int`, replay,
+started by `/tmp/ta-i9/T-I9-06/live-up.sh` (finding 12); pre-check passed: markers on M1/M5/M3, pause and resume.
+The owner was told (owner-message, [Прерывание]). Findings 1..12.
 
-## Next step (new lead session): T-I9-06, `plans/lead-i9.md` step 7
-1. Start `make load-wait-critical` and `make usage-wait-stop` in the background; `make load-collector-status`;
-   `make usage-check`.
-2. Warm-up of the CI cache by one full run: `gh workflow run ci.yaml --ref integration/i9`, awaited by
-   `wait-for ci-run`; push log.
-3. AC-I9-18: from `../ta-worktrees/i9-int` (at 1905d83), one at a time by a fresh Sonnet worker: for each of
-   market-data, strategy-execution, gateway, web run `make dev-up SERVICES=<service>` right before
-   `make acceptance-dev SERVICE=<service>` (finding 11: shared image tags can be stale); `make dev-leave`. No
-   `make acceptance-*` in another worktree during a run (finding 9).
-4. Live check AC-I9-19 with the owner; transcripts into `transcripts/i9` (AC-I9-20); reports
-   `reports/i9-summary.md`, `-resources.md`, `-findings.md`; records to `main` after the owner accepts; cleanup.
+## Next step
+1. The owner's verdict of AC-I9-19; then `make dev-leave AGENT=lead-i9` from `../ta-worktrees/i9-int`.
+2. Transcripts into `transcripts/i9` (AC-I9-20); reports `reports/i9-summary.md`, `-resources.md`, `-findings.md`;
+   records to `main` after the owner accepts; cleanup. Plan `plans/lead-i9.md` step 7.

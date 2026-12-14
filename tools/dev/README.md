@@ -2,7 +2,7 @@
 
 The toolchain image of the tools (`Dockerfile`) and the scripts that run inside it: `lint.sh` (ruff format and
 lint, `mypy --strict`) and `test.sh` (`pytest -q`) over `check-boundaries`, `measure`, `compose-check`, `ci-cache`,
-`agent-status`, `usage-limit`, `load-monitor`, `run-times`, `elements`, `wait`, `stack` and `owner-message`. `secrets` is not in this
+`agent-status`, `usage-limit`, `load-monitor`, `run-times`, `elements`, `wait`, `stack`, `owner-message` and `agent-log`. `secrets` is not in this
 list.
 
 Use `make lint-tools` and `make test-tools` after a change under `tools/`. Each target builds the image (cached),

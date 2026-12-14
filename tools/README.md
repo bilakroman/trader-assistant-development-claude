@@ -27,6 +27,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | check a change of a service | `make lint-<service>`, `make test-<service>`, `make boundaries-<service>` |
 | check a change of the tools | `make lint-tools`, `make test-tools` |
 | wait for anything | `make wait-for`, `make ci-wait` (read `wait/AGENT-RULES.md` first) |
+| write an entry of a decision or incident log | `make agent-log`, at the moment of the decision |
 | try a change in a running stack | `make dev-up`, `make dev-apply`, then `make dev-leave` |
 | check acceptance of a service | `make acceptance-dev SERVICE=<service>` |
 
@@ -115,6 +116,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `make load-collector-status` | whether it runs, newest file, cleanup request | to check the collector | `make load-collector-status` | lines on stdout; 0 also when not running | - | [load-monitor](load-monitor/README.md) |
 | `make load-wait-critical` | ends once on critical load | the lead, while work runs | `make load-wait-critical` | result line; 0 critical, 1 error, 3 six hours passed, 4 collector stopped | as it is | [load-monitor](load-monitor/README.md) |
 | `make owner-message` | one message to the owner by the Telegram Bot API | only when `AGENTS.md`, "Telling the owner", says so | `make owner-message LABEL=Решение\|Прерывание\|Пауза TEXT="..."` | one line, no file; 0 sent, 1 send failed, 2 refused label or text, 3 token or chat id unusable; no retry; needs network | - | [owner-message](owner-message/README.md) |
+| `make agent-log` | appends one entry to a log file; the command sets the time (UTC) | every entry of a decision log or of the incident log, at the moment of the decision | `make agent-log LOG=<file> AUTHOR=<name> TEXT="..."` (a relative `LOG` is taken from the main working copy) | one line in `LOG`: `<time>Z <author>: <text>`; 0 written, 1 write failed, 2 refused (no log, blank author or text, line break), file unchanged | - | [agent-log](agent-log/README.md) |
 | `make run-times` | time of a run by blocks | to analyse the duration of runs | `make run-times RUN=<id\|path\|latest\|list> [COMPARE=..] [LOAD=1]` | table on stdout, read only; 0 / 1 | - | [run-times](run-times/README.md) |
 | `make ci-times` | steps of a CI run as CSV | to analyse CI time | `make ci-times RUN=<run id> [OUT=<dir>] [FROM_FILE=<json>]` | CSV on stdout; with `OUT` also `<dir>/ci-<id>.csv`, never overwritten (1) | - | [run-times](run-times/README.md) |
 
@@ -144,6 +146,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 
 | Directory or file | Targets | Description |
 | --- | --- | --- |
+| `agent-log/` | `agent-log` | [README](agent-log/README.md) |
 | `agent-status/` | `agent-status`, `agent-status-watch` | [README](agent-status/README.md) |
 | `check-boundaries/` | `boundaries`, `boundaries-<service>` | [README](check-boundaries/README.md) |
 | `ci-cache/` | `ci-cache-report`, `ci-cache-clean` | [README](ci-cache/README.md) |

@@ -1,0 +1,8 @@
+#!/bin/sh
+# One entry appended to a log file, with the time set here; see README.md.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+# A relative LOG is resolved against the main working copy: the parent of its secrets/ directory.
+secrets_root=$("$here/../stack/secrets-root.sh")
+export AGENT_LOG_ROOT="$(dirname "$secrets_root")"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec python3 -m agent_log

@@ -1,2 +1,5 @@
 2026-12-14T12:13:47Z T-I9-03-1 pause is an application class ReplayControl: a pause cancels the current feed run and waits for the batch in flight, a resume calls Live again from the next M1 candle; reason: the pace counts from the resume and buffered candles cannot burst, ReplayFeed pacing stays unchanged
 2026-12-14T12:13:47Z T-I9-03-1 info lines "replay paused"/"replay resumed" only on a change of state; reason: repeated requests are already in the request log
+2026-12-14T12:50:14Z T-I9-03-1: timeout 590 s around make lint-market-data was too short when the toolchain image is rebuilt (exit 124, container left running, stopped by id); rerun with 1500 s passed
+2026-12-14T12:53:44Z T-I9-03-1: make audit failed: proxy.golang.org stream error while downloading client_model v0.6.3 (network, not code); rerun once by hand
+2026-12-14T12:55:05Z T-I9-03-1: make audit: Go scan and pip-audit clean; npm audit of services/gateway reports cross-spawn (critical) and tar (high), not changed here; reported to the lead for the findings and the owner

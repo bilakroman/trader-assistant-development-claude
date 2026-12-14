@@ -15,7 +15,9 @@ CHECK_STEP_S = 0.2
 
 
 class Sweep:
-    """Lists, and on request ends by pid, the processes under a directory; never the tool or its ancestors.
+    """Lists, and on request ends by pid, the processes under a directory.
+
+    Never the tool, its ancestors or the processes that read its output (`sweep ... | tail`).
 
     Processes are found by their working directory (/proc/<pid>/cwd), never by command-line text.
     """
@@ -66,7 +68,8 @@ class Sweep:
 
     def _leftovers(self) -> list[ProcessInfo]:
         snapshot = self._table.snapshot()
-        return snapshot.under(self._directory, snapshot.lineage(self._own_pid))
+        excluded = snapshot.lineage(self._own_pid) | snapshot.output_pipeline(self._own_pid)
+        return snapshot.under(self._directory, excluded)
 
     def _wait_until_gone(self, pids: list[int], limit_s: float) -> list[int]:
         started = self._clock.now()

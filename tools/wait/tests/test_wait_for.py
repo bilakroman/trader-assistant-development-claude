@@ -4,7 +4,10 @@ import io
 import json
 import os
 import signal
+import subprocess
+import sys
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -749,6 +752,95 @@ def test_sweep_kill_reports_survivors_as_error(tmp_path: Path) -> None:
 
     assert world.run("sweep", str(tmp_path), "--kill") == 1
     assert "survived SIGKILL: [300]" in world.result_line()
+
+
+def piped(pid: int, parent: int, directory: Path, reads: str, writes: str | None = None) -> ProcessInfo:
+    """A process under `directory` that reads the pipe `reads` and writes its output to the pipe `writes`."""
+    return replace(
+        process(pid, parent=parent, cwd=str(directory)),
+        input_pipes=frozenset({reads}),
+        output_pipes=frozenset({writes} if writes else ()),
+    )
+
+
+def pipeline_processes(directory: Path) -> list[ProcessInfo]:
+    """`sweep | sh -c 'cat | tail'` run by the shell 200, and a leftover (300) with a pipe of its own."""
+    tool = replace(process(500, parent=200, cwd=str(directory)), output_pipes=frozenset({"pipe:[1]"}))
+    wrapper = piped(601, 200, directory, "pipe:[1]")
+    return [
+        process(200, cwd=str(directory), command="bash"),
+        tool,
+        wrapper,
+        piped(602, 601, directory, "pipe:[1]", "pipe:[2]"),
+        piped(603, 601, directory, "pipe:[2]"),
+        process(604, parent=603, cwd=str(directory), command="pager helper"),
+        piped(300, 1, directory, "pipe:[9]", "pipe:[8]"),
+    ]
+
+
+def test_sweep_leaves_out_the_processes_that_read_its_output(tmp_path: Path) -> None:
+    world = World(lambda now: pipeline_processes(tmp_path))
+
+    code = world.run("sweep", str(tmp_path))
+
+    assert code == 6
+    assert "1 processes left" in world.result_line()
+    assert [line for line in world.lines if " pid " in line] == [
+        "wait-for:   pid 300 S cpu 0.0s age 60s: sleep 100"
+    ]
+
+
+def test_sweep_kill_ends_no_process_that_reads_its_output(tmp_path: Path) -> None:
+    alive = {300}
+    world = World(lambda now: [p for p in pipeline_processes(tmp_path) if p.pid != 300 or 300 in alive])
+    world.table.on_signal = lambda pid, number: alive.discard(pid)
+
+    assert world.run("sweep", str(tmp_path), "--kill") == 0
+    assert world.table.signals == [(300, signal.SIGTERM)]
+
+
+def test_sweep_does_not_leave_out_what_an_ancestor_that_reads_its_output_started(tmp_path: Path) -> None:
+    harness = replace(process(100, cwd="/elsewhere"), input_pipes=frozenset({"pipe:[1]"}))
+    tool = replace(process(500, parent=100, cwd=str(tmp_path)), output_pipes=frozenset({"pipe:[1]"}))
+    leftover = process(300, parent=100, cwd=str(tmp_path))
+    world = World(lambda now: [harness, tool, leftover])
+
+    assert world.run("sweep", str(tmp_path)) == 6
+
+
+def sweep_in_a_pipeline(directory: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    """Run the real tool as `sweep <directory> | cat | tail -20`, every process of it inside `directory`."""
+    package = Path(__file__).resolve().parents[1]
+    script = f'"$0" -m waitfor sweep . {" ".join(options)} 2>&1 | cat | tail -n 20'
+    return subprocess.run(
+        ["sh", "-c", script, sys.executable],
+        cwd=directory,
+        env={**os.environ, "PYTHONPATH": str(package), "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+
+
+def test_real_pipeline_reports_no_reader_of_its_own_output(tmp_path: Path) -> None:
+    done = sweep_in_a_pipeline(tmp_path)
+
+    assert "RESULT=done code=0" in done.stdout, done.stdout
+
+
+def test_real_pipeline_still_finds_and_ends_a_leftover(tmp_path: Path) -> None:
+    with subprocess.Popen(["sleep", "60"], cwd=tmp_path) as leftover:
+        try:
+            listed = sweep_in_a_pipeline(tmp_path)
+            ended = sweep_in_a_pipeline(tmp_path, "--kill")
+
+            assert "RESULT=leftovers code=6" in listed.stdout, listed.stdout
+            assert "1 processes left" in listed.stdout and f"pid {leftover.pid} " in listed.stdout
+            assert "1 processes ended (1 by TERM, 0 by KILL)" in ended.stdout, ended.stdout
+            assert leftover.wait(timeout=10) == -signal.SIGTERM
+        finally:
+            leftover.kill()
 
 
 def test_sweep_of_a_missing_directory_is_an_error(tmp_path: Path) -> None:

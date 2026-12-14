@@ -14,3 +14,4 @@
 2026-12-14T15:02:12Z lead: Owner: update gateway lock for cross-spawn now (commit in the T-I9-05 PR); tar deferred, tech debt to take up 2026-12-21.
 2026-12-14T15:56:23Z lead: RESUME after the window reset. cross-spawn lock update committed on task/T-I9-05-1. Heavy runs: 03-2, then 05-2 (fresh worker).
 2026-12-14T17:36:57Z lead: PR 106 (T-I9-04) merged after green CI and 04-V PASS.
+2026-12-14T18:23:47Z lead: PR 107 (T-I9-03) merged after green CI and 03-V PASS; CATALOG conflict resolved by keeping each task's rows.

@@ -26,6 +26,13 @@ describe('MarkerVisibility', () => {
     },
   );
 
+  it.each(Timeframe.all().map((timeframe) => timeframe.name))(
+    'draws an event with an unknown timeframe on the %s chart',
+    (chartName) => {
+      expect(visibility.isVisible(eventOf('H4'), Timeframe.parse(chartName))).toBe(true);
+    },
+  );
+
   it.each([
     ['M1', 'M1', true],
     ['M3', 'M3', true],

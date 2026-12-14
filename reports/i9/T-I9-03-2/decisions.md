@@ -1,1 +1,2 @@
 2026-12-14T12:55:55Z T-I9-03-2: Worktree created from origin/integration/i9 and task/T-I9-03-1 (0caa820) merged, per brief T-I9-03-2.
+2026-12-14T13:01:54Z T-I9-03-2: Checks written; pause/resume routes added to acceptance/restroutes.py so the answers are validated; speed-0 check pauses at the first accepted request because the replay can finish before the service is healthy; lint-tools does not cover tests/acceptance, so tests/acceptance/lint.sh was run in the acceptance image (exit 0).

@@ -5,8 +5,9 @@ import { Timeframe } from './Timeframe';
 const EVERY_CHART_TIMEFRAME = Timeframe.H1.name;
 
 /**
- * Which held events are drawn on the chart's timeframe: an event without a timeframe and an H1
- * event are drawn everywhere; any other event only on a chart of its own timeframe.
+ * Which held events are drawn on the chart's timeframe: an event without a timeframe or with an
+ * unknown one and an H1 event are drawn everywhere; any other event only on a chart of its own
+ * timeframe.
  */
 export class MarkerVisibility {
   isVisible(event: StrategyEvent, chart: Timeframe): boolean {
@@ -14,7 +15,8 @@ export class MarkerVisibility {
     return (
       eventTimeframe === null ||
       eventTimeframe === EVERY_CHART_TIMEFRAME ||
-      eventTimeframe === chart.name
+      eventTimeframe === chart.name ||
+      !Timeframe.isKnown(eventTimeframe)
     );
   }
 

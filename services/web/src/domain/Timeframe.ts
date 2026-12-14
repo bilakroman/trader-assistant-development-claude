@@ -20,6 +20,10 @@ export class Timeframe {
     return [Timeframe.M1, Timeframe.M3, Timeframe.M5, Timeframe.M15, Timeframe.H1];
   }
 
+  static isKnown(name: string): boolean {
+    return Timeframe.all().some((timeframe) => timeframe.name === name);
+  }
+
   /** Fails fast on a name the contract does not define. */
   static parse(name: string): Timeframe {
     const found = Timeframe.all().find((timeframe) => timeframe.name === name);

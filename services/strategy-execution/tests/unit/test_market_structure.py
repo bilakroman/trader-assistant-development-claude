@@ -31,6 +31,7 @@ from domain.market_structure.threshold import FixedThreshold
 from domain.market_structure.timeframe_markup import MarkupState, TimeframeMarkup
 from domain.market_structure.values import EraseKind, PricePoint, Side, TrendDirection
 from domain.timeframe import Timeframe
+from tests.unit.marker_looks import look_of
 
 BASE = datetime(2026, 1, 5, 5, 0, tzinfo=UTC)
 D = Decimal
@@ -62,7 +63,8 @@ def feed_h1(target: MarketStructure, prices: list[str]) -> list[StructureUpdate]
 def event(
     marker_id: str, action: MarkerAction, minute: datetime, text: str, timeframe: Timeframe = H1
 ) -> MarkerEvent:
-    return MarkerEvent(marker_id, action, timeframe, minute, text)
+    look = look_of(marker_id) if action is CREATE else None
+    return MarkerEvent(marker_id, action, timeframe, minute, text, look)
 
 
 # --- names

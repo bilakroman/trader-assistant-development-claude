@@ -29,7 +29,7 @@ func newIngestor(t *testing.T, provider *fakeProvider, store *fakeStore) (*Candl
 		t.Fatal(err)
 	}
 	fixture.status = newStatus(t, "generator")
-	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, testLogger())
+	ingestor, err := NewCandleIngestor(provider, loader, store, fixture.publisher, counters, fixture.metrics, served, fixture.status, NewReplayControl(fixture.status, testLogger()), testLogger())
 	if err != nil {
 		t.Fatal(err)
 	}

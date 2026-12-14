@@ -89,10 +89,12 @@ class StructureRun(LiveSupervision):
         for versions in self._versions.values():
             self._apply(versions.restore_before(deferred.open_time))
         self._accept_m1(deferred, self._deadline_of(deferred))
+        # what a queued version releases is no longer pending: it must be returned here, or it is lost (TD-19)
+        released = self._release()
         queued, self._queued = self._queued, []
         for candle in queued:
-            self.on_version(candle)
-        return self._release()
+            released.extend(self.on_version(candle))
+        return released
 
     def version_incidents(self) -> list[VersionIncident]:
         """Return and forget the missed, late and recovered versions of all timeframes."""

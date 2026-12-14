@@ -12,8 +12,8 @@ import (
 	"trader-assistant/market-data/domain"
 )
 
-// ErrReplayRunning means the replay of the instrument is running, so its imported data must not change (rule 7).
-var ErrReplayRunning = errors.New("the replay of this instrument is running; stop the stack first")
+// ErrReplayRunning means the replay of the instrument is running or paused, so its imported data must not change (rule 7).
+var ErrReplayRunning = errors.New("the replay of this instrument is running or paused; stop the stack first")
 
 // FileFingerprint identifies the content of a file: its size and the SHA-256 of its bytes.
 type FileFingerprint struct {
@@ -81,9 +81,9 @@ type ImportStore interface {
 	Import(ctx context.Context, request ImportRequest, candles CandleReader) (ImportCounts, error)
 }
 
-// ReplayActivity tells whether a replay of an instrument is running.
+// ReplayActivity tells whether a replay of an instrument is running or paused.
 type ReplayActivity interface {
-	// Running is true when market-data answers that the replay of the instrument is running; an unreachable
+	// Running is true when market-data answers that the replay of the instrument is running or paused; an unreachable
 	// market-data is not running.
 	Running(ctx context.Context, instrument domain.Instrument) (bool, error)
 }

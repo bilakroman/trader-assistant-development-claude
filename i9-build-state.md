@@ -7,13 +7,27 @@ Plan: `plans/lead-i9.md`. Briefs: `plans/briefs/T-I9-*.md`, `_common-i9.md`. Log
 `../ta-worktrees/<brief>`. Decision logs `reports/i9/<brief>/`; incidents `reports/i9/incidents.md`; findings
 `reports/i9-findings.md`; push log `reports/i9-pushes.md`.
 
-## Status (milestone: waiting for the owner's live check AC-I9-19, 2026-12-14)
-T-I9-01..05 merged into `integration/i9` 1905d83. T-I9-06: CI cache warm-up 49373508688 success; AC-I9-18 passed on
-1905d83 (`reports/T-I9-06-V.md`: 37, 21, 26, 37). Live stack `ta-dev` is up (AGENT=lead-i9) from `i9-int`, replay,
-started by `/tmp/ta-i9/T-I9-06/live-up.sh` (finding 12); pre-check passed: markers on M1/M5/M3, pause and resume.
-The owner was told (owner-message, [Прерывание]). Findings 1..12.
+## Status (milestone: stopped by the owner for a VM restart, 2026-12-14)
+T-I9-01..05 merged into `integration/i9` 1905d83. CI cache warm-up 49373508688 success; AC-I9-18 passed on 1905d83
+(`reports/T-I9-06-V.md`: 37, 21, 26, 37). AC-I9-19 done once by the owner, **not accepted yet**:
+- works: pause and resume; stop and start of a run;
+- remark 1 (finding 13): same text in all markers of one candle with different groups -> tech debt, separate iteration;
+- remark 2 (finding 14): "скрываются маркеры стертых внешних ликвидностей";
+- remark 3 (finding 15): "маркер смены тренда отобразился, а маркера исходной внутренней ликвидности нет".
+Owner's decision: in **this** iteration check the code of the market structure module (`strategy-execution`) and
+change it so that it forms, or does not delete, the needed markers. Display changes go to tech debt.
+Stack `ta-dev` and the monitors are stopped; the load collector too. Volumes of `ta-dev` (candles, events of the live
+runs, first run `dfed3224-358d-4d4c-b716-013433fb56ee`) are kept.
 
-## Next step
-1. The owner's verdict of AC-I9-19; then `make dev-leave AGENT=lead-i9` from `../ta-worktrees/i9-int`.
-2. Transcripts into `transcripts/i9` (AC-I9-20); reports `reports/i9-summary.md`, `-resources.md`, `-findings.md`;
-   records to `main` after the owner accepts; cleanup. Plan `plans/lead-i9.md` step 7.
+## Next step (new session, after the restart)
+1. Start the load collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-critical`, `usage-wait-stop`.
+2. Remarks 2 and 3: read `docs/market-structure.md` (MS-43 .. MS-47, erased liquidity, internal liquidity and trend) and
+   the module in `services/strategy-execution`; reproduce on the stored events. A conflict of the remark with the
+   requirements is a change request / question to the owner before the change. Check for remark 3 whether D-044
+   (M5/M3 markers only on their own chart) explains it. Then plan, brief (Sonnet worker), verifier, PR into
+   `integration/i9`, dev acceptance of `strategy-execution` again, live check again.
+3. Live stack: from `../ta-worktrees/i9-int`: `MARKET_DATA_MODE=replay REPLAY_CANDLES_PER_SECOND=5
+   DEFAULT_STRATEGY_ID=market-structure DEFAULT_STRATEGY_TIMEFRAME=M1 KNOWN_STRATEGY_IDS=every-fifth-candle,demo-buy,demo-sell,demo-message,demo-h1-direction,market-structure
+   make dev-up AGENT=lead-i9` (EURUSD is already imported; finding 12).
+4. Then: transcripts `transcripts/i9` (AC-I9-20; logs of `/tmp/ta-i9` are copied to `transcripts/i9/logs`), reports,
+   records to `main` after the owner accepts, cleanup. Plan `plans/lead-i9.md` step 7.

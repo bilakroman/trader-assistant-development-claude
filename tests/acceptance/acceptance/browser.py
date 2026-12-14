@@ -149,6 +149,11 @@ STATE_SCRIPT = """
     replayCursorTime: attr("replay-cursor", "data-time"),
     replayFinished: visible("replay-finished"),
     timeframeButtons: timeframeButtons,
+    replayControl: text("replay-pause"),
+    replayControlDisabled: disabled("replay-pause"),
+    replayPaused: visible("replay-paused"),
+    replayPausedText: text("replay-paused"),
+    replayError: text("replay-error"),
   };
 }
 """
@@ -197,6 +202,11 @@ class PageState:
     timeframe_buttons: tuple[str, ...] = ()
     marker_colours: tuple[str, ...] = ()
     marker_tooltips: tuple[str, ...] = ()
+    replay_control: str = ""
+    replay_control_disabled: bool = False
+    replay_paused: bool = False
+    replay_paused_text: str = ""
+    replay_error: str = ""
 
     @classmethod
     def from_page(cls, raw: JsonObject) -> PageState:
@@ -241,6 +251,11 @@ class PageState:
             timeframe_buttons=tuple(raw.get("timeframeButtons", [])),
             marker_colours=tuple(raw.get("markerColours", [])),
             marker_tooltips=tuple(raw.get("markerTooltips", [])),
+            replay_control=raw.get("replayControl") or "",
+            replay_control_disabled=bool(raw.get("replayControlDisabled")),
+            replay_paused=bool(raw.get("replayPaused", False)),
+            replay_paused_text=raw.get("replayPausedText") or "",
+            replay_error=raw.get("replayError") or "",
         )
 
     @classmethod

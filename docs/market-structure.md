@@ -3,7 +3,8 @@
 Goes to `/docs/market-structure.md` of the development repository. Protected.
 
 This is the English statement of the requirements of the module «Структура рынка» (code name
-`market-structure`) for iteration 7. Its sources, in the documentation repository, in Russian:
+`market-structure`), iteration 7; iteration 9 adds "Marker appearance" and writes down the owner's rulings of
+2026-12-10 (MS-9, MS-11, MS-41). Its sources, in the documentation repository, in Russian:
 `docs/04-strategy/levels-and-liquidity/clarifications.md` (the owner's clarifications, the main source),
 `levels-and-liquidity.md` (the original description, where the clarifications do not change it) and
 `test-context.md` (the synthetic sets). Where this file and those disagree, the clarifications win and the
@@ -49,9 +50,12 @@ current candle; the history of every fixed extremum.
 - MS-9. **Current extremum.** Direction up: price >= extremum moves the extremum (its time moves too, also when
   the next candle opens exactly at its price); price below the extremum by the threshold or more fixes the high,
   the direction becomes down and the current price is the new candidate low. Direction down: mirrored.
+  At an equal price the minute of the extremum moves to the later one (ruling of 2026-12-10).
 - MS-10. **Fixing.** The extremum takes the buffer of its side (what old levels it erased), the buffer is
   cleared, the extremum goes on top of its stack and into the history.
-- MS-11. **Moves inside a candle are not a rollback of its timeframe.** If price came back up within the current
+- MS-11. (Ruling of 2026-12-10: it follows from MS-5 and MS-9. A move that brings no new price of the candle
+  changes nothing; a new price below the current high by the threshold or more fixes it, also inside the same
+  candle.) **Moves inside a candle are not a rollback of its timeframe.** If price came back up within the current
   candle or the next one, the current high only rises (mirrored for a low).
 
 ## Liquidity and trend (per timeframe)
@@ -168,9 +172,36 @@ up trend is mirrored.
 - MS-41. **Hiding** (owner, 2026-12-09): an erased level stays on the chart with its mark (touch or cross). A
   marker is hidden when its level leaves the storage: the levels of M5 and M3 beyond the last 4 closed pairs of
   H1; the levels of H1 are not hidden.
+  The markers of the internal liquidity of M5 and M3 pairs that leave the storage are hidden with them (ruling
+  of 2026-12-10).
 - MS-42. The events cover: fixed levels and their erasing with its kind; the external and the internal
   liquidity and the candidate; the trend and its breaks with the timeframe. The exact texts are the lead's
   choice, kept short (the label of a marker is shown on the chart), and listed in the report.
+
+## Marker appearance (iteration 9)
+
+Owner, 2026-12-14. The fields are `details.marker_*` of the contracts (`ws-protocol.md`, "Marker
+presentation").
+
+- MS-43. Every `create` of the module carries the fields of its row. `marker_text` is not sent: the labels are
+  the symbols, and the description of the marker is `content.text` alone (the tooltip).
+
+  | Marker | `marker_symbol` | `marker_position` | `marker_color` | `marker_group` |
+  | --- | --- | --- | --- | --- |
+  | level, high | `▽` (U+25BD) | `above` | `#1E88E5` | `levels.regular` |
+  | level, low | `△` (U+25B3) | `below` | `#1E88E5` | `levels.regular` |
+  | external liquidity, internal liquidity, candidate; at a high | `▽` | `above` | `#FB8C00` | `levels.liquidity` |
+  | the same at a low | `△` | `below` | `#FB8C00` | `levels.liquidity` |
+  | trend, trend break | `●` (U+25CF) | not sent | `#FDD835` | `trends` |
+
+- MS-44. High or low of a liquidity marker: in a down trend the external liquidity is a low, the internal
+  liquidity and the candidate are highs; in an up trend mirrored. An internal liquidity keeps the side it had
+  when it was fixed.
+- MS-45. An erased level (touch or cross) keeps its symbol, position, colour and group; only its description
+  changes. The former internal liquidity stays on the chart as now, with the look of liquidity.
+- MS-46. There is no marker for the current, not yet fixed extremum.
+- MS-47. The descriptions (`content.text`), the marker ids, the actions and the moments of the events do not
+  change.
 
 ## Deferred (not in iteration 7)
 

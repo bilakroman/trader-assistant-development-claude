@@ -122,6 +122,19 @@ of its main timeframe as before.
    key treats it as a rewind, not as an error (see `ws-protocol.md` for the page
    and `commands.md` for a run).
 
+10. Pause of the replay (from contract set 1.6.0, `POST /api/v1/source/pause`).
+    The pause takes effect at a minute boundary: before the answer is sent, every
+    version of every timeframe that belongs to the last published M1 candle has
+    been published. After the answer and until `POST /api/v1/source/resume`
+    nothing is published to `market.candles.v1` and `cursor_time` does not
+    change. On resume the replay continues with the next M1 candle: no candle is
+    skipped or repeated, `payload.sequence` of every key continues without a gap,
+    and the configured speed counts from the moment of the resume (no burst to
+    catch up the paused time). The pause is not stored: after a restart of
+    `market-data` the replay follows rule 9 and is not paused. A pause is not a
+    delay of a candle: a consumer must not treat versions as missed or late
+    because of it.
+
 ## Rules for `strategy.events.v1`
 
 1. `payload.sequence` starts at 1 for each run and increases by 1.

@@ -89,6 +89,42 @@ paths:
                 $ref: '#/components/schemas/MarketSource'
         '500':
           $ref: '#/components/responses/Problem'
+  /api/v1/source/pause:
+    post:
+      operationId: pauseSource
+      summary: Pause the replay (contract set 1.6.0)
+      description: 'Stops the publication of candles at a minute boundary (streams.md, candles rule 10). Idempotent: a paused replay answers 200 with `state` `paused`. 409 `CONFLICT` in `generator` mode and after `finished`.'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state after the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+  /api/v1/source/resume:
+    post:
+      operationId: resumeSource
+      summary: Resume the paused replay (contract set 1.6.0)
+      description: 'Continues with the next M1 candle at the configured speed (streams.md, candles rule 10). Idempotent: a running replay answers 200 with `state` `running`. 409 `CONFLICT` in `generator` mode and after `finished`.'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state after the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
   /internal/v1/imported-candles:
     get:
       operationId: listImportedCandles
@@ -301,6 +337,7 @@ components:
           type: string
           enum:
           - running
+          - paused
           - finished
         cursor_time:
           $ref: '#/components/schemas/Timestamp'

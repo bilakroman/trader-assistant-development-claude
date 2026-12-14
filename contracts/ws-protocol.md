@@ -238,9 +238,26 @@ Several events on one candle stay separate and visible, as for markers.
 `GET /api/v1/source` (`market-source.schema.json`) is read with the full load
 (step 3 of the loading order) and then every 10 s while the page is open.
 It gives the page the source label (`synthetic` or `histdata`), the instrument,
-and whether a replay has `finished`. After `finished` the page shows "replay
+and whether a replay is `paused` or has `finished` (see "Replay pause"). After `finished` the page shows "replay
 finished" next to the chart and the freshness indicator does not report
 `delayed` (nothing more will come); the page keeps working on the data it has.
+
+## Replay pause (contract set 1.6.0)
+
+- In `replay` mode the page has one control that pauses the replay
+  (`POST /api/v1/source/pause`) or resumes it (`POST /api/v1/source/resume`),
+  by the `state` of the source. It does not depend on a run: it is there with no
+  run, with an active one and with a stopped one. In `generator` mode there is
+  no control; after `finished` it cannot be used.
+- While `paused` the page says that the replay is paused, and the freshness
+  indicator does not report `delayed`.
+- The page takes the state from the answer of its own request; a change made
+  elsewhere (another tab, another browser) is picked up by the periodic read of
+  `GET /api/v1/source`. After a reload the state is the same.
+- Stopping or starting a run does not change the pause. A new run started while
+  the replay is paused waits for candles; it is not shown as failed.
+- A 409 or a failed request leaves the page as it is and shows the error; the
+  next read of the source corrects the control.
 
 Rewind (decision D-059, rule 9 of `market.candles.v1`): a candle message whose
 `open_time` is earlier than the latest candle already drawn for the chart's

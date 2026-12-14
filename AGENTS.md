@@ -16,14 +16,14 @@ results.
 
 1. The task file you were given (`tasks/T-*.md`).
 2. `/contracts` - interfaces between services.
-3. `/docs/design-i8.md` - what iteration 8 changes; `/docs/market-structure.md`
-   - the requirements of the market structure module, which this iteration does
-   not change. Where `design-i8.md` differs from `/docs/design-i7.md` ..
-   `/docs/design-i3.md` or `/docs/design.md`, it wins; the earlier files still
+3. `/docs/design-i9.md` - what iteration 9 changes; `/docs/market-structure.md`
+   - the requirements of the market structure module (this iteration adds
+   "Marker appearance"). Where `design-i9.md` differs from `/docs/design-i8.md`
+   .. `/docs/design-i3.md` or `/docs/design.md`, it wins; the earlier files still
    hold for everything it does not change.
-4. `/docs/acceptance-i8.md` - how iteration 8 is accepted; `/docs/acceptance.md`,
-   `/docs/acceptance-i3.md` .. `/docs/acceptance-i7.md` keep the checks of
-   iterations 1 .. 7, which run in the acceptance sets or are checks of tools
+4. `/docs/acceptance-i9.md` - how iteration 9 is accepted; `/docs/acceptance.md`,
+   `/docs/acceptance-i3.md` .. `/docs/acceptance-i8.md` keep the checks of
+   iterations 1 .. 8, which run in the acceptance sets or are checks of tools
    (`/tests/acceptance/CATALOG.md` says where).
 5. This file.
 
@@ -152,7 +152,7 @@ Agent: <role, model>   Started: <date>   Branch: <branch>
 
 Before you choose a tool, and before you write your own construction (a loop, a
 script, a chain of commands), read the common list of tools of the repository
-(`tools/README.md` until T-I8-01 names another place; owner decision D-096): for
+(`tools/README.md`; owner decision D-096): for
 each tool it says when to use it, how, and in what form it gives its result. A
 task that adds or changes a tool updates its description and the list in the
 same task.
@@ -290,9 +290,8 @@ Owner decisions D-082, D-083 and D-084 of the documentation repository.
    each service.
 3. **Global settings.** `contracts/**` and `deploy/**` are not changed during
    an iteration without the owner's agreement; when they are, the lead runs the
-   checks of every unit. In iteration 8 the owner agreed, with this package, to
-   the contract set 1.5.0 and to the changes of `deploy/` that the new layout of
-   the secrets needs (`design-i8.md`, "Secrets"); anything else is a change
+   checks of every unit. In iteration 9 the owner agreed, with this package, to
+   the contract set 1.6.0; `deploy/` does not change; anything else is a change
    request. Development tools and intermediate code (`tools`,
    `Makefile`, the shared acceptance code and the like) are not global
    settings: only their own checks run (`lint-tools`, `test-tools`, the style
@@ -328,8 +327,12 @@ Owner decision D-095 of the documentation repository.
    collects the logs into one set and hands it over with the results of the
    iteration. Before work starts the lead proposes the directory of the logs to
    the owner for approval, and names it in the message that reports the
-   iteration complete.
-2. **Waiting.** Use the existing tools (`make ci-wait`, `wait-for`,
+   iteration complete. Once the log tool of T-I9-01 is accepted, an entry of a
+   decision log or of the incident log is written only by it, at the moment of
+   the decision: the command sets the time.
+2. **Waiting.** Until T-I9-02 is accepted, the CI of a pull request is awaited
+   by `make ci-wait PR=<number>`, after it by `wait-for ci-run` alone.
+   Use the existing tools (`wait-for`,
    `usage-wait-*`, `load-wait-critical`, a background command with a notice).
    An own construction (a loop, `sleep`) is allowed only if the tool does not
    give the needed result or needs excessive processing. Before choosing, judge
@@ -349,9 +352,8 @@ Owner decision D-095 of the documentation repository.
 
 ## Telling the owner
 
-Owner decisions D-102 of the documentation repository; applies once the tool of
-T-I8-03 is accepted. The lead sends the message, by the `make` command of that
-tool.
+Owner decisions D-102 of the documentation repository. The lead sends the
+message, by `make owner-message`.
 
 Send a message when both hold: the work is stopped or cannot go further without
 the owner; the agent cannot go on by itself (the owner takes the decision, or
@@ -515,17 +517,17 @@ Consequences that the lead and the workers apply:
    runs `make wait-sweep` after each report as a step of accepting it.
    Leftovers, and any result `stuck`, `timeout` or `error` of a wait, are a
    finding with its cause (item 4).
-2. **Working records go to `records/<iteration>`.** T-I8-00 creates the branch
-   `records/i8`. Plans, state files, reports, findings and push logs are
-   written there, not to `integration/i8` or `main` (a push of them would run
+2. **Working records go to `records/<iteration>`.** T-I9-00 creates the branch
+   `records/i9`. Plans, state files, reports, findings and push logs are
+   written there, not to `integration/i9` or `main` (a push of them would run
    CI for nothing). The records are merged into `main` after the owner accepts
    the iteration. Nothing is pushed to a base branch while its own push run of
    CI is going (`wait-for ci-run`). Once, by hand, before the acceptance, the
    cache of every image is warmed by one full run.
-3. **The lead keeps a push log** `reports/i8-pushes.md`: time, branch, commit,
+3. **The lead keeps a push log** `reports/i9-pushes.md`: time, branch, commit,
    reason, the CI run, what it built, the result. The iteration report
    judges the effect of the rule from it.
-4. **A findings file from the first day:** `reports/i8-findings.md`, one row per
+4. **A findings file from the first day:** `reports/i9-findings.md`, one row per
    case with the columns: case, where found, what happened, decision, for the
    documentation repository, **consequences** (time lost or other). The
    iteration report is built from three files: summary, resources, findings.
@@ -535,7 +537,7 @@ Consequences that the lead and the workers apply:
 5. **`make` reports a failed recipe with exit code 2.** The real code of the
    command (3, 4, 1 and so on) is in the line `Error N` and in the message;
    read them before judging the result.
-6. **The load collector starts in T-I8-00**, at the start of the iteration
+6. **The load collector starts in T-I9-00**, at the start of the iteration
    (`make load-collector-start`), and the monitor with it ("Host load" below).
    The default tag names no iteration; the lead's plan sets the tag of the
    iteration (D-092 item 2).
@@ -588,7 +590,7 @@ model tokens on it (owner decision D-071).
    `timeout 900 sh -c 'until <check>; do sleep 15; done'`: the model makes no
    calls while it runs and is woken once by the notice. To wait for a line in
    a log, use one `Monitor` call with a condition and a timeout. The wait
-   targets of the development repository (`make ci-wait`, `wait-for`,
+   targets of the development repository (`wait-for`,
    `make usage-wait-stop`, `make usage-wait-resume`,
    `make load-wait-critical`) carry their own timeout and print only their
    result: they run as they are, without an outer `timeout` and without a pipe
@@ -683,18 +685,24 @@ the owner for an agent on Opus, and records this in the iteration report.
 Order of the work. The lead starts workers in waves by the steps of its plan,
 and each worker commits after each step. A worker that finds something unclear
 asks early, before it builds on a guess. Development starts in a new session of
-the lead after T-I8-00.
+the lead after T-I9-00.
 
 Completing an iteration. Recording the results is a mandatory step: an
 iteration is not done, and is not reported as done, until the lead has
 (1) written `reports/i<n>-summary.md`, `reports/i<n>-resources.md` and
 `reports/i<n>-findings.md` with the final checks, the owner's acceptance and the
-open items; (2) updated its state
+open items, and collected the transcripts available of the sessions and agents
+of the iteration into `transcripts/i<n>` in the root of the project, which git
+ignores (never committed; the report gives the path and what is missing; owner
+decision D-106); (2) updated its state
 file and `plans/lead-i<n>.md` (every step ticked or explained); (3) merged these
 records into `main`; and (4) had the documentation repository record the
 result: the iteration's status in `plan.md`, `docs/03-iterations/i<n>/results.md`,
 the change requests of the iteration in the register and the owner's new
-decisions (the documentation session does (4) from `main`). Before the records
+decisions (the documentation session does (4) from `main`). A record that goes into the pull request of
+the iteration is written so that it does not depend on the result of that pull
+request (its merge and CI run): it is not completed afterwards; the
+documentation session checks the result. Before the records
 are merged, the lead cleans up the temporary data of the iteration: temporary
 directories, the working copies and the local branches of the tasks,
 background processes, the containers and volumes of its own projects; images
@@ -707,14 +715,14 @@ runs `make compose-check` (the resolved configuration keeps every service's
 networks, limits, secrets, ports and health dependencies) before anything
 else.
 
-Planning. Before it delegates anything the lead plans (`design-i8.md`,
+Planning. Before it delegates anything the lead plans (`design-i9.md`,
 "Planning duty of the lead"): `plans/lead-i<n>.md` with the plan of each work
 item, the order and the parallel sets, and `plans/briefs/` with one brief per
 agent ("Briefs for workers"). The paths and the files of every brief are the
 lead's decision (D-090). A worker is never started from a task file alone.
 
 Host load. The lead (1) starts the collector when the iteration starts, in
-T-I8-00 (`make load-collector-start`; a second start does
+T-I9-00 (`make load-collector-start`; a second start does
 nothing) and tells the owner if `make load-collector-status` shows a cleanup
 request for old files; it never deletes them; (2) starts `make
 load-wait-critical` in the background, as it does `make usage-wait-stop`: run
@@ -770,14 +778,14 @@ The 7-day limit is shown in the status line only; no command acts on it.
 Economy of model resources (owner decision D-053 of the documentation
 repository; the lead applies it, workers follow the parts that concern them):
 
-1. The lead keeps the development state in `i8-build-state.md`. At milestones
+1. The lead keeps the development state in `i9-build-state.md`. At milestones
    (after the independent tasks are accepted, after integration, before the
    final report) it starts a fresh session from that file or compacts its
    context; the aim is a context of at most 150-200 thousand tokens.
 2. No polling by a model. Long commands (acceptance runs, builds, full tests)
    run in the background with a completion notice and write one summary file.
    CI of a pull request is awaited the same way: one background command
-   (`make ci-wait PR=<number>` or `wait-for ci-run`, as `tools/wait/AGENT-RULES.md`
+   (`wait-for ci-run`, as `tools/wait/AGENT-RULES.md`
    says), run as it is (no outer `timeout`, no pipe), whose completion notice
    wakes the agent. No loops of status commands with `sleep` run by the model
    (owner, D-065, D-071).
@@ -808,7 +816,8 @@ repository; the lead applies it, workers follow the parts that concern them):
 8. This iteration accepts **only the affected services**: the dev acceptance
    (`make acceptance-dev SERVICE=<service>`) of `market-data`,
    `strategy-execution`, `gateway` and `web`, each when the work on it is
-   finished and once more on the integrated code. No system set, no `make
+   finished and once more on the integrated code, and ends with the live check of
+   the owner. No system set, no `make
    acceptance-all`, no prod acceptance, no run of the sets of
    `strategy-management` or `strategy-outcomes` (owner decisions D-080, D-094).
 9. Before the first heavy job: free disk with a margin, free cores, no planned

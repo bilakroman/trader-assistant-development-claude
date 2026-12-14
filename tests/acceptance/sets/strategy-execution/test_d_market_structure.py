@@ -128,6 +128,7 @@ PAUSE_END_AFTER = datetime.fromisoformat("2025-03-10T19:00:00+00:00")
 MINUTE_PACE_S = 0.5
 PAUSE_AFTER_MINUTES = 30
 PAUSE_S = 10.0
+HEALTH_PATH = "/health/"
 
 
 class MarkerEventChecks:
@@ -495,6 +496,7 @@ class PacedReplay:
         try:
             warm_up = self._events.settled(run.run_id, 1, EVENTS_TIMEOUT_S)
             assert warm_up, "the warm-up showed no marker"
+            assert self._history_requests(0), "the stub recorded no history request of the warm-up"
             requests = self._stub.request_count()
             before_pause = 0
             for number, boundary in enumerate(minutes, start=1):
@@ -504,9 +506,8 @@ class PacedReplay:
                     before_pause = len(self._events.of(run.run_id))
                     time.sleep(pause_s)
             published = self._events.settled(run.run_id, len(warm_up) + 1, EVENTS_TIMEOUT_S)
-            assert self._stub.request_count() == requests, (
-                f"the history was asked: {self._stub.requests(requests)}"
-            )
+            asked = self._history_requests(requests)
+            assert not asked, f"the history was asked: {asked}"
             states = [status.state for status in self._management.of_run(run.run_id)]
             assert states == ["running"], f"states of the run: {states}"
         finally:
@@ -518,6 +519,14 @@ class PacedReplay:
         return [
             {name: value for name, value in event.items() if name not in ("event_id", "run_id")}
             for event in published
+        ]
+
+    def _history_requests(self, since: int) -> list[JsonObject]:
+        """The requests the market-data stub recorded after `since`, without the health probes of Compose."""
+        return [
+            request
+            for request in self._stub.requests(since)
+            if not str(request["path"]).startswith(HEALTH_PATH)
         ]
 
 

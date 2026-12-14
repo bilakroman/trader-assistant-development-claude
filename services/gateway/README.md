@@ -19,7 +19,8 @@ metrics) by T-I2-07.
   has an open connection the periodic check (every 60 s, or a third of the idle timeout when that is shorter)
   restarts it as well; when the last connection closes it is restarted once more. A session that ended in Redis
   has its connections closed with code 4401 at the next check.
-- Proxies: `GET /api/v1/candles` (market-data), `POST /api/v1/runs`, `GET /api/v1/runs/latest`,
+- Proxies: `GET /api/v1/candles`, `GET /api/v1/source`, `POST /api/v1/source/pause`,
+  `POST /api/v1/source/resume` (market-data), `POST /api/v1/runs`, `GET /api/v1/runs/latest`,
   `GET /api/v1/runs/{id}`, `POST /api/v1/runs/{id}/stop` (strategy-management),
   `GET /api/v1/runs/{id}/events` (strategy-outcomes). Input is validated at the gateway, `X-Correlation-Id` is
   forwarded, a 2xx answer and a 4xx `application/problem+json` body of the upstream are returned unchanged; a

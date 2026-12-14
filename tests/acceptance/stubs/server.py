@@ -120,7 +120,9 @@ class StubServer:
             answer = StubAnswer.problem(400, "VALIDATION_FAILED", "; ".join(violations), correlation_id)
             return self._send(facts, operation.operation_id, answer, violations, correlation_id)
         answer = self._role.answer(self._call(operation, values, facts, request, correlation_id))
-        defects = self._contract.answer_violations(operation, answer.status, answer.content_type, answer.body)
+        defects = self._contract.answer_violations(
+            operation, answer.status, answer.content_type, self._contract_view(answer.body)
+        )
         if defects:
             stub_defects = [f"stub answer breaks the contract: {defect}" for defect in defects]
             answer = StubAnswer.problem(500, "INTERNAL_ERROR", "; ".join(stub_defects), correlation_id)
@@ -207,6 +209,12 @@ class StubServer:
             connection.subscriptions.remove(subscription)
         await self._send_frame(connection, {"type": "unsubscribed", "subscription": subscription})
 
+    def _contract_view(self, body: object) -> object:
+        """What of a body the contract judges: everything but timeframes a check declared as unknown."""
+        if isinstance(self._role, GatewayRole):
+            return self._role.tolerated.without(body)
+        return body
+
     async def _send_frame(self, connection: WsConnection, frame: JsonObject) -> None:
         defects = self._contract.schemas.errors(SERVER_FRAME, frame)
         if defects:
@@ -247,7 +255,7 @@ class StubServer:
             receivers = [connection for connection in list(self._connections) if connection.wants(frame)]
             if not receivers:
                 continue
-            defects = self._contract.schemas.errors(SERVER_FRAME, frame)
+            defects = self._contract.schemas.errors(SERVER_FRAME, self._contract_view(frame))
             if defects:
                 raise ValueError(f"stub frame breaks the contract: {defects}")
             text = json.dumps(frame)

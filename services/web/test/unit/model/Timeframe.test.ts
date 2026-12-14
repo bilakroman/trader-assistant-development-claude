@@ -67,3 +67,14 @@ describe('Timeframe', () => {
     expect(Timeframe.M5.equals(Timeframe.M1)).toBe(false);
   });
 });
+
+describe('Timeframe.isKnown', () => {
+  it.each([
+    ['M1', true],
+    ['H1', true],
+    ['H4', false],
+    ['m5', false],
+  ])('knows %s: %s', (name, expected) => {
+    expect(Timeframe.isKnown(name)).toBe(expected);
+  });
+});

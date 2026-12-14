@@ -3,6 +3,7 @@ import { Workspace } from '../api/Workspace';
 import { Timeframe } from '../domain/Timeframe';
 import { ChartFactory } from './chart/ChartAdapter';
 import { ChartPanel } from './ChartPanel';
+import { ReplayControls } from './ReplayControls';
 import { RunPanel } from './RunPanel';
 import { TimeframeSwitcher } from './TimeframeSwitcher';
 import { useFeedView } from './useFeedView';
@@ -16,7 +17,7 @@ interface WorkspaceScreenProps {
   readonly onSessionEnded: () => void;
 }
 
-/** The page of a logged-in trader: chart, timeframe switcher, run panel and status indicators. */
+/** The page of a logged-in trader: chart, timeframe switcher, replay and run controls, status indicators. */
 export function WorkspaceScreen(props: WorkspaceScreenProps) {
   const { workspace, chartFactory, timeframes, timeZone, onLogout, onSessionEnded } = props;
   const view = useFeedView(workspace.feed, onSessionEnded);
@@ -60,6 +61,7 @@ export function WorkspaceScreen(props: WorkspaceScreenProps) {
             Replay finished
           </span>
         )}
+        <ReplayControls view={view} control={workspace.replayControl} />
         <TimeframeSwitcher selected={view.timeframe} onSelect={select} />
         <span className={`status ${view.connection.label}`} data-testid="connection-status">
           {view.connection.label}

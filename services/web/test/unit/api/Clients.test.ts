@@ -206,6 +206,23 @@ describe('SourceClient', () => {
     expect(state.isReplay()).toBe(false);
   });
 
+  it('pauses and resumes a replay and returns the state of the answer', async () => {
+    const { gateway, source } = setup();
+    gateway.source = {
+      mode: 'replay',
+      source: 'histdata',
+      instrument: 'EURUSD',
+      state: 'running',
+    };
+
+    const paused = await source.pause();
+    const resumed = await source.resume();
+
+    expect(gateway.requests).toEqual(['POST /api/v1/source/pause', 'POST /api/v1/source/resume']);
+    expect(paused.isPaused()).toBe(true);
+    expect(resumed.isPaused()).toBe(false);
+  });
+
   it('reads the position of a replay', async () => {
     const { gateway, source } = setup();
     gateway.source = {

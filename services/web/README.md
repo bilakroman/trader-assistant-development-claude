@@ -9,18 +9,21 @@ and the markers of the latest run (`docs/design.md`, `contracts/ws-protocol.md`)
 - `src/domain/`: no imports from outside the directory. `Candle`, `CandleSeries` (reset), `StrategyEvent`,
   `EventLog` (dedupe by `event_id`, reset), `RunState` (merge by `state_version`), `RunTracker` (latest run),
   `Timeframe`, `ConnectionState` (connected, reconnecting, disconnected), `ReconnectBackoff` (1, 2, 4 ... 15 s,
-  up to 20 % jitter, never above 15 s), `DataFreshness` (injected clock, floor, end of replay), `SourceState` (answer of `GET /api/v1/source`),
+  up to 20 % jitter, never above 15 s), `DataFreshness` (injected clock, floor, pause and end of replay), `SourceState` (answer of `GET /api/v1/source`),
   `RuntimeConfig`, `MarkerAppearance` and `MarkerLayout` (placement on the candle containing `event_time`;
   side, shape and colour by event type; tooltip text), `ChartState` (the page's data and the rules that combine it), `PageView`.
   Prices stay decimal strings; they become numbers only in `ui/chart/LightweightChartAdapter`.
 - `src/api/`: `GatewayHttp` with `SessionClient`, `CandlesClient`, `RunsClient`, `EventsClient` (paging),
   `WebSocketClient` (reconnection, close codes, 4401 ends the session), `MarketFeed` (page loading order, three
-  independent sections chart/run/markers with their own retry), `RunControl`, `TimeframeMemory`, `SourceClient` (read with every full load and every 10 s), `RuntimeConfigClient`
+  independent sections chart/run/markers with their own retry), `RunControl`, `ReplayControl` (pause and resume), `TimeframeMemory`, `SourceClient` (read with every full load and every 10 s), `RuntimeConfigClient`
   (`/config.json`; rewind of the replay starts a full load). Browser access
   sits behind the ports `Fetcher`, `SocketFactory`, `Scheduler`, `KeyValueStore`.
 - `src/ui/`: React components and hooks; the chart sits behind the `ChartAdapter` port.
 
 ## Page contract (`docs/acceptance.md`)
+
+In replay mode the button `replay-pause` pauses or resumes the replay and `replay-paused` says that it is paused;
+`replay-error` shows a refused or failed request (`contracts/ws-protocol.md`, "Replay pause").
 
 All `data-testid` selectors of the iteration 2 acceptance document are implemented (login, timeframe, run,
 markers, section status, freshness, time zone). The page talks only to its own origin (`/api/`, `/ws`).

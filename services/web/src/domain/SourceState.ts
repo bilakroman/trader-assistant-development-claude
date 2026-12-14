@@ -12,9 +12,10 @@ export interface SourceRecord {
 }
 
 const REPLAY_MODE = 'replay';
+const PAUSED_STATE = 'paused';
 const FINISHED_STATE = 'finished';
 const KNOWN_MODES: readonly string[] = ['generator', REPLAY_MODE];
-const KNOWN_STATES: readonly string[] = ['running', FINISHED_STATE];
+const KNOWN_STATES: readonly string[] = ['running', PAUSED_STATE, FINISHED_STATE];
 const KNOWN_SOURCES: readonly string[] = ['synthetic', 'provider', 'histdata'];
 const SOURCE_TEXTS: Readonly<Record<DataSource, string>> = {
   synthetic: 'Synthetic data',
@@ -28,7 +29,7 @@ export class SourceState {
     readonly source: DataSource,
     readonly instrument: string,
     private readonly replay: boolean,
-    private readonly finished: boolean,
+    private readonly state: string,
     readonly cursorTime: string | null,
   ) {}
 
@@ -51,22 +52,31 @@ export class SourceState {
       record.source as DataSource,
       record.instrument,
       record.mode === REPLAY_MODE,
-      record.state === FINISHED_STATE,
+      record.state,
       cursorTime,
     );
   }
 
   /** What the page knows before the first answer: the source of the candles it draws. */
   static inferred(source: DataSource, instrument: string): SourceState {
-    return new SourceState(source, instrument, false, false, null);
+    return new SourceState(source, instrument, false, 'running', null);
   }
 
   isReplay(): boolean {
     return this.replay;
   }
 
+  isPaused(): boolean {
+    return this.state === PAUSED_STATE;
+  }
+
   isFinished(): boolean {
-    return this.finished;
+    return this.state === FINISHED_STATE;
+  }
+
+  /** Only a replay that has not reached its end can be paused or resumed. */
+  isPausable(): boolean {
+    return this.replay && !this.isFinished();
   }
 
   isSynthetic(): boolean {

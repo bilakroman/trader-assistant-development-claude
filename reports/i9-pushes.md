@@ -4,3 +4,4 @@
 | 2026-12-14T12:02:14Z | integration/i9 | 1e91b23 | CATALOG rows, contract pin, ignore transcripts (T-I9-00) | 49281036622 | acceptance files and .gitignore, 2m47s | success |
 | 2026-12-14T12:22:08Z | integration/i9 | dd5c786 | merge of PR 104 (T-I9-01, agent-log); PR CI 49284621989 success | 49285138912 | tools images, 45s | success |
 | 2026-12-14T12:40:18Z | integration/i9 | b3f241d | merge of PR 105 (T-I9-02); PR CI 49287828522 success | 49288240619 | tools images | success |
+| 2026-12-14T17:37:39Z | integration/i9 | f40bfb0 | merge of PR 106 (T-I9-04); PR CI 49349336482 success |  | strategy-execution | success |

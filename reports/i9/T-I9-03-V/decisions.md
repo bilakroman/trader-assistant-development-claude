@@ -1,0 +1,1 @@
+2026-12-14T17:34:45Z T-I9-03-V: verify task/T-I9-03-2 (head 196b2c1, contains T-I9-03-1): run lint, test, boundaries, audit, acceptance-dev of market-data one after another in one background job, all steps run even if one fails; audit failure on gateway npm audit is expected (lead)

@@ -10,6 +10,7 @@ import { EventsClient } from './EventsClient';
 import { Fetcher } from './Fetcher';
 import { GatewayHttp } from './GatewayHttp';
 import { MarketFeed } from './MarketFeed';
+import { ReplayControl } from './ReplayControl';
 import { RunControl } from './RunControl';
 import { RunsClient } from './RunsClient';
 import { Scheduler } from './Scheduler';
@@ -23,6 +24,7 @@ import { WebSocketClient } from './WebSocketClient';
 export interface Workspace {
   readonly feed: MarketFeed;
   readonly runControl: RunControl;
+  readonly replayControl: ReplayControl;
 }
 
 export interface WorkspaceFactory {
@@ -46,7 +48,7 @@ export interface WorkspaceTransports {
   readonly random: RandomSource;
 }
 
-/** Wires one feed, its clients and run control together for a login. */
+/** Wires one feed, its clients and the run and replay controls together for a login. */
 export class DefaultWorkspaceFactory implements WorkspaceFactory {
   constructor(
     private readonly settings: WorkspaceSettings,
@@ -59,6 +61,7 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
     const http = new GatewayHttp(fetcher);
     const backoff = new ReconnectBackoff(random);
     const runs = new RunsClient(http);
+    const source = new SourceClient(http);
     const feed = new MarketFeed(
       new ChartState(
         this.settings.instrument,
@@ -72,7 +75,7 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
         runs,
         events: new EventsClient(http),
         session: this.session,
-        source: new SourceClient(http),
+        source,
       },
       new WebSocketClient(
         sockets,
@@ -84,6 +87,10 @@ export class DefaultWorkspaceFactory implements WorkspaceFactory {
       scheduler,
       backoff,
     );
-    return { feed, runControl: new RunControl(runs, feed, this.settings.instrument) };
+    return {
+      feed,
+      runControl: new RunControl(runs, feed, this.settings.instrument),
+      replayControl: new ReplayControl(source, feed),
+    };
   }
 }

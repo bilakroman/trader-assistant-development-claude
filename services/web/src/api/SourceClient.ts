@@ -12,7 +12,21 @@ export class SourceClient {
   ) {}
 
   async current(): Promise<SourceState> {
-    const body = this.reader.record(await this.http.call('GET', SOURCE_PATH), 'source');
+    return this.stateFrom(await this.http.call('GET', SOURCE_PATH));
+  }
+
+  /** The state of the source after the request (POST /api/v1/source/pause). */
+  async pause(): Promise<SourceState> {
+    return this.stateFrom(await this.http.call('POST', `${SOURCE_PATH}/pause`));
+  }
+
+  /** The state of the source after the request (POST /api/v1/source/resume). */
+  async resume(): Promise<SourceState> {
+    return this.stateFrom(await this.http.call('POST', `${SOURCE_PATH}/resume`));
+  }
+
+  private stateFrom(answer: unknown): SourceState {
+    const body = this.reader.record(answer, 'source');
     return SourceState.fromRecord(body as unknown as SourceRecord);
   }
 }

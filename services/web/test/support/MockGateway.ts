@@ -103,6 +103,12 @@ export class MockGateway implements Fetcher {
       expectValid(this.schemas.source(), this.source, 'source');
       return this.ok(200, this.source);
     }
+    if (method === 'POST' && url.pathname === '/api/v1/source/pause') {
+      return this.setReplayState('paused');
+    }
+    if (method === 'POST' && url.pathname === '/api/v1/source/resume') {
+      return this.setReplayState('running');
+    }
     if (method === 'GET' && url.pathname === '/api/v1/runs/latest') {
       return this.ok(200, { run: this.runs.at(-1) ?? null });
     }
@@ -134,6 +140,15 @@ export class MockGateway implements Fetcher {
     return this.validSession
       ? this.ok(200, { username: 'owner', idle_timeout_seconds: 1800 })
       : this.problem(401, 'UNAUTHORIZED');
+  }
+
+  private setReplayState(state: 'paused' | 'running'): HttpResponse {
+    if (this.source['mode'] !== 'replay' || this.source['state'] === 'finished') {
+      return this.problem(409, 'CONFLICT');
+    }
+    this.source = { ...this.source, state };
+    expectValid(this.schemas.source(), this.source, 'source');
+    return this.ok(200, this.source);
   }
 
   private listCandles(url: URL): HttpResponse {

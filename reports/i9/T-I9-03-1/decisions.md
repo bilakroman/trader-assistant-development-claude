@@ -1,0 +1,2 @@
+2026-12-14T12:13:47Z T-I9-03-1 pause is an application class ReplayControl: a pause cancels the current feed run and waits for the batch in flight, a resume calls Live again from the next M1 candle; reason: the pace counts from the resume and buffered candles cannot burst, ReplayFeed pacing stays unchanged
+2026-12-14T12:13:47Z T-I9-03-1 info lines "replay paused"/"replay resumed" only on a change of state; reason: repeated requests are already in the request log

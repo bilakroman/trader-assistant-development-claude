@@ -2,4 +2,4 @@
 | Time (UTC) | Branch | Commit | Reason | CI run | Built | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-14T12:02:14Z | integration/i9 | 1e91b23 | CATALOG rows, contract pin, ignore transcripts (T-I9-00) | 49281036622 | acceptance files and .gitignore, 2m47s | success |
-| 2026-12-14T12:22:08Z | integration/i9 | dd5c786 | merge of PR 104 (T-I9-01, agent-log); PR CI 49284621989 success | (push run, pending) | | |
+| 2026-12-14T12:22:08Z | integration/i9 | dd5c786 | merge of PR 104 (T-I9-01, agent-log); PR CI 49284621989 success | 49285138912 | tools images, 45s | success |

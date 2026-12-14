@@ -8,3 +8,4 @@
 2026-12-14T12:11:51Z lead: owner asked to clean the old copies; removed 14 clean worktrees of iteration 5, kept local and remote branches.
 2026-12-14T12:12:39Z lead: wave 1 started (T-I9-01-1, T-I9-03-1, T-I9-04-1, Sonnet); usage 20 %, disk 12 GB.
 2026-12-14T12:22:08Z lead: PR 104 (T-I9-01) merged after green CI and 01-V PASS; TD-19 unreachable in service: fix kept, finding 3.
+2026-12-14T12:39:37Z lead: PR 105 (T-I9-02) merged after green CI and 02-V PASS; T-I9-02 accepted: CI waits by wait-for ci-run only from now.

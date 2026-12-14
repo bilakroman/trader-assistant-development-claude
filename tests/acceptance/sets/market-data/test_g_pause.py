@@ -217,19 +217,14 @@ def test_AC_I9_16_restart_forgets_the_pause(
         observation.wait_for_m1(RUNNING_M1)
         control.pause()
         observation.assert_silent(observation.end_offset(), BOUNDARY_SILENCE_S)
-        boundary = len(observation.messages())
+        published = len(observation.m1())
         assert sources.read()["state"] == PAUSED
         market_host.restart()
         assert sources.read()["state"] == RUNNING, f"after the restart: {sources.read()}"
-
-        def rewound() -> int | None:
-            return RestartRules.first_rewound(observation.messages()[boundary:])
-
-        offset = Poller(FINISH_POLL_S).until(rewound, FINISH_TIMEOUT_S, "the first candle after the restart")
-        published = len(observation.m1())
-        observation.wait_for_m1(published + M1_AFTER_RESTART)
+        # The pause left nothing to come from before the restart: the next M1 is the restarted replay's first.
+        first = observation.wait_for_m1(published + M1_AFTER_RESTART)[published]
         messages = observation.messages()
-    RestartRules.rewound_to_first_row_and_sequences_continue(messages, boundary + offset, eurusd)
+    RestartRules.rewound_to_first_row_and_sequences_continue(messages, messages.index(first), eurusd)
 
 
 class Refusal:

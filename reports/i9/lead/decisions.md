@@ -11,3 +11,4 @@
 2026-12-14T12:39:37Z lead: PR 105 (T-I9-02) merged after green CI and 02-V PASS; T-I9-02 accepted: CI waits by wait-for ci-run only from now.
 2026-12-14T12:57:42Z lead: 05-2: AC-I9-17(b) input H4 bypasses only details.timeframe validation (option A); web MarkerVisibility fix goes to the 05-1 worker when a slot is free.
 2026-12-14T13:34:20Z lead: PAUSE at 92 % of the 5 h limit; no worker or stack running; resume after the window resets (16:55 CET).
+2026-12-14T15:02:12Z lead: Owner: update gateway lock for cross-spawn now (commit in the T-I9-05 PR); tar deferred, tech debt to take up 2026-12-21.

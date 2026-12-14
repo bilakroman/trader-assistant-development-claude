@@ -21,4 +21,4 @@ Records of 05-1's follow-up: findings 8; its report addition is in the lead's co
 3. 05-2: a **fresh** worker (the old one is at 240k): merge `task/T-I9-05-1`, dev-up gateway web, acceptance-dev
    gateway, then web. Note: `acceptance/restroutes.py` is changed by both 03-2 and 05-2.
 4. 03-V, 04-V, 05-V; PR and merge 03, 04, 05 one at a time (CI wait: `wait-for ci-run`). Then T-I9-06.
-Owner question open: finding 7 (gateway `npm audit`).
+Owner decided finding 7: update only `cross-spawn` in `services/gateway/package-lock.json` (`npm update cross-spawn --package-lock-only`, to 7.1.2; `tar` stays), a separate commit in the T-I9-05 pull request, checked by `lint-gateway`, `test-gateway` and the gateway dev acceptance. `tar`: tech debt for 2026-12-21 (findings 7).

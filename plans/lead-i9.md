@@ -8,7 +8,7 @@ Agent: lead, Claude Sonnet 5.5   Started: 2026-12-14   Branches: `integration/i9
 - Owner approved: decision logs `reports/i9/<brief-id>/decisions.md`, lead `reports/i9/lead/`, incidents
   `reports/i9/incidents.md`.
 - AC-I9-01 PASS on 1e91b23: `make contracts` failures 0, `make acceptance-selftest` 76 passed.
-- 14 worktrees of iteration 5 are still in `.claude/worktrees/` (findings 2); not touched.
+- 14 worktrees of iteration 5 in `.claude/worktrees/`: removed with the owner's consent, branches kept (findings 2).
 - Facts that differ from or add to the package:
   - the importer of `market-data` refuses only a `running` replay: a paused one would be imported over (brief 03-1);
   - AC-I9-05 as written also matches `AGENTS.md` (protected; its transitional sentence) and history files (findings 1);

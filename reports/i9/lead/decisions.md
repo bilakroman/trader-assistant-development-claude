@@ -5,3 +5,4 @@
 2026-12-14T12:02:14Z lead: no code change expected in strategy-execution for the pause; a test decides (brief 04-1).
 2026-12-14T12:02:14Z lead: wait-for --pr means the PR head run; after a merge --commit.
 2026-12-14T12:02:14Z lead: T-I9-00 done; development starts in a new session (memory rule).
+2026-12-14T12:11:51Z lead: owner asked to clean the old copies; removed 14 clean worktrees of iteration 5, kept local and remote branches.

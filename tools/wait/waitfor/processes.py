@@ -26,6 +26,8 @@ class ProcessInfo:
     age_s: float
     working_directory: Path | None
     command: str
+    input_pipes: frozenset[str] = frozenset()
+    output_pipes: frozenset[str] = frozenset()
 
     @property
     def is_zombie(self) -> bool:
@@ -58,6 +60,10 @@ class ProcessTree:
     def signature(self) -> Signature:
         """Return the work of every member: it changes when any of them uses CPU or does I/O."""
         return tuple(process.work() for _, process in self._members)
+
+    def pids(self) -> frozenset[int]:
+        """Return the pid of every member."""
+        return frozenset(process.pid for _, process in self._members)
 
     def describe(self) -> list[str]:
         """Return one line per member, indented by depth, at most DESCRIBED_PROCESSES lines."""
@@ -103,6 +109,28 @@ class ProcessSnapshot:
             process = self._by_pid.get(current)
             current = process.parent_pid if process is not None else None
         return frozenset(found)
+
+    def output_pipeline(self, pid: int) -> frozenset[int]:
+        """Return the processes of the pipeline that reads the output of `pid`.
+
+        These are the processes that hold the read end of its standard output or error, those that read the
+        output of these, and so on, each with its ancestors and descendants. The ancestors of `pid` are never
+        taken for readers: what else they started is no part of the pipeline.
+        """
+        ancestors = self.lineage(pid)
+        source = self._by_pid.get(pid)
+        pipes = list(source.output_pipes) if source is not None else []
+        readers: set[int] = set()
+        while pipes:
+            pipe = pipes.pop()
+            for process in self._by_pid.values():
+                if pipe in process.input_pipes and process.pid not in ancestors | readers:
+                    readers.add(process.pid)
+                    pipes.extend(process.output_pipes)
+        members: set[int] = set()
+        for reader in readers:
+            members |= self.lineage(reader) | self.tree(reader).pids()
+        return frozenset(members)
 
     def under(self, directory: Path, excluded: frozenset[int]) -> list[ProcessInfo]:
         """Return the live processes whose working directory is under `directory`, except `excluded`."""

@@ -26,7 +26,7 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | --- | --- |
 | check a change of a service | `make lint-<service>`, `make test-<service>`, `make boundaries-<service>` |
 | check a change of the tools | `make lint-tools`, `make test-tools` |
-| wait for anything | `make wait-for`, `make ci-wait` (read `wait/AGENT-RULES.md` first) |
+| wait for anything, also CI | `make wait-for` (read `wait/AGENT-RULES.md` first) |
 | write an entry of a decision or incident log | `make agent-log`, at the moment of the decision |
 | try a change in a running stack | `make dev-up`, `make dev-apply`, then `make dev-leave` |
 | check acceptance of a service | `make acceptance-dev SERVICE=<service>` |
@@ -102,9 +102,8 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 
 | Tool | What it does | Use it when | How | Result | Bg | Details |
 | --- | --- | --- | --- | --- | --- | --- |
-| `make wait-for` | one wait for a process, file, CI run, container or probe | every wait | `make wait-for WAIT="pid N\|file P\|ci-run ID\|container NAME\|probe -- CMD" [RESULT_FILE=<f>]` | line `wait-for: RESULT=...`; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout; a file only with `RESULT_FILE` | as it is | [wait](wait/README.md), [rules](wait/AGENT-RULES.md) |
-| `make wait-sweep` | processes left under a directory | before a final report; the lead after each report | `make wait-sweep DIR=<dir> [KILL=1]` | the list; 0 none or all ended, 6 leftovers; `KILL=1` ends them | - | [wait](wait/README.md) |
-| `make ci-wait` | waits for the CI of a pull request | after a push of a branch with a pull request | `make ci-wait [PR=<n>]` | run URL, failed steps, `passed` or `failed`; 0, 1, 2 bad input, 124 timeout | as it is | [ci-wait](ci-wait/README.md) |
+| `make wait-for` | one wait for a process, file, CI run, container or probe | every wait | `make wait-for WAIT="pid N\|file P\|ci-run ID\|ci-run --pr N\|ci-run --commit SHA\|container NAME\|probe -- CMD" [RESULT_FILE=<f>]` | line `wait-for: RESULT=...`; 0 done, 10 failed, 1 error, 5 stuck, 3 timeout; a file only with `RESULT_FILE` | as it is | [wait](wait/README.md), [rules](wait/AGENT-RULES.md) |
+| `make wait-sweep` | processes left under a directory (not the readers of its own output, so `\| tail` is safe) | before a final report; the lead after each report | `make wait-sweep DIR=<dir> [KILL=1]` | the list; 0 none or all ended, 6 leftovers; `KILL=1` ends them | - | [wait](wait/README.md) |
 | `make agent-status` | state of the agents, background tasks, plans | the owner asks for status; before reporting a worker stuck | from the main copy: `make agent-status [ARGS=--line]` | report on stdout; 0 no alerts, 2 alerts, 1 cannot run (for example from a worktree: no transcript directory) | - | [agent-status](agent-status/README.md) |
 | `make agent-status-watch` | the same, refreshed every 30 s | the owner watches | `make agent-status-watch` | full-screen view until Ctrl+C | no | [agent-status](agent-status/README.md) |
 | `make usage-statusline-install` | installs the usage status line | once per machine, again after a change of the tool | `make usage-statusline-install` | **writes `~/.claude/usage-limit/` and `~/.claude/settings.json`**; 0 / 1 | - | [usage-limit](usage-limit/README.md) |
@@ -150,7 +149,6 @@ writing your own loop or script. A task that adds or changes a tool updates its 
 | `agent-status/` | `agent-status`, `agent-status-watch` | [README](agent-status/README.md) |
 | `check-boundaries/` | `boundaries`, `boundaries-<service>` | [README](check-boundaries/README.md) |
 | `ci-cache/` | `ci-cache-report`, `ci-cache-clean` | [README](ci-cache/README.md) |
-| `ci-wait/` | `ci-wait` | [README](ci-wait/README.md) |
 | `compose-check/` | `compose-check` | [README](compose-check/README.md) |
 | `contracts/` | `contracts` | [README](contracts/README.md) |
 | `dev/` | `lint-tools`, `test-tools` | [README](dev/README.md) |

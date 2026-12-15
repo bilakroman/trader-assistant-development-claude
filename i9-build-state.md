@@ -56,3 +56,10 @@ owner repeats the live check. 4. then transcripts/i9, reports, records to main, 
 ## 2026-12-15 (after the second restart)
 T-I9-08-1 merged (PR 111, 190e402): dev overlay publishes browser-facing ports on 0.0.0.0. Collector, monitors and ta-dev (code 190e402) are UP.
 Open: dev acceptance of strategy-execution on 190e402 (not run yet); owner's live check (remarks 2, 3, rule of 14b); then transcripts, reports, records to main, cleanup.
+
+## Stopped 2026-12-15 (third restart)
+ta-dev, collector, monitors stopped. integration/i9 = 190e402 (T-I9-07-1, 07-2, 08-1 merged). Algorithm of the module and its check against the
+stored run: `reports/i9-market-structure-algorithm.md` (scripts /tmp/ta-i9/algo, may be lost).
+Next step: 1. collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-critical`, `usage-wait-stop`. 2. `mkdir -p /tmp/ta-i9/T-I9-07-A`; dev acceptance
+`make acceptance-dev SERVICE=strategy-execution` on 190e402 (not run yet), background. 3. `make dev-up AGENT=lead-i9` (env as before); the owner continues the live check
+(levels, remarks 2, 3, rule 14b). 4. then transcripts/i9, reports, records to main, cleanup.

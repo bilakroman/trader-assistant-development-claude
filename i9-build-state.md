@@ -63,3 +63,8 @@ stored run: `reports/i9-market-structure-algorithm.md` (scripts /tmp/ta-i9/algo,
 Next step: 1. collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-critical`, `usage-wait-stop`. 2. `mkdir -p /tmp/ta-i9/T-I9-07-A`; dev acceptance
 `make acceptance-dev SERVICE=strategy-execution` on 190e402 (not run yet), background. 3. `make dev-up AGENT=lead-i9` (env as before); the owner continues the live check
 (levels, remarks 2, 3, rule 14b). 4. then transcripts/i9, reports, records to main, cleanup.
+
+## 2026-12-15 evening (after the third restart)
+Collector, monitors, ta-dev up on 190e402. Owner asked for a run from the very beginning of the replay: replay restarts at 2025-01-01 22:00 whenever market-data starts;
+the run must be started while market-data is up (warm-up needs it; a run started with market-data stopped failed `process_exited`). Done by API (login with the dev app account,
+pause replay, `POST /api/v1/runs`, resume): run 739ee6b1-6dca-40de-b768-07d7732a95d5, started at replay time ~22:13. Owner looks for markers in the wrong places and will report candle times.

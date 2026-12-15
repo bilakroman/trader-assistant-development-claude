@@ -2071,13 +2071,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T0635:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:38",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T0638:down",
      "action": "create",
      "timeframe": "M3",
@@ -2097,13 +2090,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T0634:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T06:39",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T0639:down",
      "action": "create",
@@ -2130,13 +2116,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T0634:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T06:39",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T0639:down",
      "action": "create",
      "timeframe": "M5",
@@ -2162,13 +2141,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T0638:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:41",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T0641:down",
      "action": "create",
      "timeframe": "M3",
@@ -2188,13 +2160,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T0639:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T06:44",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T0644:down",
      "action": "create",
@@ -2221,13 +2186,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T0639:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T06:44",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T0644:down",
      "action": "create",
      "timeframe": "M5",
@@ -2252,13 +2210,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T0641:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:44",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T0644:down",
      "action": "create",
@@ -2285,13 +2236,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T0644:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:47",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T0647:down",
      "action": "create",
      "timeframe": "M3",
@@ -2311,13 +2255,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T0644:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T06:49",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T0649:down",
      "action": "create",
@@ -2344,13 +2281,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T0644:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T06:49",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T0649:down",
      "action": "create",
      "timeframe": "M5",
@@ -2376,13 +2306,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T0647:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:50",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T0650:down",
      "action": "create",
      "timeframe": "M3",
@@ -2402,13 +2325,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T0650:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T06:53",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T0653:down",
      "action": "create",
@@ -2430,13 +2346,6 @@
    ],
    "events": [
     {
-     "marker_id": "H1:ext:20260202T0649:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T06:54",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T0654:down",
      "action": "create",
      "timeframe": "H1",
@@ -2456,13 +2365,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T0649:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T06:54",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T0654:down",
      "action": "create",
@@ -3384,13 +3286,6 @@
      "text": "H1 high"
     },
     {
-     "marker_id": "H1:ext:20260202T0654:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T09:59",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T0959:down",
      "action": "create",
      "timeframe": "H1",
@@ -3423,13 +3318,6 @@
      "timeframe": "M5",
      "minute": "2026-02-02T09:59",
      "text": "M5 low crossed"
-    },
-    {
-     "marker_id": "M5:ext:20260202T0654:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T09:59",
-     "text": "M5 ext liq"
     },
     {
      "marker_id": "M5:ext:20260202T0959:down",
@@ -3466,13 +3354,6 @@
      "text": "M3 low crossed"
     },
     {
-     "marker_id": "M3:ext:20260202T0653:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T09:59",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T0959:down",
      "action": "create",
      "timeframe": "M3",
@@ -3497,13 +3378,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T0959:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:02",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1002:down",
      "action": "create",
@@ -3530,13 +3404,6 @@
    ],
    "events": [
     {
-     "marker_id": "H1:ext:20260202T0959:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T10:04",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1004:down",
      "action": "create",
      "timeframe": "H1",
@@ -3561,13 +3428,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T0959:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T10:04",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T1004:down",
      "action": "create",
@@ -3594,13 +3454,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1002:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:05",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1005:down",
      "action": "create",
      "timeframe": "M3",
@@ -3626,13 +3479,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1005:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:08",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1008:down",
      "action": "create",
      "timeframe": "M3",
@@ -3652,13 +3498,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1004:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T10:09",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1009:down",
      "action": "create",
@@ -3685,13 +3524,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1004:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T10:09",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1009:down",
      "action": "create",
      "timeframe": "M5",
@@ -3717,13 +3549,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1008:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:11",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1011:down",
      "action": "create",
      "timeframe": "M3",
@@ -3743,13 +3568,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1009:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T10:14",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1014:down",
      "action": "create",
@@ -3776,13 +3594,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1009:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T10:14",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1014:down",
      "action": "create",
      "timeframe": "M5",
@@ -3808,13 +3619,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1011:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:14",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1014:down",
      "action": "create",
      "timeframe": "M3",
@@ -3834,13 +3638,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1014:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T10:17",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1017:down",
      "action": "create",
@@ -3862,13 +3659,6 @@
    ],
    "events": [
     {
-     "marker_id": "H1:ext:20260202T1014:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T10:19",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1019:down",
      "action": "create",
      "timeframe": "H1",
@@ -3888,13 +3678,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T1014:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T10:19",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T1019:down",
      "action": "create",
@@ -5269,13 +5052,6 @@
      "text": "H1 candidate"
     },
     {
-     "marker_id": "H1:ext:20260202T1019:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T14:09",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1409:down",
      "action": "create",
      "timeframe": "H1",
@@ -5342,13 +5118,6 @@
      "timeframe": "M5",
      "minute": "2026-02-02T14:09",
      "text": "M5 candidate"
-    },
-    {
-     "marker_id": "M5:ext:20260202T1019:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T14:09",
-     "text": "M5 ext liq"
     },
     {
      "marker_id": "M5:ext:20260202T1409:down",
@@ -5419,13 +5188,6 @@
      "text": "M3 candidate"
     },
     {
-     "marker_id": "M3:ext:20260202T1017:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T14:11",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1411:down",
      "action": "create",
      "timeframe": "M3",
@@ -5445,13 +5207,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1409:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T14:14",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1414:down",
      "action": "create",
@@ -5478,13 +5233,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1409:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T14:14",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1414:down",
      "action": "create",
      "timeframe": "M5",
@@ -5510,13 +5258,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1411:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T14:14",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1414:down",
      "action": "create",
      "timeframe": "M3",
@@ -5536,13 +5277,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1414:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T14:17",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1417:down",
      "action": "create",
@@ -5564,13 +5298,6 @@
    ],
    "events": [
     {
-     "marker_id": "H1:ext:20260202T1414:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T14:19",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1419:down",
      "action": "create",
      "timeframe": "H1",
@@ -5590,13 +5317,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T1414:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T14:19",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T1419:down",
      "action": "create",
@@ -6240,13 +5960,6 @@
      "text": "M3 int liq"
     },
     {
-     "marker_id": "M3:ext:20260202T1417:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:20",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1620:up",
      "action": "create",
      "timeframe": "M3",
@@ -6271,13 +5984,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1620:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:23",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1623:up",
      "action": "create",
@@ -6346,13 +6052,6 @@
      "timeframe": "H1",
      "minute": "2026-02-02T14:19",
      "text": "H1 int liq"
-    },
-    {
-     "marker_id": "H1:ext:20260202T1419:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:24",
-     "text": "H1 ext liq"
     },
     {
      "marker_id": "H1:ext:20260202T1624:up",
@@ -6424,13 +6123,6 @@
      "text": "M5 int liq"
     },
     {
-     "marker_id": "M5:ext:20260202T1419:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:24",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1624:up",
      "action": "create",
      "timeframe": "M5",
@@ -6456,13 +6148,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1623:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:26",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1626:up",
      "action": "create",
      "timeframe": "M3",
@@ -6482,13 +6167,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1624:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:29",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1629:up",
      "action": "create",
@@ -6515,13 +6193,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1624:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:29",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1629:up",
      "action": "create",
      "timeframe": "M5",
@@ -6547,13 +6218,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1626:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:29",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1629:up",
      "action": "create",
      "timeframe": "M3",
@@ -6578,13 +6242,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1629:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:32",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1632:up",
      "action": "create",
@@ -6620,13 +6277,6 @@
      "text": "H1 high crossed"
     },
     {
-     "marker_id": "H1:ext:20260202T1629:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:34",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1634:up",
      "action": "create",
      "timeframe": "H1",
@@ -6658,13 +6308,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T1629:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:34",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T1634:up",
      "action": "create",
@@ -6705,13 +6348,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1632:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:35",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1635:up",
      "action": "create",
      "timeframe": "M3",
@@ -6750,13 +6386,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1635:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:38",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1638:up",
      "action": "create",
@@ -6799,13 +6428,6 @@
      "text": "H1 high crossed"
     },
     {
-     "marker_id": "H1:ext:20260202T1634:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:39",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1639:up",
      "action": "create",
      "timeframe": "H1",
@@ -6837,13 +6459,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260202T1634:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:39",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260202T1639:up",
      "action": "create",
@@ -6877,13 +6492,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1638:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:41",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1641:up",
      "action": "create",
      "timeframe": "M3",
@@ -6903,13 +6511,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1639:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:44",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1644:up",
      "action": "create",
@@ -6936,13 +6537,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1639:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:44",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1644:up",
      "action": "create",
      "timeframe": "M5",
@@ -6967,13 +6561,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1641:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:44",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1644:up",
      "action": "create",
@@ -7000,13 +6587,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1644:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:47",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1647:up",
      "action": "create",
      "timeframe": "M3",
@@ -7026,13 +6606,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1644:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:49",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1649:up",
      "action": "create",
@@ -7059,13 +6632,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1644:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:49",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1649:up",
      "action": "create",
      "timeframe": "M5",
@@ -7090,13 +6656,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1647:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:50",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1650:up",
      "action": "create",
@@ -7123,13 +6682,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1650:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:53",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1653:up",
      "action": "create",
      "timeframe": "M3",
@@ -7149,13 +6701,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1649:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T16:54",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1654:up",
      "action": "create",
@@ -7182,13 +6727,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1649:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T16:54",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1654:up",
      "action": "create",
      "timeframe": "M5",
@@ -7208,13 +6746,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1653:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T16:56",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1656:up",
      "action": "create",
@@ -8008,13 +7539,6 @@
      "text": "M3 int liq"
     },
     {
-     "marker_id": "M3:ext:20260202T1656:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:32",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1932:down",
      "action": "create",
      "timeframe": "M3",
@@ -8082,13 +7606,6 @@
      "timeframe": "H1",
      "minute": "2026-02-02T16:54",
      "text": "H1 int liq"
-    },
-    {
-     "marker_id": "H1:ext:20260202T1654:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:34",
-     "text": "H1 ext liq"
     },
     {
      "marker_id": "H1:ext:20260202T1934:down",
@@ -8160,13 +7677,6 @@
      "text": "M5 int liq"
     },
     {
-     "marker_id": "M5:ext:20260202T1654:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:34",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1934:down",
      "action": "create",
      "timeframe": "M5",
@@ -8191,13 +7701,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1932:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:35",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1935:down",
      "action": "create",
@@ -8224,13 +7727,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1935:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:38",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1938:down",
      "action": "create",
      "timeframe": "M3",
@@ -8250,13 +7746,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1934:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:39",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1939:down",
      "action": "create",
@@ -8283,13 +7772,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1934:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:39",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1939:down",
      "action": "create",
      "timeframe": "M5",
@@ -8315,13 +7797,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1938:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:41",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1941:down",
      "action": "create",
      "timeframe": "M3",
@@ -8341,13 +7816,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1939:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:44",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1944:down",
      "action": "create",
@@ -8374,13 +7842,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1939:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:44",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1944:down",
      "action": "create",
      "timeframe": "M5",
@@ -8405,13 +7866,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1941:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:44",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1944:down",
      "action": "create",
@@ -8438,13 +7892,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1944:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:47",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1947:down",
      "action": "create",
      "timeframe": "M3",
@@ -8464,13 +7911,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1944:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:49",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1949:down",
      "action": "create",
@@ -8497,13 +7937,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1944:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:49",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1949:down",
      "action": "create",
      "timeframe": "M5",
@@ -8528,13 +7961,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1947:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:50",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1950:down",
      "action": "create",
@@ -8561,13 +7987,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1950:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:53",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1953:down",
      "action": "create",
      "timeframe": "M3",
@@ -8587,13 +8006,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1949:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:54",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1954:down",
      "action": "create",
@@ -8620,13 +8032,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1949:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:54",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1954:down",
      "action": "create",
      "timeframe": "M5",
@@ -8652,13 +8057,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T1953:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:56",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T1956:down",
      "action": "create",
      "timeframe": "M3",
@@ -8678,13 +8076,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T1954:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T19:59",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T1959:down",
      "action": "create",
@@ -8706,13 +8097,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T1954:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T19:59",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1959:down",
      "action": "create",
      "timeframe": "M5",
@@ -8732,13 +8116,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T1956:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T19:59",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T1959:down",
      "action": "create",
@@ -9646,13 +9023,6 @@
      "text": "M3 int liq"
     },
     {
-     "marker_id": "M3:ext:20260202T1959:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:02",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T2302:up",
      "action": "create",
      "timeframe": "M3",
@@ -9720,13 +9090,6 @@
      "timeframe": "H1",
      "minute": "2026-02-02T19:59",
      "text": "H1 int liq"
-    },
-    {
-     "marker_id": "H1:ext:20260202T1959:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T23:04",
-     "text": "H1 ext liq"
     },
     {
      "marker_id": "H1:ext:20260202T2304:up",
@@ -9826,13 +9189,6 @@
      "text": "M5 int liq"
     },
     {
-     "marker_id": "M5:ext:20260202T1959:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T23:04",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T2304:up",
      "action": "create",
      "timeframe": "M5",
@@ -9857,13 +9213,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T2302:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:05",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T2305:up",
      "action": "create",
@@ -9890,13 +9239,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T2305:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:08",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T2308:up",
      "action": "create",
      "timeframe": "M3",
@@ -9916,13 +9258,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T2304:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T23:09",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T2309:up",
      "action": "create",
@@ -9949,13 +9284,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T2304:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T23:09",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T2309:up",
      "action": "create",
      "timeframe": "M5",
@@ -9981,13 +9309,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T2308:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:11",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T2311:up",
      "action": "create",
      "timeframe": "M3",
@@ -10007,13 +9328,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T2309:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T23:14",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T2314:up",
      "action": "create",
@@ -10040,13 +9354,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T2309:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T23:14",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T2314:up",
      "action": "create",
      "timeframe": "M5",
@@ -10071,13 +9378,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T2311:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:14",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T2314:up",
      "action": "create",
@@ -10104,13 +9404,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260202T2314:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:17",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260202T2317:up",
      "action": "create",
      "timeframe": "M3",
@@ -10130,13 +9423,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260202T2314:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T23:19",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260202T2319:up",
      "action": "create",
@@ -10158,13 +9444,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260202T2314:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T23:19",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T2319:up",
      "action": "create",
      "timeframe": "M5",
@@ -10184,13 +9463,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260202T2317:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T23:20",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260202T2320:up",
      "action": "create",
@@ -11164,13 +10436,6 @@
      "text": "M3 int liq"
     },
     {
-     "marker_id": "M3:ext:20260202T2320:up",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:38",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260203T0238:down",
      "action": "create",
      "timeframe": "M3",
@@ -11240,13 +10505,6 @@
      "text": "H1 int liq"
     },
     {
-     "marker_id": "H1:ext:20260202T2319:up",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-03T02:39",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260203T0239:down",
      "action": "create",
      "timeframe": "H1",
@@ -11289,6 +10547,76 @@
      "text": "M5 int liq"
     },
     {
+     "marker_id": "M5:ext:20260202T0634:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T0639:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T0644:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T0649:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T0654:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T0959:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T1004:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T1009:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T1014:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
+     "marker_id": "M5:ext:20260202T1019:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
      "marker_id": "M3:level:20260202T0459:high",
      "action": "hide",
      "timeframe": "M3",
@@ -11322,6 +10650,104 @@
      "timeframe": "M3",
      "minute": "2026-02-03T02:39",
      "text": "M3 int liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0635:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0638:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0641:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0644:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0647:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0650:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0653:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T0959:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1002:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1005:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1008:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1011:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1014:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1017:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
     }
    ]
   },
@@ -11386,13 +10812,6 @@
      "text": "M5 int liq"
     },
     {
-     "marker_id": "M5:ext:20260202T2319:up",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-03T02:39",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260203T0239:down",
      "action": "create",
      "timeframe": "M5",
@@ -11418,13 +10837,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260203T0238:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:41",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260203T0241:down",
      "action": "create",
      "timeframe": "M3",
@@ -11444,13 +10856,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260203T0239:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-03T02:44",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260203T0244:down",
      "action": "create",
@@ -11477,13 +10882,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260203T0239:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-03T02:44",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260203T0244:down",
      "action": "create",
      "timeframe": "M5",
@@ -11508,13 +10906,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260203T0241:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:44",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260203T0244:down",
      "action": "create",
@@ -11541,13 +10932,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260203T0244:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:47",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260203T0247:down",
      "action": "create",
      "timeframe": "M3",
@@ -11567,13 +10951,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260203T0244:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-03T02:49",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260203T0249:down",
      "action": "create",
@@ -11600,13 +10977,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260203T0244:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-03T02:49",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260203T0249:down",
      "action": "create",
      "timeframe": "M5",
@@ -11631,13 +11001,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260203T0247:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:50",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260203T0250:down",
      "action": "create",
@@ -11664,13 +11027,6 @@
    ],
    "events": [
     {
-     "marker_id": "M3:ext:20260203T0250:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:53",
-     "text": "M3 ext liq"
-    },
-    {
      "marker_id": "M3:ext:20260203T0253:down",
      "action": "create",
      "timeframe": "M3",
@@ -11690,13 +11046,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "H1:ext:20260203T0249:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-03T02:54",
-     "text": "H1 ext liq"
-    },
     {
      "marker_id": "H1:ext:20260203T0254:down",
      "action": "create",
@@ -11723,13 +11072,6 @@
    ],
    "events": [
     {
-     "marker_id": "M5:ext:20260203T0249:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-03T02:54",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260203T0254:down",
      "action": "create",
      "timeframe": "M5",
@@ -11749,13 +11091,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M3:ext:20260203T0253:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-03T02:56",
-     "text": "M3 ext liq"
-    },
     {
      "marker_id": "M3:ext:20260203T0256:down",
      "action": "create",
@@ -11782,13 +11117,6 @@
     }
    ],
    "events": [
-    {
-     "marker_id": "M5:ext:20260203T0254:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-03T02:59",
-     "text": "M5 ext liq"
-    },
     {
      "marker_id": "M5:ext:20260203T0259:down",
      "action": "create",
@@ -12405,6 +11733,39 @@
     "H1:break:20260202T1934:down",
     "H1:break:20260202T2304:up",
     "H1:break:20260203T0239:down",
+    "H1:ext:20260202T0634:down",
+    "H1:ext:20260202T0639:down",
+    "H1:ext:20260202T0644:down",
+    "H1:ext:20260202T0649:down",
+    "H1:ext:20260202T0654:down",
+    "H1:ext:20260202T0959:down",
+    "H1:ext:20260202T1004:down",
+    "H1:ext:20260202T1009:down",
+    "H1:ext:20260202T1014:down",
+    "H1:ext:20260202T1019:down",
+    "H1:ext:20260202T1409:down",
+    "H1:ext:20260202T1414:down",
+    "H1:ext:20260202T1419:down",
+    "H1:ext:20260202T1624:up",
+    "H1:ext:20260202T1629:up",
+    "H1:ext:20260202T1634:up",
+    "H1:ext:20260202T1639:up",
+    "H1:ext:20260202T1644:up",
+    "H1:ext:20260202T1649:up",
+    "H1:ext:20260202T1654:up",
+    "H1:ext:20260202T1934:down",
+    "H1:ext:20260202T1939:down",
+    "H1:ext:20260202T1944:down",
+    "H1:ext:20260202T1949:down",
+    "H1:ext:20260202T1954:down",
+    "H1:ext:20260202T1959:down",
+    "H1:ext:20260202T2304:up",
+    "H1:ext:20260202T2309:up",
+    "H1:ext:20260202T2314:up",
+    "H1:ext:20260202T2319:up",
+    "H1:ext:20260203T0239:down",
+    "H1:ext:20260203T0244:down",
+    "H1:ext:20260203T0249:down",
     "H1:ext:20260203T0254:down",
     "H1:int:20260202T0459:down",
     "H1:int:20260202T1214:down",
@@ -12518,6 +11879,30 @@
     "M5:break:20260202T1934:down",
     "M5:break:20260202T2304:up",
     "M5:break:20260203T0239:down",
+    "M5:ext:20260202T1409:down",
+    "M5:ext:20260202T1414:down",
+    "M5:ext:20260202T1419:down",
+    "M5:ext:20260202T1624:up",
+    "M5:ext:20260202T1629:up",
+    "M5:ext:20260202T1634:up",
+    "M5:ext:20260202T1639:up",
+    "M5:ext:20260202T1644:up",
+    "M5:ext:20260202T1649:up",
+    "M5:ext:20260202T1654:up",
+    "M5:ext:20260202T1934:down",
+    "M5:ext:20260202T1939:down",
+    "M5:ext:20260202T1944:down",
+    "M5:ext:20260202T1949:down",
+    "M5:ext:20260202T1954:down",
+    "M5:ext:20260202T1959:down",
+    "M5:ext:20260202T2304:up",
+    "M5:ext:20260202T2309:up",
+    "M5:ext:20260202T2314:up",
+    "M5:ext:20260202T2319:up",
+    "M5:ext:20260203T0239:down",
+    "M5:ext:20260203T0244:down",
+    "M5:ext:20260203T0249:down",
+    "M5:ext:20260203T0254:down",
     "M5:ext:20260203T0259:down",
     "M5:int:20260202T1214:down",
     "M5:int:20260202T1419:up",
@@ -12624,6 +12009,45 @@
     "M3:break:20260202T1932:down",
     "M3:break:20260202T2302:up",
     "M3:break:20260203T0238:down",
+    "M3:ext:20260202T1411:down",
+    "M3:ext:20260202T1414:down",
+    "M3:ext:20260202T1417:down",
+    "M3:ext:20260202T1620:up",
+    "M3:ext:20260202T1623:up",
+    "M3:ext:20260202T1626:up",
+    "M3:ext:20260202T1629:up",
+    "M3:ext:20260202T1632:up",
+    "M3:ext:20260202T1635:up",
+    "M3:ext:20260202T1638:up",
+    "M3:ext:20260202T1641:up",
+    "M3:ext:20260202T1644:up",
+    "M3:ext:20260202T1647:up",
+    "M3:ext:20260202T1650:up",
+    "M3:ext:20260202T1653:up",
+    "M3:ext:20260202T1656:up",
+    "M3:ext:20260202T1932:down",
+    "M3:ext:20260202T1935:down",
+    "M3:ext:20260202T1938:down",
+    "M3:ext:20260202T1941:down",
+    "M3:ext:20260202T1944:down",
+    "M3:ext:20260202T1947:down",
+    "M3:ext:20260202T1950:down",
+    "M3:ext:20260202T1953:down",
+    "M3:ext:20260202T1956:down",
+    "M3:ext:20260202T1959:down",
+    "M3:ext:20260202T2302:up",
+    "M3:ext:20260202T2305:up",
+    "M3:ext:20260202T2308:up",
+    "M3:ext:20260202T2311:up",
+    "M3:ext:20260202T2314:up",
+    "M3:ext:20260202T2317:up",
+    "M3:ext:20260202T2320:up",
+    "M3:ext:20260203T0238:down",
+    "M3:ext:20260203T0241:down",
+    "M3:ext:20260203T0244:down",
+    "M3:ext:20260203T0247:down",
+    "M3:ext:20260203T0250:down",
+    "M3:ext:20260203T0253:down",
     "M3:ext:20260203T0256:down",
     "M3:int:20260202T1214:down",
     "M3:int:20260202T1417:up",

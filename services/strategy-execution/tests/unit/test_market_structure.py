@@ -132,16 +132,13 @@ def test_trend_internal_and_external_markers() -> None:
     )
 
 
-def test_moving_external_is_hidden_and_created_anew() -> None:
+def test_moving_external_keeps_its_old_marker_and_creates_a_new_one() -> None:
     translator = MarkerTranslator(H1)
     translator.translate([TrendSet(DOWN), ExternalMoved(D(990), t(7))], t(7))
 
     events = translator.translate([ExternalMoved(D(950), t(8))], t(8))
 
-    assert events == (
-        event("H1:ext:20260105T1200:down", HIDE, t(8), "H1 ext liq"),
-        event("H1:ext:20260105T1300:down", CREATE, t(8), "H1 ext liq"),
-    )
+    assert events == (event("H1:ext:20260105T1300:down", CREATE, t(8), "H1 ext liq"),)
     assert translator.translate([ExternalMoved(D(940), t(8))], t(8)) == ()
 
 
@@ -182,9 +179,34 @@ def test_trend_break_marker_and_internal_of_the_new_trend() -> None:
     assert events == (
         event("H1:break:20260105T2000:up", CREATE, t(15), "trend break H1"),
         event("H1:int:20260105T1900:up", CREATE, t(14), "H1 int liq"),
-        event("H1:ext:20260105T1900:down", HIDE, t(15), "H1 ext liq"),
         event("H1:ext:20260105T2000:up", CREATE, t(15), "H1 ext liq"),
     )
+
+
+def test_trend_break_leaves_the_old_external_at_its_minute() -> None:
+    translator = MarkerTranslator(H1)
+    translator.translate([TrendSet(DOWN), ExternalMoved(D(940), t(14))], t(14))
+
+    events = translator.translate(
+        [TrendBreak(UP), InternalFixed(D(940), t(14)), ExternalMoved(D(1031), t(15))], t(15)
+    )
+
+    assert not any(marker.action is HIDE for marker in events)
+    assert event("H1:int:20260105T1900:up", CREATE, t(14), "H1 int liq") in events
+
+
+def test_hidden_externals_hides_only_former_ones_before_the_boundary() -> None:
+    translator = MarkerTranslator(M3)
+    translator.translate([TrendSet(DOWN), ExternalMoved(D(990), t(2, 3))], t(2, 3))
+    translator.translate([ExternalMoved(D(950), t(8, 3))], t(8, 3))
+
+    early = translator.hidden_externals(t(1, 3), t(9))
+    hidden = translator.hidden_externals(t(5, 3), t(9))
+    again = translator.hidden_externals(t(5, 3), t(10))
+
+    assert early == ()
+    assert hidden == (event("M3:ext:20260105T0703:down", HIDE, t(9), "M3 ext liq", M3),)
+    assert again == ()
 
 
 def test_hidden_levels() -> None:

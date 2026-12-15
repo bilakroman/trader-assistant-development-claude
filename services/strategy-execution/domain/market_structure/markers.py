@@ -96,9 +96,9 @@ class MarkerTranslator:
     """Turns the changes of one timeframe into marker events and remembers the ids of the moving markers.
 
     A level is created at the minute of its extremum; its erasing and touch -> cross update the same id at the
-    minute of the version. A moving external or candidate hides its old id and creates a new one at its new
-    minute (no events when the id does not change). An internal, the first trend and a trend break are
-    created. Pairs have no markers.
+    minute of the version. A moving external keeps its old marker and creates a new one at its new minute; a
+    moving candidate hides its old id first (no events when the id does not change). An internal, the first
+    trend and a trend break are created. Pairs have no markers.
     """
 
     LEVEL = "level"
@@ -114,6 +114,8 @@ class MarkerTranslator:
         self._names = MarkerNames(timeframe)
         self._direction: TrendDirection | None = None
         self._external_id: str | None = None
+        self._external_minute: datetime | None = None
+        self._former_externals: dict[str, datetime] = {}
         self._candidate_id: str | None = None
 
     def translate(self, changes: Iterable[MarkupChange], minute: datetime) -> tuple[MarkerEvent, ...]:
@@ -145,6 +147,20 @@ class MarkerTranslator:
                 self._names.internal(),
             )
             for internal in internals
+        )
+
+    def hidden_externals(self, boundary: datetime, minute: datetime) -> tuple[MarkerEvent, ...]:
+        """`hide` of the former `ext` markers placed before the storage `boundary`, at `minute` (MS-41).
+
+        A moved external keeps its old marker; only the former ones that fall out of the storage are hidden.
+        """
+        left = sorted(
+            (place, marker_id) for marker_id, place in self._former_externals.items() if place < boundary
+        )
+        for _, marker_id in left:
+            del self._former_externals[marker_id]
+        return tuple(
+            self._event(marker_id, MarkerAction.HIDE, minute, self._names.external()) for _, marker_id in left
         )
 
     def snapshot(self, state: MarkupState) -> tuple[MarkerEvent, ...]:
@@ -195,12 +211,12 @@ class MarkerTranslator:
         new_id = self._names.marker_id(self.EXTERNAL, place, self._role())
         if new_id == self._external_id:
             return []
-        events = []
-        if self._external_id is not None:
-            events.append(self._event(self._external_id, MarkerAction.HIDE, minute, self._names.external()))
+        if self._external_id is not None and self._external_minute is not None:
+            self._former_externals[self._external_id] = self._external_minute
+        self._former_externals.pop(new_id, None)
         self._external_id = new_id
-        events.append(self._create_external(place, self._current_direction(), self._role()))
-        return events
+        self._external_minute = place
+        return [self._create_external(place, self._current_direction(), self._role())]
 
     def _move_candidate(self, place: datetime, minute: datetime) -> list[MarkerEvent]:
         new_id = self._names.marker_id(self.CANDIDATE, place, self._role())

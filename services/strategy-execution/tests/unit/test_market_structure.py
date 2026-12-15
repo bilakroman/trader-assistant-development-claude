@@ -132,14 +132,31 @@ def test_trend_internal_and_external_markers() -> None:
     )
 
 
-def test_moving_external_keeps_its_old_marker_and_creates_a_new_one() -> None:
+def test_plain_renewal_hides_the_old_external_marker() -> None:
     translator = MarkerTranslator(H1)
     translator.translate([TrendSet(DOWN), ExternalMoved(D(990), t(7))], t(7))
 
     events = translator.translate([ExternalMoved(D(950), t(8))], t(8))
 
-    assert events == (event("H1:ext:20260105T1300:down", CREATE, t(8), "H1 ext liq"),)
+    assert events == (
+        event("H1:ext:20260105T1200:down", HIDE, t(8), "H1 ext liq"),
+        event("H1:ext:20260105T1300:down", CREATE, t(8), "H1 ext liq"),
+    )
     assert translator.translate([ExternalMoved(D(940), t(8))], t(8)) == ()
+
+
+def test_renewal_with_a_candidate_after_the_old_external_keeps_its_marker() -> None:
+    translator = MarkerTranslator(H1)
+    translator.translate([TrendSet(DOWN), ExternalMoved(D(990), t(7)), CandidateMoved(D(1010), t(9))], t(9))
+
+    events = translator.translate([CandidateReset(), ExternalMoved(D(950), t(10))], t(10))
+
+    assert not any(marker.marker_id == "H1:ext:20260105T1200:down" for marker in events)
+    assert event("H1:ext:20260105T1500:down", CREATE, t(10), "H1 ext liq") in events
+    assert translator.hidden_externals(t(9), t(11)) == (
+        event("H1:ext:20260105T1200:down", HIDE, t(11), "H1 ext liq"),
+    )
+    assert translator.translate([ExternalMoved(D(940), t(11))], t(11))[0].action is HIDE
 
 
 def test_candidate_moves_and_resets() -> None:
@@ -179,11 +196,26 @@ def test_trend_break_marker_and_internal_of_the_new_trend() -> None:
     assert events == (
         event("H1:break:20260105T2000:up", CREATE, t(15), "trend break H1"),
         event("H1:int:20260105T1900:up", CREATE, t(14), "H1 int liq"),
+        event("H1:ext:20260105T1900:down", HIDE, t(15), "H1 ext liq"),
         event("H1:ext:20260105T2000:up", CREATE, t(15), "H1 ext liq"),
     )
 
 
-def test_trend_break_leaves_the_old_external_at_its_minute() -> None:
+def test_trend_break_with_a_candidate_leaves_the_old_external_and_the_internal() -> None:
+    translator = MarkerTranslator(H1)
+    translator.translate(
+        [TrendSet(DOWN), ExternalMoved(D(940), t(14)), CandidateMoved(D(1030), t(16))], t(16)
+    )
+
+    events = translator.translate(
+        [TrendBreak(UP), InternalFixed(D(940), t(14)), CandidateReset(), ExternalMoved(D(1031), t(17))], t(17)
+    )
+
+    assert not any(marker.marker_id.startswith("H1:ext:20260105T1900") for marker in events)
+    assert event("H1:int:20260105T1900:up", CREATE, t(14), "H1 int liq") in events
+
+
+def test_trend_break_without_a_candidate_hides_the_old_external() -> None:
     translator = MarkerTranslator(H1)
     translator.translate([TrendSet(DOWN), ExternalMoved(D(940), t(14))], t(14))
 
@@ -191,13 +223,15 @@ def test_trend_break_leaves_the_old_external_at_its_minute() -> None:
         [TrendBreak(UP), InternalFixed(D(940), t(14)), ExternalMoved(D(1031), t(15))], t(15)
     )
 
-    assert not any(marker.action is HIDE for marker in events)
+    assert event("H1:ext:20260105T1900:down", HIDE, t(15), "H1 ext liq") in events
     assert event("H1:int:20260105T1900:up", CREATE, t(14), "H1 int liq") in events
 
 
 def test_hidden_externals_hides_only_former_ones_before_the_boundary() -> None:
     translator = MarkerTranslator(M3)
-    translator.translate([TrendSet(DOWN), ExternalMoved(D(990), t(2, 3))], t(2, 3))
+    translator.translate(
+        [TrendSet(DOWN), ExternalMoved(D(990), t(2, 3)), CandidateMoved(D(1), t(4, 3))], t(4, 3)
+    )
     translator.translate([ExternalMoved(D(950), t(8, 3))], t(8, 3))
 
     early = translator.hidden_externals(t(1, 3), t(9))

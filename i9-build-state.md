@@ -46,3 +46,9 @@ Stack ta-dev down (volumes kept), load collector and monitors stopped. Everythin
 Next step (new session): 1. start collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-critical`, `usage-wait-stop`.
 2. Live stack from `../ta-worktrees/i9-int` (same env as before, `make dev-up AGENT=lead-i9`; the code is already 403402e);
    owner repeats the live check (remarks 2, 3). 3. If accepted: transcripts/i9, reports, records to main, cleanup (plan step 7).
+
+## Stopped 2026-12-15 (second restart)
+T-I9-07-2 merged into integration/i9 (PR 110, 8bff3d2). Stack, collector, monitors stopped. NOT yet done on the new head: dev acceptance of strategy-execution.
+Next step: 1. collector `make load-collector-start LOAD_TAG=i9`, `load-wait-critical`, `usage-wait-stop`. 2. `mkdir -p /tmp/ta-i9/T-I9-07-A`;
+`make acceptance-dev SERVICE=strategy-execution` from ../ta-worktrees/i9-int (background, log there). 3. live stack (`make dev-up AGENT=lead-i9`, env as before);
+owner repeats the live check. 4. then transcripts/i9, reports, records to main, cleanup (plan step 7).

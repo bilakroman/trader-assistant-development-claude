@@ -40,3 +40,9 @@ runs, first run `dfed3224-358d-4d4c-b716-013433fb56ee`) are kept.
   find the break events of the stored run, compare with the chart. Then plan T-I9-07, Sonnet brief, verifier, PR into integration/i9.
 - T-I9-07-1 merged (PR 109, 403402e). Dev acceptance strategy-execution PASS (log /tmp/ta-i9/T-I9-07-A/acc.log). Live stack re-raised
   with the new code (http://127.0.0.1:15580/). Next: owner repeats the live check (remarks 2, 3); then transcripts, reports, records to main.
+
+## Stopped 2026-12-15 (owner: another restart needed)
+Stack ta-dev down (volumes kept), load collector and monitors stopped. Everything committed: T-I9-07-1 merged, acceptance passed.
+Next step (new session): 1. start collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-critical`, `usage-wait-stop`.
+2. Live stack from `../ta-worktrees/i9-int` (same env as before, `make dev-up AGENT=lead-i9`; the code is already 403402e);
+   owner repeats the live check (remarks 2, 3). 3. If accepted: transcripts/i9, reports, records to main, cleanup (plan step 7).

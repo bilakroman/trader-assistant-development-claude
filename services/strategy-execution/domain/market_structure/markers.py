@@ -96,7 +96,8 @@ class MarkerTranslator:
     """Turns the changes of one timeframe into marker events and remembers the ids of the moving markers.
 
     A level is created at the minute of its extremum; its erasing and touch -> cross update the same id at the
-    minute of the version. A moving external keeps its old marker and creates a new one at its new minute; a
+    minute of the version. A moving external creates a new marker at its new minute; its old marker is hidden,
+    unless a candidate was formed after the old external (then it stays until it leaves the storage); a
     moving candidate hides its old id first (no events when the id does not change). An internal, the first
     trend and a trend break are created. Pairs have no markers.
     """
@@ -117,6 +118,7 @@ class MarkerTranslator:
         self._external_minute: datetime | None = None
         self._former_externals: dict[str, datetime] = {}
         self._candidate_id: str | None = None
+        self._candidate_after_external = False
 
     def translate(self, changes: Iterable[MarkupChange], minute: datetime) -> tuple[MarkerEvent, ...]:
         """Return the marker events of the changes of one version produced in `minute`, in order."""
@@ -192,6 +194,7 @@ class MarkerTranslator:
                 return [self._event(level_id, MarkerAction.UPDATE, minute, names.level(side, kind))]
             case TrendSet(direction=direction):
                 self._direction = direction
+                self._candidate_after_external = False
                 return [self._create_trend(minute, direction)]
             case TrendBreak(direction=direction):
                 self._direction = direction
@@ -211,12 +214,22 @@ class MarkerTranslator:
         new_id = self._names.marker_id(self.EXTERNAL, place, self._role())
         if new_id == self._external_id:
             return []
-        if self._external_id is not None and self._external_minute is not None:
-            self._former_externals[self._external_id] = self._external_minute
+        events = self._retire_external(minute)
         self._former_externals.pop(new_id, None)
         self._external_id = new_id
         self._external_minute = place
-        return [self._create_external(place, self._current_direction(), self._role())]
+        self._candidate_after_external = False
+        events.append(self._create_external(place, self._current_direction(), self._role()))
+        return events
+
+    def _retire_external(self, minute: datetime) -> list[MarkerEvent]:
+        """Keep the old `ext` marker when a candidate was formed after it, else hide it (plain renewal)."""
+        if self._external_id is None or self._external_minute is None:
+            return []
+        if self._candidate_after_external:
+            self._former_externals[self._external_id] = self._external_minute
+            return []
+        return [self._event(self._external_id, MarkerAction.HIDE, minute, self._names.external())]
 
     def _move_candidate(self, place: datetime, minute: datetime) -> list[MarkerEvent]:
         new_id = self._names.marker_id(self.CANDIDATE, place, self._role())
@@ -224,6 +237,7 @@ class MarkerTranslator:
             return []
         events = self._hide_candidate(minute)
         self._candidate_id = new_id
+        self._candidate_after_external = True
         events.append(self._create_candidate(place, self._current_direction(), self._role()))
         return events
 

@@ -52,3 +52,7 @@ T-I9-07-2 merged into integration/i9 (PR 110, 8bff3d2). Stack, collector, monito
 Next step: 1. collector `make load-collector-start LOAD_TAG=i9`, `load-wait-critical`, `usage-wait-stop`. 2. `mkdir -p /tmp/ta-i9/T-I9-07-A`;
 `make acceptance-dev SERVICE=strategy-execution` from ../ta-worktrees/i9-int (background, log there). 3. live stack (`make dev-up AGENT=lead-i9`, env as before);
 owner repeats the live check. 4. then transcripts/i9, reports, records to main, cleanup (plan step 7).
+
+## 2026-12-15 (after the second restart)
+T-I9-08-1 merged (PR 111, 190e402): dev overlay publishes browser-facing ports on 0.0.0.0. Collector, monitors and ta-dev (code 190e402) are UP.
+Open: dev acceptance of strategy-execution on 190e402 (not run yet); owner's live check (remarks 2, 3, rule of 14b); then transcripts, reports, records to main, cleanup.

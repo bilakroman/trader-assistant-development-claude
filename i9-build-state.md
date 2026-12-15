@@ -68,3 +68,9 @@ Next step: 1. collector (`make load-collector-start LOAD_TAG=i9`), `load-wait-cr
 Collector, monitors, ta-dev up on 190e402. Owner asked for a run from the very beginning of the replay: replay restarts at 2025-01-01 22:00 whenever market-data starts;
 the run must be started while market-data is up (warm-up needs it; a run started with market-data stopped failed `process_exited`). Done by API (login with the dev app account,
 pause replay, `POST /api/v1/runs`, resume): run 739ee6b1-6dca-40de-b768-07d7732a95d5, started at replay time ~22:13. Owner looks for markers in the wrong places and will report candle times.
+
+## Stopped 2026-12-15 (owner: all off)
+ta-dev, collector, monitors stopped; volumes kept (run 739ee6b1-... events in strategy_outcomes). integration/i9 = 190e402.
+Owner's open question: candidate (MS-14) appears at any erasing of a level against the trend, no threshold; owner may want a rule change (decision, not a defect).
+Open: dev acceptance of strategy-execution on 190e402 (not run), owner's live check; then transcripts/i9, reports, records to main, cleanup.
+Start: collector, load-wait-critical, usage-wait-stop; dev-up (env as before); run start by API (pause replay, POST /api/v1/runs, resume) or from the page.

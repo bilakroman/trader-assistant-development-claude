@@ -31,3 +31,10 @@ runs, first run `dfed3224-358d-4d4c-b716-013433fb56ee`) are kept.
    make dev-up AGENT=lead-i9` (EURUSD is already imported; finding 12).
 4. Then: transcripts `transcripts/i9` (AC-I9-20; logs of `/tmp/ta-i9` are copied to `transcripts/i9/logs`), reports,
    records to `main` after the owner accepts, cleanup. Plan `plans/lead-i9.md` step 7.
+
+## Progress 2026-12-15 (new session)
+- Collector (tag i9), load-wait-critical, usage-wait-stop started (logs in the session scratchpad).
+- Remark 2 decided by the owner: keep ALL former `ext` markers (never `hide` an ext on a move). CR-T-I9-07-1 filed; finding 14a.
+- Remark 3: on a synthetic break the code creates `int` at the old external's minute and hides the old `ext`; web keys by marker_id.
+  Cause not found; owner chose reproduction on live data: `dev-up AGENT=lead-i9` started (log in scratchpad devup.log), then
+  find the break events of the stored run, compare with the chart. Then plan T-I9-07, Sonnet brief, verifier, PR into integration/i9.

@@ -38,3 +38,5 @@ runs, first run `dfed3224-358d-4d4c-b716-013433fb56ee`) are kept.
 - Remark 3: on a synthetic break the code creates `int` at the old external's minute and hides the old `ext`; web keys by marker_id.
   Cause not found; owner chose reproduction on live data: `dev-up AGENT=lead-i9` started (log in scratchpad devup.log), then
   find the break events of the stored run, compare with the chart. Then plan T-I9-07, Sonnet brief, verifier, PR into integration/i9.
+- T-I9-07-1 merged (PR 109, 403402e). Dev acceptance strategy-execution PASS (log /tmp/ta-i9/T-I9-07-A/acc.log). Live stack re-raised
+  with the new code (http://127.0.0.1:15580/). Next: owner repeats the live check (remarks 2, 3); then transcripts, reports, records to main.

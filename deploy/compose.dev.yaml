@@ -7,6 +7,9 @@
 # The working stack logs through gelf to alloy; a partial dev start has no listener and then every second line is lost
 # from `docker logs` (CR-T-I7-02-1). `local` keeps every line in `docker logs` in every start; the dev logs do not
 # reach Loki (they never reach the listener of another project either). `!override` replaces the gelf options.
+# The five browser-facing ports (web, grafana, prometheus, rabbitmq, kafka-ui) listen on 0.0.0.0, because the VM's port
+# forwarding does not reach 127.0.0.1 (CR-T-I9-08-1); `ports: !override` replaces the 127.0.0.1 mapping of compose.yaml.
+# Postgres, Redis, the Kafka admin port and GELF stay on 127.0.0.1. Only ta-dev does this.
 # It never sets `mem_limit` or `cpus` (AC-I6-11); the per-service files deploy/dev/<service>.yaml add the dev image
 # and the working copy of each service.
 
@@ -47,6 +50,8 @@ services:
     logging: !override {driver: local}
   rabbitmq:
     logging: !override {driver: local}
+    ports: !override
+      - "0.0.0.0:${RABBITMQ_UI_PORT:-15672}:15672"
   rabbitmq-init:
     logging: !override {driver: local}
   kafka:
@@ -57,11 +62,21 @@ services:
     logging: !override {driver: local}
   web:
     logging: !override {driver: local}
+    ports: !override
+      - "0.0.0.0:${WEB_PORT:-8080}:8080"
   loki:
     logging: !override {driver: local}
   alloy:
     logging: !override {driver: local}
   prometheus:
     logging: !override {driver: local}
+    ports: !override
+      - "0.0.0.0:${PROMETHEUS_PORT:-9090}:9090"
   grafana:
     logging: !override {driver: local}
+    ports: !override
+      - "0.0.0.0:${GRAFANA_PORT:-3000}:3000"
+  kafka-ui:
+    logging: !override {driver: local}
+    ports: !override
+      - "0.0.0.0:${KAFKA_UI_PORT:-8081}:8080"

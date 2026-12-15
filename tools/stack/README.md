@@ -66,6 +66,11 @@ cause stayed open).
 | `make dev-clean [CONFIRM=1]` | Lists the containers, networks, volumes (Compose label `ta-dev`) and the secrets directory; without `CONFIRM=1` removes nothing and exits 1; with it removes exactly those, each checked again by its label |
 | `make dev-set-password` | The application account (user name and password) in the dev secrets; `make set-password` stays the working stack's |
 
+Browser-facing ports (web, grafana, prometheus, rabbitmq UI, kafka-ui) listen on all addresses (`0.0.0.0`) in `ta-dev` only,
+so that the VM's port forwarding reaches them (`deploy/compose.dev.yaml`, `ports: !override`; CR-T-I9-08-1); the printed
+address `http://127.0.0.1:<port>/` stays valid on the VM. Postgres, Redis, the Kafka admin port and GELF stay on
+`127.0.0.1`; the working and test stacks are not changed.
+
 Debug is on: `deploy/compose.dev.yaml` sets `LOG_LEVEL: debug` for every service that reads it. The overlays never set
 `mem_limit` or `cpus`; the sum `dev-up` prints includes the one-shot `*-init` containers (whole stack: 3376 MiB of
 the permanent containers + 320 MiB of `kafka-init` and `rabbitmq-init`).

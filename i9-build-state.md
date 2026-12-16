@@ -74,3 +74,7 @@ ta-dev, collector, monitors stopped; volumes kept (run 739ee6b1-... events in st
 Owner's open question: candidate (MS-14) appears at any erasing of a level against the trend, no threshold; owner may want a rule change (decision, not a defect).
 Open: dev acceptance of strategy-execution on 190e402 (not run), owner's live check; then transcripts/i9, reports, records to main, cleanup.
 Start: collector, load-wait-critical, usage-wait-stop; dev-up (env as before); run start by API (pause replay, POST /api/v1/runs, resume) or from the page.
+
+## 2026-12-16: experiment run with other ATR settings
+ta-dev up on 190e402 with ATR period 7 and multiplier 2 on H1, M5, M3 (temporary overlay in the session scratchpad passed via
+`DEV_OVERLAYS`, nothing in the repository changed; defaults stay 14 / 1.5). Run 0c169387-4c81-4e27-9918-f1e289499cdd from replay time 22:15. Owner looks at the levels.

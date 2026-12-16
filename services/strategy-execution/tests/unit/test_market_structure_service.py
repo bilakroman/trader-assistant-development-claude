@@ -321,8 +321,8 @@ def test_settings_are_read_per_timeframe() -> None:
         }
     ).settings()
 
-    assert settings.h1 == AtrSettings(20, D("1.5"))
-    assert settings.m3 == AtrSettings(14, D("2.5"))
+    assert settings.h1 == AtrSettings(20, D("2"))
+    assert settings.m3 == AtrSettings(7, D("2.5"))
     assert settings.deadline == DeadlineFraction(1, 2)
     assert not settings.late_versions
 

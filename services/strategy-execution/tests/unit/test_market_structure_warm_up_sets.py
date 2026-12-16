@@ -49,6 +49,12 @@ def _load_json(scenario: str, name: str) -> dict[str, Any]:
     return loaded
 
 
+def _atr_settings(scenario: str) -> AtrSettings:
+    """The ATR settings the expected values of the set were computed with."""
+    named = _load_json(scenario, "set.json")
+    return AtrSettings(named["atr_period"], Decimal(named["atr_multiplier"]))
+
+
 def _marker_id(event: dict[str, str]) -> str:
     return event["marker_id"]
 
@@ -124,7 +130,8 @@ class WarmedRun:
     """The module built as the strategy builds it, with the thresholds kept to be looked at."""
 
     def __init__(self, scenario: str) -> None:
-        self.thresholds = {timeframe: AtrThreshold(AtrSettings()) for timeframe in MARKED}
+        settings = _atr_settings(scenario)
+        self.thresholds = {timeframe: AtrThreshold(settings) for timeframe in MARKED}
         self.markups = {
             timeframe: TimeframeMarkup(timeframe, self.thresholds[timeframe]) for timeframe in MARKED
         }

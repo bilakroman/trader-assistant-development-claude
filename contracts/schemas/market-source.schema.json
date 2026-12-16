@@ -15,9 +15,9 @@
     "source": { "$ref": "common.schema.json#/$defs/source" },
     "instrument": { "$ref": "common.schema.json#/$defs/instrument" },
     "state": {
-      "description": "running: candles are being published. finished: replay published the last imported candle and closed the pending aggregates; nothing more will come until the replay is restarted.",
+      "description": "running: candles are being published. paused (from contract set 1.6.0, replay only): the replay is paused by POST /api/v1/source/pause; nothing is published until it is resumed. finished: replay published the last imported candle and closed the pending aggregates; nothing more will come until the replay is restarted.",
       "type": "string",
-      "enum": ["running", "finished"]
+      "enum": ["running", "paused", "finished"]
     },
     "cursor_time": {
       "description": "Replay only. open_time of the last published M1 candle; absent before the first candle.",

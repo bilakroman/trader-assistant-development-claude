@@ -30,7 +30,10 @@ SOURCE = "histdata"
 # market-data of iteration 4 serves M3 too (its default MARKET_TIMEFRAMES, docs/design-i4.md, "M3 timeframe").
 AGGREGATES = AGGREGATED_WITH_M3
 RUNNING = "running"
+PAUSED = "paused"
 FINISHED = "finished"
+GENERATOR = "generator"
+REPLAY = "replay"
 ACTIVE_STATES = ("created", "starting", "running", "waiting_for_data", "stopping")
 TERMINAL_STATES = ("stopped", "completed", "failed")
 WALL_CLOCK_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -42,6 +45,10 @@ class RunConflictError(Exception):
 
 class UnknownRunError(Exception):
     """No run with that id."""
+
+
+class ReplayRefusedError(Exception):
+    """A pause or resume where there is no replay to pause: generator mode or after `finished`."""
 
 
 class CandleBook:
@@ -62,6 +69,7 @@ class CandleBook:
         self._all_timeframes = frozenset((M1, *AGGREGATES))
         self._timeframes = self._all_timeframes
         self._state = FINISHED
+        self._mode = REPLAY
         self._cursor: datetime | None = None
         self._view = self._view_up_to(None)
 
@@ -89,6 +97,27 @@ class CandleBook:
         else:
             self._view = self._view_up_to(cursor)
 
+    def source_mode(self, mode: str) -> None:
+        """Answer the source as `generator` (synthetic, never finishes) or `replay` mode."""
+        if mode not in (GENERATOR, REPLAY):
+            raise ValueError(f"unknown mode {mode}")
+        self._mode = mode
+
+    def pause_replay(self) -> None:
+        """POST pause: idempotent; ReplayRefusedError in generator mode and after `finished`."""
+        self._set_replay_state(PAUSED)
+
+    def resume_replay(self) -> None:
+        """POST resume: idempotent; ReplayRefusedError in generator mode and after `finished`."""
+        self._set_replay_state(RUNNING)
+
+    def _set_replay_state(self, state: str) -> None:
+        if self._mode != REPLAY:
+            raise ReplayRefusedError("there is no replay in generator mode")
+        if self._state == FINISHED:
+            raise ReplayRefusedError("the replay has finished")
+        self._state = state
+
     def serve_only(self, timeframes: frozenset[str]) -> None:
         """Serve only these timeframes (M1 always among them, as market-data requires)."""
         if M1 not in timeframes or not timeframes <= self._all_timeframes:
@@ -105,6 +134,13 @@ class CandleBook:
 
     def source(self) -> JsonObject:
         """The source state at the replay position."""
+        if self._mode == GENERATOR:
+            return {
+                "mode": GENERATOR,
+                "source": "synthetic",
+                "instrument": self._instrument,
+                "state": RUNNING,
+            }
         last = format_utc(self._rows[-1].open_time)
         document: JsonObject = {
             "mode": "replay",

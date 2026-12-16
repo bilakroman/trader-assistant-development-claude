@@ -47,6 +47,22 @@ describe('SourceState', () => {
     expect(source.cursorText()).toBe('');
   });
 
+  it('knows a paused replay, which can still be resumed', () => {
+    const source = SourceState.fromRecord({ ...replay, state: 'paused' });
+
+    expect(source.isPaused()).toBe(true);
+    expect(source.isFinished()).toBe(false);
+    expect(source.isPausable()).toBe(true);
+  });
+
+  it.each([
+    { record: replay, pausable: true },
+    { record: { ...replay, state: 'finished' }, pausable: false },
+    { record: generator, pausable: false },
+  ])('offers the pause only to a replay that has not finished: %#', ({ record, pausable }) => {
+    expect(SourceState.fromRecord(record).isPausable()).toBe(pausable);
+  });
+
   it('is inferred from the source of the candles before the endpoint answered', () => {
     const source = SourceState.inferred('histdata', 'EURUSD');
 
@@ -56,7 +72,7 @@ describe('SourceState', () => {
 
   it.each([
     { mode: 'other' },
-    { state: 'paused' },
+    { state: 'stopped' },
     { source: 'imaginary' },
     { cursor_time: 'yesterday' },
   ])('rejects a value the contract does not define: %j', (override) => {

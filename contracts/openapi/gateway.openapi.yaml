@@ -102,6 +102,60 @@ paths:
           $ref: '#/components/responses/Problem'
       security:
       - session: []
+  /api/v1/source/pause:
+    post:
+      operationId: pauseSource
+      summary: Pause the replay (contract set 1.6.0)
+      description: 'Stops the publication of candles at a minute boundary (streams.md, candles rule 10). Idempotent: a paused replay answers 200 with `state` `paused`. 409 `CONFLICT` in `generator` mode and after `finished`. Requires a session. Proxied to market-data.'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state after the request.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
+  /api/v1/source/resume:
+    post:
+      operationId: resumeSource
+      summary: Resume the paused replay (contract set 1.6.0)
+      description: 'Continues with the next M1 candle at the configured speed (streams.md, candles rule 10). Idempotent: a running replay answers 200 with `state` `running`. 409 `CONFLICT` in `generator` mode and after `finished`. Requires a session. Proxied to market-data.'
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Source state after the request.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSource'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '500':
+          $ref: '#/components/responses/Problem'
+      security:
+      - session: []
   /api/v1/session:
     post:
       operationId: login
@@ -510,6 +564,7 @@ components:
           type: string
           enum:
           - running
+          - paused
           - finished
         cursor_time:
           $ref: '#/components/schemas/Timestamp'

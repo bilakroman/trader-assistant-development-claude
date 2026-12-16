@@ -8,8 +8,11 @@ that the documentation repository can copy them into `AGENTS.md` ("Context econo
    `pgrep -f`/`pkill -f` of a pattern, or `( cmd ) &` to wait. Use instead:
    - a process ends: `make wait-for WAIT="pid <N>"` (add `--log <file>` when it writes a log);
    - a file appears: `make wait-for WAIT="file <path>"`;
-   - a CI run or attempt completes: `make wait-for WAIT="ci-run <run-id>"` (or `make ci-wait PR=<n>`, which finds
-     the run of a pull request);
+   - the CI of a pull request: `make wait-for WAIT="ci-run --pr <n>"`; right after a push
+     `WAIT="ci-run --commit $(git rev-parse HEAD)"` (GitHub may still report the previous head);
+   - the CI after a merge: `make wait-for WAIT="ci-run --commit <merge sha>"` (`--pr` is the head of the pull
+     request, not the merge);
+   - a CI run or attempt whose id is known: `make wait-for WAIT="ci-run <run-id>"`;
    - a container exits: `make wait-for WAIT="container <name>"`;
    - any other condition: `make wait-for WAIT="probe -- <command>"`, where the command exits 0 for true, 10 for
      "not yet" and anything else for an error.

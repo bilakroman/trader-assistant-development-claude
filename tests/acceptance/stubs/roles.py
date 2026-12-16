@@ -10,8 +10,17 @@ from typing import Protocol
 
 from acceptance.jsontypes import JsonObject
 from acceptance.oracle import parse_utc
-from stubs.books import CandleBook, EventBook, RunBook, RunConflictError, SessionBook, UnknownRunError
+from stubs.books import (
+    CandleBook,
+    EventBook,
+    ReplayRefusedError,
+    RunBook,
+    RunConflictError,
+    SessionBook,
+    UnknownRunError,
+)
 from stubs.feed import MarketScenario, ScenarioError
+from stubs.tolerance import ToleratedTimeframes
 
 JSON_CONTENT = "application/json"
 PROBLEM_CONTENT = "application/problem+json"
@@ -137,6 +146,14 @@ class PublicCandles(Protocol):
         """The source state."""
         ...
 
+    def pause_replay(self) -> None:
+        """Pause the replay; ReplayRefusedError when there is none to pause."""
+        ...
+
+    def resume_replay(self) -> None:
+        """Resume the replay; ReplayRefusedError when there is none to resume."""
+        ...
+
 
 class CandleService:
     """Candle and source answers shared by the market-data and gateway roles."""
@@ -162,6 +179,21 @@ class CandleService:
 
     def source(self, call: StubCall) -> StubAnswer:
         """GET /api/v1/source."""
+        return StubAnswer(200, self._candles.source())
+
+    def pause(self, call: StubCall) -> StubAnswer:
+        """POST /api/v1/source/pause: the source state, or 409 CONFLICT."""
+        return self._switch(self._candles.pause_replay, call)
+
+    def resume(self, call: StubCall) -> StubAnswer:
+        """POST /api/v1/source/resume: the source state, or 409 CONFLICT."""
+        return self._switch(self._candles.resume_replay, call)
+
+    def _switch(self, action: Callable[[], None], call: StubCall) -> StubAnswer:
+        try:
+            action()
+        except ReplayRefusedError as error:
+            return StubAnswer.problem(409, "CONFLICT", str(error), call.correlation_id)
         return StubAnswer(200, self._candles.source())
 
     @staticmethod
@@ -286,17 +318,22 @@ class MarketDataRole:
             {
                 "listCandles": service.list_candles,
                 "getSource": service.source,
+                "pauseSource": service.pause,
+                "resumeSource": service.resume,
                 "listImportedCandles": ImportedCandleService(candles).imported_candles,
             }
         )
-        self._control = ControlTable({"replay": self._replay, "timeframes": self._serve_only})
+        self._control = ControlTable(
+            {"replay": self._replay, "mode": self._source_mode, "timeframes": self._serve_only}
+        )
 
     def answer(self, call: StubCall) -> StubAnswer:
         """Dispatch by operation."""
         return self._table.answer(call)
 
     def control(self, action: str, target: str, body: JsonObject) -> StubAnswer:
-        """replay/<instrument> {"state", "cursor_time"?}; timeframes/<instrument> {"timeframes": [...]}."""
+        """replay/<instrument> {"state", "cursor_time"?}; mode/<instrument> {"mode"};
+        timeframes/<instrument> {"timeframes": [...]}."""
         if target != self._candles.instrument:
             return StubAnswer.problem(404, "NOT_FOUND", f"{target} is not served", str(uuid.uuid4()))
         return self._control.run(action, target, body)
@@ -305,6 +342,13 @@ class MarketDataRole:
         cursor = body.get("cursor_time")
         try:
             self._candles.replay_at(str(body["state"]), None if cursor is None else parse_utc(str(cursor)))
+        except (KeyError, ValueError) as error:
+            return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
+        return StubAnswer(200, self._candles.source())
+
+    def _source_mode(self, target: str, body: JsonObject) -> StubAnswer:
+        try:
+            self._candles.source_mode(str(body["mode"]))
         except (KeyError, ValueError) as error:
             return StubAnswer.problem(400, "VALIDATION_FAILED", str(error), str(uuid.uuid4()))
         return StubAnswer(200, self._candles.source())
@@ -383,10 +427,13 @@ class GatewayRole:
         self._scenario = scenario
         self._runs = runs
         self._unavailable: set[str] = set()
+        self._tolerated = ToleratedTimeframes()
         candle_service = CandleService(scenario)
         protected: dict[str, Handler] = {
             "listCandles": candle_service.list_candles,
             "getMarketSource": candle_service.source,
+            "pauseSource": candle_service.pause,
+            "resumeSource": candle_service.resume,
             "getSession": self._session,
             "startRun": self._start_run,
             "getLatestRun": self._latest_run,
@@ -432,6 +479,11 @@ class GatewayRole:
     def has_session(self, token: str | None) -> bool:
         """Whether a WebSocket handshake with this cookie value may open."""
         return self._sessions.username(token) is not None
+
+    @property
+    def tolerated(self) -> ToleratedTimeframes:
+        """The events a check has declared as forward-compatibility input (see stubs/tolerance.py)."""
+        return self._tolerated
 
     def due_frames(self, now: float) -> list[JsonObject]:
         """The frames the scenario's feed publishes at now (monotonic seconds)."""
@@ -495,6 +547,7 @@ class GatewayRole:
         )
         self._runs.forget_all()
         self._unavailable.clear()
+        self._tolerated.clear()
         return StubAnswer(200, source)
 
     def _start_feed(self, target: str, body: JsonObject) -> StubAnswer:
@@ -535,9 +588,13 @@ class GatewayRole:
         return StubAnswer(200, {"items": self._scenario.events.stored(run_id)})
 
     def _custom_events(self, run_id: str, body: JsonObject) -> StubAnswer:
-        """run-custom-events/<run_id> {"events", "publish"}: events stored for REST, sent live if publish."""
+        """run-custom-events/<run_id> {"events", "publish", "unknown_timeframe"?}: stored for REST, sent live
+        if publish. unknown_timeframe: these events carry a `details.timeframe` outside the contract on
+        purpose; it alone is left out of the validation of these events (stubs/tolerance.py)."""
         events: list[JsonObject] = list(body["events"])
         self._runs.get(run_id)
+        if bool(body.get("unknown_timeframe", False)):
+            self._tolerated.allow(str(event["event_id"]) for event in events)
         self._scenario.events.add_given(run_id, events)
         frames = tuple({"type": "strategy_event", "payload": event} for event in events)
         return StubAnswer(200, {"stored": len(events)}, frames=frames if bool(body["publish"]) else ())

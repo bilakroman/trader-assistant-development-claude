@@ -1,4 +1,4 @@
-"""Marker presentation on the page (contract set 1.5.0): AC-I8-15..18 and NC-I8-04.
+"""Marker presentation on the page (contract set 1.5.0): AC-I8-15..18, NC-I8-04 and AC-I9-17 (TD-21).
 
 Written from acceptance-i8.md and ws-protocol.md ("Marker presentation", "Marker actions", "Which markers are
 drawn"). The stub gateway stores the events a check builds (`run-custom-events`) and sends them as
@@ -29,6 +29,8 @@ RED, GREEN, BLUE = "#ef4444", "#22c55e", "#0000ff"
 MARKER, MESSAGE, BUY, SELL = "MARKER", "MESSAGE", "BUY", "SELL"
 CREATE, UPDATE, HIDE = "create", "update", "hide"
 VISIBILITY_ROUTE = ("M1", "M3", "M5", "M15", "H1")
+# A timeframe the contract does not name (AC-I9-17).
+UNKNOWN_TIMEFRAME = "H4"
 
 
 @dataclass(frozen=True)
@@ -392,3 +394,74 @@ def test_NC_I8_04_marker_fields_on_other_types_are_ignored(
     chart.shows(expected, "BUY, SELL and MESSAGE with marker fields")
     chart.reload_shows(expected, "BUY, SELL and MESSAGE with marker fields")
     chart.page.traffic.verify()
+
+
+@pytest.mark.kind("behaviour")
+def test_AC_I9_17_an_update_with_an_empty_group_or_short_name_replaces_the_value(
+    browser: BrowserSession, gateway: StubGateway, validator: ContractValidator
+) -> None:
+    """An empty marker_group splits the group (and is no group code of its own); an empty marker_text is
+    drawn as absent: the label falls back to the default sign; a reload gives the same picture."""
+    chart = Chart.open(browser, gateway, validator)
+    events = chart.events
+
+    def action(marker_id: str, action_name: str, text: str, back: int, **fields: str) -> JsonObject:
+        details = {"marker_id": marker_id, "marker_action": action_name, **fields}
+        return events.event(MARKER, back, text, details)
+
+    grouped = {"marker_position": BELOW, "marker_group": "g"}
+    chart.publish(
+        [
+            action("a", CREATE, "a1", 10, marker_symbol="A", marker_color=RED, **grouped),
+            action("b", CREATE, "b1", 10, marker_symbol="B", marker_color=BLUE, **grouped),
+            action("c", CREATE, "c1", 8, marker_position=CENTER, marker_text="DT", marker_color=GREEN),
+        ]
+    )
+    first, second = events.candle_time(10), events.candle_time(8)
+    c = Drawn(second, "DT", CENTER, GREEN, "c1")
+    chart.shows([Drawn(first, "A", BELOW, RED, "a1\nb1"), c], "one group")
+    chart.publish([action("b", UPDATE, "b2", 3, marker_group="")])
+    b = Drawn(first, "B", BELOW, BLUE, "b2")
+    chart.shows([Drawn(first, "A", BELOW, RED, "a1"), b, c], "an empty group splits the group")
+    # Both without a group now: the empty string is not a code they share.
+    chart.publish([action("a", UPDATE, "a2", 3, marker_group="")])
+    a = Drawn(first, "A", BELOW, RED, "a2")
+    chart.shows([a, b, c], "two markers with an empty group")
+    chart.publish([action("c", UPDATE, "c2", 3, marker_text="")])
+    fallen_back = [a, b, Drawn(second, DEFAULT_LABEL, CENTER, GREEN, "c2")]
+    chart.shows(fallen_back, "an empty short name")
+    chart.reload_shows(fallen_back, "empty group and short name")
+    chart.page.traffic.verify()
+
+
+@pytest.mark.kind("behaviour")
+def test_AC_I9_17_an_unknown_timeframe_is_drawn_on_every_chart_timeframe(
+    browser: BrowserSession, gateway: StubGateway, validator: ContractValidator
+) -> None:
+    """An event whose details.timeframe the page does not know is drawn on M1, M3, M5, M15 and H1."""
+    chart = Chart.open(browser, gateway, validator)
+    event = chart.events.event(MARKER, 150, "unknown", {"marker_symbol": "U"})
+    # The traffic up to here is held against the contract; what follows carries a value outside it on purpose.
+    chart.page.traffic.verify()
+    event["details"]["timeframe"] = UNKNOWN_TIMEFRAME
+    gateway.custom_events(chart.run_id, [event], publish=True, unknown_timeframe=True)
+
+    def drawn_on(chart_timeframe: str) -> None:
+        candle = ExpectedMarkers.containing(str(event["event_time"]), chart_timeframe)
+        chart.page.wait_for(
+            lambda s: [(d.candle_time, d.label) for d in Drawn.all_of(s)] == [(candle, "U")],
+            STATE_TIMEOUT_S,
+            f"the event of {UNKNOWN_TIMEFRAME} on {chart_timeframe}",
+        )
+
+    for timeframe in VISIBILITY_ROUTE:
+        if timeframe != CHART_ON_OPEN:
+            MarkerAssertions.select(chart.page, timeframe)
+        drawn_on(timeframe)
+    chart.page.reload()
+    chart.page.wait_for(
+        lambda s: s.chart_timeframe == VISIBILITY_ROUTE[-1] and s.candle_count > 0,
+        PAGE_LOAD_BUDGET_S,
+        "the reloaded chart",
+    )
+    drawn_on(VISIBILITY_ROUTE[-1])

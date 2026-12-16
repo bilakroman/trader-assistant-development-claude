@@ -210,9 +210,22 @@ class StubGateway:
                 return events
             after = int(following)
 
-    def custom_events(self, run_id: str, events: Sequence[JsonObject], publish: bool) -> None:
-        """Events the check built: stored for REST and, with publish, sent to the instrument's subscribers."""
-        self._client.control("run-custom-events", run_id, {"events": list(events), "publish": publish})
+    def custom_events(
+        self,
+        run_id: str,
+        events: Sequence[JsonObject],
+        publish: bool,
+        *,
+        unknown_timeframe: bool = False,
+    ) -> None:
+        """Events the check built: stored for REST and, with publish, sent to the instrument's subscribers.
+
+        unknown_timeframe: the events carry a `details.timeframe` outside the contract on purpose.
+        """
+        body: JsonObject = {"events": list(events), "publish": publish}
+        if unknown_timeframe:
+            body["unknown_timeframe"] = True
+        self._client.control("run-custom-events", run_id, body)
 
     def add_unscoped_copies(self, run_id: str, event_times: Sequence[str]) -> list[JsonObject]:
         """Store, without publishing, one copy of the last event of each type that names no timeframe.

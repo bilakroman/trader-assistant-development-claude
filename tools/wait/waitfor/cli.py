@@ -4,12 +4,23 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import NoReturn, TextIO
 
 from waitfor.container import ContainerInspector, ContainerWatch
-from waitfor.github import CiRunWatch, RepositoryResolver, RunReader
+from waitfor.github import (
+    PULL_REQUEST_EVENT,
+    SHORT_SHA,
+    CiRunWatch,
+    CommitResolver,
+    CommitRun,
+    GitHubApi,
+    GivenRun,
+    RepositoryResolver,
+    RunSource,
+)
 from waitfor.host import (
     CgroupFiles,
     LocalFiles,
@@ -37,6 +48,7 @@ from waitfor.watches import FileWatch, PidWatch, ProbeWatch
 PROBE_TIMEOUT_S = 120.0
 TOOL_SUBJECT = "wait-for"
 ARGUMENT_SEPARATOR = "--"
+COMMIT_PATTERN = re.compile(rf"^[0-9a-fA-F]{{{SHORT_SHA},40}}$")
 
 
 class StrictArgumentParser(argparse.ArgumentParser):
@@ -64,7 +76,10 @@ class OptionParser:
         file.add_argument("path", type=Path)
         self._log_option(file)
         ci_run = commands.add_parser("ci-run", help="a GitHub Actions run (or attempt) completes")
-        ci_run.add_argument("run_id", type=int)
+        run = ci_run.add_mutually_exclusive_group(required=True)
+        run.add_argument("run_id", type=int, nargs="?")
+        run.add_argument("--commit", help="the run of the commit with this SHA")
+        run.add_argument("--pr", type=int, help="the run of the head commit of this pull request")
         ci_run.add_argument("--attempt", type=int)
         container = commands.add_parser("container", help="a container exits")
         container.add_argument("name")
@@ -87,10 +102,15 @@ class OptionParser:
     def _validate(options: argparse.Namespace) -> None:
         if options.command == "probe" and options.arguments[:1] == [ARGUMENT_SEPARATOR]:
             options.arguments = options.arguments[1:]
-        for name in ("pid", "run_id", "attempt"):
+        for name in ("pid", "run_id", "pr", "attempt"):
             value = getattr(options, name, None)
             if value is not None and value <= 0:
                 raise WaitError(f"bad arguments: {name.replace('_', '-')} must be positive")
+        if options.command == "ci-run":
+            if options.attempt is not None and options.run_id is None:
+                raise WaitError("bad arguments: --attempt needs a run id")
+            if options.commit is not None and not COMMIT_PATTERN.match(options.commit):
+                raise WaitError(f"bad arguments: --commit {options.commit!r} is not a commit SHA")
 
 
 class Application:
@@ -169,14 +189,28 @@ class Application:
         if command == "file":
             return FileWatch(options.path, self._files), DEFAULT_STUCK_MIN_S
         if command == "ci-run":
-            repository = RepositoryResolver(self._environment, self._runner).repository()
-            reader = RunReader(self._runner, repository, options.run_id, options.attempt)
-            return CiRunWatch(options.run_id, options.attempt, reader), DEFAULT_CI_STUCK_MIN_S
+            return self._ci_run(options), DEFAULT_CI_STUCK_MIN_S
         if command == "container":
             inspector = ContainerInspector(self._runner, options.name)
             return ContainerWatch(options.name, inspector, self._cgroups, self._table), DEFAULT_STUCK_MIN_S
         probe = ProbeWatch(options.arguments, self._runner, PROBE_TIMEOUT_S, options.progress_from_output)
         return probe, DEFAULT_STUCK_MIN_S
+
+    def _ci_run(self, options: argparse.Namespace) -> CiRunWatch:
+        repository = RepositoryResolver(self._environment, self._runner).repository()
+        api = GitHubApi(self._runner, repository)
+        commits = CommitResolver(api)
+        source: RunSource
+        if options.commit is not None:
+            sha = commits.of_commit(options.commit)
+            source = CommitRun(api, sha, f"commit {sha[:SHORT_SHA]}", None)
+        elif options.pr is not None:
+            sha = commits.of_pull_request(options.pr)
+            label = f"pr {options.pr} (commit {sha[:SHORT_SHA]})"
+            source = CommitRun(api, sha, label, PULL_REQUEST_EVENT)
+        else:
+            source = GivenRun(options.run_id, options.attempt)
+        return CiRunWatch(source, api, options.attempt)
 
     def _sweep(self, options: argparse.Namespace) -> Result:
         directory: Path = options.directory

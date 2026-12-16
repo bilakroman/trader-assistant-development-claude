@@ -33,10 +33,10 @@ def test_fixed_threshold_must_be_positive() -> None:
         FixedThreshold(D(0))
 
 
-def test_atr_settings_defaults_are_14_and_1_5() -> None:
+def test_atr_settings_defaults_are_7_and_2() -> None:
     settings = AtrSettings()
 
-    assert (settings.period, settings.multiplier) == (14, D("1.5"))
+    assert (settings.period, settings.multiplier) == (7, D("2"))
 
 
 @pytest.mark.parametrize(("period", "multiplier"), [(0, "1.5"), (14, "0"), (14, "-1")])

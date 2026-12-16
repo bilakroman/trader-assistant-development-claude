@@ -35,6 +35,7 @@ from acceptance.oracle import (
     parse_utc,
 )
 from acceptance.oracleevents import OracleRunEvents
+from stubs.books import ReplayRefusedError
 
 FIXTURE_NAME = "{instrument}_M1_utc.csv"
 GENERATOR = "generator"
@@ -42,6 +43,7 @@ REPLAY = "replay"
 SYNTHETIC = "synthetic"
 HISTDATA = "histdata"
 RUNNING = "running"
+PAUSED = "paused"
 FINISHED = "finished"
 # The timeframes of market-data of iteration 4: M3 first among the aggregates (streams.md rule 6).
 TIMEFRAMES = frozenset((M1, *AGGREGATED_WITH_M3))
@@ -220,6 +222,11 @@ class Feed:
         """Release nothing more."""
         self._next_at = None
 
+    def postpone(self, now: float) -> None:
+        """Nothing is released at now: the pace counts again from here, the paused time gives no burst."""
+        if self._next_at is not None:
+            self._next_at = max(self._next_at, now + self._interval_s)
+
     @property
     def running(self) -> bool:
         """Whether the feed releases steps."""
@@ -256,6 +263,7 @@ class MarketScenario:
         self._data = self._scenario_data(REPLAY)
         self._position = 0
         self._view: dict[str, dict[datetime, JsonObject]] = {}
+        self._replay_paused = False
         self._published = True
         self._release_quietly(len(self._data.steps))
 
@@ -281,6 +289,7 @@ class MarketScenario:
         if not published and (mode != REPLAY or rows != 0):
             raise ScenarioError("only a replay without history can be finished without data")
         self._feed.stop()
+        self._replay_paused = False
         self._mode, self._data, self._published = mode, data, published
         self._events = LiveEvents(self._instrument)
         self._position = 0
@@ -305,9 +314,32 @@ class MarketScenario:
         """The replay starts again at the first row (market-data restarted with `from-start`)."""
         if self._mode != REPLAY:
             raise ScenarioError("only a replay can be rewound")
+        self._replay_paused = False
         self._position = 0
         self._view = {}
         return self.source()
+
+    def pause_replay(self) -> None:
+        """The user's pause (POST pause): the feed releases nothing until resume_replay. Idempotent.
+
+        Unlike pause_feed (a control of the checks) this is the state of the source the page reads.
+        """
+        self._refuse_without_replay()
+        self._replay_paused = True
+
+    def resume_replay(self) -> None:
+        """POST resume: the feed goes on with the next step at its own pace. Idempotent."""
+        self._refuse_without_replay()
+        self._replay_paused = False
+
+    def _refuse_without_replay(self) -> None:
+        if self._mode != REPLAY:
+            raise ReplayRefusedError("there is no replay in generator mode")
+        if self._finished():
+            raise ReplayRefusedError("the replay has finished")
+
+    def _finished(self) -> bool:
+        return self._position >= len(self._data.steps) or not self._published
 
     def remaining_messages(self) -> list[OracleMessage]:
         """The messages not released yet, in publication order."""
@@ -320,6 +352,9 @@ class MarketScenario:
     def due_frames(self, now: float) -> list[JsonObject]:
         """The candle and event frames the feed publishes at now."""
         frames: list[JsonObject] = []
+        if self._replay_paused:
+            self._feed.postpone(now)
+            return frames
         for _ in range(self._feed.due(now)):
             if self._position >= len(self._data.steps):
                 self._feed.stop()
@@ -348,12 +383,13 @@ class MarketScenario:
         """The source state at the position of the feed."""
         if self._mode == GENERATOR:
             return {"mode": GENERATOR, "source": SYNTHETIC, "instrument": self._instrument, "state": RUNNING}
-        finished = self._position >= len(self._data.steps) or not self._published
+        finished = self._finished()
+        live = PAUSED if self._replay_paused else RUNNING
         document: JsonObject = {
             "mode": REPLAY,
             "source": HISTDATA,
             "instrument": self._instrument,
-            "state": FINISHED if finished else RUNNING,
+            "state": FINISHED if finished else live,
             "data_first_time": format_utc(self._data.first_time),
             "data_last_time": format_utc(self._data.last_time),
         }

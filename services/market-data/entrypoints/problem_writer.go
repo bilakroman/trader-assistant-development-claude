@@ -9,6 +9,7 @@ import (
 const (
 	CodeValidationFailed = "VALIDATION_FAILED"
 	CodeNotFound         = "NOT_FOUND"
+	CodeConflict         = "CONFLICT"
 	CodeInternalError    = "INTERNAL_ERROR"
 
 	problemContentType = "application/problem+json"

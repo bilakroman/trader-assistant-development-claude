@@ -122,6 +122,14 @@ sets = []
 reason = "tool not used by a set (owner-message)"
 
 [[element]]
+name = "tool-agent-log"
+paths = ["tools/agent-log/**"]
+checks = ["lint-tools", "test-tools"]
+images = ["dev-tools"]
+sets = []
+reason = "tool not used by a set (agent-log)"
+
+[[element]]
 name = "tools-other"
 paths = ["tools/**"]
 checks = ["lint-tools", "test-tools"]

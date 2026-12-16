@@ -5269,13 +5269,6 @@
      "text": "H1 candidate"
     },
     {
-     "marker_id": "H1:ext:20260202T1019:down",
-     "action": "hide",
-     "timeframe": "H1",
-     "minute": "2026-02-02T14:09",
-     "text": "H1 ext liq"
-    },
-    {
      "marker_id": "H1:ext:20260202T1409:down",
      "action": "create",
      "timeframe": "H1",
@@ -5344,13 +5337,6 @@
      "text": "M5 candidate"
     },
     {
-     "marker_id": "M5:ext:20260202T1019:down",
-     "action": "hide",
-     "timeframe": "M5",
-     "minute": "2026-02-02T14:09",
-     "text": "M5 ext liq"
-    },
-    {
      "marker_id": "M5:ext:20260202T1409:down",
      "action": "create",
      "timeframe": "M5",
@@ -5417,13 +5403,6 @@
      "timeframe": "M3",
      "minute": "2026-02-02T14:11",
      "text": "M3 candidate"
-    },
-    {
-     "marker_id": "M3:ext:20260202T1017:down",
-     "action": "hide",
-     "timeframe": "M3",
-     "minute": "2026-02-02T14:11",
-     "text": "M3 ext liq"
     },
     {
      "marker_id": "M3:ext:20260202T1411:down",
@@ -11289,6 +11268,13 @@
      "text": "M5 int liq"
     },
     {
+     "marker_id": "M5:ext:20260202T1019:down",
+     "action": "hide",
+     "timeframe": "M5",
+     "minute": "2026-02-03T02:39",
+     "text": "M5 ext liq"
+    },
+    {
      "marker_id": "M3:level:20260202T0459:high",
      "action": "hide",
      "timeframe": "M3",
@@ -11322,6 +11308,13 @@
      "timeframe": "M3",
      "minute": "2026-02-03T02:39",
      "text": "M3 int liq"
+    },
+    {
+     "marker_id": "M3:ext:20260202T1017:down",
+     "action": "hide",
+     "timeframe": "M3",
+     "minute": "2026-02-03T02:39",
+     "text": "M3 ext liq"
     }
    ]
   },
@@ -12405,6 +12398,7 @@
     "H1:break:20260202T1934:down",
     "H1:break:20260202T2304:up",
     "H1:break:20260203T0239:down",
+    "H1:ext:20260202T1019:down",
     "H1:ext:20260203T0254:down",
     "H1:int:20260202T0459:down",
     "H1:int:20260202T1214:down",

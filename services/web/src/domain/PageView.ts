@@ -39,4 +39,13 @@ export class PageView {
   canStop(): boolean {
     return this.sections.run === 'ok' && (this.run?.isActive() ?? false);
   }
+
+  /** The pause control belongs to the replay alone: the run does not matter. */
+  canControlReplay(): boolean {
+    return this.source?.isPausable() ?? false;
+  }
+
+  isReplayPaused(): boolean {
+    return this.source?.isPaused() ?? false;
+  }
 }

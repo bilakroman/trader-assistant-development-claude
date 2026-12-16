@@ -2,7 +2,7 @@
 # convention" section of the service README. Target `prod` (the last stage, built when no target is named): the
 # runtime image, non-root, no state in the container. The stage `base` holds the Go image and the locked modules,
 # downloaded once for both targets.
-FROM golang:1.26.11-bookworm AS base
+FROM golang:1.26.12-bookworm AS base
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

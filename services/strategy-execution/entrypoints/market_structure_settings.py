@@ -8,15 +8,13 @@ from decimal import Decimal, InvalidOperation
 
 from domain.errors import DomainError
 from domain.market_structure.run_settings import DeadlineFraction, RunSettings
-from domain.market_structure.threshold import AtrSettings
+from domain.market_structure.threshold import DEFAULT_ATR_MULTIPLIER, DEFAULT_ATR_PERIOD, AtrSettings
 from domain.timeframe import Timeframe
 
 PREFIX = "MARKET_STRUCTURE_"
 DEADLINE_VARIABLE = f"{PREFIX}DEADLINE_FRACTION"
 LATE_VARIABLE = f"{PREFIX}LATE_VERSIONS"
 DEFAULT_DEADLINE = "2/3"
-DEFAULT_ATR_PERIOD = "14"
-DEFAULT_ATR_MULTIPLIER = "1.5"
 SWITCH_VALUES = {"on": True, "off": False}
 FRACTION_PATTERN = re.compile(r"^([0-9]+)/([0-9]+)$")
 
@@ -48,11 +46,11 @@ class MarketStructureEnvironment:
     def _atr(self, timeframe: Timeframe) -> AtrSettings:
         period_name = f"{PREFIX}ATR_PERIOD_{timeframe.value}"
         multiplier_name = f"{PREFIX}ATR_MULTIPLIER_{timeframe.value}"
-        period = self._environment.get(period_name, DEFAULT_ATR_PERIOD)
+        period = self._environment.get(period_name, str(DEFAULT_ATR_PERIOD))
         if not period.isdigit():
             raise MarketStructureSettingsError(f"{period_name} must be a positive integer")
         try:
-            multiplier = Decimal(self._environment.get(multiplier_name, DEFAULT_ATR_MULTIPLIER))
+            multiplier = Decimal(self._environment.get(multiplier_name, str(DEFAULT_ATR_MULTIPLIER)))
         except InvalidOperation as error:
             raise MarketStructureSettingsError(f"{multiplier_name} must be a decimal number") from error
         if not multiplier.is_finite():

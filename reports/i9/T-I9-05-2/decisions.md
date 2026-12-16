@@ -1,0 +1,3 @@
+2026-12-14T12:57:29Z T-I9-05-2: AC-I9-17(b): contract enum forbids an unknown details.timeframe; asked lead, default option A (stubs tolerate it only for that control call), reason: consumer tolerance can only be tested with an out-of-contract value
+2026-12-14T13:02:38Z T-I9-05-2: Lead chose option A; implemented narrower than by value: tolerance by the event_ids of the one run-custom-events call, only details.timeframe left out; undeclared H4 still gives 500 (smoke-tested)
+2026-12-14T13:02:39Z T-I9-05-2: acceptance/browser.py extended (additive PageState fields) though the brief does not name it: the checks cannot read replay-pause and replay-paused otherwise

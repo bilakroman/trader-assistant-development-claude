@@ -1,0 +1,4 @@
+2026-12-14T12:22:41Z T-I9-02-1: start: worktree created from origin/integration/i9 dd5c786; briefs, rules, design-i9 'Waiting tools', AC-I9-03..05 read
+2026-12-14T12:23:52Z T-I9-02-1: TD-22: a process is not a leftover when it reads stdout/stderr of the sweep through a pipe (transitively), found by /proc/<pid>/fd access mode; also its ancestors and descendants: they belong to the pipeline of this invocation. Ancestors of the tool are never expanded
+2026-12-14T12:23:53Z T-I9-02-1: TD-23: --pr waits for the pull_request run of the PR head (a PR from integration to main has a push run of the same commit that runs no checks); --commit waits for the newest ci.yaml run of the commit; a run that never appears ends by the existing stuck rule or WAIT_MAX_S
+2026-12-14T12:33:40Z T-I9-02-1: no wait tool used by this worker: all commands ran in the foreground (under 2 min each). Result DONE; lint-tools, test-tools, acceptance-selftest exit 0

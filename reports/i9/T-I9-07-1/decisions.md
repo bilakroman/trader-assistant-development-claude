@@ -1,0 +1,1 @@
+2026-12-15T09:24:34Z T-I9-07-1 worker: former ext kept in translator memory (id->minute); hidden_externals(boundary) called with internals at the storage drop; set 10 expected.json regenerated from code after verifying only ext hides removed and 24 storage hides added at step 1172. Reason: brief items 1-3.

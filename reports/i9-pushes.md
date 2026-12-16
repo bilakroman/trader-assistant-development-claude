@@ -8,3 +8,7 @@
 | 2026-12-14T18:27:53Z | integration/i9 | 2e6bdb4 | merge of PR 107 (T-I9-03); PR CI 49358040042 success | 49359627219 | market-data and tools images | success |
 | 2026-12-14T18:53:13Z | integration/i9 | 1905d83 | merge of PR 108 (T-I9-05); PR CI 49364546293 success | 49365360287 | gateway and web images | success |
 | 2026-12-14T19:31:06Z | integration/i9 | 1905d83 | cache warm-up by hand (workflow_dispatch, T-I9-06), no push | 49373508688 | every image, 4m5s | success |
+| 2026-12-15T09:27:25Z | integration/i9 | 403402e | merge of PR 109 (T-I9-07-1); PR CI 49507405301 success | 49507847870 | strategy-execution image | success |
+| 2026-12-15T11:07:11Z | integration/i9 | 8bff3d2 | merge of PR 110 (T-I9-07-2); PR CI 49525346498 success | 49525825590 | strategy-execution image | success |
+| 2026-12-15T11:26:09Z | integration/i9 | 190e402 | merge of PR 111 (T-I9-08-1); PR CI 49527903176 success | 49529167233 | tools | success |
+| 2026-12-16T12:00:39Z | integration/i9 | ac24050 | merge of PR 112 (T-I9-09-1); PR CI 49791132634 success | 49791592000 | strategy-execution image | success |

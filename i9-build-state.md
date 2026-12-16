@@ -83,3 +83,9 @@ ta-dev up on 190e402 with ATR period 7 and multiplier 2 on H1, M5, M3 (temporary
 Owner: "принимаю, повторный просмотр вживую не требуется" (new ATR defaults 7 x 2 included, CR-T-I9-09-1).
 Running: worker T-I9-09-1 (defaults). Next: verify, merge its PR on green CI, dev acceptance of strategy-execution on the
 merged code, then transcripts, reports, push log (PR 109-111 missing), records to main, cleanup.
+
+## 2026-12-16: closing
+PR 112 merged (ac24050), dev acceptance of strategy-execution PASS 21/0. `ta-dev` stopped (`dev-leave`). Transcripts in
+`transcripts/i9`. Reports: `reports/i9-summary.md`, `-resources.md`, `-findings.md`, `-pushes.md`.
+Next: records into `integration/i9`, PR to `main`; merge only on the owner's word "вливай"; then cleanup (task
+worktrees and local task branches, `i9-int`, `/tmp/ta-i9`; GitHub branches, volumes and images stay).

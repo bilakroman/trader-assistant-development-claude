@@ -31,7 +31,7 @@ Agent: lead, Claude Sonnet 5.5   Started: 2026-12-14   Branches: `integration/i9
 - [x] 4. Wave 2: 02-1, 05-1, 04-2, 03-2 - done 2026-12-14; dev runs one at a time
 - [x] 5. 02-V, 03-V, 04-V; PR and merge of 02, 04, 03 - done 2026-12-14 (PR 105, 106, 107)
 - [x] 6. 05-2 (runs by 05-3), 05-V, PR and merge of 05 - done 2026-12-14 (PR 108)
-- [ ] 7. T-I9-06: warm-up of the CI cache by one full run, AC-I9-18 (market-data, strategy-execution, gateway, web, one at a
+- [ ] 7. (done except: merge to main on the owner's word, then cleanup) T-I9-06: warm-up of the CI cache by one full run, AC-I9-18 (market-data, strategy-execution, gateway, web, one at a
   time), live check AC-I9-19, transcripts (AC-I9-20), reports, records to main after acceptance, cleanup
 Merges: PR per task into `integration/i9` (acceptance branches 03-2, 04-2, 05-2 go in the PR of their task), merged on
 green CI, one at a time. CI wait: `make ci-wait PR=<n>` until 02 is accepted, then `wait-for ci-run` alone.

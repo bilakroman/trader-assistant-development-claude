@@ -78,3 +78,8 @@ Start: collector, load-wait-critical, usage-wait-stop; dev-up (env as before); r
 ## 2026-12-16: experiment run with other ATR settings
 ta-dev up on 190e402 with ATR period 7 and multiplier 2 on H1, M5, M3 (temporary overlay in the session scratchpad passed via
 `DEV_OVERLAYS`, nothing in the repository changed; defaults stay 14 / 1.5). Run 0c169387-4c81-4e27-9918-f1e289499cdd from replay time 22:15. Owner looks at the levels.
+
+## 2026-12-16: AC-I9-19 accepted by the owner
+Owner: "принимаю, повторный просмотр вживую не требуется" (new ATR defaults 7 x 2 included, CR-T-I9-09-1).
+Running: worker T-I9-09-1 (defaults). Next: verify, merge its PR on green CI, dev acceptance of strategy-execution on the
+merged code, then transcripts, reports, push log (PR 109-111 missing), records to main, cleanup.

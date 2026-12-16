@@ -10,8 +10,8 @@ from decimal import Decimal
 from domain.candle import Candle
 from domain.market_structure.errors import InvalidThresholdError
 
-DEFAULT_ATR_PERIOD = 14
-DEFAULT_ATR_MULTIPLIER = Decimal("1.5")
+DEFAULT_ATR_PERIOD = 7
+DEFAULT_ATR_MULTIPLIER = Decimal("2")
 
 
 class ReversalThreshold(ABC):
@@ -45,7 +45,7 @@ class FixedThreshold(ReversalThreshold):
 
 @dataclass(frozen=True)
 class AtrSettings:
-    """Period of the ATR and its multiplier, per timeframe (MS-21: 14 and 1.5)."""
+    """Period of the ATR and its multiplier, per timeframe (MS-21; defaults 7 and 2, CR-T-I9-09-1)."""
 
     period: int = DEFAULT_ATR_PERIOD
     multiplier: Decimal = DEFAULT_ATR_MULTIPLIER

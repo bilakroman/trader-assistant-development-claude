@@ -48,8 +48,8 @@ Settings of `market-structure` (`docs/market-structure.md`; defaults are the sta
 
 | Variable | Default | Rule |
 | --- | --- | --- |
-| `MARKET_STRUCTURE_ATR_PERIOD_H1`, `_M5`, `_M3` | `14` | MS-21: ATR period per timeframe |
-| `MARKET_STRUCTURE_ATR_MULTIPLIER_H1`, `_M5`, `_M3` | `1.5` | MS-21: multiplier per timeframe |
+| `MARKET_STRUCTURE_ATR_PERIOD_H1`, `_M5`, `_M3` | `7` | MS-21: ATR period per timeframe (default: owner's decision, CR-T-I9-09-1) |
+| `MARKET_STRUCTURE_ATR_MULTIPLIER_H1`, `_M5`, `_M3` | `2` | MS-21: multiplier per timeframe (default: owner's decision, CR-T-I9-09-1) |
 | `MARKET_STRUCTURE_DEADLINE_FRACTION` | `2/3` | MS-33: the deadline of a version is this part of the interval between M1 versions after its M1 version was published |
 | `MARKET_STRUCTURE_LATE_VERSIONS` | `on` | MS-35: `off` skips every late version; the recovery of gaps still works |
 
